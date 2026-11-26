@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { trackAdLandingView } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 
 /**
@@ -35,6 +36,8 @@ export function HomePageTracking() {
       location: "home",
       landing_variant: "career_map_home",
     });
+    // Ad platforms: ViewContent (content_name landing_page), pixel + relay.
+    trackAdLandingView({ source: "home" });
 
     // One delegated listener: it also covers CTAs that render after hydration.
     const onClick = (event: MouseEvent) => {

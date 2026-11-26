@@ -26,13 +26,13 @@ const config: NextConfig = {
       "frame-ancestors 'none'",
       "object-src 'none'",
       "form-action 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.posthog.com https://connect.facebook.net https://snap.licdn.com https://static.ads-twitter.com https://va.vercel-scripts.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk.myaiskilltutor.com https://challenges.cloudflare.com https://www.googletagmanager.com",
+      "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.posthog.com https://connect.facebook.net https://snap.licdn.com https://static.ads-twitter.com https://va.vercel-scripts.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk.myaiskilltutor.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com",
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com",
-      "connect-src 'self' https://api.openai.com https://api.resend.com https://api.linkedin.com https://www.linkedin.com https://api.twitter.com https://*.posthog.com https://www.facebook.com https://connect.facebook.net https://px.ads.linkedin.com https://analytics.twitter.com https://ads-twitter.com https://vitals.vercel-insights.com https://*.clerk.com https://clerk.myaiskilltutor.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com",
-      "frame-src 'self' https://*.clerk.com https://*.clerk.accounts.dev https://clerk.myaiskilltutor.com https://challenges.cloudflare.com https://share.synthesia.io https://app.synthesia.io https://td.doubleclick.net",
+      "connect-src 'self' https://api.openai.com https://api.resend.com https://api.linkedin.com https://www.linkedin.com https://api.twitter.com https://*.posthog.com https://www.facebook.com https://connect.facebook.net https://px.ads.linkedin.com https://analytics.twitter.com https://ads-twitter.com https://vitals.vercel-insights.com https://*.clerk.com https://clerk.myaiskilltutor.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://*.g.doubleclick.net",
+      "frame-src 'self' https://*.clerk.com https://*.clerk.accounts.dev https://clerk.myaiskilltutor.com https://challenges.cloudflare.com https://share.synthesia.io https://app.synthesia.io https://td.doubleclick.net https://*.g.doubleclick.net",
     ].join("; ");
 
     return [
@@ -46,6 +46,14 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains; preload" },
         ],
+      },
+      {
+        // A map URL carries the token that opens the map. Leaving a map page
+        // must not hand that URL on as the referrer, not even same-origin:
+        // the next page's Meta pixel (rl) and Google tag (page_referrer)
+        // would forward it. Overrides the global value (last match wins).
+        source: "/map/:token",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
       },
     ];
   },

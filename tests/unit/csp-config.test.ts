@@ -60,4 +60,44 @@ describe("content security policy allows the Google tag", () => {
     expect(directives.get("frame-src")).toContain("https://challenges.cloudflare.com");
     expect(directives.get("default-src")).toBe("default-src 'self'");
   });
+
+  test("Google Ads remarketing and conversion hosts are allowed (2026-11-26)", async () => {
+    const directives = await readCspDirectives();
+    const scriptSrc = directives.get("script-src") ?? "";
+    const connectSrc = directives.get("connect-src") ?? "";
+    for (const host of ["https://googleads.g.doubleclick.net", "https://www.googleadservices.com", "https://www.google.com"]) {
+      expect(scriptSrc).toContain(host);
+    }
+    for (const host of [
+      "https://www.google.com",
+      "https://googleads.g.doubleclick.net",
+      "https://www.googleadservices.com",
+      "https://*.g.doubleclick.net",
+      "https://www.facebook.com",
+      "https://connect.facebook.net",
+    ]) {
+      expect(connectSrc).toContain(host);
+    }
+    expect(directives.get("frame-src")).toContain("https://*.g.doubleclick.net");
+  });
+
+  test("the blocked third-party widget stays blocked and nothing is loosened", async () => {
+    const headerRules = await nextConfig.headers?.();
+    const all = JSON.stringify(headerRules);
+    expect(all).not.toContain("selfimprove");
+    const directives = await readCspDirectives();
+    for (const directive of directives.values()) {
+      expect(directive.split(" ")).not.toContain("*");
+      expect(directive.split(" ")).not.toContain("'unsafe-eval'");
+    }
+    expect(directives.get("frame-ancestors")).toBe("frame-ancestors 'none'");
+  });
+
+  test("map result pages send no full URL as referrer", async () => {
+    const headerRules = (await nextConfig.headers?.()) ?? [];
+    const mapRule = headerRules.find((rule) => rule.source === "/map/:token");
+    expect(mapRule?.headers).toEqual([{ key: "Referrer-Policy", value: "strict-origin" }]);
+    // Last match wins in Next.js, so the map rule must come after the global one.
+    expect(headerRules.indexOf(mapRule!)).toBeGreaterThan(headerRules.findIndex((rule) => rule.source === "/(.*)"));
+  });
 });

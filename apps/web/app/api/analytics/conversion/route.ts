@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { redactPrivatePath } from "@/lib/attribution";
 import { jsonError, jsonOk } from "@/lib/runtime";
 
 const conversionEventSchema = z.enum([
+  "landing_view",
+  "page_view",
+  "career_map_lead",
+  "career_map_email_saved",
+  "career_map_signup_clicked",
   "complete_registration",
   "lead",
   "onboarding_start",
@@ -50,8 +56,19 @@ type RelayResult = {
   reason?: string;
 };
 
+/** Meta event name for each relayed event. */
 function eventName(event: ConversionEvent) {
   switch (event) {
+    case "landing_view":
+      return "ViewContent";
+    case "page_view":
+      return "PageView";
+    case "career_map_lead":
+      return "Lead";
+    case "career_map_email_saved":
+      return "MapEmailSaved";
+    case "career_map_signup_clicked":
+      return "MapSignupClicked";
     case "complete_registration":
       return "CompleteRegistration";
     case "lead":
@@ -67,8 +84,16 @@ function eventName(event: ConversionEvent) {
     case "checkout_started":
       return "InitiateCheckout";
     case "checkout_completed":
-      return "Subscribe";
+      // Checkout completion starts the 7-day free trial (no charge yet). The
+      // first paid invoice is reported as Purchase by billing-conversion-relay.
+      return "StartTrial";
   }
+}
+
+/** Map tokens never leave the server: /map/abc… → /map/:token, no fragment. */
+function adSafeUrl(value: string | null | undefined) {
+  if (!value) return undefined;
+  return redactPrivatePath(value.split("#")[0] ?? "");
 }
 
 function providerSupportsEvent(provider: "meta" | "google" | "linkedin" | "x", event: ConversionEvent) {
@@ -97,7 +122,7 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
         event_time: Math.floor(Date.now() / 1000),
         action_source: "website",
         event_id: payload.eventId ?? `${payload.event}_${Date.now()}`,
-        event_source_url: payload.sourceUrl,
+        event_source_url: adSafeUrl(payload.sourceUrl),
         custom_data: {
           currency: payload.currency ?? "USD",
           value: payload.value,
@@ -117,7 +142,7 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
           first_utm_campaign: payload.firstUtmCampaign ?? undefined,
           first_utm_content: payload.firstUtmContent ?? undefined,
           first_utm_term: payload.firstUtmTerm ?? undefined,
-          landing_path: payload.landingPath ?? undefined,
+          landing_path: adSafeUrl(payload.landingPath),
           paid_source: payload.paidSource ?? undefined,
         },
         user_data: {
@@ -151,6 +176,7 @@ function googleAdsConversionActionForEvent(event: ConversionEvent) {
     case "complete_registration":
       return process.env.GOOGLE_ADS_COMPLETE_REGISTRATION_CONVERSION_ACTION?.trim();
     case "lead":
+    case "career_map_lead":
       return process.env.GOOGLE_ADS_LEAD_CONVERSION_ACTION?.trim();
     case "checkout_started":
       return process.env.GOOGLE_ADS_CHECKOUT_STARTED_CONVERSION_ACTION?.trim();
@@ -300,7 +326,7 @@ async function relayGenericProvider(
       event: payload.event,
       eventId: payload.eventId ?? `${payload.event}_${Date.now()}`,
       source: payload.source,
-      sourceUrl: payload.sourceUrl,
+      sourceUrl: adSafeUrl(payload.sourceUrl),
       value: payload.value,
       currency: payload.currency ?? "USD",
       sessionId: payload.sessionId,
@@ -318,7 +344,7 @@ async function relayGenericProvider(
       firstUtmCampaign: payload.firstUtmCampaign,
       firstUtmContent: payload.firstUtmContent,
       firstUtmTerm: payload.firstUtmTerm,
-      landingPath: payload.landingPath,
+      landingPath: adSafeUrl(payload.landingPath),
       paidSource: payload.paidSource,
       gclid: payload.gclid,
       msclkid: payload.msclkid,
