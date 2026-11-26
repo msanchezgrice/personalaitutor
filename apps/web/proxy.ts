@@ -19,6 +19,9 @@ const isPublicRoute = createRouteMatcher([
   // limits; anything owner-only checks auth inside the handler.
   "/map(.*)",
   "/remapped(.*)",
+  // Legal pages (2026-11-26).
+  "/privacy",
+  "/terms",
   "/video/(.*)",
   "/api/career-map(.*)",
   "/api/voice-models/public/(.*)",

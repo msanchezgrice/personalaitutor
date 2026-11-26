@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/runtime";
+import { hasGpcSignal } from "@/lib/privacy-signals";
 
 const conversionEventSchema = z.enum([
   "complete_registration",
@@ -343,6 +344,10 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = parsed.data;
+    // Global Privacy Control: the browser opted out of sharing, so nothing is relayed.
+    if (hasGpcSignal(req.headers)) {
+      return jsonOk({ event: payload.event, relays: [], skipped: "GLOBAL_PRIVACY_CONTROL" });
+    }
     const [meta, google, linkedin, x] = await Promise.all([
       relayMeta(payload, req),
       relayGoogleAds(payload),

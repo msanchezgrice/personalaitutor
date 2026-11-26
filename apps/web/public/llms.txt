@@ -14,6 +14,8 @@
 - [Career Remapping Workbook](https://www.myaiskilltutor.com/learn/career-remapping-workbook): Open worksheet with a free printable PDF.
 - [Employers](https://www.myaiskilltutor.com/employers): Information for employers evaluating proof-based AI skill profiles.
 - [Talent Directory](https://www.myaiskilltutor.com/employers/talent): Public roster of published profiles.
+- [Privacy Policy](https://www.myaiskilltutor.com/privacy): What we collect (résumé text, maps, emails, account and Proof Studio content), who receives it (OpenAI, Clerk, Stripe, Supabase, Vercel, Resend, PostHog, Meta, Google), how Global Privacy Control turns off the ad tags, and how to ask for a copy or deletion.
+- [Terms of Service](https://www.myaiskilltutor.com/terms): The rules for using the service, the Career Builder plan, trial and cancellation, content ownership, public pages and AI output.
 
 ## Public proof pages
 

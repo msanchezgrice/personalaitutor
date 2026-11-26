@@ -94,6 +94,8 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
         <a href="/learn">Guides</a>
         <a href="/employers">For employers</a>
         <a href="/assessment">AI skills assessment</a>
+        <a href="/privacy" data-testid="footer-privacy">Privacy</a>
+        <a href="/terms" data-testid="footer-terms">Terms</a>
         {children}
       </div>
     </footer>

@@ -47,6 +47,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
           </div>
           <div className={styles.inputPanel}>
             <CareerMapInput from={from} startWithUpload={startWithUpload} />
+            <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
+              What we store and who sees it: <a href="/privacy#career-map">Privacy Policy</a>.
+            </p>
           </div>
           <div className={styles.inputSteps}>
             <ol className={styles.steps} aria-label="What you get">
