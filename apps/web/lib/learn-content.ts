@@ -1174,6 +1174,280 @@ export const learnArticles: LearnArticle[] = [
     ],
     relatedSlugs: ["how-to-build-an-ai-portfolio", "workflow-automation-with-ai"],
   },
+  {
+    slug: "ai-skills-for-finance-and-fpa",
+    category: "Role Guide",
+    title: "AI Skills for Finance & FP&A Analysts: Workflows & Portfolio Proof",
+    description:
+      "Practical AI workflows for finance and FP&A professionals — variance commentary, board-deck prep, contract extraction, and how to package work into hiring-ready portfolio proof.",
+    heroSummary:
+      "Finance and FP&A teams earn leverage from AI when they automate repeatable synthesis and audit checks without sacrificing numerical accuracy. Hiring managers want to see verifiable judgment, guardrails, and clean executive outputs.",
+    readingTime: "8 min read",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    takeaways: [
+      "Keep deterministic math in spreadsheets or SQL and use AI for variance commentary, reconciliation triage, and narrative drafting.",
+      "Always show reconciliation guardrails and citation trails — finance leaders distrust unverified outputs.",
+      "Three sanitized workflow artifacts outperform generic AI certifications in FP&A interviews.",
+      "Package each workflow with anonymized sample data, QA checks, and hours saved per close cycle.",
+    ],
+    keywords: [
+      "AI skills for finance",
+      "AI for FP&A analysts",
+      "finance AI workflows",
+      "AI portfolio for finance",
+      "prove AI skills finance",
+    ],
+    sections: [
+      {
+        id: "where-ai-fits-in-finance",
+        title: "1. Where AI fits cleanly in finance and FP&A",
+        paragraphs: [
+          "Strong finance operators never ask an LLM to guess a sum or invent a forecast. Instead, they keep calculations inside Excel, Sheets, Python, or BI models and use AI for the surrounding high-friction work: drafting monthly variance explanations, normalizing messy vendor descriptions, summarizing contract renewal terms, and preparing first-pass executive commentary.",
+          "This separation of concerns is what separates credible finance AI skills from risky experimentation. Every workflow should trace back to source cells, ledger lines, or clause citations.",
+        ],
+        bullets: [
+          "Monthly close variance commentary drafts grounded in exported P&L tables",
+          "Vendor contract and SaaS renewal extraction (dates, uplift caps, notice windows)",
+          "Anomaly triage and GL categorization suggestions with human review thresholds",
+          "Executive Q&A prep from board decks and quarterly earnings materials",
+        ],
+      },
+      {
+        id: "starter-stack-finance",
+        title: "2. A realistic starter stack for finance teams",
+        paragraphs: [
+          "You do not need an enterprise data science platform to prove finance AI skill. Start with spreadsheet exports, a structured prompt or Python verification script, and a repeatable checklist that catches rounding or sign errors before anything reaches leadership.",
+        ],
+        bullets: [
+          "Excel or Google Sheets for deterministic modeling and reconciliation",
+          "Frontier model or Python notebook for variance drafting and contract parsing",
+          "Structured validation checklist verifying totals, signs, and source line items",
+        ],
+      },
+      {
+        id: "finance-portfolio-projects",
+        title: "3. Three portfolio projects that prove finance AI competence",
+        paragraphs: [
+          "Because real company financials are confidential, build your portfolio using public 10-K filings or synthetic SaaS P&L datasets. Show the raw input table, the structured prompt or script, the reconciliation check, and the final CFO-ready memo.",
+        ],
+        bullets: [
+          "Automated Monthly Variance Commentary Generator (built on a synthetic SaaS P&L)",
+          "SaaS Vendor Contract Renewal & Risk Extractor with structured CSV output",
+          "Public-Company 10-K Risk & Margin Driver Comparison Brief",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "How can I build an AI finance portfolio without leaking confidential company data?",
+        answer:
+          "Use public SEC filings (10-K/10-Q reports) or realistic synthetic financial models. Hiring managers evaluate your workflow design, audit guardrails, and output clarity rather than private company numbers.",
+      },
+      {
+        question: "What AI skill matters most to FP&A hiring managers?",
+        answer:
+          "Knowing how to pair deterministic spreadsheet or Python math with AI-assisted narrative drafting and verification checks so close and reporting cycles run faster without introducing errors.",
+      },
+    ],
+    relatedSlugs: [
+      "how-to-build-an-ai-portfolio",
+      "prove-ai-skills-to-employers",
+      "ai-skills-for-operations-managers",
+    ],
+  },
+  {
+    slug: "ai-skills-for-sales-and-account-executives",
+    category: "Role Guide",
+    title: "AI Skills for Sales & Account Executives: Workflows & Proof",
+    description:
+      "How account executives, SDRs, and RevOps pros use AI for account research, call follow-ups, mutual action plans, and verifiable portfolio proof.",
+    heroSummary:
+      "Top reps do not use AI to blast generic spam. They use it to compress 45 minutes of account research into 5 minutes, synthesize discovery calls into crisp executive follow-ups, and run tighter enterprise deals.",
+    readingTime: "7 min read",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    takeaways: [
+      "Use AI for deep account briefs, call synthesis, and mutual action plans — not generic cold-email spray.",
+      "Tie every workflow directly to pipeline speed, reply quality, or stage-to-stage conversion.",
+      "Publish sanitized account-research and deal-brief workflows to prove modern selling discipline.",
+    ],
+    keywords: [
+      "AI skills for sales",
+      "AI for account executives",
+      "sales AI workflows",
+      "AI portfolio for sales",
+      "RevOps AI skills",
+    ],
+    sections: [
+      {
+        id: "high-leverage-sales-workflows",
+        title: "1. Sales workflows where AI actually wins deals",
+        paragraphs: [
+          "Buyers instantly ignore AI-sounding cold emails, which is why spray-and-pray prompting hurts response rates. The real revenue leverage is preparation and follow-through: synthesizing earnings calls, hiring signals, and product docs into a sharp point of view before outreach, then turning discovery transcripts into accurate mutual action plans and MEDDPICC updates.",
+        ],
+        bullets: [
+          "5-minute pre-call account dossier from public filings, job posts, and news",
+          "Discovery transcript to MEDDPICC / SPICED deal-qualification summary",
+          "Executive follow-up email and Mutual Action Plan drafted within 10 minutes of a call",
+          "Objection-handling battlecard updater from closed-won and closed-lost notes",
+        ],
+      },
+      {
+        id: "sales-portfolio-proof",
+        title: "2. How to show AI sales skills in interviews",
+        paragraphs: [
+          "Bring a live, anonymized workflow pack to your hiring loop: pick a real public target account, show your research brief template, the exact trigger hypotheses it surfaced, and a sample post-discovery executive recap. Sales VPs immediately recognize operational rigor.",
+        ],
+        bullets: [
+          "Public-account Territory Research & POV Generator",
+          "Discovery Call Recap & Mutual Action Plan Workflow",
+          "Quarterly Pipeline Hygiene & Risk Flagging Assistant",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "Do sales hiring managers care about an AI portfolio?",
+        answer:
+          "Yes, when it looks like real sales craft — sharper account research, faster post-call execution, and cleaner CRM qualification — rather than generic prompt lists.",
+      },
+      {
+        question: "What is the easiest first AI workflow for an Account Executive?",
+        answer:
+          "Start with a structured post-discovery recap workflow that converts call notes into a buyer-ready follow-up email, next steps, and MEDDPICC field updates.",
+      },
+    ],
+    relatedSlugs: [
+      "prove-ai-skills-to-employers",
+      "ai-skills-for-marketers",
+      "how-to-build-an-ai-portfolio",
+    ],
+  },
+  {
+    slug: "ai-skills-for-project-managers",
+    category: "Role Guide",
+    title: "AI Skills for Project & Program Managers: Practical Workflows",
+    description:
+      "The highest-leverage AI workflows for project and program managers — RAID logs, stakeholder status digests, dependency triage, and portfolio proof.",
+    heroSummary:
+      "Project and program managers spend hours every week chasing updates across Slack, tickets, and meeting notes. Practical AI skills turn fragmented status noise into clear risk calls, dependency maps, and executive updates.",
+    readingTime: "7 min read",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    takeaways: [
+      "Focus on recurring coordination bottlenecks: RAID logs, weekly exec digests, and meeting-to-action tracking.",
+      "Explicitly surface unknowns, owners, and deadlines so stakeholders trust the summaries.",
+      "Turn three reusable program workflows into public portfolio artifacts with before/after artifacts.",
+    ],
+    keywords: [
+      "AI skills for project managers",
+      "AI for program managers",
+      "project management AI workflows",
+      "AI portfolio project manager",
+    ],
+    sections: [
+      {
+        id: "pm-bottlenecks",
+        title: "1. Coordination work AI handles best",
+        paragraphs: [
+          "Great project managers are judged on clarity and early risk detection, not manual note transcription. AI shines when transforming raw standup logs, ticket exports, and meeting transcripts into structured RAID (Risks, Assumptions, Issues, Dependencies) tables and audience-specific status briefs.",
+        ],
+        bullets: [
+          "Automated weekly executive status digest with green/yellow/red risk rationale",
+          "Cross-team RAID log extraction from meeting notes and issue trackers",
+          "Scope-change impact checklist comparing new asks against milestone dates",
+          "Retrospective theme clustering with concrete owner-assigned follow-ups",
+        ],
+      },
+      {
+        id: "pm-portfolio-projects",
+        title: "2. Three proof-based projects for a PM AI portfolio",
+        paragraphs: [
+          "Build anonymized examples using a realistic product-launch scenario. Include the messy multi-team inputs, your prompt or automation rules, the QA step for verifying owners and dates, and the finished executive brief.",
+        ],
+        bullets: [
+          "Multi-Team Weekly Status & Risk Escalation Synthesizer",
+          "Meeting Transcript to Action-Item & Dependency Tracker",
+          "Launch Readiness Pre-Mortem & Checklist Generator",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "How do project managers prove AI skills without coding?",
+        answer:
+          "Show end-to-end operational workflows using structured prompts, docs, spreadsheets, or light no-code automations paired with clear before/after status artifacts and error-checking rules.",
+      },
+    ],
+    relatedSlugs: [
+      "ai-skills-for-product-managers",
+      "ai-skills-for-operations-managers",
+      "how-to-build-an-ai-portfolio",
+    ],
+  },
+  {
+    slug: "ai-skills-for-hr-and-recruiting",
+    category: "Role Guide",
+    title: "AI Skills for HR & Recruiting: Compliant Workflows & Proof",
+    description:
+      "Practical, human-in-the-loop AI workflows for recruiters and People Ops teams — role scorecards, structured interview kits, onboarding guides, and portfolio proof.",
+    heroSummary:
+      "In HR and recruiting, sloppy AI automation creates legal and candidate-experience risk. High-value People teams use human-in-the-loop AI for structured scorecards, interview calibration, policy Q&A, and faster onboarding.",
+    readingTime: "7 min read",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    takeaways: [
+      "Keep hiring decisions strictly human-led; use AI to improve scorecard clarity, interview structure, and documentation.",
+      "Document fairness, privacy, and review guardrails directly inside every People Ops workflow.",
+      "Package anonymized role-intake, interview-kit, and onboarding workflows into concrete career proof.",
+    ],
+    keywords: [
+      "AI skills for HR",
+      "AI for recruiters",
+      "People Ops AI workflows",
+      "AI portfolio HR recruiting",
+    ],
+    sections: [
+      {
+        id: "safe-hr-workflows",
+        title: "1. High-value, human-in-the-loop HR and recruiting workflows",
+        paragraphs: [
+          "The safest and highest-ROI AI use cases in People Ops focus on clarity and preparation rather than automated candidate rejection. Turning messy hiring-manager intake notes into calibrated rubrics, structured interview guides, and 30-60-90 onboarding plans saves hours per requisition while improving consistency.",
+        ],
+        bullets: [
+          "Hiring-manager intake notes to structured role scorecard and job description",
+          "Competency-based interview kit and debrief summary formatter",
+          "30-60-90 day onboarding plan builder tailored to role and team docs",
+          "Internal People handbook Q&A draft assistant with policy citations",
+        ],
+      },
+      {
+        id: "hr-portfolio-proof",
+        title: "2. How to demonstrate responsible AI fluency in People roles",
+        paragraphs: [
+          "Hiring leaders in HR look for two things: practical speed and strong judgment around privacy and compliance. Show a sample workflow where PII is stripped, human review gates are explicit, and the output measurably improves interview calibration or onboarding quality.",
+        ],
+        bullets: [
+          "Role Intake to Structured Rubric & Interview Kit System",
+          "De-identified Employee Survey Theme & Action Plan Synthesizer",
+          "New-Hire 30-60-90 Onboarding Playbook Generator",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "Should HR teams use AI to auto-reject resumes?",
+        answer:
+          "No. Automated rejection creates bias, compliance, and candidate-quality risks. Focus AI on structured rubrics, interview prep, onboarding documentation, and de-identified synthesis with explicit human review.",
+      },
+    ],
+    relatedSlugs: [
+      "prove-ai-skills-to-employers",
+      "how-to-build-an-ai-portfolio",
+      "ai-upskilling-roadmap",
+    ],
+  },
   ...careerLearnArticles,
 ];
 
