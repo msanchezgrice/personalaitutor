@@ -145,6 +145,7 @@ export const LANDING_PRICING = {
     ],
     cta: "Start 7-day free trial",
     ctaSignedIn: "Open Proof Studio",
+    annualNote: "Or choose Annual ($299/year, $24.92/mo billed annually) at checkout.",
     note: "Card required to start the trial. Cancel any time before day 7 and you pay nothing.",
   },
 } as const;

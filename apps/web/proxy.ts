@@ -13,6 +13,8 @@ const isPublicRoute = createRouteMatcher([
   "/chat-onboarding-prototype(.*)",
   "/employers(.*)",
   "/learn(.*)",
+  "/privacy",
+  "/terms",
   "/tools/career-remapping",
   // Career Map + Proof Studio public surfaces (2026-11-25). Route handlers
   // under /api/career-map and /api/voice-models/public enforce their own

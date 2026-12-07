@@ -33,8 +33,8 @@ function allCopy(route: (typeof REMAPPED_ROUTES)[number]): string[] {
 }
 
 describe("Remapped library content", () => {
-  test("has the twelve assigned routes with the two fixed slugs", () => {
-    expect(REMAPPED_ROUTES).toHaveLength(12);
+  test("has the assigned routes with the two fixed slugs", () => {
+    expect(REMAPPED_ROUTES).toHaveLength(16);
     const pairs = REMAPPED_ROUTES.map((route) => `${route.fromTitle} -> ${route.toTitleId}`);
     expect(pairs).toEqual(
       expect.arrayContaining([
@@ -50,11 +50,19 @@ describe("Remapped library content", () => {
         "Brand Designer -> generative-brand-designer",
         "Product Manager -> agent-ops-lead",
         "Paralegal -> legal-ai-ops-specialist",
+        "Financial Analyst -> finance-automation-analyst",
+        "Account Executive -> ai-sales-engineer",
+        "Project Manager -> ai-operations-lead",
+        "HR Business Partner -> ai-enablement-lead",
       ]),
     );
     const slugs = REMAPPED_ROUTES.map((route) => route.slug);
     expect(slugs).toContain("marketing-manager-to-go-to-market-engineer");
     expect(slugs).toContain("qa-tester-to-model-evaluator");
+    expect(slugs).toContain("financial-analyst-to-finance-automation-analyst");
+    expect(slugs).toContain("account-executive-to-ai-sales-engineer");
+    expect(slugs).toContain("project-manager-to-ai-operations-lead");
+    expect(slugs).toContain("hr-business-partner-to-ai-enablement-lead");
   });
 
   test("every toTitleId is in the career map catalog", () => {
@@ -73,21 +81,26 @@ describe("Remapped library content", () => {
     }
   });
 
-  test("six routes are live at launch with staggered dates, Marketing Manager newest; six follow on consecutive Mondays", () => {
+  test("six routes are live at launch with staggered dates, Marketing Manager newest; scheduled & expansion routes publish on Mondays", () => {
     const dates = REMAPPED_ROUTES.map((route) => route.publishAt);
     for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const published = REMAPPED_ROUTES.slice(0, 6);
-    const scheduled = REMAPPED_ROUTES.slice(6);
+    const scheduled = REMAPPED_ROUTES.slice(6, 12);
+    const expansion = REMAPPED_ROUTES.slice(12);
     for (const route of published) expect(route.publishAt <= "2026-11-25", route.slug).toBe(true);
     expect(new Set(published.map((route) => route.publishAt)).size).toBe(6);
     expect(published[0].slug).toBe("marketing-manager-to-go-to-market-engineer");
-    // Published block runs newest -> oldest; scheduled block runs in date order.
+    // Published block runs newest -> oldest; weekly scheduled block runs in date order.
     for (let i = 1; i < published.length; i += 1) expect(published[i].publishAt < published[i - 1].publishAt).toBe(true);
     const mondays = scheduled.map((route) => new Date(`${route.publishAt}T00:00:00Z`));
     expect(scheduled[0].publishAt).toBe("2026-11-30");
     for (let i = 0; i < mondays.length; i += 1) {
       expect(mondays[i].getUTCDay(), scheduled[i].slug).toBe(1);
       if (i > 0) expect(mondays[i].getTime() - mondays[i - 1].getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+    }
+    for (const route of expansion) {
+      expect(new Date(`${route.publishAt}T00:00:00Z`).getUTCDay(), route.slug).toBe(1);
+      expect(route.publishAt >= "2026-12-07", route.slug).toBe(true);
     }
   });
 
@@ -158,7 +171,8 @@ describe("publishing schedule", () => {
   });
 
   test("everything is live after the last Monday; unknown slugs are null", () => {
-    expect(listRemappedRoutes(new Date("2027-01-04T00:00:00Z"))).toHaveLength(12);
+    expect(listRemappedRoutes(new Date("2027-01-04T00:00:00Z"))).toHaveLength(16);
+    expect(listRemappedRoutes(new Date("2026-12-07T12:00:00Z"))).toHaveLength(12);
     expect(getRemappedRoute("paralegal-to-legal-ai-operations-specialist", LAUNCH)).toBeNull();
     expect(getRemappedRoute("not-a-route", LAUNCH)).toBeNull();
     expect(getRemappedRoute("qa-tester-to-model-evaluator", LAUNCH)?.toTitleId).toBe("model-evaluator");

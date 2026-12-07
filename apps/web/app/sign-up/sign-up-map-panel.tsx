@@ -40,7 +40,7 @@ export function SignUpMapPanel() {
         ))}
       </ol>
       <p className="text-sm leading-6 text-slate-600" data-testid="sign-up-from-map-pricing">
-        7-day free trial, then $49.99/month. Card required. Cancel any time.
+        7-day free trial, then $49.99/month. Card required. Cancel any time. Or choose Annual ($299/year, $24.92/mo) at checkout.
       </p>
     </section>
   );

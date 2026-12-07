@@ -788,6 +788,265 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
       "Mistakes here have real consequences, so adoption is slow and heavily documented. Expect to write a lot of procedure.",
     ],
   },
+  {
+    slug: "financial-analyst-to-finance-automation-analyst",
+    publishAt: "2026-12-07",
+    fromTitle: "Financial Analyst",
+    fromField: "Finance",
+    toTitleId: "finance-automation-analyst",
+    intro:
+      "Close work, variance notes and vendor contract reviews used to take days of copying between sheets and documents. Finance teams now automate the extraction and first-pass commentary while keeping deterministic math inside spreadsheets and ledgers. Someone has to build those checks and catch silent errors before leadership sees them.",
+    translations: [
+      {
+        before: "Wrote monthly variance explanations from exported P&L tables",
+        now: "Builds grounded variance-commentary workflows",
+        explanation:
+          "You already know which budget line needs explanation and which noise to ignore. Writing a structured prompt that cites ledger rows turns that judgment into a repeatable close step.",
+      },
+      {
+        before: "Reconciled messy vendor invoices and department spend lines",
+        now: "Automates categorization with audit thresholds",
+        explanation:
+          "Categorizing transactions is rule work paired with exception review. An automated workflow handles the standard lines and routes unusual items to a human checklist.",
+      },
+      {
+        before: "Read vendor contracts for renewal dates, notice windows and fee caps",
+        now: "Runs structured contract-extraction pipelines",
+        explanation:
+          "Pulling key terms into a clean table is tedious by hand. Defining the exact fields to extract and verifying citations turns contract review into an auditable workflow.",
+      },
+      {
+        before: "Prepared quarterly board slides and executive Q&A notes",
+        now: "Maintains automated executive-briefing templates",
+        explanation:
+          "Executives want clear drivers and traceable numbers. Keeping calculations in formulas while using a model for first-pass narrative keeps speed high and errors low.",
+      },
+    ],
+    gaps: [
+      {
+        gap: "Your past models contain private company numbers you cannot show outside work.",
+        closeWith: "Rebuild one close or variance workflow on public filings or a clean synthetic dataset.",
+      },
+      {
+        gap: "You have not written automated verification checks for model-generated financial prose.",
+        closeWith: "Add a reconciliation checklist that verifies every figure in the draft matches a source cell.",
+      },
+      {
+        gap: "Hiring managers cannot inspect how you separate deterministic math from AI drafting.",
+        closeWith: "Publish a build log showing the raw table, the prompt rules, the audit check and what broke.",
+      },
+    ],
+    firstProject: {
+      title: "Build a synthetic monthly variance commentary checker",
+      steps: [
+        "Create a clean synthetic two-month department budget table with twelve realistic expense lines.",
+        "Calculate every variance in spreadsheet formulas so no language model ever performs arithmetic.",
+        "Write a structured prompt that turns the formula output into a short executive summary citing row numbers.",
+        "Add a written verification rubric that flags any invented driver, rounded mismatch or missing caveat.",
+        "Run the workflow on two messy edge cases and document every error the rubric caught.",
+        "Publish the table template, prompt rules and audit log as a one-page walkthrough.",
+      ],
+    },
+    watchOuts: [
+      "Finance leaders distrust any workflow that lets a language model invent or sum numbers. Always keep arithmetic in formulas, code or ledgers.",
+      "Never upload real employer books or customer invoices into public demos. Use public filings or synthetic data for anything you share.",
+      "Much of this role is documentation and exception handling rather than flashy demos. Expect to spend time on audit trails.",
+    ],
+  },
+  {
+    slug: "account-executive-to-ai-sales-engineer",
+    publishAt: "2026-12-07",
+    fromTitle: "Account Executive",
+    fromField: "Sales",
+    toTitleId: "ai-sales-engineer",
+    intro:
+      "Buyers tune out generic cold outreach, yet enterprise teams still struggle to picture how an AI workflow fits their real day-to-day operations. An account executive who knows how to run discovery, uncover operational pain and map value already holds the hardest part of sales engineering.",
+    translations: [
+      {
+        before: "Ran discovery calls to uncover workflow bottlenecks and buying criteria",
+        now: "Scopes buyer workflows for AI proof-of-concept builds",
+        explanation:
+          "Technical demos fail when they solve the wrong problem. Your discovery habit of finding the real bottleneck and decision owner is the exact input a working prototype needs.",
+      },
+      {
+        before: "Researched prospect accounts from filings, job posts and news before outreach",
+        now: "Builds repeatable pre-call account-research workflows",
+        explanation:
+          "Good account research follows a repeatable checklist of buyer signals. Automating the gathering step gives every call a sharper point of view in minutes.",
+      },
+      {
+        before: "Turned call notes into follow-up emails and mutual action plans",
+        now: "Automates discovery synthesis and qualification hygiene",
+        explanation:
+          "Structured recaps keep deals moving between champions and stakeholders. Designing a reliable transcript-to-plan workflow shows operational discipline buyers notice.",
+      },
+      {
+        before: "Handled security, adoption and rollout objections across buying committees",
+        now: "Designs guardrails and pilot evaluation criteria with buyers",
+        explanation:
+          "AI deals stall on trust and risk questions. Turning buyer objections into concrete pilot pass-fail checks is core sales engineering work.",
+      },
+    ],
+    gaps: [
+      {
+        gap: "You have demoed finished slides but have not assembled a working prototype yourself.",
+        closeWith: "Build one end-to-end buyer workflow prototype using realistic public data and test it live.",
+      },
+      {
+        gap: "Your past win stories live inside a private CRM nobody outside your team can verify.",
+        closeWith: "Publish a sanitized discovery-to-prototype walkthrough showing the problem, workflow and review checks.",
+      },
+      {
+        gap: "You have not documented failure modes or handoff limits for an AI workflow.",
+        closeWith: "Include a short risk and guardrail section explaining where human sign-off stays required.",
+      },
+    ],
+    firstProject: {
+      title: "Build a pre-call account dossier and discovery prototype",
+      steps: [
+        "Pick a public company and list the five signals you always checked before an enterprise call.",
+        "Build a workflow that takes public text inputs and drafts a one-page account brief with source citations.",
+        "Add a second step that converts a mock discovery transcript into a buyer-ready mutual action plan.",
+        "Define three failure cases, such as unsupported claims or vague next steps, and test the workflow against them.",
+        "Write a concise build log showing the brief, the action plan and what you revised after testing.",
+      ],
+    },
+    watchOuts: [
+      "Sales engineering postings vary widely in coding depth. Some expect scripting and API work while others center on workflow prototyping and buyer discovery.",
+      "Avoid showcasing generic cold-email generators. Hiring managers look for buyer preparation, qualification accuracy and tailored proof-of-concept judgment.",
+      "Do not publish real prospect transcripts or customer names. Use public companies and synthetic call notes.",
+    ],
+  },
+  {
+    slug: "project-manager-to-ai-operations-lead",
+    publishAt: "2026-12-07",
+    fromTitle: "Project Manager",
+    fromField: "Operations",
+    toTitleId: "ai-operations-lead",
+    intro:
+      "Project managers already spend their weeks turning scattered updates, unclear handoffs and shifting priorities into repeatable delivery systems. Moving repeatable coordination onto AI workflows requires the same clarity about owners, inputs, review gates and edge cases.",
+    translations: [
+      {
+        before: "Tracked cross-team risks, assumptions, issues and dependencies across meetings",
+        now: "Builds automated risk-and-dependency triage workflows",
+        explanation:
+          "A dependency log only works when definitions are crisp. Writing extraction rules that pull owners, blockers and dates from raw notes turns manual chasing into a steady workflow.",
+      },
+      {
+        before: "Compiled weekly executive status digests from tickets and standup notes",
+        now: "Automates audience-specific status reporting with review gates",
+        explanation:
+          "You already know what an executive needs to read versus what belongs in a team thread. Encoding that structure into a workflow keeps reporting clear without manual rewriting.",
+      },
+      {
+        before: "Documented team handoffs, intake forms and standard operating procedures",
+        now: "Designs AI-assisted operational runbooks with human checkpoints",
+        explanation:
+          "Every reliable automation starts as a clear procedure. Your experience spotting ambiguous handoffs prevents workflows from breaking silently.",
+      },
+      {
+        before: "Ran retrospectives and translated recurring friction into process changes",
+        now: "Audits workflow reliability and iterates on failure patterns",
+        explanation:
+          "Keeping an automated process healthy requires tracking where outputs miss the mark and tightening rules step by step.",
+      },
+    ],
+    gaps: [
+      {
+        gap: "You have managed people running a process, not an automated workflow running on a schedule.",
+        closeWith: "Automate one recurring status or intake workflow and log its outputs across several test runs.",
+      },
+      {
+        gap: "Your process docs live in internal workspaces hiring teams cannot inspect.",
+        closeWith: "Publish a sanitized workflow diagram, sample input notes and resulting risk log in public.",
+      },
+      {
+        gap: "You have not measured where an automated summary drops critical context.",
+        closeWith: "Create a short pass-fail checklist comparing raw notes against the generated digest.",
+      },
+    ],
+    firstProject: {
+      title: "Automate a weekly risk log and executive status digest",
+      steps: [
+        "Write three short synthetic team standup notes containing buried scope changes and unowned blockers.",
+        "Build a workflow that extracts a structured risk-and-dependency table with explicit owner and status fields.",
+        "Add a second step that drafts a concise five-line leadership summary calling out unknowns separately.",
+        "Insert a human sign-off checklist verifying that no blocker was dropped or softened.",
+        "Run the workflow on messy inputs, log every omission you found and refine the prompt rules.",
+        "Publish the sample notes, final digest and lessons learned as a public build log.",
+      ],
+    },
+    watchOuts: [
+      "Operations teams care about reliability more than novelty. A simple workflow with clear error handling beats a fragile chain of ten tools.",
+      "Some job descriptions use operations lead when they actually want a full-time software engineer. Check the daily tools and coding expectations early.",
+      "Do not treat an internal test run as a company-wide rollout. Be plain about the scope you tested.",
+    ],
+  },
+  {
+    slug: "hr-business-partner-to-ai-enablement-lead",
+    publishAt: "2026-12-07",
+    fromTitle: "HR Business Partner",
+    fromField: "Human Resources",
+    toTitleId: "ai-enablement-lead",
+    intro:
+      "Most companies buy AI tools and then watch adoption stall because teams lack safe playbooks, role-specific training and clear boundaries. HR business partners already know how to coach managers, roll out change across departments and balance speed with fairness and compliance.",
+    translations: [
+      {
+        before: "Coached department managers through reorganizations and new ways of working",
+        now: "Leads practical AI adoption and change-management programs",
+        explanation:
+          "Tool rollouts fail when training ignores daily work. Your habit of translating company goals into manager playbooks and office hours is the core of enablement.",
+      },
+      {
+        before: "Turned messy hiring-manager requests into structured role scorecards and rubrics",
+        now: "Builds human-in-the-loop workflow templates for non-technical teams",
+        explanation:
+          "Clear rubrics make both people decisions and AI prompts sharper. Packaging repeatable templates with explicit human review raises quality across teams.",
+      },
+      {
+        before: "Wrote workplace policies and reviewed processes for compliance and fairness",
+        now: "Defines safe-use guidelines, privacy rules and review gates",
+        explanation:
+          "Enablement stalls when employees are afraid of breaking rules. Writing concrete do-and-do-not examples with clear data boundaries gives teams confidence to practice safely.",
+      },
+      {
+        before: "Synthesized employee survey themes and onboarding feedback into action plans",
+        now: "Measures workflow adoption and curates internal proof libraries",
+        explanation:
+          "Spotting where teams get stuck and sharing working internal examples turns scattered experiments into durable habits.",
+      },
+    ],
+    gaps: [
+      {
+        gap: "You have supported change programs but have not built and documented hands-on AI workflows yourself.",
+        closeWith: "Build three safe, de-identified People workflows and publish how each review gate works.",
+      },
+      {
+        gap: "Your past training materials and policies are internal documents nobody can inspect.",
+        closeWith: "Publish a public role-enablement playbook with sample exercises and privacy guardrails.",
+      },
+      {
+        gap: "You have not shown how you test an AI workflow for bias or privacy leaks.",
+        closeWith: "Write a short red-team checklist testing de-identification and human sign-off rules.",
+      },
+    ],
+    firstProject: {
+      title: "Publish a safe role-intake and onboarding enablement kit",
+      steps: [
+        "Draft synthetic hiring-manager intake notes for one realistic role with zero personal candidate data.",
+        "Build a structured workflow that turns those notes into a competency rubric and interview scorecard.",
+        "Add a second template that generates a thirty-day onboarding plan grounded in role expectations.",
+        "Write an explicit safe-use guardrail section stating why hiring decisions stay strictly human-led.",
+        "Test the templates on a second role, note where outputs felt generic and tighten the rubric.",
+        "Publish the full kit, guardrails and revision notes on your public proof site.",
+      ],
+    },
+    watchOuts: [
+      "Never build or showcase automated candidate-rejection workflows. Responsible HR teams keep hiring decisions human-led and focus AI on structure, preparation and onboarding.",
+      "Enablement roles disappear fast if they look like slide decks instead of working habits. Show concrete workflows teams can actually run.",
+      "Expect to partner closely with legal and security teams; clear privacy boundaries are part of the craft.",
+    ],
+  },
 ];
 
 /**
@@ -807,6 +1066,10 @@ const NEARBY_STOPS: Readonly<Record<string, readonly string[]>> = {
   "brand-designer-to-generative-brand-designer": ["ai-art-director", "ai-video-producer"],
   "product-manager-to-agent-operations-lead": ["ai-product-manager", "forward-deployed-engineer"],
   "paralegal-to-legal-ai-operations-specialist": ["knowledge-ops-lead", "ai-operations-lead"],
+  "financial-analyst-to-finance-automation-analyst": ["ai-operations-lead", "ai-automation-specialist"],
+  "account-executive-to-ai-sales-engineer": ["revops-automation-lead", "gtm-engineer"],
+  "project-manager-to-ai-operations-lead": ["ai-automation-specialist", "knowledge-ops-lead"],
+  "hr-business-partner-to-ai-enablement-lead": ["ai-talent-partner", "ai-operations-lead"],
 };
 
 /** Milliseconds at which a route goes public (00:00 UTC on its publish date). */

@@ -116,6 +116,39 @@ describe("billing routes", () => {
       expect.objectContaining({
         userId: "user_123",
         returnTo: "/dashboard/chat",
+        billingInterval: "month",
+      }),
+    );
+  });
+
+  test("checkout forwards annual billingInterval when selected", async () => {
+    mockGetAuthSeed.mockResolvedValue({
+      userId: "user_annual",
+      name: "Annual User",
+      email: "annual@example.com",
+      avatarUrl: null,
+      handleBase: "annual-user",
+    });
+    mockCreateStripeCheckoutSession.mockResolvedValue({
+      profile: { id: "profile_annual", acquisition: undefined },
+      session: { id: "cs_test_annual", url: "https://checkout.stripe.com/pay/cs_test_annual" },
+    });
+
+    const response = await checkoutPost(
+      new MockNextRequest("http://localhost/api/billing/checkout", {
+        method: "POST",
+        body: JSON.stringify({ returnTo: "/dashboard/proof", billingInterval: "year" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(mockCreateStripeCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user_annual",
+        returnTo: "/dashboard/proof",
+        billingInterval: "year",
       }),
     );
   });

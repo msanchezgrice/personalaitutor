@@ -290,6 +290,9 @@ export function LandingPage({ signedIn, remappedRoutes, guides }: LandingPagePro
                 <span className={styles.planPrice}>{LANDING_PRICING.paid.price}</span>
                 <span className={styles.planCadence}>{LANDING_PRICING.paid.cadence}</span>
               </div>
+              <p className="rm-small" style={{ color: "var(--rm-accent-dark, #047857)", fontWeight: 600 }}>
+                {LANDING_PRICING.paid.annualNote}
+              </p>
               <ul className={styles.planList}>
                 {LANDING_PRICING.paid.features.map((feature) => (
                   <li key={feature}>{feature}</li>

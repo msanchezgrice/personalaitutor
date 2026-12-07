@@ -26,6 +26,8 @@ test("career map, Remapped, the launch film and agent files are public", async (
     "/map/abc123",
     "/remapped",
     "/remapped/qa-tester-to-model-evaluator",
+    "/privacy",
+    "/terms",
     "/video/the-missing-map-720p.mp4",
     "/api/career-map",
     "/api/career-map/abc123/email",

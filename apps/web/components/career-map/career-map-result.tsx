@@ -260,7 +260,9 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
               testId="career-map-cta-proof"
             />
             <span className={styles.ctaNote}>
-              {signedIn ? "Proof Studio is part of the Career Builder plan." : "Then $49.99 per month. Card required. Cancel any time."}
+              {signedIn
+                ? "Proof Studio is part of the Career Builder plan."
+                : "Then $49.99 per month. Card required. Cancel any time. Or save 50% with Annual ($299/year) at checkout."}
             </span>
           </div>
         </section>
