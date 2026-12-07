@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { notFound, redirect } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
+import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { artifactKindLabel, isPublicArtifact } from "@/lib/public-profile-proof";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import {
@@ -103,7 +104,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       description: view.project.description,
       images: [DEFAULT_OG_IMAGE_PATH],
     },
-    robots: view.profile.published ? undefined : { index: false, follow: false },
+    robots: view.profile.published && !isSyntheticOrQaHandle(view.profile.handle) ? undefined : { index: false, follow: false },
   };
 }
 

@@ -122,4 +122,37 @@ describe("anonymous assessment routing", () => {
     const completeRoute = read("apps/web/app/api/onboarding/complete/route.ts");
     expect(completeRoute).toContain("linkAnonymousAssessmentsToProfile");
   });
+
+  test("/learn hub, article pages, header, and footer route to free /map and /assessment instead of /sign-up gate", () => {
+    const learnFiles = [
+      "apps/web/components/learning-header.tsx",
+      "apps/web/components/learning-footer.tsx",
+      "apps/web/app/learn/page.tsx",
+      "apps/web/app/learn/[slug]/page.tsx",
+    ];
+    for (const file of learnFiles) {
+      const source = read(file);
+      expect(source, file).not.toContain("/sign-up?redirect_url=/onboarding/");
+    }
+
+    const header = read("apps/web/components/learning-header.tsx");
+    expect(header).toContain('href="/map"');
+    expect(header).toContain('href="/remapped"');
+
+    const footer = read("apps/web/components/learning-footer.tsx");
+    expect(footer).toContain('href="/map"');
+    expect(footer).toContain('href="/assessment"');
+    expect(footer).toContain('href="/remapped"');
+
+    const learnHub = read("apps/web/app/learn/page.tsx");
+    expect(learnHub).toContain("LearnPageTracking");
+    expect(learnHub).toContain('href="/map"');
+    expect(learnHub).toContain('href="/assessment"');
+
+    const learnArticle = read("apps/web/app/learn/[slug]/page.tsx");
+    expect(learnArticle).toContain("LearnPageTracking");
+    expect(learnArticle).toContain('href="/map"');
+    expect(learnArticle).toContain('href="/assessment"');
+    expect(learnArticle).toContain('href="/remapped"');
+  });
 });

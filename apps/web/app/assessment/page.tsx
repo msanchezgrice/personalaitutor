@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AnonymousAssessment } from "@/components/anonymous-assessment";
 import { getAuthSeed } from "@/lib/auth";
+import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import {
   BRAND_NAME,
   BRAND_X_HANDLE,
@@ -49,5 +50,27 @@ export default async function AssessmentPage() {
   const viewer = seed?.userId
     ? { name: seed.name ?? null, email: seed.email ?? null }
     : null;
-  return <AnonymousAssessment viewer={viewer} />;
+  const appLd = buildWebApplicationLd({
+    name: `${BRAND_NAME} Free AI-Readiness Assessment`,
+    description:
+      "Take the free AI assessment — no account required. Get your 0-100 AI-readiness score, your skill gaps ranked by market impact, and a 30-day plan.",
+    path: "/assessment",
+    featureList: [
+      "0-100 AI-readiness baseline score",
+      "Skill gap ranking by market impact",
+      "Personalized 30-day proof build plan",
+    ],
+  });
+  const breadcrumbLd = buildBreadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: "AI-Readiness Assessment", path: "/assessment" },
+  ]);
+
+  return (
+    <>
+      <AnonymousAssessment viewer={viewer} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
+    </>
+  );
 }

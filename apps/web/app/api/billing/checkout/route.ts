@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getUserId } from "@/lib/api";
 import { getAuthSeed } from "@/lib/auth";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
+import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createStripeCheckoutSession } from "@/lib/stripe-server";
 
@@ -71,6 +72,22 @@ export async function POST(req: NextRequest) {
         checkout_session_id: session.id,
         return_to: parsed.data?.returnTo ?? "/dashboard",
         reminder_campaign: parsed.data?.resumeEmailCampaignKey ?? null,
+      },
+    });
+
+    await captureServerPosthogEvent({
+      event: "billing_checkout_started",
+      distinctId: parsed.data?.visitorId?.trim() || seed?.userId || profile.id,
+      insertId: `checkout_started_${session.id}`,
+      properties: {
+        funnel: "acquisition_activation",
+        checkout_session_id: session.id,
+        learner_profile_id: profile.id,
+        return_to: parsed.data?.returnTo ?? "/dashboard",
+        utm_source: profile.acquisition?.last?.utmSource ?? profile.acquisition?.first?.utmSource ?? undefined,
+        utm_medium: profile.acquisition?.last?.utmMedium ?? profile.acquisition?.first?.utmMedium ?? undefined,
+        utm_campaign: profile.acquisition?.last?.utmCampaign ?? profile.acquisition?.first?.utmCampaign ?? undefined,
+        landing_path: profile.acquisition?.last?.landingPath ?? profile.acquisition?.first?.landingPath ?? undefined,
       },
     });
 

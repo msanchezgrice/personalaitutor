@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import Stripe from "stripe";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
+import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
 
 type RelayResult = {
@@ -350,6 +351,26 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
   const [meta, google] = await Promise.all([
     relayMetaFirstPaidInvoice(input),
     relayGoogleFirstPaidInvoice(input),
+    captureServerPosthogEvent({
+      event: FIRST_PAID_INVOICE_EVENT_KEY,
+      distinctId: input.userId || input.profile.id,
+      insertId: `first_paid_invoice_${input.invoice.id}`,
+      timestamp: occurredAt,
+      properties: {
+        funnel: "acquisition_activation",
+        learner_profile_id: input.profile.id,
+        invoice_id: input.invoice.id,
+        stripe_subscription_id: subscriptionId,
+        revenue: amountPaid,
+        value: amountPaid,
+        currency,
+        billing_reason: cleanText(input.invoice.billing_reason) ?? undefined,
+        utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
+        utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
+        utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+        landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
+      },
+    }),
   ]);
 
   return {

@@ -3,8 +3,12 @@ import { shouldPersistClientFunnelEvent } from "@/lib/funnel-events";
 
 type PosthogCaptureProperties = Record<string, unknown>;
 
+type PosthogCaptureOptions = {
+  transport?: "sendBeacon" | "XHR" | "fetch";
+};
+
 type PosthogClient = {
-  capture: (event: string, properties?: PosthogCaptureProperties) => void;
+  capture: (event: string, properties?: PosthogCaptureProperties, options?: PosthogCaptureOptions) => void;
   identify?: (distinctId: string, properties?: PosthogCaptureProperties) => void;
   alias?: (alias: string, distinctId?: string) => void;
   setPersonProperties?: (properties: PosthogCaptureProperties) => void;
@@ -229,7 +233,11 @@ function forwardEventToGoogleAnalytics(event: string, properties: PosthogCapture
   }
 }
 
-export function captureAnalyticsEvent(event: string, properties?: PosthogCaptureProperties) {
+export function captureAnalyticsEvent(
+  event: string,
+  properties?: PosthogCaptureProperties,
+  options?: PosthogCaptureOptions,
+) {
   const client = posthogClient();
   const eventProps = buildAnalyticsEventProps(properties);
   relayPersistedFunnelEvent(event, eventProps);
@@ -237,7 +245,11 @@ export function captureAnalyticsEvent(event: string, properties?: PosthogCapture
   if (!client) return false;
 
   try {
-    client.capture(event, eventProps);
+    if (options) {
+      client.capture(event, eventProps, options);
+    } else {
+      client.capture(event, eventProps);
+    }
     return true;
   } catch {
     return false;

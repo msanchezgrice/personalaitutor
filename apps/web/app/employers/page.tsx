@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { runtimeListTalent } from "@/lib/runtime";
+import { buildBreadcrumbLd, toSafeJsonLd } from "@/lib/seo-schema";
 import {
   BRAND_NAME,
   BRAND_X_HANDLE,
@@ -8,6 +9,7 @@ import {
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_OG_IMAGE_WIDTH,
+  getSiteUrl,
 } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -49,9 +51,25 @@ function scoreTone(score: number) {
 
 export default async function EmployersPage() {
   const featuredTalent = (await runtimeListTalent({ realOnly: true })).slice(0, 4);
+  const baseUrl = getSiteUrl();
+  const webPageLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `${BRAND_NAME} Employer Portal`,
+    description:
+      "Hire verified AI-native talent with proof-backed project history, build logs, and validated skill signals.",
+    url: `${baseUrl}/employers`,
+    publisher: { "@type": "Organization", name: BRAND_NAME, url: baseUrl },
+  };
+  const breadcrumbLd = buildBreadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: "For Employers", path: "/employers" },
+  ]);
 
   return (
     <main data-gemini-shell="1" className="gemini-light-shell employer-shell relative min-h-screen flex flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(webPageLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
       <div className="bg-glow top-[-200px] left-[-100px]"></div>
       <div
         className="bg-glow top-[20%] right-[-200px]"

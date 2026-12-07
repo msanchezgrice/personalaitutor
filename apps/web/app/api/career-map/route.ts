@@ -7,6 +7,7 @@ import {
   toCareerMapView,
 } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
+import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
@@ -165,6 +166,21 @@ export async function POST(req: NextRequest) {
     }
 
     const completed = await completeCareerMapRecord({ id: record.id, map: generated.map, model: generated.model });
+
+    await captureServerPosthogEvent({
+      event: "career_map_created",
+      distinctId: parsed.data.visitorId?.trim() || learnerProfileId || completed.id,
+      insertId: `career_map_created_${completed.id}`,
+      properties: {
+        funnel: "acquisition_activation",
+        career_map_id: completed.id,
+        source: completed.source,
+        model: completed.model ?? undefined,
+        primary_title_id: generated.map.primary.titleId,
+        chars: text.length,
+        learner_profile_id: learnerProfileId ?? undefined,
+      },
+    });
 
     const response = jsonOk({
       token: completed.token,

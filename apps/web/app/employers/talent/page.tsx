@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getEmployerFacets, runtimeListTalent } from "@/lib/runtime";
+import { buildBreadcrumbLd, toSafeJsonLd } from "@/lib/seo-schema";
 import {
   BRAND_NAME,
   BRAND_X_HANDLE,
@@ -8,6 +9,7 @@ import {
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_OG_IMAGE_WIDTH,
+  getSiteUrl,
 } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -300,6 +302,31 @@ export default async function TalentPage({
           </section>
         )}
       </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: toSafeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: `${BRAND_NAME} Talent Marketplace`,
+            description:
+              "Search AI-native candidates by verified skills, tools, and project evidence from public proof profiles.",
+            url: `${getSiteUrl()}/employers/talent`,
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: toSafeJsonLd(
+            buildBreadcrumbLd([
+              { name: "Home", path: "/" },
+              { name: "For Employers", path: "/employers" },
+              { name: "Talent Marketplace", path: "/employers/talent" },
+            ]),
+          ),
+        }}
+      />
     </main>
   );
 }

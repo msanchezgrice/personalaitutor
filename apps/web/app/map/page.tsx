@@ -4,6 +4,7 @@ import { CAREER_MAP_TITLES } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
+import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 import styles from "@/components/career-map/career-map.module.css";
 
@@ -31,8 +32,25 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
   const from = first(params.from);
   const startWithUpload = first(params.upload) === "1";
 
+  const appLd = buildWebApplicationLd({
+    name: `${BRAND_NAME} Career Map`,
+    description: DESCRIPTION,
+    path: "/map",
+    featureList: [
+      "Resume and experience mapping to AI-era job titles",
+      "Line-by-line transferable skill citations",
+      "3-part proof plan with shareable career map link",
+    ],
+  });
+  const breadcrumbLd = buildBreadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: "Career Map", path: "/map" },
+  ]);
+
   return (
     <div className={`rm ${styles.pageRoot}`}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
       <RemapSiteHeader signedIn={Boolean(seed?.userId)} hidePrimaryAction />
       <main>
         <section className={`rm-container ${styles.inputSection}`} aria-labelledby="career-map-input-title">

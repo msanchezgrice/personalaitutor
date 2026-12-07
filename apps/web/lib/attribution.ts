@@ -209,6 +209,13 @@ export const attributionCaptureScript = `
     return trimmed.slice(0, maxLen || 300);
   }
 
+  function redactOptional(value) {
+    if (typeof value !== "string") return value;
+    return value
+      .replace(/(\\/map\\/)[A-Za-z0-9_%.~-]{8,}/g, "$1:token")
+      .replace(/(\\/api\\/(?:career-map|og\\/map)\\/)[A-Za-z0-9_%.~-]{8,}/g, "$1:token");
+  }
+
   function readStorage() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);

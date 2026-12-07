@@ -76,6 +76,7 @@ import { callOpenAiResponses, extractOpenAiOutputText } from "./openai-responses
 import { briefingNewsForPath } from "./daily-briefing";
 import { mergeAttribution } from "./attribution";
 import { recordPersistedFunnelEvent } from "./funnel-events-server";
+import { captureServerPosthogEvent } from "./posthog-server";
 import { billingAccessAllowed, normalizeBillingStatus } from "./billing";
 import { avoidReservedProfileHandle, isReservedProfileHandle } from "./reserved-handles";
 
@@ -2131,6 +2132,24 @@ export async function runtimeUpsertBillingSubscription(input: {
         billing_status: subscription.status,
         stripe_subscription_id: subscription.stripeSubscriptionId,
         stripe_customer_id: subscription.stripeCustomerId,
+      },
+    });
+
+    await captureServerPosthogEvent({
+      event: "billing_checkout_completed",
+      distinctId: input.userId || profile.id,
+      insertId: `checkout_completed_${subscription.stripeSubscriptionId}`,
+      timestamp: subscription.updatedAt,
+      properties: {
+        funnel: "acquisition_activation",
+        learner_profile_id: profile.id,
+        billing_status: subscription.status,
+        stripe_subscription_id: subscription.stripeSubscriptionId,
+        stripe_customer_id: subscription.stripeCustomerId,
+        utm_source: profile.acquisition?.last?.utmSource ?? profile.acquisition?.first?.utmSource ?? undefined,
+        utm_medium: profile.acquisition?.last?.utmMedium ?? profile.acquisition?.first?.utmMedium ?? undefined,
+        utm_campaign: profile.acquisition?.last?.utmCampaign ?? profile.acquisition?.first?.utmCampaign ?? undefined,
+        landing_path: profile.acquisition?.last?.landingPath ?? profile.acquisition?.first?.landingPath ?? undefined,
       },
     });
   }

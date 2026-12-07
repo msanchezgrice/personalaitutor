@@ -4,6 +4,7 @@ import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
+import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import { getTutorSessionForProject } from "@/lib/tutor-session";
 import {
@@ -139,7 +140,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       description: profile.bio,
       images: [DEFAULT_OG_IMAGE_PATH],
     },
-    robots: profile.published ? undefined : { index: false, follow: false },
+    robots: profile.published && !isSyntheticOrQaHandle(profile.handle) ? undefined : { index: false, follow: false },
   };
 }
 
@@ -227,7 +228,7 @@ function proofSiteMetadata(profile: UserProfile, site: ProofSite): Metadata {
       description,
       images: [DEFAULT_OG_IMAGE_PATH],
     },
-    robots: profile.published ? undefined : { index: false, follow: false },
+    robots: profile.published && !isSyntheticOrQaHandle(profile.handle) ? undefined : { index: false, follow: false },
   };
 }
 

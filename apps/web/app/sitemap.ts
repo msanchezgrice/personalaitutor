@@ -9,6 +9,7 @@ import {
   exampleProjects,
 } from "@/app/u/public-profile-utils";
 import { getLearnArticles } from "@/lib/learn-content";
+import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { listRemappedRoutes } from "@/lib/remapped/routes";
 import { getSiteUrl } from "@/lib/site";
 
@@ -54,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const talentRows = await runtimeListTalent({ realOnly: true });
-    const handles = [...new Set(talentRows.map((row) => row.handle).filter(Boolean))].slice(0, 200);
+    const handles = [...new Set(talentRows.map((row) => row.handle).filter((handle) => Boolean(handle) && !isSyntheticOrQaHandle(handle)))].slice(0, 200);
     await Promise.all(
       handles.map(async (handle) => {
         urls.add(`${appBaseUrl}/u/${handle}`);

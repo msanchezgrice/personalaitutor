@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
+import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { runtimeFindUserByHandle, runtimeFindUserById } from "@/lib/runtime";
 import { BRAND_NAME, BRAND_X_HANDLE, getSiteUrl } from "@/lib/site";
 import { findBuildLogPostBySlug } from "@/lib/build-log/store";
@@ -87,7 +88,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       description,
       images: isPublic ? [ogImage] : undefined,
     },
-    robots: isPublic ? undefined : { index: false, follow: false },
+    robots: isPublic && !isSyntheticOrQaHandle(profile.handle) ? undefined : { index: false, follow: false },
   };
 }
 
