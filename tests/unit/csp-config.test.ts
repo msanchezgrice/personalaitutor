@@ -33,6 +33,7 @@ describe("content security policy allows the Google tag", () => {
     expect(scriptSrc).toContain("https://googleads.g.doubleclick.net");
     expect(scriptSrc).toContain("https://www.googleadservices.com");
     expect(scriptSrc).toContain("https://selfimprove-iota.vercel.app");
+    expect(scriptSrc).toContain("https://shipsitself.com");
   });
 
   test("connect-src allows GA4 + Google Ads measurement endpoints", async () => {
@@ -46,6 +47,7 @@ describe("content security policy allows the Google tag", () => {
     expect(connectSrc).toContain("https://ad.doubleclick.net");
     expect(connectSrc).toContain("https://googleads.g.doubleclick.net");
     expect(connectSrc).toContain("https://selfimprove-iota.vercel.app");
+    expect(connectSrc).toContain("https://shipsitself.com");
   });
 
   test("img-src already permits any https image beacon", async () => {
