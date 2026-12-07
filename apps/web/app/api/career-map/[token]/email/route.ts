@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/runtime";
 import { sendCareerMapEmail } from "@/lib/career-map/email";
 import { CAREER_MAP_EMAIL_LOCKED, captureCareerMapEmail, findCareerMapByToken, markCareerMapEmailSent } from "@/lib/career-map/store";
 import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
+import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -89,6 +90,18 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
         }
       }
     }
+
+    await captureServerPosthogEvent({
+      event: "career_map_email_captured",
+      distinctId: captured.visitorId || captured.learnerProfileId || captured.id,
+      insertId: `career_map_email_${captured.id}`,
+      properties: {
+        funnel: "acquisition_activation",
+        career_map_id: captured.id,
+        source: captured.source,
+        emailed,
+      },
+    });
 
     return jsonOk({ captured: true, emailed, mapPath });
   } catch (error) {

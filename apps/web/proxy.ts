@@ -26,6 +26,7 @@ const isPublicRoute = createRouteMatcher([
   // they must be listed or signed-out agents get redirected to sign-in.
   "/llms.txt",
   "/agents.md",
+  "/4e7a9c2b8f1d4a6e9b3c5d7f8a0e2b4c.txt",
   "/.well-known/(.*)",
   "/downloads/career-remapping-workbook.pdf",
   "/learning(.*)",

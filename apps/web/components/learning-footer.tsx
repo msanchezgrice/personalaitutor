@@ -38,11 +38,11 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
             </div>
 
             <div className="min-w-0 flex flex-col gap-3 sm:flex-row">
-              <a href="/sign-up?redirect_url=/onboarding/" className="btn btn-primary justify-center">
-                Start Assessment
-              </a>
-              <Link href="/u/alex-chen-ai" className="btn btn-secondary justify-center">
-                Example Profile
+              <Link href="/map" className="btn btn-primary justify-center" data-learn-cta="footer-map">
+                Map My Career Free
+              </Link>
+              <Link href="/assessment" className="btn btn-secondary justify-center" data-learn-cta="footer-assessment">
+                Free Assessment
               </Link>
             </div>
           </div>
@@ -81,6 +81,11 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
                   {collection.label}
                 </a>
               ))}
+              <a href="/map" className="block hover:text-slate-900 transition">Career Map (Free)</a>
+              <a href="/remapped" className="block hover:text-slate-900 transition">Remapped Roles</a>
+              <a href="/assessment" className="block hover:text-slate-900 transition">AI Readiness Assessment</a>
+              <a href="/tools/career-remapping" className="block hover:text-slate-900 transition">Free Career Tools</a>
+              <a href="/u/maya-ortiz" className="block hover:text-slate-900 transition">Example Proof Profile</a>
               <a href="/" className="block hover:text-slate-900 transition">Home</a>
               <a href="/employers" className="block hover:text-slate-900 transition">For Employers</a>
             </div>

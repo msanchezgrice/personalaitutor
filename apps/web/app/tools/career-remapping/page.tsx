@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CareerTools } from "@/components/career-tools";
 import { LearningHeader } from "@/components/learning-header";
 import { LearningFooter } from "@/components/learning-footer";
+import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
+import { BRAND_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Free Career Remapping Tools: Skills, Resume and Project Plans | My AI Skill Tutor",
@@ -12,7 +14,21 @@ export const metadata: Metadata = {
 };
 
 export default function CareerRemappingToolsPage() {
+  const appLd = buildWebApplicationLd({
+    name: `${BRAND_NAME} Free Career Remapping Tools`,
+    description:
+      "Map your past tasks to possible career directions, draft resume evidence, and plan a proof project. Five free browser exercises with downloadable notes and no account required.",
+    path: "/tools/career-remapping",
+  });
+  const breadcrumbLd = buildBreadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: "Learning Journal", path: "/learn" },
+    { name: "Career Remapping Tools", path: "/tools/career-remapping" },
+  ]);
+
   return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
     <main data-gemini-shell="1" className="gemini-light-shell learning-shell relative min-h-screen overflow-hidden pt-48 text-white md:pt-36">
       <LearningHeader active="learning" activeTab="career-proof" secondaryAction={{ href: "/learn", label: "All Guides" }} />
       <div className="container max-w-6xl py-12">

@@ -32,6 +32,7 @@ test("career map, Remapped, the launch film and agent files are public", async (
     "/api/voice-models/public/maya-ortiz/maya-voice-v1/run",
     "/llms.txt",
     "/agents.md",
+    "/4e7a9c2b8f1d4a6e9b3c5d7f8a0e2b4c.txt",
     "/.well-known/agent-card.json",
   ]) {
     const response = await request(async () => ({ userId: null }), makeRequest(path));

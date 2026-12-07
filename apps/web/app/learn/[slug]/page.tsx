@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LearnPageTracking } from "@/components/learn-page-tracking";
 import { LearningFooter } from "@/components/learning-footer";
 import { LearningHeader } from "@/components/learning-header";
 import { LearnContentBlocks } from "@/components/learn-content-blocks";
@@ -204,6 +205,7 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
 
   return (
     <>
+      <LearnPageTracking slug={article.slug} category={article.category} />
       <main data-gemini-shell="1" className="gemini-light-shell learning-shell relative min-h-screen overflow-hidden pt-48 text-white md:pt-36">
         <div className="bg-glow top-[-180px] left-[-120px] opacity-45"></div>
         <div
@@ -244,11 +246,14 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
               <div className="mt-8 flex flex-wrap gap-3">
                 {article.tool ? <a href="#career-tool" className="btn btn-secondary">Try the free exercise</a> : null}
                 {article.resource ? <a href={article.resource.href} download={article.resource.download || undefined} className="btn btn-primary max-w-full whitespace-normal text-center" data-testid="career-workbook-cta">{article.resource.label}</a> : null}
-                <a href={article.tool ? "/assessment/" : "/sign-up?redirect_url=/onboarding/"} className="btn btn-primary">
-                  Start Assessment
-                </a>
-                <Link href="/u/alex-chen-ai" className="btn btn-secondary">
-                  See Example Profile
+                <Link href="/map" className="btn btn-primary" data-learn-cta="article-hero-map">
+                  Map My Career Free
+                </Link>
+                <Link href="/assessment" className="btn btn-secondary" data-learn-cta="article-hero-assessment">
+                  Free AI Assessment
+                </Link>
+                <Link href="/u/maya-ortiz" className="btn btn-secondary" data-learn-cta="article-hero-example">
+                  See Example Proof
                 </Link>
               </div>
             </div>
@@ -399,8 +404,18 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
                   The highest-leverage path is still the same: one guide becomes one workflow, one workflow becomes one project, and one project becomes visible proof.
                 </p>
                 <div className="flex flex-col gap-3">
-                  <a href="/sign-up?redirect_url=/onboarding/" className="btn btn-primary text-center">Start Assessment</a>
-                  <a href="/u/alex-chen-ai" className="btn btn-secondary text-center">See Example Profile</a>
+                  <Link href="/map" className="btn btn-primary text-center" data-learn-cta="article-sidebar-map">
+                    Map My Career Free
+                  </Link>
+                  <Link href="/assessment" className="btn btn-secondary text-center" data-learn-cta="article-sidebar-assessment">
+                    Start Free Assessment
+                  </Link>
+                  <Link href="/remapped" className="btn btn-secondary text-center" data-learn-cta="article-sidebar-remapped">
+                    Browse Remapped Roles
+                  </Link>
+                  <Link href="/u/maya-ortiz" className="btn btn-secondary text-center" data-learn-cta="article-sidebar-example">
+                    See Example Proof
+                  </Link>
                 </div>
               </section>
 

@@ -27,6 +27,8 @@ export type CareerMapFunnelEventKey = (typeof CAREER_MAP_FUNNEL_EVENTS)[number];
 export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   "landing_page_viewed",
   "landing_cta_clicked",
+  "learn_page_viewed",
+  "learn_cta_clicked",
   "auth_sign_up_page_viewed",
   "auth_sign_up_completed",
   "auth_sign_in_completed",
@@ -59,6 +61,8 @@ export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
 export type PersistedFunnelEventKey =
   | "landing_page_viewed"
   | "landing_cta_clicked"
+  | "learn_page_viewed"
+  | "learn_cta_clicked"
   | "auth_sign_up_page_viewed"
   | "auth_sign_up_completed"
   | "auth_sign_in_completed"

@@ -26,9 +26,13 @@ async function readCspDirectives() {
 }
 
 describe("content security policy allows the Google tag", () => {
-  test("script-src allows the gtag.js loader", async () => {
+  test("script-src allows the gtag.js loader and remarketing / selfimprove scripts", async () => {
     const directives = await readCspDirectives();
-    expect(directives.get("script-src")).toContain("https://www.googletagmanager.com");
+    const scriptSrc = directives.get("script-src") ?? "";
+    expect(scriptSrc).toContain("https://www.googletagmanager.com");
+    expect(scriptSrc).toContain("https://googleads.g.doubleclick.net");
+    expect(scriptSrc).toContain("https://www.googleadservices.com");
+    expect(scriptSrc).toContain("https://selfimprove-iota.vercel.app");
   });
 
   test("connect-src allows GA4 + Google Ads measurement endpoints", async () => {
@@ -38,6 +42,10 @@ describe("content security policy allows the Google tag", () => {
     expect(connectSrc).toContain("https://analytics.google.com");
     expect(connectSrc).toContain("https://stats.g.doubleclick.net");
     expect(connectSrc).toContain("https://www.googletagmanager.com");
+    expect(connectSrc).toContain("https://www.google.com");
+    expect(connectSrc).toContain("https://ad.doubleclick.net");
+    expect(connectSrc).toContain("https://googleads.g.doubleclick.net");
+    expect(connectSrc).toContain("https://selfimprove-iota.vercel.app");
   });
 
   test("img-src already permits any https image beacon", async () => {

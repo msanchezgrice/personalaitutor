@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LearnPageTracking } from "@/components/learn-page-tracking";
 import { LearningFooter } from "@/components/learning-footer";
 import { LearningHeader } from "@/components/learning-header";
 import { getLearnArticles } from "@/lib/learn-content";
@@ -105,6 +106,7 @@ export default function LearnHubPage() {
 
   return (
     <>
+      <LearnPageTracking />
       <main data-gemini-shell="1" className="gemini-light-shell learning-shell relative min-h-screen overflow-hidden pt-48 text-white md:pt-36">
         <div className="bg-glow top-[-180px] left-[-80px] opacity-45"></div>
         <div
@@ -131,10 +133,13 @@ export default function LearnHubPage() {
               <p className="mb-8 max-w-2xl text-xl leading-relaxed text-gray-400">
                 Read practical guides on what to learn, what to build, and how to turn that work into public proof employers can inspect.
               </p>
-              <div className="mb-10 flex flex-col gap-4 sm:flex-row">
-                <a href="/sign-up?redirect_url=/onboarding/" className="btn btn-primary px-8 py-4 text-lg">
-                  Start Assessment
-                </a>
+              <div className="mb-10 flex flex-wrap gap-4">
+                <Link href="/map" className="btn btn-primary px-8 py-4 text-lg" data-learn-cta="hub-hero-map">
+                  Map My Career Free
+                </Link>
+                <Link href="/assessment" className="btn btn-secondary px-8 py-4 text-lg" data-learn-cta="hub-hero-assessment">
+                  Start Free Assessment
+                </Link>
                 <a href="#all-guides" className="btn btn-secondary px-8 py-4 text-lg">
                   Browse Guides
                 </a>

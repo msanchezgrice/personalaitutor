@@ -53,21 +53,22 @@ export function LearningHeader({ active = "learning", activeTab = null, secondar
           </Link>
 
           <nav className="nav-links hidden md:flex">
+            <Link href="/map" className={navLinkClass(false)}>Career Map</Link>
+            <Link href="/remapped" className={navLinkClass(false)}>Remapped</Link>
             <Link href="/learn" className={navLinkClass(active === "learning")}>Learning</Link>
-            <Link href="/u/alex-chen-ai" className={navLinkClass(active === "proof")}>Public Proof</Link>
             <Link href="/employers" className={navLinkClass(active === "employers")}>For Employers</Link>
           </nav>
 
           <div className="flex items-center gap-3">
             {secondaryAction ? (
-              <a href={secondaryAction.href} className="btn btn-secondary hidden sm:inline-flex">
+              <a href={secondaryAction.href} className="btn btn-secondary hidden sm:inline-flex" data-learn-cta="header-secondary">
                 {secondaryAction.label}
               </a>
             ) : null}
-            <a href="/sign-up?redirect_url=/onboarding/" className="btn btn-primary px-4 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base">
-              <span className="sm:hidden">Start</span>
-              <span className="hidden sm:inline">Start Assessment</span>
-            </a>
+            <Link href="/map" className="btn btn-primary px-4 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base" data-learn-cta="header-map">
+              <span className="sm:hidden">Free Map</span>
+              <span className="hidden sm:inline">Map Career Free</span>
+            </Link>
           </div>
         </div>
 

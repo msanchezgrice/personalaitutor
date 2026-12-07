@@ -43,6 +43,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-upskilling-roadmap",
     category: "AI Upskilling",
     title: "AI Upskilling Roadmap for Working Professionals",
+    metaTitle: "AI Upskilling Roadmap: 30-Day Skill & Proof Plan",
     description:
       "A practical roadmap for learning AI skills, building useful workflows, and creating proof-based portfolio projects that actually help your career.",
     heroSummary:
@@ -179,6 +180,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "how-to-build-an-ai-portfolio",
     category: "AI Portfolio",
     title: "How to Build an AI Portfolio That Employers Trust",
+    metaTitle: "How to Build an AI Portfolio With Examples (2026)",
     description:
       "A clear framework for turning AI projects into portfolio pages with build logs, artifacts, outcomes, and employer-facing proof.",
     heroSummary:
@@ -314,6 +316,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "prove-ai-skills-to-employers",
     category: "Career Proof",
     title: "How to Prove AI Skills to Employers Without a Computer Science Degree",
+    metaTitle: "How to Prove AI Skills to Employers Without a Degree",
     description:
       "A practical guide to showing AI skills through projects, artifacts, workflow evidence, and employer-friendly narratives instead of generic certifications.",
     heroSummary:
@@ -579,6 +582,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-marketers",
     category: "Role Guide",
     title: "AI Skills for Marketers: What to Learn, Build, and Publish",
+    metaTitle: "AI Skills for Marketers: Workflows & Portfolio Proof",
     description:
       "A practical guide to the AI skills marketers should learn first, the workflows that matter most, and the projects that create portfolio proof.",
     heroSummary:
@@ -696,6 +700,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-operations-managers",
     category: "Role Guide",
     title: "AI Skills for Operations Managers: Workflows That Actually Matter",
+    metaTitle: "AI Skills for Ops Managers: Workflows & Proof",
     description:
       "The most useful AI skills for operations managers, which automations to learn first, and how to turn process improvement into public proof.",
     heroSummary:
@@ -813,6 +818,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "prompt-engineering-for-workflows",
     category: "Skill Guide",
     title: "Prompt Engineering for Workflows, Not Just One-Off Outputs",
+    metaTitle: "Prompt Engineering for Workflows: Systems & Examples",
     description:
       "A practical guide to prompt engineering when the goal is reliable workflows, better outputs, and proof-based AI projects instead of isolated prompt tricks.",
     heroSummary:
@@ -1178,6 +1184,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-finance-and-fpa",
     category: "Role Guide",
     title: "AI Skills for Finance & FP&A Analysts: Workflows & Portfolio Proof",
+    metaTitle: "AI Skills for Finance & FP&A: Workflows & Proof",
     description:
       "Practical AI workflows for finance and FP&A professionals — variance commentary, board-deck prep, contract extraction, and how to package work into hiring-ready portfolio proof.",
     heroSummary:
@@ -1260,6 +1267,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-sales-and-account-executives",
     category: "Role Guide",
     title: "AI Skills for Sales & Account Executives: Workflows & Proof",
+    metaTitle: "AI Skills for Sales & AEs: Workflows & Proof",
     description:
       "How account executives, SDRs, and RevOps pros use AI for account research, call follow-ups, mutual action plans, and verifiable portfolio proof.",
     heroSummary:
@@ -1328,6 +1336,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-project-managers",
     category: "Role Guide",
     title: "AI Skills for Project & Program Managers: Practical Workflows",
+    metaTitle: "AI Skills for Project Managers: Workflows & Proof",
     description:
       "The highest-leverage AI workflows for project and program managers — RAID logs, stakeholder status digests, dependency triage, and portfolio proof.",
     heroSummary:
@@ -1390,6 +1399,7 @@ export const learnArticles: LearnArticle[] = [
     slug: "ai-skills-for-hr-and-recruiting",
     category: "Role Guide",
     title: "AI Skills for HR & Recruiting: Compliant Workflows & Proof",
+    metaTitle: "AI Skills for HR & Recruiting: Workflows & Proof",
     description:
       "Practical, human-in-the-loop AI workflows for recruiters and People Ops teams — role scorecards, structured interview kits, onboarding guides, and portfolio proof.",
     heroSummary:

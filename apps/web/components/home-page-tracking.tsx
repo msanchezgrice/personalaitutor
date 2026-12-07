@@ -42,12 +42,16 @@ export function HomePageTracking() {
       if (!(target instanceof Element)) return;
       const node = target.closest<HTMLElement>(LANDING_CTA_SELECTOR);
       if (!node) return;
-      captureAnalyticsEvent("landing_cta_clicked", {
-        funnel: "acquisition_activation",
-        location: node.getAttribute("data-cta-location") ?? (node.closest("header") ? "nav" : "page"),
-        cta: ctaName(node),
-        destination: ctaDestination(node),
-      });
+      captureAnalyticsEvent(
+        "landing_cta_clicked",
+        {
+          funnel: "acquisition_activation",
+          location: node.getAttribute("data-cta-location") ?? (node.closest("header") ? "nav" : "page"),
+          cta: ctaName(node),
+          destination: ctaDestination(node),
+        },
+        { transport: "sendBeacon" },
+      );
     };
 
     document.addEventListener("click", onClick, { capture: true });
