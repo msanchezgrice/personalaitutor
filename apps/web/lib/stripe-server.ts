@@ -51,7 +51,12 @@ function requiredEnv(name: string) {
   return value;
 }
 
-export function getStripePriceId() {
+export type BillingInterval = "month" | "year";
+
+export function getStripePriceId(billingInterval: BillingInterval = "month") {
+  if (billingInterval === "year") {
+    return requiredEnv("STRIPE_ANNUAL_PRICE_ID");
+  }
   return requiredEnv("STRIPE_PRICE_ID");
 }
 
@@ -239,9 +244,11 @@ export async function createStripeCheckoutSession(input: {
   avatarUrl?: string | null;
   handleBase?: string;
   returnTo?: string | null;
+  billingInterval?: BillingInterval;
   resumeEmailDeliveryId?: string | null;
   resumeEmailCampaignKey?: BillingCheckoutReminderKey | null;
 }) {
+  const billingInterval: BillingInterval = input.billingInterval === "year" ? "year" : "month";
   const profile = await runtimeGetOrCreateProfile({
     userId: input.userId,
     name: input.name,
@@ -259,7 +266,7 @@ export async function createStripeCheckoutSession(input: {
 
   const session = await stripe.checkout.sessions.create(
     buildStripeCheckoutSessionParams({
-      priceId: getStripePriceId(),
+      priceId: getStripePriceId(billingInterval),
       successUrl: urls.successUrl,
       cancelUrl: urls.cancelUrl,
       customerId,

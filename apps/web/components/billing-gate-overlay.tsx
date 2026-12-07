@@ -20,13 +20,15 @@ export function BillingGateOverlay({
   resumeEmailDeliveryId = null,
   resumeEmailCampaignKey = null,
 }: BillingGateOverlayProps) {
+  const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const returnToReport = returnToReportProp || "/onboarding?view=report";
   const autoStartedRef = useRef(false);
   const viewedRef = useRef(false);
 
-  async function handleCheckoutStart() {
+  async function handleCheckoutStart(intervalOverride?: "month" | "year") {
+    const selectedInterval = intervalOverride ?? billingInterval;
     try {
       setPending(true);
       setError(null);
@@ -39,6 +41,7 @@ export function BillingGateOverlay({
         credentials: "same-origin",
         body: JSON.stringify({
           returnTo,
+          billingInterval: selectedInterval,
           visitorId: getOrCreateFunnelVisitorId(),
           resumeEmailDeliveryId,
           resumeEmailCampaignKey,
@@ -58,6 +61,7 @@ export function BillingGateOverlay({
       captureAnalyticsEvent("billing_checkout_started", {
         checkout_session_id: typeof payload?.sessionId === "string" ? payload.sessionId : null,
         return_to: returnTo,
+        billing_interval: selectedInterval,
         source: resumeEmailCampaignKey ?? "billing_gate",
       });
       trackAdCheckoutStarted({
@@ -117,13 +121,66 @@ export function BillingGateOverlay({
           </ul>
           <p className="text-center text-sm text-slate-200">Cancel anytime. Satisfaction guaranteed.</p>
         </div>
+        <div
+          className="mt-6 grid gap-3 sm:grid-cols-2"
+          role="radiogroup"
+          aria-label="Choose billing cadence"
+          data-billing-interval-picker="1"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={billingInterval === "month"}
+            data-billing-interval="month"
+            disabled={pending}
+            onClick={() => setBillingInterval("month")}
+            className={`rounded-2xl border p-4 text-left transition ${
+              billingInterval === "month"
+                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
+                : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Monthly</span>
+              <span className="text-xs text-slate-300">7 days free</span>
+            </div>
+            <div className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+              $49.99<span className="text-sm font-normal text-slate-300">/month</span>
+            </div>
+            <div className="mt-1 text-xs text-slate-300">Flexible month-to-month access</div>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={billingInterval === "year"}
+            data-billing-interval="year"
+            disabled={pending}
+            onClick={() => setBillingInterval("year")}
+            className={`rounded-2xl border p-4 text-left transition ${
+              billingInterval === "year"
+                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
+                : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Annual</span>
+              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                Save 50%
+              </span>
+            </div>
+            <div className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+              $299<span className="text-sm font-normal text-slate-300">/year</span>
+            </div>
+            <div className="mt-1 text-xs text-slate-300">$24.92/month billed annually after trial</div>
+          </button>
+        </div>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button
             type="button"
             data-billing-gate-checkout="1"
             className="btn btn-primary min-w-[220px] justify-center disabled:cursor-not-allowed disabled:opacity-70"
             disabled={pending}
-            onClick={handleCheckoutStart}
+            onClick={() => void handleCheckoutStart()}
           >
             {pending ? "Redirecting..." : "Start 7-Day Free Trial"}
           </button>
@@ -138,7 +195,9 @@ export function BillingGateOverlay({
           </button>
         </div>
         <p data-billing-gate-footnote="1" className="mt-5 text-sm text-slate-300">
-          Auto-renews at $49.99/month unless canceled before trial end.
+          {billingInterval === "year"
+            ? "Auto-renews at $299/year ($24.92/month, save 50%) unless canceled before trial end."
+            : "Auto-renews at $49.99/month unless canceled before trial end."}
         </p>
         {error ? <p data-billing-gate-error="1" className="mt-4 text-sm font-medium text-white">{error}</p> : null}
       </div>

@@ -31,5 +31,9 @@ describe("billing gate overlay", () => {
     expect(source).toContain('data-billing-gate-subcopy="1"');
     expect(source).toContain('data-billing-gate-footnote="1"');
     expect(source).toContain('data-billing-gate-error="1"');
+    expect(source).toContain('data-billing-interval-picker="1"');
+    expect(source).toContain('data-billing-interval="year"');
+    expect(source).toContain("$299");
+    expect(source).toContain("Save 50%");
   });
 });
