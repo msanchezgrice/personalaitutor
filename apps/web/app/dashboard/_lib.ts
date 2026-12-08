@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { getAuthSeed } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-access";
+import { ATTRIBUTION_COOKIE_KEY, parseAttributionCookieValue } from "@/lib/attribution";
 import { linkAnonymousAssessmentsToProfile } from "@/lib/anonymous-assessment";
 import { linkCareerMapsForLearner, readCareerMapCookieToken } from "@/lib/career-map-linking";
 import {
@@ -58,10 +60,20 @@ function greetingForServerTime(date = new Date()) {
   return "Good Evening";
 }
 
+async function readDashboardCookieAttribution() {
+  try {
+    const store = await cookies();
+    return parseAttributionCookieValue(store.get(ATTRIBUTION_COOKIE_KEY)?.value) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function getDashboardBillingState(
   seed: Awaited<ReturnType<typeof getAuthSeed>>,
   options?: { checkoutSessionId?: string | null; onboardingSessionId?: string | null },
 ) {
+  const cookieAcquisition = seed?.userId ? await readDashboardCookieAttribution() : undefined;
   const onboardingSessionId = options?.onboardingSessionId?.trim();
   if (seed?.userId && onboardingSessionId) {
     try {
@@ -91,6 +103,7 @@ async function getDashboardBillingState(
           email: seed.email ?? null,
           avatarUrl: seed.avatarUrl ?? null,
           handleBase: seed.handleBase,
+          acquisition: cookieAcquisition,
         }
       : undefined,
   });

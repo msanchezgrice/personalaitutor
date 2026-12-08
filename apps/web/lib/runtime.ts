@@ -1910,6 +1910,7 @@ export async function runtimeGetBillingAccessState(input: {
     handleBase?: string;
     avatarUrl?: string | null;
     email?: string | null;
+    acquisition?: AcquisitionAttribution;
   };
 }): Promise<RuntimeBillingAccessState> {
   const userId = String(input.userId || "").trim();
@@ -1928,6 +1929,7 @@ export async function runtimeGetBillingAccessState(input: {
     email: input.seed?.email ?? null,
     avatarUrl: input.seed?.avatarUrl ?? null,
     handleBase: input.seed?.handleBase,
+    acquisition: input.seed?.acquisition,
   });
   const subscription = await runtimeGetBillingSubscription(profile.id);
   const status = normalizeBillingStatus(subscription?.status);

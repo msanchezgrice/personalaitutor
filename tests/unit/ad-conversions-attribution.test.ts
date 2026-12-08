@@ -85,4 +85,67 @@ describe("ad conversion attribution payload", () => {
     expect(stored.first?.referrer).toBe("https://www.google.com/search?q=ai+portfolio");
     expect(doc.cookie).toContain(`${ATTRIBUTION_STORAGE_KEY}=`);
   });
+
+  test("preserves last-touch Meta UTMs and fbclid across internal navigation and external redirects without UTMs", () => {
+    const storage = new Map<string, string>();
+    const localStorageMock = {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+    };
+
+    const runStep = (search: string, pathname: string, referrer: string) => {
+      const doc = { referrer, cookie: "" };
+      const context = {
+        URLSearchParams,
+        Date,
+        JSON,
+        encodeURIComponent,
+        decodeURIComponent,
+        window: {
+          location: { search, pathname, protocol: "https:", host: "www.myaiskilltutor.com" },
+          localStorage: localStorageMock,
+        },
+        document: doc,
+        localStorage: localStorageMock,
+      };
+      vm.runInNewContext(attributionCaptureScript, context);
+      return JSON.parse(storage.get(ATTRIBUTION_STORAGE_KEY) ?? "{}") as {
+        first?: Record<string, string>;
+        last?: Record<string, string>;
+      };
+    };
+
+    // Step 1: Land from Meta Paid Social ad
+    const afterLanding = runStep(
+      "?utm_source=meta&utm_medium=paid_social&utm_campaign=train_own_model&utm_content=ad1&fbclid=fbclid_abc",
+      "/",
+      "https://l.facebook.com/",
+    );
+    expect(afterLanding.last?.utmSource).toBe("meta");
+    expect(afterLanding.last?.utmCampaign).toBe("train_own_model");
+    expect(afterLanding.last?.fbclid).toBe("fbclid_abc");
+
+    // Step 2: Internal navigation / -> /map?from=home must NOT wipe UTMs or fbclid
+    const afterMapNav = runStep("?from=home", "/map", "https://www.myaiskilltutor.com/");
+    expect(afterMapNav.last?.utmSource).toBe("meta");
+    expect(afterMapNav.last?.utmMedium).toBe("paid_social");
+    expect(afterMapNav.last?.utmCampaign).toBe("train_own_model");
+    expect(afterMapNav.last?.utmContent).toBe("ad1");
+    expect(afterMapNav.last?.fbclid).toBe("fbclid_abc");
+    expect(afterMapNav.last?.landingPath).toBe("/");
+
+    // Step 3: Return from Stripe/Clerk redirect without UTMs must NOT wipe Meta attribution
+    const afterStripeReturn = runStep("?billing=success", "/dashboard", "https://checkout.stripe.com/");
+    expect(afterStripeReturn.last?.utmSource).toBe("meta");
+    expect(afterStripeReturn.last?.utmCampaign).toBe("train_own_model");
+    expect(afterStripeReturn.first?.utmSource).toBe("meta");
+
+    // Step 4: Partial-signal hop carrying only fbclid keeps existing UTMs on last touch
+    const afterFbclidOnly = runStep("?fbclid=fbclid_newer", "/map", "https://www.myaiskilltutor.com/");
+    expect(afterFbclidOnly.last?.utmSource).toBe("meta");
+    expect(afterFbclidOnly.last?.utmCampaign).toBe("train_own_model");
+    expect(afterFbclidOnly.last?.fbclid).toBe("fbclid_newer");
+  });
 });
