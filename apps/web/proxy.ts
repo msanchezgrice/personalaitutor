@@ -25,6 +25,9 @@ const isPublicRoute = createRouteMatcher([
   "/video/(.*)",
   "/api/career-map(.*)",
   "/api/voice-models/public/(.*)",
+  // Model lab Python function (api/model_lab_river.py): called server-to-server
+  // by /api/model-lab/* and checks its own shared secret.
+  "/api/model_lab_river",
   // Agent-facing static files: the matcher does not skip .txt/.md/.json, so
   // they must be listed or signed-out agents get redirected to sign-in.
   "/llms.txt",

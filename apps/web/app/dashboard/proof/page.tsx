@@ -2,7 +2,9 @@ import { getCareerMapTitle, resolveLearnerRoleLabel } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { loadLearnerCareerMap, loadProofStatuses } from "@/components/dashboard/route-data";
-import { ProofStudioHub } from "@/components/dashboard/route-proof-hub";
+import { ProofStudioHub, type ProofStudioLabSummary } from "@/components/dashboard/route-proof-hub";
+import { modelLabEnabled } from "@/lib/model-lab/config";
+import { listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { getSiteUrl } from "@/lib/site";
 
 function absoluteUrl(path: string | null) {
@@ -14,16 +16,31 @@ function absoluteUrl(path: string | null) {
   }
 }
 
+/** Latest model lab run for the hub card; null hides the card (lab off, or runs could not be loaded). */
+async function loadLabSummary(learnerProfileId: string | null): Promise<ProofStudioLabSummary | null> {
+  if (!learnerProfileId || !modelLabEnabled()) return null;
+  try {
+    const runs = await listModelLabRunsForProfile(learnerProfileId);
+    const latest = runs[0];
+    if (!latest) return { state: "none", runCount: 0 };
+    const state = latest.status === "ready" ? "ready" : latest.status === "failed" ? "failed" : "running";
+    return { state, runCount: runs.length };
+  } catch {
+    return null;
+  }
+}
+
 export default async function DashboardProofStudioPage() {
   const state = await getDashboardServerState();
   const user = state.user;
   const learnerProfileId = user?.id ?? null;
   const published = Boolean(user?.published);
-  const [mapResult, statuses] = await Promise.all([
+  const [mapResult, statuses, lab] = await Promise.all([
     loadLearnerCareerMap(learnerProfileId),
     learnerProfileId
       ? loadProofStatuses({ learnerProfileId, published })
       : Promise.resolve({ site: null, model: null, log: null }),
+    loadLabSummary(learnerProfileId),
   ]);
   const newTitle = mapResult.status === "ok" ? getCareerMapTitle(mapResult.value.map.primary.titleId)?.title ?? null : null;
 
@@ -56,6 +73,7 @@ export default async function DashboardProofStudioPage() {
           publicUrl={published ? absoluteUrl(state.publicProfileUrl) : null}
           mapState={mapResult.status}
           newTitle={newTitle}
+          lab={lab}
         />
       </div>
     </DashboardShell>

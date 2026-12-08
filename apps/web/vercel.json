@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/model_lab_river.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{node_modules/**,.next/**,app/**,components/**,lib/**,public/**,tests/**}"
+    }
+  },
   "crons": [
     {
       "path": "/api/scheduler/news-refresh",

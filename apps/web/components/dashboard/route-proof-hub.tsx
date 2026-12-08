@@ -23,9 +23,24 @@ export type ProofStudioHubProps = {
   mapState: "ok" | "none" | "error";
   /** New title from the map, when there is one. */
   newTitle?: string | null;
+  /** Model lab card: latest run state, or null to hide the card (lab off or not loaded). */
+  lab?: ProofStudioLabSummary | null;
 };
 
-export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null }: ProofStudioHubProps) {
+export type ProofStudioLabSummary = {
+  /** "none" = no run yet. */
+  state: "none" | "running" | "ready" | "failed";
+  runCount: number;
+};
+
+const LAB_STATE_LABELS: Record<ProofStudioLabSummary["state"], string> = {
+  none: "Not started",
+  running: "Training",
+  ready: "Model ready",
+  failed: "Last run failed",
+};
+
+export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null, lab = null }: ProofStudioHubProps) {
   return (
     <div className={styles.page} data-testid="proof-studio-hub">
       <section className={styles.section} aria-labelledby="proof-studio-title">
@@ -86,6 +101,28 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null 
           })}
         </ol>
       </section>
+
+      {lab ? (
+        <section className={`rm-card ${styles.section}`} data-testid="proof-studio-lab" aria-labelledby="proof-studio-lab-title">
+          <div className={styles.pieceHead}>
+            <p className={styles.stepLabel}>Go further</p>
+            <span className={`rm-chip ${lab.state === "ready" ? styles.chipLive : lab.state === "running" ? styles.chipDraft : ""}`}>
+              {LAB_STATE_LABELS[lab.state]}
+            </span>
+          </div>
+          <h2 id="proof-studio-lab-title" className="rm-h4">
+            Model lab: fine-tune a real model
+          </h2>
+          <p className="rm-p">
+            Your voice model is tuned in context. In the lab you train a small open model on the same samples with LoRA, watch its loss fall, then test it against the untouched base model. Five short modules explain each step.
+          </p>
+          <div className={styles.actions}>
+            <a href="/dashboard/proof/lab" className="rm-btn rm-btn--primary rm-btn--sm" data-testid="proof-studio-open-lab">
+              {lab.state === "none" ? "Open the model lab" : lab.state === "ready" ? "Test your model" : "Open the model lab"}
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       <section className={`rm-card ${styles.section}`} aria-labelledby="proof-studio-public">
         <h2 id="proof-studio-public" className="rm-h4">

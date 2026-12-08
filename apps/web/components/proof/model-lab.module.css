@@ -1,0 +1,170 @@
+/* Model lab (/dashboard/proof/lab). Builds on the rm- system in app/remap.css. */
+
+.lab {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-block: clamp(24px, 5vw, 48px);
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.module {
+  padding: 0;
+}
+.moduleHead {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+}
+.moduleHead:focus-visible {
+  outline: 2px solid var(--rm-green-deep);
+  outline-offset: 2px;
+}
+.moduleTitle {
+  flex: 1;
+  font-weight: 600;
+  color: var(--rm-ink);
+}
+.moduleBody {
+  padding: 0 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.terms {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.terms dt {
+  font-weight: 600;
+  color: var(--rm-ink);
+  display: inline;
+}
+.terms dt::after {
+  content: ": ";
+}
+.terms dd {
+  display: inline;
+  margin: 0;
+  color: var(--rm-body);
+}
+.trainCard,
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 20px;
+}
+.facts dt {
+  font-size: 0.8125rem;
+  color: var(--rm-body);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+}
+.runPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.runStatus {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+}
+.axis {
+  stroke: var(--rm-hairline);
+  stroke-width: 1.5;
+}
+.curve {
+  fill: none;
+  stroke: var(--rm-green);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.dot {
+  fill: var(--rm-green-deep);
+}
+.pairs summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--rm-ink);
+}
+.pairs ol {
+  margin: 12px 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sampleText {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  color: var(--rm-body);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.evalBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1.5px solid var(--rm-hairline);
+  padding-top: 16px;
+}
+.columns2,
+.columns3 {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 760px) {
+  .columns2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .columns3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
