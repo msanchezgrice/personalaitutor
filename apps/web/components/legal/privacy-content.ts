@@ -151,6 +151,7 @@ const sections: LegalSection[] = [
         kind: "list",
         items: [
           "Your writing samples are stored and sent to OpenAI when your voice model is tuned and each time it runs, including when you or a visitor compare it with the untuned model.",
+          "If you train a model in Model Lab, your writing samples are sent to OpenAI to prepare training examples and to River to train your model. River stores the trained model weights for your account.",
           "Nothing in Proof Studio is public until you publish it. What you publish is public at /u/{your handle}: anyone can read it, search engines can index it, and we list published pages in our sitemap.",
           "When you publish your site, your profile also appears in our employer talent directory, with your name, photo, role, top skills and tools, and the situation you chose in onboarding (for example Employed or Student). Unpublish your site to take both down.",
           "If you publish your voice model, visitors can give it a task and read what it writes. We store each visitor's task with a salted hash of their IP address, to limit use. A published voice model can repeat facts from your writing samples in new words. Do not include anything in your samples that you would not want a stranger to read.",
@@ -312,6 +313,7 @@ const sections: LegalSection[] = [
           "Clerk: sign-in and accounts.",
           "Stripe: payments and the billing page behind \"Manage billing\".",
           "OpenAI: the AI features described above.",
+          "River: training Model Lab models and storing the trained model weights.",
           "Resend: sending email.",
           "PostHog and Vercel: analytics.",
           "EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.",
