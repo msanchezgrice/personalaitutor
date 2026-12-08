@@ -120,7 +120,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       setPhase("generating");
       setElapsed(0);
       const startedAt = Date.now();
-      captureAnalyticsEvent("career_map_started", { source, chars: local.chars });
+      captureAnalyticsEvent("career_map_started", { source, chars: local.chars, from: from ?? null });
 
       let failure: ApiErrorInput | null = null;
       try {
@@ -166,7 +166,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       setRetryAt(copy.retryAfterSeconds ? Date.now() + copy.retryAfterSeconds * 1000 : null);
       setPhase("form");
     },
-    [router],
+    [router, from],
   );
 
   // Hero hand-off: read once, clear, maybe start.

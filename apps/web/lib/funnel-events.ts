@@ -22,6 +22,20 @@ export const CAREER_MAP_FUNNEL_EVENTS = [
   "remapped_route_viewed",
 ] as const;
 
+/**
+ * Model Lab funnel (2026-12-08). `model_lab_viewed` is sent by the lab page;
+ * the run and compare events are recorded server-side by /api/model-lab/*.
+ */
+export const MODEL_LAB_FUNNEL_EVENTS = [
+  "model_lab_viewed",
+  "model_lab_run_started",
+  "model_lab_run_completed",
+  "model_lab_run_failed",
+  "model_lab_compare_run",
+] as const;
+
+export type ModelLabFunnelEventKey = (typeof MODEL_LAB_FUNNEL_EVENTS)[number];
+
 export type CareerMapFunnelEventKey = (typeof CAREER_MAP_FUNNEL_EVENTS)[number];
 
 export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
@@ -57,6 +71,7 @@ export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   "voice_model_public_run",
   "build_log_published",
   "remapped_route_viewed",
+  "model_lab_viewed",
 ] as const);
 
 export type PersistedFunnelEventKey =
@@ -96,7 +111,8 @@ export type PersistedFunnelEventKey =
   | "voice_model_published"
   | "voice_model_public_run"
   | "build_log_published"
-  | "remapped_route_viewed";
+  | "remapped_route_viewed"
+  | ModelLabFunnelEventKey;
 
 export type PersistedFunnelEventRecord = {
   id?: string;

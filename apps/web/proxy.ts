@@ -21,6 +21,8 @@ const isPublicRoute = createRouteMatcher([
   // limits; anything owner-only checks auth inside the handler.
   "/map(.*)",
   "/train-your-own-model",
+  // Ad landing pages, one per Model Lab ad (lib/ad-landings.ts).
+  "/lp/(.*)",
   "/remapped(.*)",
   "/video/(.*)",
   "/api/career-map(.*)",

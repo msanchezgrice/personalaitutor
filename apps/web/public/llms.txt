@@ -9,13 +9,28 @@
 - Career map results live at /map/{token}. They are private links shared only by their owner; they are not indexed and should not be crawled or republished.
 - [Remapped](https://www.myaiskilltutor.com/remapped): Public library of career routes, one new route every Monday. Each route (/remapped/{slug}) shows an old job, the AI-era title it maps to, four task-to-skill translations, the gaps, a first project with steps, and what stays hard.
 - [AI Assessment](https://www.myaiskilltutor.com/assessment/): Anonymous skills assessment that recommends which AI skills to build first. No sign-up required to start.
-- [Learning Guides](https://www.myaiskilltutor.com/learn): Editorial guides on AI upskilling, career changes, AI portfolios and proving skills to employers.
+- [Learning Guides](https://www.myaiskilltutor.com/learn): Editorial guides on AI upskilling, career changes, AI portfolios and proving skills to employers, plus plain-English guides to training your own model.
+- [Train your own model](https://www.myaiskilltutor.com/train-your-own-model): What Model Lab does. Model Lab (part of Career Builder) fine-tunes a LoRA adapter on an open-weight model from at least five of the person's own writing samples, runs a held-out test, and compares the tuned model with the base model side by side. Training runs are included up to a monthly limit. Lab models are not published to the public proof page.
 - [Free Career Tools](https://www.myaiskilltutor.com/tools/career-remapping): Browser exercises for experience mapping, résumé evidence, career reset plans, proof projects and gaming transitions. No account needed.
 - [Career Remapping Workbook](https://www.myaiskilltutor.com/learn/career-remapping-workbook): Open worksheet with a free printable PDF.
 - [Employers](https://www.myaiskilltutor.com/employers): Information for employers evaluating proof-based AI skill profiles.
 - [Talent Directory](https://www.myaiskilltutor.com/employers/talent): Public roster of published profiles.
 - [Privacy Policy](https://www.myaiskilltutor.com/privacy): What we collect (résumé text, maps, emails, account and Proof Studio content), who receives it (OpenAI, Clerk, Stripe, Supabase, Vercel, Resend, PostHog, Meta, Google), how Global Privacy Control turns off the ad tags, and how to ask for a copy or deletion.
 - [Terms of Service](https://www.myaiskilltutor.com/terms): The rules for using the service, the Career Builder plan, trial and cancellation, content ownership, public pages and AI output.
+
+## Guides on training your own model
+
+- [How to train your own AI model](https://www.myaiskilltutor.com/learn/how-to-train-your-own-ai-model)
+- [How to make your own AI](https://www.myaiskilltutor.com/learn/how-to-make-your-own-ai)
+- [Train an AI on your own writing](https://www.myaiskilltutor.com/learn/train-ai-on-your-own-writing)
+- [Fine-tuning vs prompt engineering vs RAG](https://www.myaiskilltutor.com/learn/fine-tuning-vs-prompt-engineering-vs-rag)
+- [LoRA vs full fine-tuning](https://www.myaiskilltutor.com/learn/lora-vs-full-fine-tuning)
+- [How much does fine-tuning cost in 2026](https://www.myaiskilltutor.com/learn/how-much-does-fine-tuning-cost)
+- [Jobs safe from AI](https://www.myaiskilltutor.com/learn/jobs-safe-from-ai)
+- [How to get into AI without a CS degree](https://www.myaiskilltutor.com/learn/how-to-get-into-ai-without-a-degree)
+- [How to become an AI engineer from a non-tech job](https://www.myaiskilltutor.com/learn/how-to-become-an-ai-engineer-from-a-non-tech-job)
+- [How to become an AI trainer](https://www.myaiskilltutor.com/learn/how-to-become-an-ai-trainer)
+- [Best AI certifications in 2026](https://www.myaiskilltutor.com/learn/best-ai-certifications-2026)
 
 ## Public proof pages
 
@@ -32,7 +47,7 @@
 ## Pricing
 
 - The career map is free and needs no account.
-- One paid plan ("Career Builder") at $49.99/month with a 7-day free trial. Card required to start the trial; no charge if cancelled before the trial ends. Cancel anytime. Proof Studio is part of this plan.
+- One paid plan ("Career Builder") at $49.99/month, or $299/year, with a 7-day free trial. Card required to start the trial; no charge if cancelled before the trial ends. Cancel anytime. Proof Studio is part of this plan.
 
 ## Agent Notes
 

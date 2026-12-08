@@ -8,6 +8,7 @@ import { getModelLabConfig } from "@/lib/model-lab/config";
 import { canTrainOn } from "@/lib/model-lab/pairs";
 import { modelLabCallContext } from "@/lib/model-lab/river";
 import { createModelLabRun, failStaleModelLabRuns, listModelLabRunsForProfile } from "@/lib/model-lab/store";
+import { recordModelLabFunnelEvent } from "@/lib/model-lab/funnel";
 import { executeModelLabRun } from "@/lib/model-lab/train";
 import { toModelLabRunView } from "@/lib/model-lab/types";
 
@@ -66,7 +67,26 @@ export async function POST(req: NextRequest) {
     });
     const context = modelLabCallContext(req);
     after(async () => {
-      await executeModelLabRun({ run, model, samples, config, context });
+      await recordModelLabFunnelEvent({
+        eventKey: "model_lab_run_started",
+        learnerProfileId: owner.learnerProfileId,
+        eventId: `${run.id}:started`,
+        properties: { run_id: run.id, samples: samples.length, base_model: run.baseModel },
+      });
+      const finished = await executeModelLabRun({ run, model, samples, config, context });
+      await recordModelLabFunnelEvent({
+        eventKey: finished.status === "ready" ? "model_lab_run_completed" : "model_lab_run_failed",
+        learnerProfileId: owner.learnerProfileId,
+        eventId: `${run.id}:${finished.status === "ready" ? "completed" : "failed"}`,
+        properties: {
+          run_id: run.id,
+          status: finished.status,
+          error_code: finished.errorCode ?? null,
+          steps: finished.steps ?? null,
+          tokens_trained: finished.tokensTrained ?? null,
+          examples: finished.exampleCount ?? null,
+        },
+      });
     });
     return jsonOk({ run: toModelLabRunView(run), runsLeft: Math.max(0, caps.runsLeft - 1) }, { status: 202 });
   } catch (error) {
