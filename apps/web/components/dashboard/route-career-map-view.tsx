@@ -3,6 +3,7 @@ import { RouteMap } from "@/components/remap/route-map";
 import { TranslationList } from "@/components/remap/translation-list";
 import { RouteCopyLink } from "@/components/dashboard/route-copy-link";
 import type { LearnerCareerMap } from "@/components/dashboard/route-data";
+import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords } from "@/components/career-map/input-helpers";
 import {
   PROOF_PIECES,
   PROOF_PIECE_STATE_LABELS,
@@ -29,7 +30,8 @@ export function mapSharePath(token: string) {
 }
 
 export function RouteCareerMapView({ value, statuses = null }: { value: LearnerCareerMap; statuses?: ProofStatuses | null }) {
-  const { map, token, createdAt } = value;
+  const { map, token, createdAt, source } = value;
+  const words = careerMapSourceWords(source);
   const primary = getCareerMapTitle(map.primary.titleId);
   const newTitle = primary?.title ?? map.primary.titleId;
   const alternates = map.alternates.map((entry) => ({
@@ -58,7 +60,7 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
         <div className={styles.chips}>
           <span className="rm-chip rm-chip--green">{CAREER_MAP_FIT_LABELS[map.primary.fit]}</span>
           <span className="rm-chip">
-            Backed by {evidenceCount} {evidenceCount === 1 ? "line" : "lines"} of your résumé
+            Backed by {evidenceCount} {evidenceCount === 1 ? "line" : "lines"} of {words.noun}
           </span>
         </div>
       </section>
@@ -67,7 +69,6 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
         <RouteMap
           fromTitle={map.person.previousTitle}
           fromField={map.person.previousField}
-          neighbors={map.neighbors}
           toTitle={newTitle}
           toLineId={primary?.line ?? "growth"}
           alternates={alternates.map((entry) => entry.title)}
@@ -78,10 +79,14 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
         <h2 id="dashboard-map-translations" className="rm-h2" style={{ fontSize: "2rem" }}>
           What you did, translated
         </h2>
-        <p className="rm-p">Each row starts with a line from your résumé. If a translation looks wrong, it probably is: change it on your site.</p>
+        <p className="rm-p">
+          Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the AI-era skill that work can grow into, not
+          something you already do. If a translation looks wrong, it probably is: change it on your site.
+        </p>
         <div className="rm-card" style={{ paddingBlock: 8 }}>
           <TranslationList
-            beforeLabel="From your résumé"
+            beforeLabel={words.fromLabel}
+            nowLabel={CAREER_MAP_DESTINATION_LABEL}
             rows={map.translations.map((row) => ({
               before: row.before,
               evidence: row.evidence,
@@ -105,7 +110,7 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
           </ul>
         </div>
         <div className={styles.section}>
-          <h2 className="rm-h3">What your résumé doesn&apos;t show yet</h2>
+          <h2 className="rm-h3">{words.gapsHeading}</h2>
           <ul className={styles.list}>
             {map.gaps.map((entry) => (
               <li key={entry.gap} className={styles.gapItem}>

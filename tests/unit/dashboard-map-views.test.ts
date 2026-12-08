@@ -56,7 +56,7 @@ function record(overrides: Partial<CareerMapRecord> = {}): CareerMapRecord {
   };
 }
 
-const value = { token: "tok_example", map: EXAMPLE_CAREER_MAP, createdAt: "2026-11-25T12:00:00.000Z" };
+const value = { token: "tok_example", map: EXAMPLE_CAREER_MAP, createdAt: "2026-11-25T12:00:00.000Z", source: "paste" as const };
 const allEmpty: ProofStatuses = {
   site: { state: "empty", summary: "No site yet." },
   model: { state: "empty", summary: "Add 5 writing samples to tune it." },
@@ -77,8 +77,17 @@ describe("/dashboard/map view", () => {
     expect(html).toContain("Your new title:");
     expect(html).toContain("Go-to-Market Engineer");
     expect(html).toContain("Strong match");
-    expect(html).toContain("Backed by 4 lines of your résumé");
+    expect(html).toContain("Backed by 4 lines of what you wrote");
+    expect(html).toContain("Each row starts with a line from what you wrote.");
+    expect(html).toContain("What you wrote doesn&#x27;t show yet");
+    expect(html).not.toMatch(/lines of your résumé|From your résumé|résumé doesn/);
     expect(html).toContain("rm-routemap");
+    // No invented neighbour stops on the person's own route.
+    for (const neighbor of EXAMPLE_CAREER_MAP.neighbors) expect(html).not.toContain(neighbor);
+    // The right-hand column is where the work can go, not what the person does now.
+    expect(html).toContain(">Becomes<");
+    expect(html).not.toContain(">Now<");
+    expect(html).toContain("not something you already do");
     expect(html).toContain("“Planned 4 global game launches”");
     expect(html).toContain("Builds AI launch workflows");
     expect(html).toContain("A launch plan is a sequence of briefs, assets and approvals.");
@@ -87,6 +96,13 @@ describe("/dashboard/map view", () => {
     expect(html).toContain("A workflow that runs without you, built in an automation tool");
     expect(html).toContain("starting hypothesis");
     expect(html).toContain("not a hiring prediction");
+  });
+
+  test("a map drawn from an uploaded file says résumé", () => {
+    const html = renderToStaticMarkup(createElement(RouteCareerMapView, { value: { ...value, source: "upload" as const }, statuses: allEmpty }));
+    expect(html).toContain("Backed by 4 lines of your résumé");
+    expect(html).toContain("From your résumé");
+    expect(html).toContain("What your résumé doesn&#x27;t show yet");
   });
 
   test("the proof plan is three steps linking into Proof Studio, plus the shareable map link", () => {

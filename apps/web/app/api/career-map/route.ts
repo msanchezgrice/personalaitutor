@@ -9,7 +9,7 @@ import {
 import { getAuthSeed } from "@/lib/auth";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
-import { CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
+import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
 import { completeCareerMapRecord, createCareerMapRecord, deleteCareerMapRecord, failCareerMapRecord } from "@/lib/career-map/store";
 
@@ -149,6 +149,12 @@ export async function POST(req: NextRequest) {
         return jsonError("OPENAI_CONFIG_MISSING", "Career maps are not available right now", 502, {
           reason: reason.slice(0, 300),
           recoveryAction: "Try again later.",
+        });
+      }
+      if (reason.startsWith(CAREER_MAP_NOT_WORK_ERROR)) {
+        return jsonError("CAREER_MAP_NOT_WORK", "This text doesn't describe a job, so there is nothing to map", 422, {
+          reason: reason.slice(0, 300),
+          recoveryAction: "Tell us about a job: your title, what you did most weeks, and one thing you are proud of.",
         });
       }
       const ungrounded = reason.startsWith(CAREER_MAP_UNGROUNDED_ERROR);

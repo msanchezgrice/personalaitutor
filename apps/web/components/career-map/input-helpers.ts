@@ -144,6 +144,7 @@ export const CAREER_MAP_ERROR_CODES = [
   "CAREER_MAP_RATE_LIMITED",
   "OPENAI_CONFIG_MISSING",
   "CAREER_MAP_FAILED",
+  "CAREER_MAP_NOT_WORK",
   "RESUME_FILE_TOO_LARGE",
   "RESUME_FILE_UNSUPPORTED",
   "RESUME_TEXT_NOT_FOUND",
@@ -210,6 +211,15 @@ export function describeCareerMapError(input: ApiErrorInput): CareerMapErrorCopy
         message: "The model behind the map did not give us a usable answer. Nothing is wrong with your text. Try again in a minute.",
         action: "retry",
         actionLabel: "Try again",
+      };
+    case "CAREER_MAP_NOT_WORK":
+      return {
+        code,
+        title: "This doesn't read like a job yet",
+        message:
+          "A career map is drawn from work you have done, and this text doesn't describe a job, so we didn't make one up. Tell us about a job: your title, what you did most weeks, and one thing you are proud of. Your text is still in the box.",
+        action: "edit",
+        actionLabel: "Edit my text",
       };
     case "RESUME_FILE_TOO_LARGE":
       return {
@@ -311,6 +321,9 @@ export function describeStoredFailure(failureReason: string | null | undefined):
   if (/UNGROUNDED/i.test(reason)) {
     return "Every skill on a map has to quote a line from your text, and too few did. We threw the result away instead of showing you a guess.";
   }
+  if (/NOT_WORK/i.test(reason)) {
+    return "The text didn't describe a job, so there was nothing to map and we didn't make anything up. Tell us about a job: your title, what you did most weeks, and one thing you are proud of.";
+  }
   if (/OPENAI_CONFIG_MISSING|OPENAI_API_KEY_MISSING/i.test(reason)) {
     return "The map engine was offline when you tried. That was a problem on our side, not with your text.";
   }
@@ -319,3 +332,25 @@ export function describeStoredFailure(failureReason: string | null | undefined):
   }
   return "The model behind the map did not answer in time or returned an error. Nothing was wrong with your text.";
 }
+
+/**
+ * How a map refers to the text it was drawn from. "your résumé" only when the
+ * person uploaded a file; pasted or typed text is "what you wrote", because a
+ * typed description of a job is not a résumé.
+ */
+export function careerMapSourceWords(source: CareerMapSource | null | undefined) {
+  const resume = source === "upload";
+  return {
+    /** "Backed by 4 lines of ___", "Each row starts with a line from ___" */
+    noun: resume ? "your résumé" : "what you wrote",
+    /** Kicker: "Your career map · ___" */
+    drawn: resume ? "drawn from your résumé" : "drawn from what you wrote",
+    /** Label over each quote. */
+    fromLabel: resume ? "From your résumé" : "From what you wrote",
+    /** Heading over the gaps. */
+    gapsHeading: resume ? "What your résumé doesn't show yet" : "What you wrote doesn't show yet",
+  };
+}
+
+/** Label of the right-hand column on a person's own map: where the work can go, not what they do now. */
+export const CAREER_MAP_DESTINATION_LABEL = "Becomes";

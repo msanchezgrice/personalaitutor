@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CAREER_MAP_COOKIE_NAME, EXAMPLE_CAREER_MAP, EXAMPLE_CAREER_MAP_INPUT } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT } from "@aitutor/shared";
+// A model answer that passes the honesty checks (EXAMPLE_CAREER_MAP is the finished showcase).
+import { HONEST_EXAMPLE_MAP as EXAMPLE_CAREER_MAP } from "./career-map-fixtures";
 
 const { mockGetAuthSeed } = vi.hoisted(() => ({ mockGetAuthSeed: vi.fn() }));
 
@@ -213,6 +215,22 @@ describe("POST /api/career-map", () => {
     expect(json.error.reason).toBe("CAREER_MAP_INVALID_OUTPUT:UNGROUNDED");
     expect(json.error.recoveryAction).toMatch(/Add more detail about what you did/);
     expect(openAiCalls).toHaveLength(2);
+  });
+
+  test("422 CAREER_MAP_NOT_WORK for text that is not about work, after one model call, without a map or cookie", async () => {
+    const recipe = "Easy Banana Bread\n\nIngredients\n3 ripe bananas, mashed\n1/3 cup melted butter\n\nSteps\n1. Preheat the oven to 350 degrees F.";
+    const { openAiCalls } = mockFetch([{ ...EXAMPLE_CAREER_MAP, inputKind: "not_work", translations: [] }]);
+    const res = await postMap({ text: recipe, source: "paste", visitorId: "visitor_abc" });
+    expect(res.status).toBe(422);
+    const json = (await res.json()) as Json;
+    expect(json.error).toMatchObject({
+      code: "CAREER_MAP_NOT_WORK",
+      reason: "CAREER_MAP_INVALID_OUTPUT:NOT_WORK",
+      recoveryAction: "Tell us about a job: your title, what you did most weeks, and one thing you are proud of.",
+    });
+    expect(json.error.message).toMatch(/doesn't describe a job/);
+    expect(openAiCalls).toHaveLength(1);
+    expect(res.headers.get("set-cookie")).toBeNull();
   });
 
   test("502 CAREER_MAP_FAILED with a retry recovery on other failures", async () => {

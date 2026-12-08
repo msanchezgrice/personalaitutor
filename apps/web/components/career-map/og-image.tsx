@@ -65,10 +65,31 @@ export async function loadCareerMapOgFonts(): Promise<OgFont[]> {
   });
 }
 
-function titleSize(text: string) {
-  if (text.length > 30) return 64;
-  if (text.length > 22) return 76;
-  return 88;
+/** Where the title text starts: page padding (72) + station dot (34) + gap (22). */
+export const CAREER_MAP_OG_TITLE_LEFT = 128;
+/** The title should end at least this far from the right edge (the page padding is 72). */
+export const CAREER_MAP_OG_TITLE_RIGHT_MARGIN = 120;
+/**
+ * Rough rendered width of one character of the title, as a share of the font
+ * size (Outfit 700, letter-spacing -2). Calibrated on QA's measurement of the
+ * live image ("Legal AI Operations Specialist", 30 characters at 76px, ended
+ * at about x=1122: 0.436 em per character), plus headroom for wide letters.
+ */
+const OG_TITLE_EM_PER_CHAR = 0.47;
+
+/** Steps the new title down by length so it ends with a comfortable margin. */
+export function careerMapOgTitleSize(text: string): number {
+  const length = text.trim().length;
+  if (length <= 20) return 88;
+  if (length <= 24) return 76;
+  if (length <= 28) return 68;
+  if (length <= 32) return 60;
+  return 54;
+}
+
+/** Estimated x where the title ends, for tests and layout checks. */
+export function estimateCareerMapOgTitleRight(text: string): number {
+  return CAREER_MAP_OG_TITLE_LEFT + text.trim().length * careerMapOgTitleSize(text) * OG_TITLE_EM_PER_CHAR;
 }
 
 function Brand() {
@@ -103,7 +124,7 @@ export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: GREEN }} />
-          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: titleSize(primary.title), lineHeight: 1.02, color: INK, letterSpacing: -2 }}>{primary.title}</div>
+          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: careerMapOgTitleSize(primary.title), lineHeight: 1.02, color: INK, letterSpacing: -2, maxWidth: CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_LEFT - CAREER_MAP_OG_TITLE_RIGHT_MARGIN }}>{primary.title}</div>
         </div>
       </div>
 

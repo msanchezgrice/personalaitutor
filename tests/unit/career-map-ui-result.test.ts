@@ -54,20 +54,31 @@ describe("career map result view", () => {
     const html = render();
 
     // Title block
-    expect(html).toContain("Career map for Maya Ortiz · drawn from your résumé");
+    expect(html).toContain("Career map for Maya Ortiz · drawn from what you wrote");
     expect(html).toContain("Your new title: ");
     expect(html).toContain("Go-to-Market Engineer");
     expect(html).toContain(EXAMPLE_CAREER_MAP.primary.summary);
     expect(html).toContain("Strong match");
-    expect(html).toContain("Backed by 4 lines of your résumé");
+    expect(html).toContain("Backed by 4 lines of what you wrote");
+    expect(html).not.toContain("résumé doesn");
 
     // Route map (SVG with the old and new titles)
     expect(html).toContain("rm-routemap");
     expect(html).toContain("Senior Marketing Manager");
     expect(html).toContain("Game Studio");
 
-    // Translations: quote, now, explanation
+    // Neighbours are not drawn on a person's map: a grey stop reads as their own history.
+    for (const neighbor of EXAMPLE_CAREER_MAP.neighbors) expect(html).not.toContain(neighbor);
+
+    // Translations: quote, "Becomes", explanation
     expect(html).toContain("What you did, translated");
+    expect(html).toContain(">Becomes</span>");
+    expect(html).not.toContain(">Now</span>");
+    expect(html).toContain("“Becomes” is the AI-era skill that work can grow");
+    expect(html).toContain("is the AI-era skill that work can grow");
+    expect(html).toContain("not something you already do");
+    expect(html).not.toContain("not a claim that");
+    expect(html).toContain("From what you wrote");
     for (const row of EXAMPLE_CAREER_MAP.translations) {
       expect(html).toContain(`“${row.evidence}”`);
       expect(html).toContain(row.now);
@@ -81,7 +92,7 @@ describe("career map result view", () => {
     expect(html).toContain(EXAMPLE_CAREER_MAP.alternates[0].reason.replace(/'/g, "&#x27;"));
 
     // Gaps
-    expect(html).toContain("What your résumé doesn&#x27;t show yet");
+    expect(html).toContain("What you wrote doesn&#x27;t show yet");
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(html).toContain(gap.gap);
 
     // Proof plan + CTA
@@ -123,11 +134,30 @@ describe("career map result view", () => {
     expect(html).toContain("Start building in Proof Studio");
   });
 
-  test("describe source changes the evidence wording", () => {
-    const html = render({ source: "describe", map: { ...EXAMPLE_CAREER_MAP, person: { ...EXAMPLE_CAREER_MAP.person, displayName: null } } });
-    expect(html).toContain("Your career map · drawn from how you described your last job");
-    expect(html).toContain("Backed by 4 lines of what you wrote");
-    expect(html).toContain("What your description doesn&#x27;t show yet");
+  test("only an uploaded file is called a résumé; pasted and typed text is what you wrote", () => {
+    const anonymous = { ...EXAMPLE_CAREER_MAP, person: { ...EXAMPLE_CAREER_MAP.person, displayName: null } };
+    for (const source of ["describe", "paste"] as const) {
+      const html = render({ source, map: anonymous });
+      expect(html).toContain("Your career map · drawn from what you wrote");
+      expect(html).toContain("Backed by 4 lines of what you wrote");
+      expect(html).toContain("Each row starts with a line from what you wrote.");
+      expect(html).toContain("From what you wrote");
+      expect(html).toContain("What you wrote doesn&#x27;t show yet");
+      expect(html).not.toMatch(/drawn from your résumé|lines of your résumé|From your résumé|résumé doesn/);
+    }
+    const upload = render({ source: "upload", map: anonymous });
+    expect(upload).toContain("Your career map · drawn from your résumé");
+    expect(upload).toContain("Backed by 4 lines of your résumé");
+    expect(upload).toContain("Each row starts with a line from your résumé.");
+    expect(upload).toContain("From your résumé");
+    expect(upload).toContain("What your résumé doesn&#x27;t show yet");
+  });
+
+  test("the keep-this-map form says the address may be looked up and links to how", () => {
+    const html = render();
+    expect(html).toContain("We&#x27;ll email you the link. We may also look up contact details linked to this address.");
+    expect(html).toContain('<a href="/privacy#contact-enrichment">How we use your email</a>');
+    expect(html).not.toContain("Nothing else unless you ask");
   });
 
   test("an unknown primary title renders the failed state instead of a broken map", () => {

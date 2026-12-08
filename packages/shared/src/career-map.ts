@@ -111,7 +111,7 @@ export const careerMapTranslationSchema = z.object({
   before: trimmed(4, 160),
   /** A verbatim quote from the input that backs `before`. Checked against the input text. */
   evidence: trimmed(4, 240),
-  /** The AI-era skill it has become, as a present-tense verb phrase. */
+  /** The destination skill, as a gerund phrase ("Building AI launch workflows"). Older maps hold a present-tense verb phrase. */
   now: trimmed(4, 90),
   /** One or two plain sentences on why the old work maps to the new skill. */
   explanation: trimmed(12, 420),
@@ -139,8 +139,12 @@ export const careerMapSchema = z
       model: z.object({ name: trimmed(3, 40), sampleType: trimmed(3, 80), summary: trimmed(12, 360) }),
       buildLog: z.object({ firstPostTitle: trimmed(8, 160), summary: trimmed(12, 360) }),
     }),
-    /** Up to three neighbouring old titles on the same old line, for the map drawing. */
-    neighbors: z.array(trimmed(2, 40)).max(3),
+    /**
+     * Neighbouring old titles. No longer asked of the model or drawn on a
+     * person's map (they read as the person's own history); kept so maps
+     * stored before 2026-12-08 still parse. New maps carry an empty array.
+     */
+    neighbors: z.array(trimmed(2, 40)).max(3).default([]),
   })
   .superRefine((value, ctx) => {
     const ids = [value.primary.titleId, ...value.alternates.map((entry) => entry.titleId)];

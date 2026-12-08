@@ -59,7 +59,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
         <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px;">
           <tr>
             <th align="left" style="padding:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">What you did</th>
-            <th align="left" style="padding:0 0 6px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">What it is now</th>
+            <th align="left" style="padding:0 0 6px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">What it becomes</th>
           </tr>${translationRows}
         </table>
         <a href="${url}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open your map</a>

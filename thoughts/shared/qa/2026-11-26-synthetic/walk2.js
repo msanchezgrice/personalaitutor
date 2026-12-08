@@ -74,8 +74,10 @@ async function runScenario(s) {
         r.shots.push(await shot(s.name + '-upload-extracted'));
       } else {
         if (s.mode === 'describe') {
-          const tab = page.getByRole('button', { name: /describe/i }).first();
-          if (await tab.count()) await tab.click();
+          // The mode switch is a radio group, not buttons. The old button
+          // lookup found nothing, so "describe" scenarios were sent as paste.
+          await page.locator('label[for="career-map-mode-describe"]').click();
+          if (!(await page.locator('[data-testid="career-map-mode-describe"]').isChecked())) throw new Error('describe tab not selected');
           await page.waitForTimeout(400);
         }
         await page.locator('[data-testid="career-map-text"]').fill(inputText);
