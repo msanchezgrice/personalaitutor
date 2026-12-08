@@ -21,8 +21,8 @@
  * Career map pages (/map/{token}): the URL carries the token that opens the
  * map, and every browser pixel hit sends the page URL (`dl`). So the browser
  * pixel sends nothing from those pages: the automatic PageView is skipped
- * (FB_PIXEL_PAGEVIEW_SNIPPET in the layout bootstrap, and the pushState
- * auto-PageView is switched off by suppressPixelAutoPageViews), and events
+ * (FB_PIXEL_PAGEVIEW_SNIPPET in the layout bootstrap, which also switches off
+ * the pixel's own pushState PageView and sends ours for public paths only), and events
  * there go through the Conversions API relay with a redacted URL instead.
  *
  * Usage:
@@ -46,8 +46,23 @@ export function isPrivatePixelPath(pathname: string | null | undefined): boolean
  * token in `dl`); a flag tells the map page to send a redacted server-side
  * PageView instead, and the pixel's pushState auto-PageView is switched off.
  */
-export const FB_PIXEL_PAGEVIEW_SNIPPET =
-  "if(/^\\/map\\/[^/?#]+/.test(window.location.pathname)){window.__mastFbPageViewDeferred=true;window.fbq.disablePushState=true;}else{fbq('track','PageView');}";
+export const FB_PIXEL_PAGEVIEW_SNIPPET = [
+  // fbevents.js reads this flag once, when it loads, so it has to be set on
+  // the stub here. Setting it later does not stop its own history listener,
+  // which would send /map/{token} to Meta as the page location.
+  "window.fbq.disablePushState=true;",
+  "(function(w){",
+  "var priv=/^\\/map\\/[^/?#]+/;",
+  "function isPriv(){return priv.test(w.location.pathname);}",
+  "if(isPriv()){w.__mastFbPageViewDeferred=true;}else{fbq('track','PageView');}",
+  // Our own page views for in-app navigation, minus the private paths.
+  "var h=w.history;if(!h||!h.pushState)return;",
+  "var last=w.location.href;",
+  "function onNav(){var href=w.location.href;if(href===last)return;last=href;if(!isPriv()&&typeof w.fbq==='function')w.fbq('track','PageView');}",
+  "['pushState','replaceState'].forEach(function(k){var o=h[k];if(typeof o!=='function')return;h[k]=function(){var r=o.apply(this,arguments);try{onNav();}catch(e){}return r;};});",
+  "if(w.addEventListener)w.addEventListener('popstate',function(){try{onNav();}catch(e){}});",
+  "})(window);",
+].join("");
 
 type FbqWithFlags = ((...args: unknown[]) => void) & { disablePushState?: boolean };
 

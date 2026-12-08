@@ -230,12 +230,53 @@ describe("map URLs never reach an ad platform", () => {
 
     for (const [pathname, expectPageView] of [[`/map/${TOKEN}`, false], ["/map", true], ["/", true]] as const) {
       const fbq = Object.assign(vi.fn(), {} as { disablePushState?: boolean });
-      const win: Record<string, unknown> = { location: { pathname }, fbq };
+      const win: Record<string, unknown> = { location: { pathname, href: `https://x.test${pathname}` }, fbq };
       new Function("window", "fbq", FB_PIXEL_PAGEVIEW_SNIPPET)(win, fbq);
       expect(fbq.mock.calls.length > 0).toBe(expectPageView);
       expect(Boolean(win.__mastFbPageViewDeferred)).toBe(!expectPageView);
-      expect(Boolean(fbq.disablePushState)).toBe(!expectPageView);
+      // Always off: fbevents.js reads the flag once, when it loads.
+      expect(fbq.disablePushState).toBe(true);
     }
+  });
+
+  test("in-app navigation sends a PageView for public paths and never for a map page", () => {
+    const fbq = Object.assign(vi.fn(), {} as { disablePushState?: boolean });
+    const location = { pathname: "/map", href: "https://x.test/map" };
+    const go = (path: string) => {
+      location.pathname = path.split("?")[0];
+      location.href = `https://x.test${path}`;
+    };
+    const listeners: Record<string, () => void> = {};
+    const history = {
+      pushState: (_s: unknown, _t: string, path: string) => go(path),
+      replaceState: (_s: unknown, _t: string, path: string) => go(path),
+    };
+    const win = {
+      location,
+      history,
+      fbq,
+      addEventListener: (name: string, fn: () => void) => {
+        listeners[name] = fn;
+      },
+    };
+    new Function("window", "fbq", FB_PIXEL_PAGEVIEW_SNIPPET)(win, fbq);
+    expect(fbq.mock.calls).toEqual([["track", "PageView"]]);
+
+    history.pushState(null, "", `/map/${TOKEN}`);
+    history.replaceState(null, "", `/map/${TOKEN}?saved=1`);
+    expect(fbq.mock.calls.length).toBe(1);
+
+    history.pushState(null, "", "/sign-up?from=map");
+    expect(fbq.mock.calls.length).toBe(2);
+    history.replaceState(null, "", "/sign-up?from=map");
+    expect(fbq.mock.calls.length).toBe(2);
+
+    go(`/map/${TOKEN}`);
+    listeners.popstate();
+    expect(fbq.mock.calls.length).toBe(2);
+    go("/");
+    listeners.popstate();
+    expect(fbq.mock.calls.length).toBe(3);
   });
 
   test("the Google tag bootstrap reports a redacted location and referrer on map pages", () => {
