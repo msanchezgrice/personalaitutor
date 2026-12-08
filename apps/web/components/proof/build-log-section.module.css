@@ -1,5 +1,6 @@
 /* ProfileBuildLogSection: the "Build log" list on the public proof page (Proof.dc.html). */
 .section {
+  padding-block: 64px;
   display: flex;
   flex-direction: column;
   gap: 20px;

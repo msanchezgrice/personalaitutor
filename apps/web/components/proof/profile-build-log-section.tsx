@@ -38,7 +38,7 @@ export function BuildLogSectionView({
   const sorted = [...published].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
   const firstPublishedAt = sorted[sorted.length - 1].publishedAt;
   return (
-    <section className={styles.section} aria-labelledby={headingId} data-testid="profile-build-log">
+    <section className={`rm-container rm-container--narrow ${styles.section}`} aria-labelledby={headingId} data-testid="profile-build-log">
       <h2 id={headingId} className="rm-h3" style={{ fontWeight: 700, fontSize: "1.75rem", letterSpacing: "-0.02em" }}>
         Build log
         <span className="rm-sr-only"> by {displayName}</span>
