@@ -16,6 +16,9 @@ const DASHBOARD_COPY_NOISE_PATTERNS = [
   "memory.refresh",
   "ai tutor reply generated",
   "reply generated for",
+  "tutor reply generated",
+  "generation completed",
+  "artifact generated",
 ] as const;
 
 export function isDashboardCopyNoise(value: string | null | undefined): boolean {

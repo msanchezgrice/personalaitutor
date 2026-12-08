@@ -3,11 +3,11 @@ import type { LearnArticle } from "./learn-content";
 /**
  * SEO/AEO guides from the "train your own model" content plan (2026-12-08).
  *
- * All three are `draft: true`: they render on preview deployments and local
- * dev, and stay out of production pages, /learn and the sitemap until someone
- * flips the flag. Before publishing, recheck every price and pay rate on the
- * provider's own page that week, and do not add lab CTAs or say members can
- * train a model in the product until Model Lab ships.
+ * Published 2026-12-08 after the prices and pay rates were rechecked on
+ * the providers' own pages (AWS, Coursera, DataAnnotation). Recheck them
+ * when updating `updatedAt`. Set `draft: true` on a guide to hide it in
+ * production again. Do not add lab CTAs or say members can train a model in
+ * the product until Model Lab ships.
  *
  * Template: answer-first short answer (40-60 words), one comparison table,
  * numbered steps, an FAQ from Google's "People also ask", and the team byline
@@ -18,7 +18,6 @@ export const trainModelGuideArticles: LearnArticle[] = [
   {
     slug: "how-to-train-your-own-ai-model",
     category: "Skill Guide",
-    draft: true,
     title: "How to train your own AI model without coding (2026 guide for career switchers)",
     metaTitle: "How to Train Your Own AI Model Without Coding (2026)",
     description:
@@ -143,7 +142,6 @@ export const trainModelGuideArticles: LearnArticle[] = [
   {
     slug: "best-ai-certifications-2026",
     category: "Comparison",
-    draft: true,
     title: "Best AI certifications in 2026, and the proof hiring managers trust more",
     metaTitle: "Best AI Certifications in 2026 (and What to Build After)",
     description:
@@ -245,7 +243,6 @@ export const trainModelGuideArticles: LearnArticle[] = [
   {
     slug: "how-to-become-an-ai-trainer",
     category: "Career Proof",
-    draft: true,
     title: "How to become an AI trainer, and how to move past rating chatbots",
     metaTitle: "How to Become an AI Trainer in 2026 (and Move Up)",
     description:

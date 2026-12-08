@@ -2736,7 +2736,9 @@ export async function runtimeAddProjectChatMessage(input: {
       project,
       message: input.message,
     });
-    const normalizedReply = /^my ai skill tutor:/i.test(reply.trim()) ? reply.trim() : `${BRAND_NAME}: ${reply.trim()}`;
+    // Replies read as the tutor's own words: no "My AI Skill Tutor:" label
+    // in front (the chat already shows who is speaking).
+    const normalizedReply = reply.trim().replace(/^(?:my ai skill tutor|ai tutor)\s*:\s*/i, "");
 
     await supabase
       .from("agent_jobs")

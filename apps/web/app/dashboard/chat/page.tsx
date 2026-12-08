@@ -12,7 +12,7 @@ export default async function DashboardChatPage() {
   return (
     <DashboardShell
       activeTab="chat"
-      headerTitle="My AI Skill Tutor Session"
+      headerTitle="Chat Tutor"
       headerSubtitle={activeProject?.title ? `${activeProject.title} • Active Build` : "Active build"}
       hideHeaderActionsOnMobile
       operatorToolsHref={state.operatorToolsUrl}
@@ -80,7 +80,7 @@ export default async function DashboardChatPage() {
           </button>
         </div>
         <p className="text-center text-[10px] text-gray-500 mt-3 font-medium">
-          AI Tutor can make mistakes. Consider verifying critical generated code.
+          Your tutor can make mistakes. Check anything important before you use it.
         </p>
       </div>
     </DashboardShell>

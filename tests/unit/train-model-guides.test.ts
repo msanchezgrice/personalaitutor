@@ -13,9 +13,9 @@ afterEach(() => {
 });
 
 describe("train-your-own-model guides", () => {
-  test("all three are drafts", () => {
+  test("all three are published", () => {
     expect(trainModelGuideArticles.map((article) => article.slug)).toEqual(SLUGS);
-    expect(trainModelGuideArticles.every((article) => article.draft === true)).toBe(true);
+    expect(trainModelGuideArticles.every((article) => !article.draft)).toBe(true);
   });
 
   test("drafts are hidden in production and shown on previews", () => {
@@ -24,7 +24,7 @@ describe("train-your-own-model guides", () => {
     expect(showDraftLearnArticles({})).toBe(true);
 
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(getLearnArticleBySlug(SLUGS[0])).toBeNull();
+    expect(getLearnArticleBySlug(SLUGS[0])?.title).toContain("train your own AI model");
     expect(getLearnArticles().some((article) => article.draft)).toBe(false);
 
     vi.stubEnv("VERCEL_ENV", "preview");
