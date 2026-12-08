@@ -6,6 +6,7 @@ import { hasGpcSignal } from "@/lib/privacy-signals";
 
 const conversionEventSchema = z.enum([
   "landing_view",
+  "content_view",
   "page_view",
   "career_map_lead",
   "career_map_email_saved",
@@ -61,6 +62,7 @@ type RelayResult = {
 function eventName(event: ConversionEvent) {
   switch (event) {
     case "landing_view":
+    case "content_view":
       return "ViewContent";
     case "page_view":
       return "PageView";

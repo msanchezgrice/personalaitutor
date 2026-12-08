@@ -71,6 +71,8 @@ export function BillingGateOverlay({
       trackAdCheckoutStarted({
         sessionId: typeof payload?.sessionId === "string" ? payload.sessionId : null,
         source: resumeEmailCampaignKey ?? "billing_gate",
+        value: selectedInterval === "year" ? 299 : 49.99,
+        currency: "USD",
       });
       window.location.assign(checkoutUrl);
     } catch (checkoutError) {

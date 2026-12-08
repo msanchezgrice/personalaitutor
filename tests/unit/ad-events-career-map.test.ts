@@ -353,6 +353,7 @@ describe("conversion relay maps the career map events", () => {
     ["career_map_email_saved", "MapEmailSaved"],
     ["career_map_signup_clicked", "MapSignupClicked"],
     ["landing_view", "ViewContent"],
+    ["content_view", "ViewContent"],
     ["page_view", "PageView"],
     ["checkout_completed", "StartTrial"],
     ["lead", "Lead"],

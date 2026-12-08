@@ -9,6 +9,7 @@ import {
   LIFECYCLE_EMAIL_UTM_SOURCE,
   buildBillingCheckoutReminderEmail,
   buildBillingCheckoutReminderResumeUrl,
+  type AcquisitionAttribution,
   type BillingCheckoutReminderKey,
   type BillingSubscription,
 } from "@aitutor/shared";
@@ -243,6 +244,7 @@ export async function createStripeCheckoutSession(input: {
   email?: string | null;
   avatarUrl?: string | null;
   handleBase?: string;
+  acquisition?: AcquisitionAttribution;
   returnTo?: string | null;
   billingInterval?: BillingInterval;
   resumeEmailDeliveryId?: string | null;
@@ -255,6 +257,7 @@ export async function createStripeCheckoutSession(input: {
     email: input.email ?? null,
     avatarUrl: input.avatarUrl ?? null,
     handleBase: input.handleBase,
+    acquisition: input.acquisition,
   });
   const billing = await runtimeGetBillingSubscription(profile.id);
   const customerId = profile.stripeCustomerId ?? billing?.stripeCustomerId ?? null;

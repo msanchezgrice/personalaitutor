@@ -15,6 +15,7 @@ import {
   fbQuizComplete,
   fbQuizStart,
   fbStartTrial,
+  isPrivatePixelPath,
 } from "@/lib/fb-pixel";
 import { trackGoogleAdsConversion } from "@/lib/google-ads";
 
@@ -48,6 +49,7 @@ function hasWindow() {
 
 export type ConversionEvent =
   | "landing_view"
+  | "content_view"
   | "page_view"
   | "career_map_lead"
   | "career_map_email_saved"
@@ -493,6 +495,22 @@ export function trackAdLandingView(input: { source?: string } = {}) {
   fbViewContent("landing_page", undefined, eventId);
   sendServerConversion({ event: "landing_view", eventId, source: input.source ?? "home" });
   captureAdMirror({ event: "landing_view", eventId, source: input.source ?? "home" });
+  return eventId;
+}
+
+/**
+ * Key funnel entry views (/map, /remapped/*) → ViewContent on pixel + relay
+ * with a shared event id for deduplication.
+ */
+export function trackAdContentView(input: { contentName: string; source?: string }) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = createAnalyticsEventId("content_view");
+  const isPrivate = typeof window !== "undefined" && isPrivatePixelPath(window.location.pathname);
+  if (!isPrivate) {
+    fbViewContent(input.contentName, undefined, eventId);
+  }
+  sendServerConversion({ event: "content_view", eventId, source: input.source ?? input.contentName });
+  captureAdMirror({ event: "content_view", eventId, source: input.source ?? input.contentName });
   return eventId;
 }
 
