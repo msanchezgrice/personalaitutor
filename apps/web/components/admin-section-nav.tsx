@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 
 type AdminSectionNavProps = {
-  active: "signups" | "analytics" | "support";
+  active: "signups" | "analytics" | "support" | "enrichment";
 };
 
 function tabClassName(active: boolean) {
@@ -22,6 +22,9 @@ export function AdminSectionNav({ active }: AdminSectionNavProps) {
       </Link>
       <Link href={"/dashboard/admin/support" as Route} className={tabClassName(active === "support")}>
         Customer Service
+      </Link>
+      <Link href={"/dashboard/admin/enrichment" as Route} className={tabClassName(active === "enrichment")}>
+        Enrichment
       </Link>
     </nav>
   );

@@ -4,6 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { runtimeGetSignupAuditDetail } from "@/lib/runtime";
+import { AdminEnrichmentSummary } from "@/components/admin-enrichment-summary";
+import { getContactEnrichmentByEmail } from "@/lib/enrichment/store";
+import { normalizeEnrichmentEmail } from "@/lib/enrichment/email";
 import { getCatalogData } from "@aitutor/shared";
 import {
   assessmentAnswerEntries,
@@ -105,6 +108,8 @@ export default async function DashboardAdminSignupDetailPage({
   ]);
   const directPosthogUrl = (detail.posthogDistinctId && directPosthogUrls.get(detail.posthogDistinctId)) || detail.posthogPersonUrl;
   const metaCampaignName = isMetaSource(attribution.source) ? metaCampaignNames.get(attribution.campaign) ?? null : null;
+  const enrichmentEmail = normalizeEnrichmentEmail(detail.profile.contactEmail);
+  const enrichment = enrichmentEmail ? await getContactEnrichmentByEmail(enrichmentEmail).catch(() => null) : null;
 
   return (
     <DashboardShell
@@ -441,6 +446,23 @@ export default async function DashboardAdminSignupDetailPage({
             </div>
           </div>
         </section>
+
+        {enrichment ? (
+          <section className="glass rounded-2xl border border-white/10 p-6 md:p-8" data-testid="admin-signup-enrichment">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-white">Contact enrichment (admin only)</h2>
+              <div className="flex items-center gap-3 text-xs text-gray-400">
+                <span>{enrichment.status} · {formatDateTime(enrichment.completedAt ?? enrichment.requestedAt)}</span>
+                {enrichment.status === "found" || enrichment.status === "not_found" || enrichment.status === "error" ? (
+                  <a href={`/api/admin/enrichment/${enrichment.id}/raw`} className="text-emerald-300 underline" download>
+                    Download raw JSON
+                  </a>
+                ) : null}
+              </div>
+            </div>
+            <AdminEnrichmentSummary summary={enrichment.summary} />
+          </section>
+        ) : null}
       </div>
     </DashboardShell>
   );

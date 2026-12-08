@@ -3,7 +3,9 @@ import { jsonError, jsonOk } from "@/lib/runtime";
 import { sendCareerMapEmail } from "@/lib/career-map/email";
 import { CAREER_MAP_EMAIL_LOCKED, captureCareerMapEmail, findCareerMapByToken, markCareerMapEmailSent } from "@/lib/career-map/store";
 import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
+import { triggerCareerMapEnrichment } from "@/lib/enrichment/triggers";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
+import { hasGpcSignal } from "@/lib/privacy-signals";
 import { getSiteUrl } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -69,6 +71,11 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
       return jsonError("INVALID_BODY", "Enter a valid email address", 400, {
         recoveryAction: "Check the email address and retry.",
       });
+    }
+
+    // First capture only: contact enrichment runs after the response (admin-only data, see AGENTS.md).
+    if (!existing.email) {
+      triggerCareerMapEnrichment({ email: captured.email, careerMapId: captured.id, gpc: hasGpcSignal(req.headers) });
     }
 
     const mapPath = `/map/${encodeURIComponent(captured.token)}`;

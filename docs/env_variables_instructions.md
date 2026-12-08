@@ -66,6 +66,19 @@ This document lists every environment variable required or recommended for `myai
 | `VERCEL_TOKEN` | Needed for CI deploy automation | Scripts/deploy pipeline | Vercel personal/team token | Vercel settings -> Tokens |
 | `RENDER_API_KEY` | Needed only if worker deploys via Render | Worker deploy automation | Render API token | Render dashboard -> API keys |
 
+## Contact Enrichment (EnformionGO, admin-only data)
+
+Enrichment is off until both `ENFORMION_AP_NAME` and `ENFORMION_AP_PASSWORD` are set; with either missing, no lookup runs, no record is written, and the server logs one `console.info` per cold start. Values are read at call time and never logged. See `apps/web/lib/enrichment/` and the "Contact enrichment" section of `AGENTS.md`.
+
+| Variable | Required | Used By | Exact Format | How To Obtain |
+|---|---|---|---|---|
+| `ENFORMION_AP_NAME` | Yes to enable enrichment | `lib/enrichment/provider-enformion.ts` (`galaxy-ap-name` header) | Access Profile name string | EnformionGO dashboard -> API access profile |
+| `ENFORMION_AP_PASSWORD` | Yes to enable enrichment | `lib/enrichment/provider-enformion.ts` (`galaxy-ap-password` header) | Access Profile password string | EnformionGO dashboard -> API access profile |
+| `ENFORMION_API_BASE` | Optional | Base URL for `POST /PersonSearch` | Default `https://devapi.enformion.com` (no trailing slash needed) | EnformionGO account docs (use the production base if your plan gives one) |
+| `CONTACT_ENRICHMENT_DAILY_CAP` | Optional | Global cap on provider calls per UTC day | Integer, default `200`; `0` stops all calls | Set manually |
+| `CONTACT_ENRICHMENT_SKIP_EMAILS` | Optional | Emails never looked up (on top of `@example.com`, `@example.org`, `@test.*`, `+qa` addresses) | Comma-separated; an entry starting with `@` skips a whole domain | Set manually (team and QA addresses) |
+| `CONTACT_ENRICHMENT_SALT` | Recommended | Salt for hashed opt-out emails (`lib/enrichment/optout.ts`); falls back to `SUPABASE_SERVICE_ROLE_KEY` with a fixed label | Long random string. Set once and never change it, or existing opt-outs stop matching | `openssl rand -hex 32` |
+
 ## Worker Runtime (Optional Overrides)
 
 | Variable | Required | Used By | Default |
