@@ -28,29 +28,36 @@ import {
 export const PRIVACY_AD_PARTNERS = ["Meta", "Google"] as const;
 
 /**
- * Contact enrichment. Details are not final (provider, fields, start date).
- * Edit this one block when they are settled.
+ * Contact enrichment. Matches lib/enrichment/* (EnformionGO Person Search by
+ * email; triggers in app/api/career-map/[token]/email and
+ * runtimeGetOrCreateProfile; GPC and opt-outs checked before any lookup).
  */
 export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
   id: "contact-enrichment",
   title: "Looking up contact details about you",
-  editorNote:
-    "CONTACT ENRICHMENT: provisional. Confirm the provider (Trestle or EnformionGO), the exact fields returned, when lookups run, and that opt-outs are honoured before a lookup.",
   blocks: [
     {
       kind: "p",
-      text: "When you give us your email address, for example to keep a career map or to create an account, we may look that email up with a third-party data provider such as Trestle or EnformionGO. The provider may return contact and background details linked to that email, for example your name, your general location and the type of phone number you have.",
+      text: "When you save a career map by email, or create an account, we look up your email address with EnformionGO, a data provider. We look each address up once; if the lookup fails, we may try again a day later.",
     },
     {
       kind: "p",
-      text: "We do this to understand who uses the product and to follow up with you. We store what the provider returns with your record. We do not use it to make decisions about you, such as hiring decisions, and we do not sell it.",
+      text: "What may come back: your name and other names you have used, your age or date of birth, phone numbers, current and past addresses, other email addresses, and the names of relatives and associates. We store what comes back with your record.",
+    },
+    {
+      kind: "p",
+      text: "Why: to understand who uses the product, to check that contact details are real, and to follow up with you. We do not use it to decide anyone's eligibility for a job, credit, insurance or housing, and we do not sell it. Only our administrators can see it.",
+    },
+    {
+      kind: "p",
+      text: "If your browser sends a Global Privacy Control signal when you give us your email, we do not look that address up.",
     },
     {
       kind: "p",
       text: [
-        "If you do not want us to do this, email ",
+        "To opt out, email ",
         contactLink,
-        " from the address in question and say so. We will not look that address up, and we will delete details we already looked up for it.",
+        " from the address in question and say so. We will stop looking that address up and delete the details we already have for it within 30 days.",
       ],
     },
   ],

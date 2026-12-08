@@ -113,17 +113,27 @@ describe("legal content", () => {
     expect([...PRIVACY_AD_PARTNERS]).toEqual(["Meta", "Google"]);
   });
 
-  test("contact enrichment is one clearly marked section with an opt-out", () => {
+  test("contact enrichment is one final section with the exact facts and an opt-out", () => {
     const matches = PRIVACY_POLICY.sections.filter((section) => section.id === "contact-enrichment");
     expect(matches).toHaveLength(1);
     expect(matches[0]).toBe(CONTACT_ENRICHMENT_SECTION);
-    expect(CONTACT_ENRICHMENT_SECTION.editorNote).toBeTruthy();
+    expect(CONTACT_ENRICHMENT_SECTION.editorNote).toBeUndefined();
     const body = legalDocumentText({ ...PRIVACY_POLICY, summary: [], sections: [CONTACT_ENRICHMENT_SECTION] });
-    expect(body).toContain("Trestle or EnformionGO");
+    expect(body).toContain("When you save a career map by email, or create an account");
+    expect(body).toContain("EnformionGO, a data provider");
+    expect(body).not.toContain("Trestle");
+    expect(body).toContain(
+      "your name and other names you have used, your age or date of birth, phone numbers, current and past addresses, other email addresses, and the names of relatives and associates",
+    );
+    expect(body).toContain("We store what comes back with your record.");
+    expect(body).toContain("to understand who uses the product, to check that contact details are real, and to follow up with you");
+    expect(body).toContain("We do not use it to decide anyone's eligibility for a job, credit, insurance or housing, and we do not sell it.");
+    expect(body).toContain("Global Privacy Control");
     expect(body).toContain(LEGAL_CONTACT_EMAIL);
+    expect(body).toContain("within 30 days");
     const html = renderToStaticMarkup(createElement(PrivacyPage));
-    expect(html).toMatch(/id="contact-enrichment"[^>]*data-editor-note="1"/);
-    expect(html).not.toContain(CONTACT_ENRICHMENT_SECTION.editorNote as string);
+    expect(html).toContain('id="contact-enrichment"');
+    expect(html).not.toMatch(/id="contact-enrichment"[^>]*data-editor-note="1"/);
   });
 
   test("the terms cover billing, content, use, AI output, termination, liability and Texas law", () => {
