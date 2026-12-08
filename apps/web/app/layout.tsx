@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FB_PIXEL_PAGEVIEW_SNIPPET } from "@/lib/fb-pixel";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -98,7 +99,7 @@ t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', ${safeId});
-fbq('track', 'PageView');
+${FB_PIXEL_PAGEVIEW_SNIPPET}
 `;
 }
 
