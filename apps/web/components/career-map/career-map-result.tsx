@@ -269,6 +269,11 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
 
         <section id="save" className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="Keep this map">
           {showEmailForm ? <CareerMapEmailForm token={token} mapId={mapId} /> : null}
+          {showEmailForm ? (
+            <p className={styles.disclaimer} data-testid="career-map-privacy-link">
+              How we store your map and email: <a href="/privacy#career-map">Privacy Policy</a>.
+            </p>
+          ) : null}
           <p className={styles.disclaimer} data-testid="career-map-disclaimer">
             {CAREER_MAP_DISCLAIMER}
           </p>

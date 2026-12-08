@@ -104,6 +104,11 @@ export default async function SignUpPage({
               },
             }}
           />
+          <p className="mt-4 max-w-[400px] text-center text-xs leading-5 text-slate-600" data-testid="sign-up-legal">
+            By creating an account you agree to the{" "}
+            <a href="/terms" className="font-medium text-emerald-700 underline">Terms</a> and{" "}
+            <a href="/privacy" className="font-medium text-emerald-700 underline">Privacy Policy</a>.
+          </p>
         </div>
         <AuthPageTracking mode="sign-up" />
         <AuthWidgetFallback mode="sign-up" />

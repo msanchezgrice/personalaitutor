@@ -1,0 +1,428 @@
+import {
+  LEGAL_LAST_UPDATED,
+  LEGAL_OPERATING_STATE,
+  LEGAL_OPERATOR_NAME,
+  LEGAL_SITE_URL,
+  contactLink,
+  type LegalDocument,
+  type LegalSection,
+} from "@/components/legal/legal-types";
+
+/**
+ * Privacy Policy content. Every statement about data here was checked
+ * against the code on 2026-11-26; when the code changes, change this too.
+ * Where each fact comes from:
+ *  - career map: app/api/career-map/*, lib/career-map/* (input_text, email,
+ *    ip_hash, visitor_id, the mast_cm cookie, extract route stores nothing)
+ *  - accounts and billing: Clerk, lib/stripe-server.ts (Stripe Checkout and
+ *    the billing portal), app/api/onboarding/resume-upload (private bucket)
+ *  - Proof Studio: lib/proof/*, lib/voice-model/*, lib/build-log/*
+ *  - directory: runtimeListTalent in lib/runtime.ts (published profiles only)
+ *  - social: app/api/auth/{linkedin,x}/callback (no tokens are stored)
+ *  - analytics and ads: app/layout.tsx, lib/analytics.ts, lib/ad-conversions.ts,
+ *    app/api/analytics/conversion, lib/billing-conversion-relay.ts
+ *  - GPC opt-out: lib/privacy-signals.ts
+ */
+
+/** Ad and measurement partners whose tags are live today. Tests pin this list. */
+export const PRIVACY_AD_PARTNERS = ["Meta", "Google"] as const;
+
+/**
+ * Contact enrichment. Details are not final (provider, fields, start date).
+ * Edit this one block when they are settled.
+ */
+export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
+  id: "contact-enrichment",
+  title: "Looking up contact details about you",
+  editorNote:
+    "CONTACT ENRICHMENT: provisional. Confirm the provider (Trestle or EnformionGO), the exact fields returned, when lookups run, and that opt-outs are honoured before a lookup.",
+  blocks: [
+    {
+      kind: "p",
+      text: "When you give us your email address, for example to keep a career map or to create an account, we may look that email up with a third-party data provider such as Trestle or EnformionGO. The provider may return contact and background details linked to that email, for example your name, your general location and the type of phone number you have.",
+    },
+    {
+      kind: "p",
+      text: "We do this to understand who uses the product and to follow up with you. We store what the provider returns with your record. We do not use it to make decisions about you, such as hiring decisions, and we do not sell it.",
+    },
+    {
+      kind: "p",
+      text: [
+        "If you do not want us to do this, email ",
+        contactLink,
+        " from the address in question and say so. We will not look that address up, and we will delete details we already looked up for it.",
+      ],
+    },
+  ],
+};
+
+const sections: LegalSection[] = [
+  {
+    id: "who-we-are",
+    title: "Who we are",
+    blocks: [
+      {
+        kind: "p",
+        text: `${LEGAL_OPERATOR_NAME} ("we", "us") runs the website at ${LEGAL_SITE_URL} and the services on it. We operate from ${LEGAL_OPERATING_STATE}, USA.`,
+      },
+      {
+        kind: "p",
+        text: ["This policy explains what we collect, why, who else gets it, and what you can do about it. Questions go to ", contactLink, "."],
+      },
+    ],
+  },
+  {
+    id: "career-map",
+    title: "The free career map",
+    blocks: [
+      {
+        kind: "p",
+        text: "You can draw a career map without an account. You paste your résumé, upload a résumé file, or describe a past job.",
+      },
+      {
+        kind: "list",
+        items: [
+          "The text you submit is stored in our database with the map. We send it to OpenAI to generate the map.",
+          "If you upload a file, we read it in memory on our server to pull out the text, and send the text back to your browser so you can check it. We do not store the file itself. Only the text you then submit is stored.",
+          "The map is stored with a private link. Anyone who has the link can open the map, so share it only with people you choose. Map links are not listed in our sitemap and we ask search engines not to index them.",
+          "A cookie named mast_cm remembers which map is yours, for 30 days. Only the browser with that cookie can save an email address on the map.",
+          "To stop abuse, we limit how many maps can be drawn from one network address. We do not store your IP address for this. We store a salted hash of it (a scrambled value that cannot easily be turned back into the address). File uploads are limited the same way, in memory only.",
+          "We also store a random visitor id from your browser with the map, so we can count how people move through the site.",
+        ],
+      },
+      {
+        kind: "p",
+        text: 'If you choose "Keep this map" and give us your email address, we store it with the map and send you one email with the link, through our email provider Resend. If you later create an account in the same browser, the map is attached to your account.',
+      },
+      {
+        kind: "p",
+        text: "Please only submit your own résumé, or text you have permission to share. Remove details you do not want stored, such as your phone number or home address, before you submit.",
+      },
+    ],
+  },
+  {
+    id: "assessment",
+    title: "The AI readiness assessment",
+    blocks: [
+      {
+        kind: "p",
+        text: "You can take the assessment without an account. We store your answers, the details you give us (for example your job title, years of experience, goals, a LinkedIn profile link or résumé text if you add them), and the score and report we generate. Answers are sent to OpenAI to write the report.",
+      },
+      {
+        kind: "p",
+        text: "If you give us your email address, we store it and email you your report through Resend. If you create an account, the assessment is attached to it.",
+      },
+    ],
+  },
+  {
+    id: "accounts",
+    title: "Your account and the paid plan",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "Sign-in is handled by Clerk. Clerk receives your email address, your name, and your profile picture if you sign in with a social account. We keep your name, email address and a profile record in our database.",
+          "During onboarding we store what you tell us, such as your current situation (for example employed, student or between jobs), your goals, the tools you use, a LinkedIn profile link, and a résumé file if you upload one. Onboarding résumé files are kept in private file storage, not on a public page.",
+          "Payments are handled by Stripe. You enter your card details on Stripe's own checkout page, so your card number never reaches our servers. We store your Stripe customer id, your subscription status and dates, and what Stripe tells us about your payments.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "proof-studio",
+    title: "Proof Studio and public pages",
+    blocks: [
+      {
+        kind: "p",
+        text: "Proof Studio is part of the paid plan. It stores what you write and upload to it: your proof site content, the writing samples you give your voice model, and your build log posts and drafts.",
+      },
+      {
+        kind: "list",
+        items: [
+          "Your writing samples are stored and sent to OpenAI when your voice model is tuned and each time it runs, including when you or a visitor compare it with the untuned model.",
+          "Nothing in Proof Studio is public until you publish it. What you publish is public at /u/{your handle}: anyone can read it, search engines can index it, and we list published pages in our sitemap.",
+          "When you publish your site, your profile also appears in our employer talent directory, with your name, photo, role, top skills and tools, and the situation you chose in onboarding (for example Employed or Student). Unpublish your site to take both down.",
+          "If you publish your voice model, visitors can give it a task and read what it writes. We store each visitor's task with a salted hash of their IP address, to limit use. A published voice model can repeat facts from your writing samples in new words. Do not include anything in your samples that you would not want a stranger to read.",
+          "If an employer contacts you through the directory, we store the employer's name, email address and message.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "learning",
+    title: "Learning, tutor chats and social posts",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "Your weekly plan, progress, tutor chats and daily news picks are stored with your account. Tutor chat messages are sent to OpenAI to write the replies.",
+          "If you connect LinkedIn or X, we store that the account is connected and a label for it (your name or email address on that site). We may copy your LinkedIn name and profile picture to your profile. We do not store your LinkedIn or X access tokens, and we do not post for you: when you share a draft, we open the site's own post box and you post it yourself.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "ai",
+    title: "How we use AI",
+    blocks: [
+      {
+        kind: "p",
+        text: "We use OpenAI's API to draw career maps, write assessment reports, run the tutor, draft proof site and build log text, and tune and run voice models. The text needed for each task is sent to OpenAI, which processes it under its API terms. We do not use your content to train our own models.",
+      },
+      {
+        kind: "p",
+        text: "AI output can be wrong. A career map and the titles in it are suggestions to think with, not a job offer or a prediction that you will be hired.",
+      },
+    ],
+  },
+  {
+    id: "emails",
+    title: "Emails we send",
+    blocks: [
+      {
+        kind: "p",
+        text: "We send email through Resend. Besides the emails you ask for (a map link, an assessment report), account holders get product emails: for example a welcome email, weekly progress emails, reminders to finish starting a trial, and emails if you stop using the product. Resend tells us whether each email was delivered, opened or clicked.",
+      },
+      {
+        kind: "p",
+        text: ["To stop product emails, email ", contactLink, " from your account address."],
+      },
+    ],
+  },
+  CONTACT_ENRICHMENT_SECTION,
+  {
+    id: "analytics",
+    title: "Analytics",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "PostHog records the pages you visit, the buttons you click and product events we define (for example \"map started\"). It uses a cookie and your browser's local storage. When you are signed in, we tell PostHog your account id, name and email address so we can see how accounts use the product.",
+          "Vercel Web Analytics and Speed Insights measure page views and how fast pages load.",
+          "We keep our own record of key steps (for example map started, trial started) with a random visitor id and the campaign details below.",
+          "When you first arrive, we save how you found us (campaign tags in the link such as utm_source, ad click ids such as gclid or fbclid, the referring site and the first page you saw) in a cookie and in local storage for 30 days. If you create an account, we copy it to your profile.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "These tools record the address of the page you are on. On a career map page, that address is the map's private link. Our own step counts replace the private part of the link with a placeholder, but page-view tools may record the full address.",
+      },
+    ],
+  },
+  {
+    id: "advertising",
+    title: "Advertising",
+    blocks: [
+      {
+        kind: "p",
+        text: "We advertise on Meta (Facebook and Instagram) and Google, and use their tools to measure whether our ads work.",
+      },
+      {
+        kind: "list",
+        items: [
+          "The Meta Pixel and the Google tag (Google Ads and Google Analytics) load in your browser. They tell Meta and Google which of our pages you visit and when you take steps such as signing up or starting a trial, and they can set their own cookies.",
+          "Our server also reports those steps to Meta directly (the Meta Conversions API), with your IP address, browser type, the page address and the Meta cookie ids in your browser. If you arrived from a Google ad, our server reports the step to Google with the Google ad click id.",
+          "When your first payment goes through, our server tells Meta about the purchase with a hashed (scrambled) copy of your email address and account id, so Meta can match it to an ad. If you arrived from a Google ad, we tell Google about the purchase with the ad click id.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "Meta and Google can combine this with what they know about you from other sites and apps, and use it to show you ads. Their own privacy policies cover what they do with it.",
+      },
+    ],
+  },
+  {
+    id: "selling-and-sharing",
+    title: "Selling and sharing your information",
+    blocks: [
+      {
+        kind: "p",
+        text: "We do not sell your personal information for money.",
+      },
+      {
+        kind: "p",
+        text: 'Some laws, including California\'s, treat letting ad companies collect information on our site for targeted advertising as "sharing" personal information, and in some cases as a "sale", even when no money changes hands. Our use of the Meta and Google tools described above can count as that. You can opt out as described in the next section.',
+      },
+    ],
+  },
+  {
+    id: "ads-opt-out",
+    title: "How to opt out of ad tracking",
+    blocks: [
+      {
+        kind: "p",
+        text: "We honour Global Privacy Control (GPC), a setting in some browsers (for example Firefox, Brave and DuckDuckGo) and browser extensions that tells sites you opt out of sale and sharing. When your browser sends it:",
+      },
+      {
+        kind: "list",
+        items: [
+          "we do not load the Meta Pixel or the Google tag (Google Ads and Google Analytics), or any LinkedIn or X ad tag, on our pages;",
+          "our server does not forward events from your browser to Meta or Google.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "GPC does not switch off PostHog or Vercel Analytics, which we use to run and improve the product, not for advertising.",
+      },
+      {
+        kind: "p",
+        text: [
+          "GPC cannot reach the purchase report described above, because our server sends it after Stripe confirms a payment, not from your browser. To object to it, email ",
+          contactLink,
+          " from your account address.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "You can also block third-party cookies or clear cookies in your browser settings, and use the ad settings that Meta and Google offer. We do not have a cookie banner.",
+      },
+    ],
+  },
+  {
+    id: "service-providers",
+    title: "Who else receives your information",
+    blocks: [
+      {
+        kind: "p",
+        text: "We use these companies to run the service. They handle your information for us:",
+      },
+      {
+        kind: "list",
+        items: [
+          "Vercel: hosts the website.",
+          "Supabase: our database and private file storage.",
+          "Clerk: sign-in and accounts.",
+          "Stripe: payments and the billing portal.",
+          "OpenAI: the AI features described above.",
+          "Resend: sending email.",
+          "PostHog and Vercel: analytics.",
+          "A contact data provider (Trestle or EnformionGO), as described above.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "Meta and Google receive information for advertising as described above. We may also disclose information if the law requires it, to protect people or our service from fraud or harm, or as part of a sale or merger of our business, in which case this policy keeps applying to it.",
+      },
+    ],
+  },
+  {
+    id: "cookies",
+    title: "Cookies and browser storage",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "mast_cm: remembers your own career map, for 30 days.",
+          "ai_tutor_attribution_v1: how you found us, for 30 days (also kept in local storage).",
+          "A random visitor id in local storage, for our own step counts.",
+          "Clerk's cookies: keep you signed in.",
+          "PostHog's cookie and local storage: analytics.",
+          "Meta and Google cookies: advertising, set by their tags unless your browser sends GPC.",
+          "Session storage: holds text you typed on the home page until the map page picks it up.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "retention",
+    title: "How long we keep information",
+    blocks: [
+      {
+        kind: "p",
+        text: "We do not delete résumé text, career maps or email addresses automatically after a set time. We keep them until you ask us to delete them, or until we no longer need them to run the service.",
+      },
+      {
+        kind: "p",
+        text: "Payment records may be kept longer where tax or accounting rules require it. Companies we work with may keep copies for a time under their own policies.",
+      },
+    ],
+  },
+  {
+    id: "your-rights",
+    title: "Your choices and rights",
+    blocks: [
+      {
+        kind: "p",
+        text: "You can ask us to tell you what we hold about you, give you a copy, correct it, or delete it. You can also ask us to stop the contact lookups and ad tracking described above. Depending on where you live, the law may give you more rights; we will honour them.",
+      },
+      {
+        kind: "p",
+        text: [
+          "To ask, email ",
+          contactLink,
+          " from the email address in question, so we know the request is yours. For a career map, include the map link. We may ask for more to confirm it is you. We respond within 30 days.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "You can take your published pages down yourself at any time by unpublishing them in Proof Studio. We will not treat you differently for using your rights.",
+      },
+    ],
+  },
+  {
+    id: "security",
+    title: "Security",
+    blocks: [
+      {
+        kind: "p",
+        text: "We use the access controls of our providers, keep résumé files in private storage, and store IP addresses for rate limits only as salted hashes. No system is perfectly secure, and a map link works for anyone who has it, so treat it like a password you are willing to share.",
+      },
+    ],
+  },
+  {
+    id: "where-data-is-processed",
+    title: "Where your information is processed",
+    blocks: [
+      {
+        kind: "p",
+        text: "We are based in the United States and our providers process information in the United States and other countries. If you use the service from outside the United States, your information is transferred there.",
+      },
+    ],
+  },
+  {
+    id: "children",
+    title: "Children",
+    blocks: [
+      {
+        kind: "p",
+        text: ["The service is not meant for anyone under 16, and you must be 18 or older to buy the paid plan. If you think a child under 16 has given us information, email ", contactLink, " and we will delete it."],
+      },
+    ],
+  },
+  {
+    id: "changes",
+    title: "Changes to this policy",
+    blocks: [
+      {
+        kind: "p",
+        text: "When we change this policy we update the date at the top. If a change matters, for example a new use of your information, we will say so on the site or by email before it takes effect.",
+      },
+    ],
+  },
+  {
+    id: "contact",
+    title: "Contact",
+    blocks: [
+      {
+        kind: "p",
+        text: ["Email ", contactLink, ". You can also read our ", { text: "Terms of Service", href: "/terms" }, "."],
+      },
+    ],
+  },
+];
+
+export const PRIVACY_POLICY: LegalDocument = {
+  path: "/privacy",
+  title: "Privacy Policy",
+  metaTitle: `Privacy Policy | ${LEGAL_OPERATOR_NAME}`,
+  description: `What ${LEGAL_OPERATOR_NAME} collects when you draw a career map, take the assessment or use the paid plan, who receives it, and how to see, delete or opt out.`,
+  lastUpdated: LEGAL_LAST_UPDATED,
+  summary: [
+    "We store what you give us: résumé text, career maps, your email if you give it, and what you write in the product.",
+    "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",
+    "What you publish in Proof Studio is public. Everything else stays private, except that anyone with a map link can open that map.",
+    "We use Meta and Google ad tools, which can count as \"sharing\" under some laws. We do not sell your information for money. Turn on Global Privacy Control in your browser to opt out of the ad tags.",
+    "We may look up your email with a contact data provider. Email us to opt out, or to see or delete your information. We reply within 30 days.",
+  ],
+  sections,
+};

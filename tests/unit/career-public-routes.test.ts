@@ -49,6 +49,17 @@ test("career map, Remapped, the launch film and agent files are public", async (
   expect(privateApi.status).toBe(401);
 });
 
+test("the privacy policy and terms are public", async () => {
+  for (const path of ["/privacy", "/terms"]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.headers.get("location"), path).toBeNull();
+    expect(response.status, path).toBe(200);
+  }
+  // Exact paths only: nothing nested under them becomes public by accident.
+  const nested = await request(async () => ({ userId: null }), makeRequest("/privacy/anything"));
+  expect(nested.headers.get("location")).toContain("/sign-in");
+});
+
 test("a client-supplied x-user-id header never reaches route handlers", async () => {
   const spoofed = { ...makeRequest("/api/career-map"), headers: new Headers({ "x-user-id": "user_victim" }) };
   const response = await request(async () => ({ userId: null }), spoofed);

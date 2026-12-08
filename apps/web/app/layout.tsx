@@ -18,6 +18,7 @@ import {
 import { attributionCaptureScript } from "@/lib/attribution";
 import { buildGoogleTagInitScript } from "@/lib/google-ads";
 import { themeBootScript } from "@/lib/theme-script";
+import { adTagsAllowed, buildAsyncScriptLoader, guardAdTagScript } from "@/lib/privacy-signals";
 import "./remap.css";
 import "./globals.css";
 const appBaseUrl = getSiteUrl();
@@ -101,13 +102,19 @@ fbq('track', 'PageView');
 `;
 }
 
-const fbPixelScript = buildFbPixelScript(fbPixelId);
+// Ad tags are skipped for Global Privacy Control browsers (lib/privacy-signals.ts).
+const fbPixelScript = guardAdTagScript(buildFbPixelScript(fbPixelId));
 
-const googleTagInitScript = buildGoogleTagInitScript({
-  bootstrapId: googleTagBootstrapId,
-  adsId: googleAdsTagId,
-  gaMeasurementId,
-});
+const googleTagInitScript = guardAdTagScript(
+  (googleTagLoaderId
+    ? buildAsyncScriptLoader(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTagLoaderId)}`)
+    : "") +
+    buildGoogleTagInitScript({
+      bootstrapId: googleTagBootstrapId,
+      adsId: googleAdsTagId,
+      gaMeasurementId,
+    }),
+);
 
 function buildLinkedInInsightScript(partnerId: string) {
   if (!partnerId) return "";
@@ -139,8 +146,8 @@ twq('config', ${safePixelId});
 `;
 }
 
-const linkedinInsightScript = buildLinkedInInsightScript(linkedinPartnerId);
-const xTrackingScript = buildXPixelScript(xPixelId);
+const linkedinInsightScript = guardAdTagScript(buildLinkedInInsightScript(linkedinPartnerId));
+const xTrackingScript = guardAdTagScript(buildXPixelScript(xPixelId));
 
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
@@ -204,6 +211,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") ?? "";
+  const showAdTags = adTagsAllowed(requestHeaders);
   const shouldDisableClerk = disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype");
 
   return (
@@ -214,19 +222,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {posthogInitScript ? (
           <script id="posthog-init" dangerouslySetInnerHTML={{ __html: posthogInitScript }} />
         ) : null}
-        {fbPixelScript ? (
+        {showAdTags && fbPixelScript ? (
           <script id="fb-pixel" dangerouslySetInnerHTML={{ __html: fbPixelScript }} />
         ) : null}
-        {googleTagLoaderId ? (
-          <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTagLoaderId)}`}></script>
-        ) : null}
-        {googleTagInitScript ? (
+        {showAdTags && googleTagInitScript ? (
           <script id="google-ads-tag" dangerouslySetInnerHTML={{ __html: googleTagInitScript }} />
         ) : null}
-        {linkedinInsightScript ? (
+        {showAdTags && linkedinInsightScript ? (
           <script id="linkedin-insight" dangerouslySetInnerHTML={{ __html: linkedinInsightScript }} />
         ) : null}
-        {xTrackingScript ? (
+        {showAdTags && xTrackingScript ? (
           <script id="x-pixel" dangerouslySetInnerHTML={{ __html: xTrackingScript }} />
         ) : null}
         <link rel="icon" href="/assets/branding/brand_brain_icon.svg" />
@@ -248,7 +253,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="first-paint-loader__spinner"></div>
           </div>
         </div>
-        {fbPixelId ? (
+        {showAdTags && fbPixelId ? (
           <noscript>
             <img
               height="1"
@@ -259,7 +264,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
           </noscript>
         ) : null}
-        {linkedinPartnerId ? (
+        {showAdTags && linkedinPartnerId ? (
           <noscript>
             <img
               height="1"

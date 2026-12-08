@@ -115,6 +115,10 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
         <div className="mt-10 flex flex-col gap-3 border-t border-slate-200 pt-6 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
           <p>Learning is the editorial layer of {BRAND_NAME}.</p>
           <p>Use the guides to move from AI reading into shipped workflow proof.</p>
+          <p className="flex gap-4">
+            <a href="/privacy" className="hover:text-slate-900 transition" data-testid="footer-privacy">Privacy</a>
+            <a href="/terms" className="hover:text-slate-900 transition" data-testid="footer-terms">Terms</a>
+          </p>
         </div>
       </div>
     </footer>
