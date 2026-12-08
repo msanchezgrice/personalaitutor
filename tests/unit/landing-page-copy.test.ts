@@ -58,7 +58,7 @@ describe("landing page copy", () => {
       "Maya's translation",
       "Then we help you prove it",
       "A site of your own",
-      "A model tuned on your work",
+      "A model that writes like you",
       "A build log that shows the work",
       "One new career, remapped every week",
       "A tutor for the whole route",
@@ -81,7 +81,7 @@ describe("landing page copy", () => {
     expect(body).toContain("per month, after a 7-day free trial");
     expect(body).toContain("Start 7-day free trial");
     expect(body).toContain("Card required to start the trial.");
-    expect(body).toContain("Proof Studio: your site, your tuned model, your build log");
+    expect(body).toContain("Proof Studio: your site, your voice model, your build log");
   });
 
   test("shows exactly the three sourced statistics, each with its source", () => {
@@ -139,7 +139,7 @@ describe("landing page copy", () => {
   test("describes the voice model as tuned in context", () => {
     const body = text(render());
     expect(body).toContain("Method: Voice profile + examples in context.");
-    expect(body).toContain("Yes, in context: we build a voice profile from your samples");
+    expect(body).toContain("Today your voice model works in context: we build a voice profile from your samples");
   });
 
   test("renders every FAQ from the shared list", () => {

@@ -29,15 +29,22 @@ function ctaDestination(node: HTMLElement) {
   return declared ? new URL(declared, window.location.origin).toString() : null;
 }
 
-export function HomePageTracking() {
+type HomePageTrackingProps = {
+  /** Where the landing page lives; "home" for /. */
+  location?: string;
+  /** Which landing page variant this is, so the split test can compare them. */
+  variant?: string;
+};
+
+export function HomePageTracking({ location = "home", variant = "career_map_home" }: HomePageTrackingProps = {}) {
   useEffect(() => {
     captureAnalyticsEvent("landing_page_viewed", {
       funnel: "acquisition_activation",
-      location: "home",
-      landing_variant: "career_map_home",
+      location,
+      landing_variant: variant,
     });
     // Ad platforms: ViewContent (content_name landing_page), pixel + relay.
-    trackAdLandingView({ source: "home" });
+    trackAdLandingView({ source: location });
 
     // One delegated listener: it also covers CTAs that render after hydration.
     const onClick = (event: MouseEvent) => {
@@ -52,6 +59,7 @@ export function HomePageTracking() {
           location: node.getAttribute("data-cta-location") ?? (node.closest("header") ? "nav" : "page"),
           cta: ctaName(node),
           destination: ctaDestination(node),
+          landing_variant: variant,
         },
         { transport: "sendBeacon" },
       );
@@ -59,7 +67,7 @@ export function HomePageTracking() {
 
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });
-  }, []);
+  }, [location, variant]);
 
   return null;
 }

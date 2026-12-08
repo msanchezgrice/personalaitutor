@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { BILLING_CHECKOUT_REMINDER_KEYS } from "@aitutor/shared";
 import { z } from "zod";
 import { getUserId } from "@/lib/api";
+import { extractAttributionFromRequest } from "@/lib/attribution";
 import { getAuthSeed } from "@/lib/auth";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
@@ -34,12 +35,14 @@ export async function POST(req: NextRequest) {
     }
 
     const billingInterval = parsed.data?.billingInterval === "year" ? "year" : "month";
+    const requestAttribution = extractAttributionFromRequest(req) ?? undefined;
     const { profile, session } = await createStripeCheckoutSession({
       userId,
       name: seed?.name,
       email: seed?.email ?? null,
       avatarUrl: seed?.avatarUrl ?? null,
       handleBase: seed?.handleBase,
+      acquisition: requestAttribution,
       returnTo: parsed.data?.returnTo ?? "/dashboard",
       billingInterval,
       resumeEmailDeliveryId: parsed.data?.resumeEmailDeliveryId ?? null,

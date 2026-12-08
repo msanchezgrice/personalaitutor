@@ -78,10 +78,20 @@ function hasAttributionSignal(input: AcquisitionAttribution) {
   );
 }
 
+function compactAttribution(input: AcquisitionAttribution): AcquisitionAttribution {
+  const result: AcquisitionAttribution = {};
+  for (const [key, value] of Object.entries(input) as Array<[keyof AcquisitionAttribution, string | undefined]>) {
+    if (value !== undefined) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 export function sanitizeAttribution(input: Partial<AcquisitionAttribution> | null | undefined) {
   if (!input || typeof input !== "object") return null;
 
-  const sanitized: AcquisitionAttribution = {
+  const sanitized = compactAttribution({
     utmSource: cleanString(input.utmSource),
     utmMedium: cleanString(input.utmMedium),
     utmCampaign: cleanString(input.utmCampaign),
@@ -95,7 +105,7 @@ export function sanitizeAttribution(input: Partial<AcquisitionAttribution> | nul
     referrer: cleanPath(input.referrer, 500),
     landingPath: cleanPath(input.landingPath, 300),
     capturedAt: cleanString(input.capturedAt, 40),
-  };
+  });
 
   if (!hasAttributionSignal(sanitized) && !sanitized.referrer) return null;
   return sanitized;
@@ -124,8 +134,7 @@ function fromSearchParams(params: URLSearchParams, fallbackPath?: string | null)
   return sanitizeAttribution(raw);
 }
 
-function readAttributionCookie(req: NextRequest) {
-  const raw = req.cookies.get(ATTRIBUTION_COOKIE_KEY)?.value;
+export function parseAttributionCookieValue(raw: string | null | undefined): AttributionEnvelope | null {
   if (!raw) return null;
 
   try {
@@ -140,6 +149,25 @@ function readAttributionCookie(req: NextRequest) {
   }
 }
 
+export function readAttributionFromCookieHeader(cookieHeader: string | null | undefined): AttributionEnvelope | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() !== ATTRIBUTION_COOKIE_KEY) continue;
+    return parseAttributionCookieValue(part.slice(idx + 1).trim());
+  }
+  return null;
+}
+
+function readAttributionCookie(req: NextRequest) {
+  const fromCookiesApi = req.cookies?.get?.(ATTRIBUTION_COOKIE_KEY)?.value;
+  if (fromCookiesApi) {
+    return parseAttributionCookieValue(fromCookiesApi);
+  }
+  return readAttributionFromCookieHeader(req.headers?.get?.("cookie"));
+}
+
 export function toAttributionCookieValue(envelope: AttributionEnvelope) {
   const next: AttributionEnvelope = {
     first: sanitizeAttribution(envelope.first ?? null) ?? undefined,
@@ -149,19 +177,28 @@ export function toAttributionCookieValue(envelope: AttributionEnvelope) {
 }
 
 export function extractAttributionFromRequest(req: NextRequest) {
-  const fromQuery = fromSearchParams(req.nextUrl.searchParams, req.nextUrl.pathname);
+  const url = req.nextUrl ?? new URL(req.url);
+  const fromQuery = fromSearchParams(url.searchParams, url.pathname);
   const cookie = readAttributionCookie(req);
+  if (!fromQuery && cookie) {
+    return cookie;
+  }
 
-  const fallbackReferrer = cleanString(req.headers.get("referer"), 500);
-  const incomingLast = sanitizeAttribution({
-    ...(cookie?.last ?? {}),
-    ...(fromQuery ?? {}),
-    referrer: fromQuery?.referrer ?? cookie?.last?.referrer ?? fallbackReferrer,
-    landingPath: fromQuery?.landingPath ?? cookie?.last?.landingPath ?? req.nextUrl.pathname,
-    capturedAt: new Date().toISOString(),
-  });
+  const fallbackReferrer = cleanString(req.headers?.get?.("referer"), 500);
+  const incomingLast = fromQuery
+    ? sanitizeAttribution({
+        ...fromQuery,
+        referrer: fromQuery.referrer ?? fallbackReferrer,
+        landingPath: fromQuery.landingPath ?? url.pathname,
+        capturedAt: new Date().toISOString(),
+      })
+    : sanitizeAttribution({
+        referrer: fallbackReferrer,
+        landingPath: url.pathname,
+        capturedAt: new Date().toISOString(),
+      });
 
-  const incomingFirst = sanitizeAttribution(cookie?.first ?? fromQuery ?? null);
+  const incomingFirst = sanitizeAttribution(cookie?.first ?? fromQuery ?? incomingLast ?? null);
 
   if (!incomingFirst && !incomingLast) return null;
 
@@ -219,13 +256,23 @@ export const attributionCaptureScript = `
   function readStorage() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return null;
-      return parsed;
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch {
+      // Fall through to cookie read.
+    }
+    try {
+      var m = document.cookie.match(new RegExp("(?:^|; )" + COOKIE_KEY + "=([^;]+)"));
+      if (m && m[1]) {
+        var cookieParsed = JSON.parse(decodeURIComponent(m[1]));
+        if (cookieParsed && typeof cookieParsed === "object") return cookieParsed;
+      }
     } catch {
       return null;
     }
+    return null;
   }
 
   function writeStorage(value) {
@@ -250,7 +297,7 @@ export const attributionCaptureScript = `
   }
 
   var params = new URLSearchParams(window.location.search || "");
-  var current = {
+  var raw = {
     utmSource: clean(params.get("utm_source")),
     utmMedium: clean(params.get("utm_medium")),
     utmCampaign: clean(params.get("utm_campaign")),
@@ -266,6 +313,15 @@ export const attributionCaptureScript = `
     capturedAt: new Date().toISOString(),
   };
 
+  var current = {};
+  var keys = Object.keys(raw);
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    if (raw[key] !== undefined) {
+      current[key] = raw[key];
+    }
+  }
+
   var hasSignal = Boolean(
     current.utmSource ||
     current.utmMedium ||
@@ -279,12 +335,23 @@ export const attributionCaptureScript = `
     current.msclkid,
   );
 
-  if (!hasSignal && !current.referrer) return;
-
   var existing = readStorage() || {};
+  if (!hasSignal) {
+    // Never overwrite captured UTM/click-id attribution on internal hops or auth/checkout redirects.
+    if (existing.first || existing.last) return;
+    if (!current.referrer) return;
+    var host = window.location && window.location.host;
+    if (host && current.referrer.indexOf("://" + host) !== -1) return;
+  }
+
+  var nextLast = current;
+  if (hasSignal && existing.last && !current.utmSource && !current.utmCampaign && !current.gclid && !current.msclkid) {
+    nextLast = Object.assign({}, existing.last, current);
+  }
+
   var envelope = {
     first: existing.first || current,
-    last: Object.assign({}, existing.last || {}, current),
+    last: nextLast,
   };
 
   writeStorage(envelope);

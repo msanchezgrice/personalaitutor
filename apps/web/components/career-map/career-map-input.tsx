@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState, type ChangeEvent, type
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { CAREER_MAP_INPUT_MAX_CHARS, type CareerMapSource } from "@aitutor/shared";
-import { trackAdCareerMapLead } from "@/lib/ad-conversions";
+import { trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
@@ -90,6 +90,13 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
+  const viewTracked = useRef(false);
+
+  useEffect(() => {
+    if (viewTracked.current) return;
+    viewTracked.current = true;
+    trackAdContentView({ contentName: "career_map_input", source: from ? "home_handoff" : "map_page" });
+  }, [from]);
 
   const text = texts[mode];
   const check = checkCareerMapInput(text);

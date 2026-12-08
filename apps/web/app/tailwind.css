@@ -1,0 +1,7 @@
+/* Replaces the Tailwind Play CDN (cdn.tailwindcss.com), which compiled
+   classes in the browser on every page load. Imported last in app/layout.tsx
+   so utilities keep winning over the shared and rm- stylesheets, as the
+   CDN's late-injected <style> did. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

@@ -16,7 +16,7 @@ export default function NotFoundPage() {
         }}
       >
         <div className="inline-flex items-center gap-3 mb-8">
-          <img src="/assets/branding/brand_brain_icon.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
+          <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
           <span className="font-[Outfit] font-bold text-[1.8rem] tracking-tight text-slate-900">My AI Skill Tutor</span>
         </div>
         <div className="mx-auto mb-4 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm text-emerald-700">

@@ -20,7 +20,7 @@ export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const learnArticles = getLearnArticles();
+  const learnArticles = getLearnArticles().filter((article) => !article.draft);
   const learnLastModified = new Map(
     learnArticles.map((article) => [`${appBaseUrl}/learn/${article.slug}`, new Date(`${article.updatedAt}T12:00:00Z`)]),
   );

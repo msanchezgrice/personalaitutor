@@ -63,7 +63,7 @@ export default async function AssessmentReportPage({ params }: { params: Promise
       <div className="relative max-w-4xl mx-auto">
         <div className="text-center mb-10">
           <a href="/" className="inline-flex items-center gap-3 mb-3">
-            <img src="/assets/branding/brand_brain_icon.svg" alt={BRAND_NAME} className="h-10 w-10 object-contain" />
+            <img src="/assets/branding/logo-mark.svg" alt={BRAND_NAME} className="h-10 w-10 object-contain" />
             <span className="font-[Outfit] font-bold text-3xl tracking-tight text-white">My AI Skill Tutor</span>
           </a>
           <div className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">
@@ -216,7 +216,7 @@ export default async function AssessmentReportPage({ params }: { params: Promise
             week — with proof you can show.
           </p>
           <a
-            href="/sign-up?redirect_url=/dashboard/"
+            href="/sign-up?redirect_url=/dashboard/&from=assessment"
             className="inline-block rounded-xl bg-emerald-500 px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-400"
           >
             Start Raising Your Score →

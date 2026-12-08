@@ -24,7 +24,7 @@ const organizationLd = {
   "@type": "Organization",
   name: BRAND_NAME,
   url: appBaseUrl,
-  logo: `${appBaseUrl}/assets/branding/brand_brain_icon.svg`,
+  logo: `${appBaseUrl}/assets/branding/logo-mark.svg`,
   sameAs: [BRAND_X_URL, BRAND_LINKEDIN_URL],
 };
 
