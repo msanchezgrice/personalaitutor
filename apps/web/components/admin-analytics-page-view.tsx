@@ -231,6 +231,7 @@ export function AdminAnalyticsPageView({
           <MetricCard label="Voice model public run" value={formatCount(report.trackedSteps.voiceModelPublicRun)} />
           <MetricCard label="Build log published" value={formatCount(report.trackedSteps.buildLogPublished)} />
           <MetricCard label="Remapped route viewed" value={formatCount(report.trackedSteps.remappedRouteViewed)} />
+          <MetricCard label="Billing portal opened" value={formatCount(report.trackedSteps.billingPortalOpened)} />
         </div>
       </section>
 

@@ -221,6 +221,41 @@ describe("billing routes", () => {
     expect(body.url).toBe("https://billing.stripe.com/session/test_123");
   });
 
+  test("portal rejects signed-out requests with 401 and never calls Stripe", async () => {
+    mockGetAuthSeed.mockResolvedValue(null);
+    mockGetUserId.mockReturnValue(null);
+
+    const response = await portalPost(
+      new MockNextRequest("http://localhost/api/billing/portal", {
+        method: "POST",
+        body: JSON.stringify({ returnTo: "/dashboard" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("UNAUTHENTICATED");
+    expect(mockCreateStripePortalSession).not.toHaveBeenCalled();
+  });
+
+  test("portal answers 409 when the learner has no Stripe customer", async () => {
+    mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Billing User", email: null, avatarUrl: null, handleBase: "b" });
+    mockCreateStripePortalSession.mockRejectedValue(new Error("BILLING_CUSTOMER_NOT_FOUND"));
+
+    const response = await portalPost(
+      new MockNextRequest("http://localhost/api/billing/portal", {
+        method: "POST",
+        body: JSON.stringify({ returnTo: "/dashboard/map" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.error.code).toBe("BILLING_CUSTOMER_NOT_FOUND");
+    expect(mockCreateStripePortalSession.mock.calls[0][0]).toMatchObject({ userId: "user_123", returnTo: "/dashboard/map" });
+  });
+
   test("webhook rejects invalid signatures", async () => {
     mockConstructStripeWebhookEvent.mockImplementation(() => {
       throw new Error("bad signature");

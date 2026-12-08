@@ -233,6 +233,12 @@ export default async function EmployersPage() {
           </div>
         </section>
       </div>
+      <footer data-employers-legal-links="1" className="relative z-10 border-t border-white/10 px-6 py-6">
+        <p className="flex justify-center gap-6 text-xs text-gray-500">
+          <a href="/privacy" className="hover:text-gray-300 transition" data-testid="footer-privacy">Privacy</a>
+          <a href="/terms" className="hover:text-gray-300 transition" data-testid="footer-terms">Terms</a>
+        </p>
+      </footer>
     </main>
   );
 }

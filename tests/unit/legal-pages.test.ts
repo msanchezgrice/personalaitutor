@@ -37,8 +37,8 @@ describe("legal pages render", () => {
       expect(html).toContain(`<h1 id="${doc.path.slice(1)}-title"`);
       expect(body).toContain(doc.title);
       expect(body).toContain(`Last updated: ${LEGAL_LAST_UPDATED}`);
-      expect(LEGAL_LAST_UPDATED).toBe("November 26, 2026");
-      expect(html).toContain('dateTime="2026-11-26"');
+      expect(LEGAL_LAST_UPDATED).toBe("December 8, 2026");
+      expect(html).toContain('dateTime="2026-12-08"');
       expect(body).toContain("The short version");
       for (const section of doc.sections) {
         expect(html, section.id).toContain(`id="${section.id}"`);
@@ -113,6 +113,40 @@ describe("legal content", () => {
     expect([...PRIVACY_AD_PARTNERS]).toEqual(["Meta", "Google"]);
   });
 
+  test("the advertising section matches the ad events the code sends (2026-11-26 table)", () => {
+    const section = PRIVACY_POLICY.sections.find((entry) => entry.id === "advertising");
+    const body = legalDocumentText({ ...PRIVACY_POLICY, summary: [], sections: [section!] });
+    expect(body).toContain("Lead event");
+    expect(body).toContain("save your email address on a career map, or click the sign-up button on a map, our server sends Meta a custom event");
+    expect(body).toContain("Your email address is not sent with it.");
+    expect(body).toContain("StartTrial, with no amount");
+    expect(body).toContain("Purchase");
+    expect(body).toContain("hashed (scrambled) copy of your email address");
+    expect(body).toContain("private part of the address replaced by a placeholder");
+    expect(body).toContain("No résumé text, map content, map id or map link is sent in any ad event.");
+    // The old "forward from your browser" wording is gone; GPC covers tags and server events from the browser.
+    expect(privacy).toContain("we do not load the Meta Pixel or the Google tag");
+    expect(privacy).toContain("our server does not send Meta or Google any of the events above that start in your browser");
+    // The billing relay has no GPC check, so the honest caveat stays.
+    expect(read("apps/web/lib/billing-conversion-relay.ts")).not.toMatch(/gpc/i);
+    expect(privacy).toContain("GPC cannot reach the purchase report described above");
+  });
+
+  test("the privacy policy describes the feedback widget the layout loads", () => {
+    const layout = read("apps/web/app/layout.tsx");
+    expect(layout).toContain("https://selfimprove-iota.vercel.app/widget.js");
+    expect(privacy).toContain("selfimprove-iota.vercel.app");
+    expect(privacy).toContain("Anything you type into the widget and send goes to that service");
+    expect(privacy).toContain("It also does not switch off the feedback widget");
+  });
+
+  test("enrichment mentions outside the provisional section name EnformionGO and when lookups run", () => {
+    const outside = legalDocumentText({ ...PRIVACY_POLICY, sections: PRIVACY_POLICY.sections.filter((entry) => entry !== CONTACT_ENRICHMENT_SECTION) });
+    expect(outside).not.toContain("Trestle");
+    expect(outside).toContain("EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.");
+    expect(outside).toContain("When you save a map with your email address or create an account, we may look up your email with a contact data provider (EnformionGO).");
+  });
+
   test("contact enrichment is one clearly marked section with an opt-out", () => {
     const matches = PRIVACY_POLICY.sections.filter((section) => section.id === "contact-enrichment");
     expect(matches).toHaveLength(1);
@@ -133,6 +167,12 @@ describe("legal content", () => {
     }
     expect(terms).toContain("Career Builder");
     expect(terms).toContain("$49.99 per month");
+    expect(terms).toContain("$299 per year");
+    expect(terms).toContain("Both the monthly and the yearly option start with a 7-day free trial");
+    expect(terms).toContain("$299 on the yearly option, then again every year after that");
+    expect(terms).toContain('with the "Manage billing" button at the top of your dashboard');
+    expect(terms).toContain("you keep access until the end of your trial or of the month or year you have paid for");
+    expect(terms).not.toMatch(/again every month after that until you cancel\./);
     expect(terms).toContain("7-day free trial");
     expect(terms).toContain("You need to add a card to start the trial");
     expect(terms).toContain("Fees are not refundable, except where the law requires a refund.");
@@ -176,6 +216,12 @@ describe("legal links", () => {
     const result = read("apps/web/components/career-map/career-map-result.tsx");
     expect(result).toContain('href="/privacy#career-map"');
     expect(result.indexOf("career-map-privacy-link")).toBeGreaterThan(result.indexOf("<CareerMapEmailForm"));
+
+    for (const file of ["apps/web/components/dashboard-runtime-shell.tsx", "apps/web/app/employers/page.tsx", "apps/web/components/anonymous-assessment.tsx"]) {
+      const source = read(file);
+      expect(source, file).toMatch(/href="\/privacy(#[a-z-]+)?"/);
+      expect(source, file).toContain('href="/terms"');
+    }
 
     const learning = read("apps/web/components/learning-footer.tsx");
     expect(learning).toContain('href="/privacy"');

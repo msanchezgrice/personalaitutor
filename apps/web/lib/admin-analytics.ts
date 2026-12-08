@@ -80,6 +80,7 @@ export type AdminAnalyticsTrackedSteps = {
   voiceModelPublicRun: number;
   buildLogPublished: number;
   remappedRouteViewed: number;
+  billingPortalOpened: number;
 };
 
 export type AdminAnalyticsReport = {
@@ -126,6 +127,7 @@ const TRACKED_STEP_KEYS = [
   "assessment_report_viewed",
   "billing_checkout_started",
   "billing_checkout_completed",
+  "billing_portal_opened",
   "project_created",
   "guest_session_claimed",
   "career_map_started",
@@ -285,6 +287,7 @@ export function createEmptyAdminAnalyticsReport(window: AdminAnalyticsWindow): A
       voiceModelPublicRun: 0,
       buildLogPublished: 0,
       remappedRouteViewed: 0,
+      billingPortalOpened: 0,
     },
     attributionCoverage: {
       eventsWithUtmSource: 0,
@@ -445,6 +448,7 @@ export function buildAdminAnalyticsReportFromEvents(
       voiceModelPublicRun: trackedUniqueByEvent.get("voice_model_public_run")?.size ?? 0,
       buildLogPublished: trackedUniqueByEvent.get("build_log_published")?.size ?? 0,
       remappedRouteViewed: trackedUniqueByEvent.get("remapped_route_viewed")?.size ?? 0,
+      billingPortalOpened: trackedUniqueByEvent.get("billing_portal_opened")?.size ?? 0,
     },
     attributionCoverage: {
       eventsWithUtmSource,

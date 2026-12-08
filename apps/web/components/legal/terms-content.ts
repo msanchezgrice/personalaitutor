@@ -11,14 +11,19 @@ import {
 /**
  * Terms of Service content. Billing statements follow lib/billing.ts and
  * lib/stripe-server.ts (Stripe Checkout in subscription mode, a card always
- * collected, a 7-day trial, access while the subscription is trialing or
- * active). The price comes from the Stripe price configured for the plan;
- * keep PLAN_PRICE_LABEL in step with it.
+ * collected, a 7-day trial on both the monthly price STRIPE_PRICE_ID and the
+ * yearly price STRIPE_ANNUAL_PRICE_ID, access while the subscription is
+ * trialing or active) and app/api/billing/portal (the Stripe billing portal
+ * behind "Manage billing" in the dashboard header). The prices come from the
+ * Stripe prices configured for the plan and the amounts shown in
+ * components/billing-gate-overlay.tsx; keep the labels below in step with them.
  */
 
 export const PLAN_NAME = "Career Builder";
 export const PLAN_PRICE_LABEL = "$49.99 per month";
+export const PLAN_ANNUAL_PRICE_LABEL = "$299 per year";
 export const PLAN_TRIAL_DAYS = 7;
+export const MANAGE_BILLING_LABEL = "Manage billing";
 
 const sections: LegalSection[] = [
   {
@@ -66,12 +71,16 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
-          `There is one paid plan, "${PLAN_NAME}", at ${PLAN_PRICE_LABEL}, or the price shown at checkout if it is different.`,
-          `It starts with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial. Payments are handled by Stripe.`,
-          `If you do not cancel before the trial ends, your card is charged ${PLAN_PRICE_LABEL} when the trial ends, and again every month after that until you cancel.`,
+          `There is one paid plan, "${PLAN_NAME}". You can pay ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}, or the price shown at checkout if it is different.`,
+          `Both the monthly and the yearly option start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial. Payments are handled by Stripe.`,
+          `If you do not cancel before the trial ends, your card is charged when the trial ends: $49.99 on the monthly option, then again every month after that, or $299 on the yearly option, then again every year after that. This continues until you cancel.`,
           "If you cancel before the trial ends, you are not charged.",
-          ["You can cancel at any time. To cancel, email ", contactLink, " from your account address and we will cancel your subscription."],
-          "When you cancel, you keep access until the end of your trial or the month you have paid for, and you are not charged again.",
+          [
+            `You can cancel or change your plan at any time with the "${MANAGE_BILLING_LABEL}" button at the top of your dashboard, which opens your billing page at Stripe. You can also email `,
+            contactLink,
+            " from your account address and we will do it for you.",
+          ],
+          "When you cancel, you keep access until the end of your trial or of the month or year you have paid for, and you are not charged again. When that period ends, the paid features are locked.",
           "If a payment fails, we may pause your access to paid features until it goes through.",
           "Fees are not refundable, except where the law requires a refund.",
           "If we change the price, we will tell you before the new price applies to you, and you can cancel before it does.",
@@ -242,7 +251,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   lastUpdated: LEGAL_LAST_UPDATED,
   summary: [
     "You own what you submit. We use it only to run the service, and we show what you publish to the public.",
-    `The ${PLAN_NAME} plan is ${PLAN_PRICE_LABEL} after a ${PLAN_TRIAL_DAYS}-day free trial. A card is required to start. Cancel before the trial ends and you pay nothing; cancel any time after that and you are not charged again.`,
+    `The ${PLAN_NAME} plan is ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}, after a ${PLAN_TRIAL_DAYS}-day free trial. A card is required to start. Cancel before the trial ends and you pay nothing; cancel any time after that under "${MANAGE_BILLING_LABEL}" in your dashboard and you are not charged again.`,
     "Career maps and other AI output are suggestions, not job offers or hiring predictions, and they can be wrong.",
     "Only upload your own information, and do not try to get at anyone else's.",
     `${LEGAL_OPERATING_STATE} law applies. Questions go to our support email.`,

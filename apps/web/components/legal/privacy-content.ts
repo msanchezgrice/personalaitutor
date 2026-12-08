@@ -10,7 +10,9 @@ import {
 
 /**
  * Privacy Policy content. Every statement about data here was checked
- * against the code on 2026-11-26; when the code changes, change this too.
+ * against the code on 2026-11-26 and again on 2026-12-08 (annual plan,
+ * "Manage billing", feedback widget, ad events); when the code changes,
+ * change this too.
  * Where each fact comes from:
  *  - career map: app/api/career-map/*, lib/career-map/* (input_text, email,
  *    ip_hash, visitor_id, the mast_cm cookie, extract route stores nothing)
@@ -20,7 +22,10 @@ import {
  *  - directory: runtimeListTalent in lib/runtime.ts (published profiles only)
  *  - social: app/api/auth/{linkedin,x}/callback (no tokens are stored)
  *  - analytics and ads: app/layout.tsx, lib/analytics.ts, lib/ad-conversions.ts,
- *    app/api/analytics/conversion, lib/billing-conversion-relay.ts
+ *    app/api/analytics/conversion, lib/billing-conversion-relay.ts, and the
+ *    event table in thoughts/shared/research/2026-11-26-ad-events.md
+ *  - feedback widget: the selfimprove-iota.vercel.app/widget.js <Script> in
+ *    app/layout.tsx (every page, afterInteractive, not behind GPC)
  *  - GPC opt-out: lib/privacy-signals.ts
  */
 
@@ -123,7 +128,8 @@ const sections: LegalSection[] = [
         items: [
           "Sign-in is handled by Clerk. Clerk receives your email address, your name, and your profile picture if you sign in with a social account. We keep your name, email address and a profile record in our database.",
           "During onboarding we store what you tell us, such as your current situation (for example employed, student or between jobs), your goals, the tools you use, a LinkedIn profile link, and a résumé file if you upload one. Onboarding résumé files are kept in private file storage, not on a public page.",
-          "Payments are handled by Stripe. You enter your card details on Stripe's own checkout page, so your card number never reaches our servers. We store your Stripe customer id, your subscription status and dates, and what Stripe tells us about your payments.",
+          "Payments are handled by Stripe. You enter your card details on Stripe's own checkout page, so your card number never reaches our servers. We store your Stripe customer id, which option you chose (monthly or yearly), your subscription status and dates, whether it is set to cancel, and what Stripe tells us about your payments.",
+          'The "Manage billing" button in your dashboard opens your billing page at Stripe, where you can cancel or change your plan. Stripe handles what you do there and tells us the result.',
         ],
       },
     ],
@@ -215,14 +221,21 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We advertise on Meta (Facebook and Instagram) and Google, and use their tools to measure whether our ads work.",
+        text: "We advertise on Meta (Facebook and Instagram) and Google, and use their tools to measure whether our ads work. Unless your browser sends Global Privacy Control (see the next sections), this is what they receive:",
       },
       {
         kind: "list",
         items: [
-          "The Meta Pixel and the Google tag (Google Ads and Google Analytics) load in your browser. They tell Meta and Google which of our pages you visit and when you take steps such as signing up or starting a trial, and they can set their own cookies.",
-          "Our server also reports those steps to Meta directly (the Meta Conversions API), with your IP address, browser type, the page address and the Meta cookie ids in your browser. If you arrived from a Google ad, our server reports the step to Google with the Google ad click id.",
-          "When your first payment goes through, our server tells Meta about the purchase with a hashed (scrambled) copy of your email address and account id, so Meta can match it to an ad. If you arrived from a Google ad, we tell Google about the purchase with the ad click id.",
+          "The Meta Pixel and the Google tag (Google Ads and Google Analytics) load in your browser and can set their own cookies. They record which of our pages you visit.",
+          "Career map pages are different, because their address holds the map's private link. On those pages the Meta Pixel sends nothing; instead our server tells Meta that a map page was viewed, with the private part of the address replaced by a placeholder. The Google tag also gets the address with the private part replaced.",
+          "When you view our home page, your browser and our server tell Meta.",
+          "When a career map is generated, your browser and our server send Meta a Lead event, and we report a lead to Google.",
+          "When you save your email address on a career map, or click the sign-up button on a map, our server sends Meta a custom event saying so. Your email address is not sent with it.",
+          "When you create an account, start checkout and start your free trial (sent as StartTrial, with no amount), your browser and our server tell Meta, and we tell Google.",
+          "When you start onboarding, start or finish the AI readiness assessment, or finish onboarding, we tell Meta the same way. Finishing the assessment is also reported to Google as a lead.",
+          "When our server reports a step to Meta, it includes your IP address, browser type, the page address (with any map link replaced) and the Meta cookie ids in your browser. When it reports a step to Google, it includes the Google ad click id, and only if you arrived from a Google ad.",
+          "When your first payment goes through, our server tells Meta about the purchase (Purchase), with the amount and a hashed (scrambled) copy of your email address and account id, so Meta can match it to an ad. If you arrived from a Google ad, we tell Google about the purchase with the ad click id. This is the only ad event that carries your email address, and only in hashed form.",
+          "No résumé text, map content, map id or map link is sent in any ad event.",
         ],
       },
       {
@@ -257,12 +270,12 @@ const sections: LegalSection[] = [
         kind: "list",
         items: [
           "we do not load the Meta Pixel or the Google tag (Google Ads and Google Analytics), or any LinkedIn or X ad tag, on our pages;",
-          "our server does not forward events from your browser to Meta or Google.",
+          "our server does not send Meta or Google any of the events above that start in your browser, such as page views, map events, sign-up, checkout and trial events.",
         ],
       },
       {
         kind: "p",
-        text: "GPC does not switch off PostHog or Vercel Analytics, which we use to run and improve the product, not for advertising.",
+        text: "GPC does not switch off PostHog or Vercel Analytics, which we use to run and improve the product, not for advertising. It also does not switch off the feedback widget described below.",
       },
       {
         kind: "p",
@@ -292,12 +305,20 @@ const sections: LegalSection[] = [
           "Vercel: hosts the website.",
           "Supabase: our database and private file storage.",
           "Clerk: sign-in and accounts.",
-          "Stripe: payments and the billing portal.",
+          "Stripe: payments and the billing page behind \"Manage billing\".",
           "OpenAI: the AI features described above.",
           "Resend: sending email.",
           "PostHog and Vercel: analytics.",
-          "A contact data provider (Trestle or EnformionGO), as described above.",
+          "EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.",
         ],
+      },
+      {
+        kind: "h3",
+        text: "The feedback widget",
+      },
+      {
+        kind: "p",
+        text: "Every page of our site loads a feedback widget, a script from a third-party feedback service (served from selfimprove-iota.vercel.app and shipsitself.com), after the rest of the page has loaded. Your browser fetches it from that service, so the service receives your IP address and browser type, as with any web request. The script runs on the page, including on career map pages, where the page address holds the map's private link. Anything you type into the widget and send goes to that service, so do not put anything private in it.",
       },
       {
         kind: "p",
@@ -422,7 +443,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",
     "What you publish in Proof Studio is public. Everything else stays private, except that anyone with a map link can open that map.",
     "We use Meta and Google ad tools, which can count as \"sharing\" under some laws. We do not sell your information for money. Turn on Global Privacy Control in your browser to opt out of the ad tags.",
-    "We may look up your email with a contact data provider. Email us to opt out, or to see or delete your information. We reply within 30 days.",
+    "When you save a map with your email address or create an account, we may look up your email with a contact data provider (EnformionGO). Email us to opt out, or to see or delete your information. We reply within 30 days.",
   ],
   sections,
 };

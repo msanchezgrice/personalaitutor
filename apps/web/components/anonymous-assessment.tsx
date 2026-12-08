@@ -666,6 +666,10 @@ export function AnonymousAssessment({ viewer = null }: { viewer?: AssessmentView
             </a>
           </p>
         )}
+        <p data-assessment-legal-links="1" className="mt-4 flex justify-center gap-4 text-xs text-gray-500">
+          <a href="/privacy#assessment" className="hover:text-gray-300" data-testid="footer-privacy">Privacy</a>
+          <a href="/terms" className="hover:text-gray-300" data-testid="footer-terms">Terms</a>
+        </p>
       </div>
     </div>
   );
