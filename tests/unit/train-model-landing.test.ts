@@ -21,9 +21,10 @@ describe("train-your-own-model landing variant", () => {
     expect(sitemap).not.toContain("train-your-own-model");
   });
 
-  test("does not claim in-app training before Model Lab ships", () => {
-    expect(page).toContain("Model Lab · coming to Career Builder");
-    expect(page).toContain("Not inside the app yet.");
+  test("says Model Lab is live and how to use it", () => {
+    expect(page).toContain("Model Lab · now live in Career Builder");
+    expect(page).toContain("open Model Lab in Proof Studio");
+    expect(page).not.toContain("Not inside the app yet.");
     expect(page).toContain("Illustrative example, not a real training run.");
     expect(page).not.toMatch(/\[(OPEN MODEL|MIN|N\])/);
   });

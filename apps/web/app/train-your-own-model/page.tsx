@@ -13,10 +13,10 @@ import { BRAND_NAME, getSiteUrl } from "@/lib/site";
  * `landing_page_viewed` and `landing_cta_clicked` with a `landing_variant`
  * property so the funnel can be compared.
  *
- * Model Lab (real LoRA fine-tuning) is still being built, so this page says it
- * is coming and sends people to the free Career Map today. Do not claim
- * in-product training here until the lab ships. Kept out of the sitemap and
- * noindexed: it is an ad landing page, not a search page.
+ * Model Lab (real LoRA fine-tuning on River) is live in Career Builder since
+ * 2026-12-08, after its first successful training run. This page still starts
+ * people on the free Career Map. Kept out of the sitemap and noindexed: it is
+ * an ad landing page, not a search page.
  */
 
 export const dynamic = "force-dynamic";
@@ -66,7 +66,7 @@ const FAQS = [
   {
     question: "Can I train a model today?",
     answer:
-      "Not inside the app yet. Model Lab is being built now and comes to Career Builder first. Today you can map your career, build a voice model that works in context, and publish proof.",
+      "Yes, in Career Builder. Start the 7-day trial, open Model Lab in Proof Studio, add at least five samples of your own writing, and train. Each account has a monthly limit on training runs.",
   },
   {
     question: "Do I need to know how to code?",
@@ -75,7 +75,7 @@ const FAQS = [
   {
     question: "Is it real fine-tuning?",
     answer:
-      "Model Lab will train a LoRA adapter on an open-weight model, so the model's weights change. That is different from pasting examples into a prompt, and every model card will say which method was used.",
+      "Yes. Model Lab trains a LoRA adapter on an open-weight model, so the model's weights change. That is different from pasting examples into a prompt, and each run shows the base model and training settings it used.",
   },
   {
     question: "What can I upload?",
@@ -100,12 +100,12 @@ export default async function TrainYourOwnModelPage() {
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 20 }}>
               <span className="rm-chip rm-chip--green" style={{ alignSelf: "flex-start" }}>
-                Model Lab · coming to Career Builder
+                Model Lab · now live in Career Builder
               </span>
               <h1 className="rm-h1">Train a real AI model on your own work.</h1>
               <p className="rm-lede">
                 Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Start with a free Career Map that picks the model
-                worth building for the job you want, then train it when Model Lab opens.
+                worth building for the job you want, then train it in Model Lab.
               </p>
               <div className="rm-row" style={{ flexWrap: "wrap", gap: 12 }}>
                 <a href={MAP_HREF} className="rm-btn rm-btn--primary rm-btn--lg" data-testid="cta-train-model-hero" data-cta-location="hero">
@@ -189,7 +189,7 @@ export default async function TrainYourOwnModelPage() {
                 </li>
               ))}
             </ol>
-            <p className="rm-small">Step 1 is live and free today. Steps 2 to 4 open with Model Lab.</p>
+            <p className="rm-small">Step 1 is free and needs no account. Steps 2 to 4 happen in Model Lab, part of Career Builder.</p>
           </div>
         </section>
 

@@ -6,8 +6,8 @@ import type { LearnArticle } from "./learn-content";
  * Published 2026-12-08 after the prices and pay rates were rechecked on
  * the providers' own pages (AWS, Coursera, DataAnnotation). Recheck them
  * when updating `updatedAt`. Set `draft: true` on a guide to hide it in
- * production again. Do not add lab CTAs or say members can train a model in
- * the product until Model Lab ships.
+ * production again. Model Lab is live in Proof Studio since 2026-12-08; any
+ * lab call to action should send people to Career Builder first.
  *
  * Template: answer-first short answer (40-60 words), one comparison table,
  * numbered steps, an FAQ from Google's "People also ask", and the team byline

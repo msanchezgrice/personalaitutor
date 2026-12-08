@@ -139,7 +139,7 @@ describe("landing page copy", () => {
   test("describes the voice model as tuned in context", () => {
     const body = text(render());
     expect(body).toContain("Method: Voice profile + examples in context.");
-    expect(body).toContain("Today your voice model works in context: we build a voice profile from your samples");
+    expect(body).toContain("Your voice model works in context: we build a voice profile from your samples");
   });
 
   test("renders every FAQ from the shared list", () => {

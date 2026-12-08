@@ -108,7 +108,7 @@ export function VoiceModelStudio(props: VoiceModelStudioProps) {
           <h2 className="rm-h3">A model tuned on your own work</h2>
           <p className="rm-p" style={{ maxWidth: "40em" }}>
             Paste writing you did. We build a profile of your voice and give it to a base model with your examples, so
-            visitors can compare it with the untuned model on your page. It is tuned in context, not fine-tuned.
+            visitors can compare it with the untuned model on your page. It is tuned in context, not fine-tuned. To change the weights, train it in the model lab.
           </p>
         </div>
         {models.length > 0 && !creating ? (
