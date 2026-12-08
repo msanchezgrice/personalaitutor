@@ -165,7 +165,7 @@ export const LANDING_FAQS: readonly LandingFaq[] = [
   },
   {
     question: "Is the model really trained on my work?",
-    answer: "Not in its weights yet. Today your voice model works in context: we build a voice profile from your samples and run a base model with your examples. Your model card states the method, the base model and the number of samples. Real fine-tuning is coming as Model Lab.",
+    answer: "It can be. Your voice model works in context: we build a voice profile from your samples and run a base model with your examples, and its model card says so. Model Lab, in Proof Studio, goes further: it trains a LoRA adapter on an open model from your samples, so the weights change, then tests it against the untuned base.",
   },
   {
     question: "Do I need to know how to code?",
