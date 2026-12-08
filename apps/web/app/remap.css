@@ -525,6 +525,22 @@
     font-weight: 600;
   }
 }
+@media (max-width: 560px) {
+  .rm .rm-header__inner {
+    padding-bottom: 6px;
+  }
+  .rm .rm-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0 18px;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .rm .rm-nav a {
+    padding: 7px 0;
+    font-size: 0.9rem;
+  }
+}
 @media (max-width: 400px) {
   /* Keep the brand's accessible name, show only the icon. */
   .rm .rm-brand span {
