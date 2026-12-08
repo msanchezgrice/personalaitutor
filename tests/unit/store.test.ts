@@ -198,21 +198,24 @@ describe("store workflows", () => {
   test("dashboard summary orders module recommendations by the learner's plan sequence", () => {
     // Default user is on product-management; catalog order starts with
     // "Synthetic User Research". A plan sequence must override it.
+    // Pre-rebuild plan titles resolve to the modules that replaced them.
     const planned = getDashboardSummary(defaultUser, null, ["PRD Generation", "AI Wireframing"]);
     expect(planned?.moduleRecommendations.map((track) => track.title)).toEqual([
-      "PRD Generation",
-      "AI Wireframing",
+      "Spec an AI Feature",
+      "AI Prototyping",
       "Synthetic User Research",
-      "Sentiment Analysis",
+      "Feedback Synthesis",
+      "Ship an AI Feature Prototype",
     ]);
 
     // No plan (old reports / no report) -> untouched catalog order.
     const unplanned = getDashboardSummary(defaultUser);
     expect(unplanned?.moduleRecommendations.map((track) => track.title)).toEqual([
       "Synthetic User Research",
-      "AI Wireframing",
-      "PRD Generation",
-      "Sentiment Analysis",
+      "AI Prototyping",
+      "Spec an AI Feature",
+      "Feedback Synthesis",
+      "Ship an AI Feature Prototype",
     ]);
   });
 });

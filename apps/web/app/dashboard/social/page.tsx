@@ -26,6 +26,7 @@ export default async function DashboardSocialPage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
       decor={<div className="absolute top-0 right-1/4 w-[420px] h-[320px] bg-[#0077b5]/10 blur-[120px] pointer-events-none"></div>}
     >

@@ -34,6 +34,7 @@ export default async function DashboardProfilePage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
     >
       <div className="p-10 max-w-3xl mx-auto w-full pb-24 space-y-8">

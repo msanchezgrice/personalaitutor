@@ -1,76 +1,66 @@
 import type { CareerPath, ModuleTrack } from "./types";
+import { getCurriculumTrack, trackModuleTitles, canonicalModuleTitle } from "./curriculum";
+
+/** Course rebuild (2026-12-08): modules, tools and core skill come from the curriculum. */
+function fromCurriculum(id: string) {
+  const track = getCurriculumTrack(id);
+  if (!track) throw new Error(`Missing curriculum track for ${id}`);
+  return { coreSkillDomain: track.coreSkillDomain, modules: trackModuleTitles(id), tools: track.tools };
+}
 
 export const CAREER_PATHS: CareerPath[] = [
   {
     id: "product-management",
     name: "Product Management",
-    coreSkillDomain: "Rapid Prototyping & Strategy",
-    modules: ["Synthetic User Research", "AI Wireframing", "PRD Generation", "Sentiment Analysis"],
-    tools: ["Cursor", "v0.dev", "Claude 3.5", "OpenAI API"],
+    ...fromCurriculum("product-management"),
     roles: ["Product Manager", "Product Lead", "Growth PM"],
   },
   {
     id: "marketing-seo",
     name: "Marketing & SEO",
-    coreSkillDomain: "Content Automation & Growth",
-    modules: ["Programmatic SEO", "Bulk Content Generation", "AI Keyword Clustering", "Copywriting Agents"],
-    tools: ["Jasper", "ChatGPT", "Python (Pandas/Scripts)"],
+    ...fromCurriculum("marketing-seo"),
     roles: ["Marketing Lead", "SEO Manager", "Content Strategist"],
   },
   {
     id: "branding-design",
     name: "Branding & Design",
-    coreSkillDomain: "Visual Identity & Generation",
-    modules: ["Image Synthesis", "Style-consistent Training", "Vector Generation", "Video AI"],
-    tools: ["Midjourney", "Stable Diffusion", "Runway", "Recraft"],
+    ...fromCurriculum("branding-design"),
     roles: ["Brand Designer", "Creative Director", "Visual Designer"],
   },
   {
     id: "quality-assurance",
     name: "Quality Assurance",
-    coreSkillDomain: "Automated Test Generation",
-    modules: ["Edge-case Discovery via LLMs", "Visual Regression", "NLP-driven Test Scripts"],
-    tools: ["Playwright + Local LLMs", "GitHub Copilot"],
+    ...fromCurriculum("quality-assurance"),
     roles: ["QA Engineer", "Test Automation Engineer", "Quality Lead"],
   },
   {
     id: "sales-revops",
     name: "Sales / RevOps",
-    coreSkillDomain: "Lead Scoring & Outreach",
-    modules: ["Predictive Lead Scoring", "Deep Data Enrichment", "Hyper-personalized Cold Outreach"],
-    tools: ["Clay", "Apollo + AI", "Zapier", "Make.com"],
+    ...fromCurriculum("sales-revops"),
     roles: ["RevOps Manager", "Sales Manager", "Outbound Lead"],
   },
   {
     id: "customer-support",
     name: "Customer Support",
-    coreSkillDomain: "Automated Triaging & RAG",
-    modules: ["RAG Document Retrieval", "Intelligent Ticket Routing", "Tone & Sentiment Detection"],
-    tools: ["Zendesk AI", "Pinecone", "Custom Python Flask APIs"],
+    ...fromCurriculum("customer-support"),
     roles: ["Support Lead", "Customer Success Manager", "Support Operations"],
   },
   {
     id: "operations",
     name: "Operations (Ops)",
-    coreSkillDomain: "Intelligent Workflow Automation",
-    modules: ["Cross-application Data Sync", "OCR Document Processing", "Intelligent Extraction"],
-    tools: ["Zapier", "Make.com", "OpenAI Vision API"],
+    ...fromCurriculum("operations"),
     roles: ["Operations Manager", "BizOps Lead", "Process Analyst"],
   },
   {
     id: "human-resources",
     name: "Human Resources",
-    coreSkillDomain: "People Ops Automation",
-    modules: ["Screening Workflow Automation", "Interview Signal Summaries", "Policy Assistant Copilot"],
-    tools: ["Greenhouse", "Lever", "Notion AI", "OpenAI API"],
+    ...fromCurriculum("human-resources"),
     roles: ["HR Manager", "People Ops Lead", "Talent Partner"],
   },
   {
     id: "software-engineering",
     name: "Software Engineering",
-    coreSkillDomain: "Full-Stack Execution",
-    modules: ["API Integration", "System Architecture", "RAG Setup", "Prompt Engineering in Code"],
-    tools: ["Python", "Node.js", "Langchain", "Cursor IDE"],
+    ...fromCurriculum("software-engineering"),
     roles: ["Software Engineer", "Tech Lead", "Full-Stack Engineer"],
   },
 ];
@@ -128,7 +118,8 @@ export function orderModuleTracksByPlan<T extends { title: string }>(
 ): T[] {
   const rank = new Map<string, number>();
   for (const title of planModuleTitles) {
-    const key = (title ?? "").trim().toLowerCase();
+    // Plans written before the course rebuild use old module titles.
+    const key = (title ? canonicalModuleTitle(title) : "").trim().toLowerCase();
     if (key && !rank.has(key)) rank.set(key, rank.size);
   }
   if (!rank.size) return [...tracks];

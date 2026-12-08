@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { CAREER_PATHS, getCareerPath } from "@aitutor/shared";
+import { CAREER_PATHS, canonicalModuleTitle, getCareerPath } from "@aitutor/shared";
 import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
 
 /**
@@ -192,7 +192,9 @@ export function normalizePlanModuleTitle(
   raw: string | null | undefined,
   catalogModuleTitles: string[],
 ): string | undefined {
-  const key = moduleTitleKey(String(raw ?? ""));
+  // Course rebuild: a legacy title ("PRD Generation") maps to its replacement first.
+  const canonical = canonicalModuleTitle(String(raw ?? "").trim());
+  const key = moduleTitleKey(canonical);
   if (!key) return undefined;
 
   const exact = catalogModuleTitles.find((title) => moduleTitleKey(title) === key);

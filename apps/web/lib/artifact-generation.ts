@@ -12,6 +12,7 @@ import {
   findUserById as memFindUserById,
   generateArtifactContent,
   getCareerPath,
+  getCurriculumModuleById,
   getVerificationPolicy,
   markSkillVerified as memMarkSkillVerified,
   recordProjectArtifact as memRecordProjectArtifact,
@@ -36,6 +37,7 @@ import {
 import { getLatestAssessmentReportForProfile } from "@/lib/anonymous-assessment";
 import { persistArtifactContent } from "@/lib/artifact-content-store";
 import { getCurrentPlanModuleTitleForProfile } from "@/lib/plan-progress";
+import { courseModuleIdFromProjectSlug } from "@/lib/course-model";
 
 /**
  * Real artifact generation pipeline (Phase 2.1), extracted from `runtime.ts`.
@@ -103,7 +105,14 @@ export function resolveModuleGuideForProfile(profile: UserProfile, moduleTitle?:
  * The plan lookup never throws, so this is a strict superset of the old
  * static `modules[0]` behavior.
  */
-export async function resolveActiveModuleGuideForProfile(profile: UserProfile): Promise<RecommendedModuleGuide> {
+export async function resolveActiveModuleGuideForProfile(
+  profile: UserProfile,
+  project?: Pick<Project, "slug"> | null,
+): Promise<RecommendedModuleGuide> {
+  // Course rebuild: a project started from the course page ("course-<moduleId>")
+  // always runs that module, whatever week the 30-day plan is in.
+  const courseModule = getCurriculumModuleById(courseModuleIdFromProjectSlug(project?.slug));
+  if (courseModule) return resolveModuleGuideForProfile(profile, courseModule.module.title);
   const planModuleTitle = await getCurrentPlanModuleTitleForProfile(profile.id);
   return resolveModuleGuideForProfile(profile, planModuleTitle);
 }
@@ -113,7 +122,7 @@ export async function buildArtifactGenerationContext(input: {
   project: Project;
   guide?: RecommendedModuleGuide;
 }): Promise<ArtifactGenerationContext> {
-  const guide = input.guide ?? (await resolveActiveModuleGuideForProfile(input.profile));
+  const guide = input.guide ?? (await resolveActiveModuleGuideForProfile(input.profile, input.project));
   const careerPath = getCareerPath(input.profile.careerPathId);
   const report = await getLatestAssessmentReportForProfile(input.profile.id).catch(() => null);
 

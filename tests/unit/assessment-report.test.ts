@@ -143,13 +143,25 @@ describe("assessment report schema", () => {
 });
 
 describe("plan module title normalization (spine phase 1)", () => {
-  const PM_MODULES = ["Synthetic User Research", "AI Wireframing", "PRD Generation", "Sentiment Analysis"];
+  // Course rebuild (2026-12-08) catalog for product-management.
+  const PM_MODULES = [
+    "Synthetic User Research",
+    "AI Prototyping",
+    "Spec an AI Feature",
+    "Feedback Synthesis",
+    "Ship an AI Feature Prototype",
+  ];
 
   test("exact and case/punctuation near-miss titles normalize to catalog strings", () => {
-    expect(normalizePlanModuleTitle("PRD Generation", PM_MODULES)).toBe("PRD Generation");
-    expect(normalizePlanModuleTitle("prd generation", PM_MODULES)).toBe("PRD Generation");
+    expect(normalizePlanModuleTitle("Spec an AI Feature", PM_MODULES)).toBe("Spec an AI Feature");
+    expect(normalizePlanModuleTitle("spec an ai feature", PM_MODULES)).toBe("Spec an AI Feature");
     expect(normalizePlanModuleTitle("  Synthetic User Research  ", PM_MODULES)).toBe("Synthetic User Research");
-    expect(normalizePlanModuleTitle("AI Wireframing module", PM_MODULES)).toBe("AI Wireframing");
+    expect(normalizePlanModuleTitle("AI Prototyping module", PM_MODULES)).toBe("AI Prototyping");
+  });
+
+  test("pre-rebuild module titles map to the module that replaced them", () => {
+    expect(normalizePlanModuleTitle("PRD Generation", PM_MODULES)).toBe("Spec an AI Feature");
+    expect(normalizePlanModuleTitle("AI Wireframing", PM_MODULES)).toBe("AI Prototyping");
   });
 
   test("unmatched or ambiguous titles resolve to undefined", () => {
@@ -174,10 +186,10 @@ describe("plan module title normalization (spine phase 1)", () => {
     });
     const report = parseAssessmentReport(raw);
     expect(report.thirtyDayPlan.map((week) => week.moduleTitle)).toEqual([
-      "PRD Generation",
+      "Spec an AI Feature",
       "Synthetic User Research",
       undefined,
-      "AI Wireframing",
+      "AI Prototyping",
     ]);
   });
 });

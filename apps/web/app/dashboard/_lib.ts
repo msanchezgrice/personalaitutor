@@ -10,6 +10,8 @@ import {
   runtimeGetDashboardSummary,
 } from "@/lib/runtime";
 import { syncBillingFromCheckoutSession } from "@/lib/stripe-server";
+import { loadCourseForLearner } from "@/lib/course";
+import { courseSidebarLevel, type CourseView } from "@/lib/course-model";
 import type {
   BillingSubscription,
   BillingSubscriptionStatus,
@@ -39,6 +41,8 @@ export type DashboardServerState = {
   user: UserProfile | null;
   activeProject: Project | null;
   completedProject: Project | null;
+  /** The learner's course (null without billing access or a profile). */
+  course: CourseView | null;
   sidebarLevel: {
     level: number;
     label: string;
@@ -46,6 +50,8 @@ export type DashboardServerState = {
     progressPct: number;
     progressText: string;
     xpTotal: number;
+    /** Where the level comes from: the course, or the XP fallback. */
+    source: "course" | "xp";
   };
   publicProfileUrl: string | null;
   greeting: string;
@@ -207,6 +213,7 @@ export async function getDashboardServerState(options?: {
       user: null,
       activeProject: null,
       completedProject: null,
+      course: null,
       sidebarLevel: {
         level: 1,
         label: "Level 1",
@@ -214,6 +221,7 @@ export async function getDashboardServerState(options?: {
         progressPct: 20,
         progressText: "Start building to level up",
         xpTotal: 0,
+        source: "xp",
       },
       publicProfileUrl: null,
       greeting: `${greetingForServerTime()}, there 👋`,
@@ -234,6 +242,7 @@ export async function getDashboardServerState(options?: {
       user: billingUser,
       activeProject: null,
       completedProject: null,
+      course: null,
       sidebarLevel: {
         level: 1,
         label: "Level 1",
@@ -241,6 +250,7 @@ export async function getDashboardServerState(options?: {
         progressPct: 20,
         progressText: "Start building to level up",
         xpTotal: 0,
+        source: "xp",
       },
       publicProfileUrl: billingUser?.published && billingUser.handle ? `/u/${billingUser.handle}/` : null,
       greeting: `${greetingForServerTime()}, ${fallbackFirstName} 👋`,
@@ -258,15 +268,31 @@ export async function getDashboardServerState(options?: {
 
   const user = summary?.user ?? billingUser ?? null;
   const projects = summary?.projects ?? [];
+  // The open project touched most recently is the active one (starting a
+  // course module touches its project). Ties keep the newest-first order.
+  const openProjects = projects.filter(
+    (project) => project.state === "building" || project.state === "planned" || project.state === "idea",
+  );
   const activeProject =
-    projects.find((project) => project.state === "building" || project.state === "planned" || project.state === "idea") ??
-    null;
+    openProjects.reduce<Project | null>(
+      (best, project) =>
+        !best || Date.parse(project.updatedAt || "") > Date.parse(best.updatedAt || "") ? project : best,
+      null,
+    ) ?? null;
   const completedProject =
     projects.find((project) => project.state === "built" || project.state === "showcased") ??
     null;
   const displayName = user?.name?.trim() || fallbackDisplayName;
   const firstName = displayName.split(" ")[0] || displayName;
   const gamification = summary?.gamification;
+  const course = user
+    ? await loadCourseForLearner({ user, projects }).catch((error) => {
+        console.warn("[dashboard] course load failed", error instanceof Error ? error.message : error);
+        return null;
+      })
+    : null;
+  // The course level is the learner's level; XP stays as the total.
+  const courseLevel = course ? courseSidebarLevel(course) : null;
 
   return {
     seed,
@@ -275,14 +301,18 @@ export async function getDashboardServerState(options?: {
     user,
     activeProject,
     completedProject,
-    sidebarLevel: {
-      level: gamification?.level ?? 1,
-      label: gamification?.levelLabel ?? "Level 1",
-      subtitle: gamification?.levelSubtitle ?? "Starter Builder",
-      progressPct: gamification?.levelProgressPct ?? 20,
-      progressText: gamification?.levelProgressText ?? "Start building to level up",
-      xpTotal: gamification?.xpTotal ?? 0,
-    },
+    course,
+    sidebarLevel: courseLevel
+      ? { ...courseLevel, xpTotal: gamification?.xpTotal ?? 0, source: "course" as const }
+      : {
+          level: gamification?.level ?? 1,
+          label: gamification?.levelLabel ?? "Level 1",
+          subtitle: gamification?.levelSubtitle ?? "Starter Builder",
+          progressPct: gamification?.levelProgressPct ?? 20,
+          progressText: gamification?.levelProgressText ?? "Start building to level up",
+          xpTotal: gamification?.xpTotal ?? 0,
+          source: "xp" as const,
+        },
     publicProfileUrl: user?.published && user?.handle ? `/u/${user.handle}/` : null,
     greeting: `${greetingForServerTime()}, ${firstName} 👋`,
     isAdmin: isAdminEmail(seed.email),

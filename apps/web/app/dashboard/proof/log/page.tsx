@@ -49,6 +49,7 @@ export default async function DashboardBuildLogPage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
     >
       <div className="rm" style={{ minHeight: 0, background: "transparent", position: "relative" }}>

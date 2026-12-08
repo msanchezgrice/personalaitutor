@@ -27,6 +27,7 @@ export default async function DashboardChatPage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
       decor={
         <>

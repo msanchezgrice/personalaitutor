@@ -48,7 +48,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
   // advanced plan week also surfaces the restart hatch onto the new module.
   const playbookDrifted =
     session && session.status === "active"
-      ? tutorSessionPlaybookDrifted(session, await resolveActiveModuleGuideForProfile(loaded.profile))
+      ? tutorSessionPlaybookDrifted(session, await resolveActiveModuleGuideForProfile(loaded.profile, loaded.project))
       : false;
   return jsonOk({ session, playbookDrifted });
 }
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   const body = (await req.json().catch(() => ({}))) as { restart?: boolean };
 
   try {
-    const guide = await resolveActiveModuleGuideForProfile(loaded.profile);
+    const guide = await resolveActiveModuleGuideForProfile(loaded.profile, loaded.project);
     const session = body?.restart === true
       ? // Restart after a playbook update: archives the stale session and
         // starts a fresh one from the current playbook (UX audit F5).

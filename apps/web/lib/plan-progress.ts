@@ -7,6 +7,7 @@ import {
   type AssessmentReportRecord,
 } from "@/lib/anonymous-assessment";
 import { listCompletedTutorSessionModuleTitles } from "@/lib/tutor-session";
+import { canonicalModuleTitle } from "@aitutor/shared";
 
 /**
  * 30-day-plan progress (spine phases 1-3): the assessment report's
@@ -108,8 +109,14 @@ export function computePlanProgress(input: {
   if (!history.length) return null;
 
   const latest = history[history.length - 1];
-  const plan = sortedPlan(latest.report?.thirtyDayPlan ?? []);
+  // Course rebuild: stored plans may name legacy module titles; read them as
+  // the current catalog titles so progress and the workbench stay in sync.
+  const pathId = latest.report?.recommendedPath?.careerPathId ?? null;
+  const plan = sortedPlan(latest.report?.thirtyDayPlan ?? []).map((week) =>
+    week.moduleTitle ? { ...week, moduleTitle: canonicalModuleTitle(week.moduleTitle, pathId) } : week,
+  );
   if (!plan.length) return null;
+  const completedModuleTitles = input.completedModuleTitles.map((title) => canonicalModuleTitle(title, pathId));
 
   const anchor =
     history.find((entry) => entry.anonymousAssessmentId === latest.anonymousAssessmentId) ?? latest;
@@ -118,10 +125,10 @@ export function computePlanProgress(input: {
     plan,
     planCreatedAt: anchor.createdAt,
     now: input.now,
-    completedModuleTitles: input.completedModuleTitles,
+    completedModuleTitles,
   });
 
-  const completed = new Set(input.completedModuleTitles.map(moduleKey));
+  const completed = new Set(completedModuleTitles.map(moduleKey));
   const weeks: PlanWeekState[] = plan.map((week, index) => ({
     week: index + 1,
     focus: week.focus,
@@ -186,9 +193,11 @@ export async function getPlanModuleTitlesForProfile(learnerProfileId: string): P
   try {
     const record = await getLatestAssessmentReportForProfile(learnerProfileId);
     const plan = sortedPlan(record?.report?.thirtyDayPlan ?? []);
+    const pathId = record?.report?.recommendedPath?.careerPathId ?? null;
     return plan
       .map((week) => week.moduleTitle?.trim())
-      .filter((title): title is string => Boolean(title));
+      .filter((title): title is string => Boolean(title))
+      .map((title) => canonicalModuleTitle(title, pathId));
   } catch {
     return [];
   }

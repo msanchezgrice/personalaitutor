@@ -5,7 +5,8 @@ import { getPlanProgressForProfile } from "@/lib/plan-progress";
 import { runtimeListOAuthConnections, runtimeSyncProjectModuleSteps } from "@/lib/runtime";
 import { getTutorSessionForProject, tutorSessionPlaybookDrifted } from "@/lib/tutor-session";
 import { prettyProjectState } from "@/app/u/public-profile-utils";
-import { buildRecommendedModuleGuide, getCareerPath, resolveLearnerRoleLabel } from "@aitutor/shared";
+import { buildRecommendedModuleGuide, getCareerPath, getCurriculumModuleById, resolveLearnerRoleLabel } from "@aitutor/shared";
+import { courseModuleIdFromProjectSlug } from "@/lib/course-model";
 
 function summarize(value: string | null | undefined, fallback: string, maxChars = 160) {
   const cleaned = String(value || "").replace(/\s+/g, " ").trim();
@@ -31,7 +32,10 @@ export default async function DashboardProjectsPage() {
   // Spine phase 2: the active module is the learner's current 30-day-plan
   // week module; users without a linked report keep the pre-spine fallback.
   const planProgress = user ? await getPlanProgressForProfile(user.id).catch(() => null) : null;
+  // Course rebuild: a project started from the course runs that module.
+  const courseModule = getCurriculumModuleById(courseModuleIdFromProjectSlug(activeProject?.slug));
   const recommendedModuleTitle =
+    courseModule?.module.title ??
     planProgress?.moduleTitle ??
     summary?.moduleRecommendations?.[0]?.title ??
     primaryCareerPath?.modules[0] ??
@@ -115,6 +119,7 @@ export default async function DashboardProjectsPage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
       decor={<div className="absolute top-0 right-1/4 w-[500px] h-[300px] bg-amber-500/10 blur-[120px] pointer-events-none"></div>}
       hideHeaderActionsOnMobile
