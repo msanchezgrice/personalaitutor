@@ -1813,9 +1813,9 @@
   }
 
   function salutationForHour(hour) {
-    if (hour >= 5 && hour < 12) return "Good Morning";
-    if (hour >= 12 && hour < 18) return "Good Afternoon";
-    return "Good Evening";
+    if (hour >= 5 && hour < 12) return "Good morning";
+    if (hour >= 12 && hour < 18) return "Good afternoon";
+    return "Good evening";
   }
 
   function greetingForLocalTime() {
@@ -2255,62 +2255,21 @@
       );
     }
 
-    function latestEventMessage(events) {
-      if (!Array.isArray(events) || !events.length) return "";
-      var bestMessage = "";
-      var bestTs = -Infinity;
-      events.forEach(function (event) {
-        var message = normalizeInlineText(event && event.message);
-        if (!message) return;
-        if (isDashboardCopyNoise(message)) return;
-        var parsed = Date.parse(event && event.createdAt ? String(event.createdAt) : "");
-        var ts = Number.isFinite(parsed) ? parsed : 0;
-        if (ts >= bestTs) {
-          bestTs = ts;
-          bestMessage = message;
-        }
-      });
-      return bestMessage;
-    }
-
-    function latestBuildLogMessage(project) {
-      if (!project || !Array.isArray(project.buildLog)) return "";
-      for (var index = project.buildLog.length - 1; index >= 0; index -= 1) {
-        var entry = project.buildLog[index];
-        var message = normalizeInlineText(entry && entry.message);
-        if (!message || isDashboardCopyNoise(message)) continue;
-        return message;
-      }
-      return "";
-    }
-
-    function latestChatCacheMessage(projectId) {
-      if (!projectId) return "";
-      var cachedHistory = readChatHistoryCache(projectId);
-      if (!Array.isArray(cachedHistory) || !cachedHistory.length) return "";
-      for (var index = cachedHistory.length - 1; index >= 0; index -= 1) {
-        var item = cachedHistory[index] || {};
-        if (item.role === "divider") continue;
-        var text = normalizeInlineText(item.text);
-        if (!text || isDashboardCopyNoise(text)) continue;
-        return text;
-      }
-      return "";
-    }
-
     var narrowViewport = isNarrowViewport();
 
+    // The hero speaks in product copy only. Event-log, build-log and chat
+    // lines are bookkeeping ("project.chat completed", "User message: ...")
+    // and leaked here in live QA on 2026-12-08, so they no longer feed it.
     var todayUpdateText = summarizeText(
       (summary.dailyUpdate && !isDashboardCopyNoise(summary.dailyUpdate.summary) && summary.dailyUpdate.summary) ||
-      latestEventMessage(summary.latestEvents) ||
       "You are set up for focused progress today. Pick one concrete task and ship it.",
       narrowViewport ? 96 : 180,
     );
 
     var continuationText = summarizeText(
-      latestBuildLogMessage(activeProject) ||
-      latestChatCacheMessage(activeProject && activeProject.id ? activeProject.id : ctx.projectId) ||
-      "Share your latest blocker and I will help you take the next verified step.",
+      activeProject && activeProject.title
+        ? "Continue " + activeProject.title + " and finish its next step."
+        : "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
       narrowViewport ? 116 : 200,
     );
 
@@ -2341,7 +2300,7 @@
         bannerTitle.innerHTML = '<span class="text-emerald-400">Welcome to your dashboard:</span> ' + escapeHtml(todayUpdateText);
       }
       if (bannerBody) {
-        bannerBody.textContent = "Based on your answers, start here: " + continuationText;
+        bannerBody.textContent = "Next: " + continuationText;
       }
       if (bannerCta) {
         bannerCta.textContent = "Start Recommended Work";
