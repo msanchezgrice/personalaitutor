@@ -19,6 +19,11 @@ describe("sanitizeDashboardCopy", () => {
     expect(sanitizeDashboardCopy("Reply generated for: what should I do next")).toBe("");
     expect(sanitizeDashboardCopy("ai tutor REPLY GENERATED for: hey")).toBe("");
     expect(sanitizeDashboardCopy("Queued memory.refresh job")).toBe("");
+    // Live QA 2026-12-08: the hero read "pdf generation completed" and
+    // "start here: Artifact generated: pdf".
+    expect(sanitizeDashboardCopy("pdf generation completed")).toBe("");
+    expect(sanitizeDashboardCopy("Artifact generated: pdf")).toBe("");
+    expect(sanitizeDashboardCopy("My AI Skill Tutor reply generated for: hi")).toBe("");
   });
 
   test("passes real copy through unchanged", () => {

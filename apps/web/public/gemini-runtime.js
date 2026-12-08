@@ -2248,7 +2248,10 @@
       return (
         lowered.indexOf("memory.refresh") !== -1 ||
         lowered.indexOf("ai tutor reply generated") !== -1 ||
-        lowered.indexOf("reply generated for") !== -1
+        lowered.indexOf("reply generated for") !== -1 ||
+        lowered.indexOf("tutor reply generated") !== -1 ||
+        lowered.indexOf("generation completed") !== -1 ||
+        lowered.indexOf("artifact generated") !== -1
       );
     }
 
@@ -2975,7 +2978,7 @@
           '<p class="text-sm text-white">No tutor session is running for ' +
           escapeHtml(truncateChatText(project.title || "your project", 80)) +
           ".</p>" +
-          '<p class="text-xs text-gray-400 mt-1">Start one to get step-by-step coaching grounded in your playbook and assessment — or keep using generic chat below.</p>' +
+          '<p class="text-xs text-gray-400 mt-1">Start one for step-by-step coaching on this module, or just ask below.</p>' +
           "</div>" +
           '<div class="flex items-center gap-3">' +
           '<button type="button" data-chat-start-tutor-session="1" class="btn btn-primary text-sm whitespace-nowrap">Start Tutor Session</button>' +
@@ -3091,12 +3094,18 @@
       appendAndPersist("divider", text, sessionId);
     }
 
+    // Older replies were stored with a "My AI Skill Tutor:" label in front;
+    // the chat already shows who is speaking, so drop it when rendering.
+    function stripTutorLabel(value) {
+      return String(value || "").replace(/^\s*(?:my ai skill tutor|ai tutor)\s*:\s*/i, "");
+    }
+
     function renderMessage(role, text) {
       if (role === "divider") {
         renderSessionDivider(text);
         return;
       }
-      var bubble = createBubble(text, role === "user");
+      var bubble = createBubble(role === "assistant" ? stripTutorLabel(text) : text, role === "user");
       history.appendChild(bubble);
       history.scrollTop = history.scrollHeight;
     }
@@ -3188,7 +3197,7 @@
           }
         }
 
-        var replyText = result.reply || "My AI Skill Tutor: I logged this step in your project build log.";
+        var replyText = stripTutorLabel(result.reply) || "I logged this step in your project build log.";
         renderMessage("assistant", replyText);
         appendAndPersist("assistant", replyText);
         captureEvent("chat_message_received", { reply_length: replyText.length });
