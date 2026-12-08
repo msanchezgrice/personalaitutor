@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BillingCheckoutReminderKey } from "@aitutor/shared";
 import { trackAdCheckoutStarted } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
+import { ManageBillingButton } from "@/components/manage-billing";
 
 type BillingGateOverlayProps = {
   returnTo?: string | null;
@@ -11,6 +12,8 @@ type BillingGateOverlayProps = {
   autoStart?: boolean;
   resumeEmailDeliveryId?: string | null;
   resumeEmailCampaignKey?: BillingCheckoutReminderKey | null;
+  /** The learner already has a subscription record (for example past due): offer the billing portal. */
+  billingPortalEnabled?: boolean;
 };
 
 export function BillingGateOverlay({
@@ -19,6 +22,7 @@ export function BillingGateOverlay({
   autoStart = false,
   resumeEmailDeliveryId = null,
   resumeEmailCampaignKey = null,
+  billingPortalEnabled = false,
 }: BillingGateOverlayProps) {
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [pending, setPending] = useState(false);
@@ -199,6 +203,11 @@ export function BillingGateOverlay({
             ? "Auto-renews at $299/year ($24.92/month, save 50%) unless canceled before trial end."
             : "Auto-renews at $49.99/month unless canceled before trial end."}
         </p>
+        {billingPortalEnabled ? (
+          <p data-billing-gate-manage="1" className="mt-3 text-sm text-slate-300">
+            Already subscribed? Update your card or plan: <ManageBillingButton variant="inline" source="billing_gate" />
+          </p>
+        ) : null}
         {error ? <p data-billing-gate-error="1" className="mt-4 text-sm font-medium text-white">{error}</p> : null}
       </div>
     </div>

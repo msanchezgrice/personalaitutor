@@ -43,6 +43,7 @@ export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   "assessment_email_captured",
   "assessment_report_viewed",
   "billing_hard_gate_viewed",
+  "billing_portal_opened",
   "dashboard_signed_in_landed",
   "career_map_started",
   "career_map_completed",
@@ -81,6 +82,7 @@ export type PersistedFunnelEventKey =
   | "billing_checkout_started"
   | "billing_checkout_completed"
   | "billing_first_paid_invoice"
+  | "billing_portal_opened"
   | "project_created"
   | "guest_session_claimed"
   | "career_map_started"

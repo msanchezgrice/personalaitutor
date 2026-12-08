@@ -134,7 +134,7 @@ export function DashboardShell({
   headerActions,
   hideHeaderActionsOnMobile = false,
   operatorToolsHref: _operatorToolsHref = null,
-  billingPortalEnabled: _billingPortalEnabled = false,
+  billingPortalEnabled = false,
   children,
   decor,
   runtimeBootstrap = null,
@@ -280,6 +280,15 @@ export function DashboardShell({
                   </span>
                   <i className="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
+
+                <p data-dashboard-legal-links="1" className="flex justify-center gap-4 text-[11px] text-gray-500">
+                  <a href="/privacy" className="hover:text-gray-300 transition" data-testid="dashboard-privacy-link">
+                    Privacy
+                  </a>
+                  <a href="/terms" className="hover:text-gray-300 transition" data-testid="dashboard-terms-link">
+                    Terms
+                  </a>
+                </p>
               </div>
             </aside>
 
@@ -314,7 +323,10 @@ export function DashboardShell({
                   </div>
                 ) : null}
                 <div data-dashboard-header-settings="1" className="flex flex-shrink-0 items-center justify-end">
-                  <DashboardSettingsMenu signedIn={Boolean(runtimeBootstrap?.auth.userId)} />
+                  <DashboardSettingsMenu
+                    signedIn={Boolean(runtimeBootstrap?.auth.userId)}
+                    billingPortalEnabled={billingPortalEnabled}
+                  />
                 </div>
               </header>
               <div data-dashboard-route="1" className="contents">

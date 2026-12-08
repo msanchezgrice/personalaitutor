@@ -165,6 +165,7 @@ export default async function DashboardPage({
             resumeEmailCampaignKey={resumeEmailCampaignKey === "billing_checkout_reminder_1h" || resumeEmailCampaignKey === "billing_checkout_reminder_24h"
               ? resumeEmailCampaignKey
               : null}
+            billingPortalEnabled={Boolean(state.billing.subscription)}
           />
         ) : null}
         initialUser={{
