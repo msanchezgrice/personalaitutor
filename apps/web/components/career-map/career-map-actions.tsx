@@ -190,7 +190,7 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
           <h2 className={styles.h3}>{result.emailed ? "Check your inbox" : "Saved"}</h2>
           <p className="rm-p">
             {result.emailed
-              ? "We sent the link to this map. Nothing else unless you ask."
+              ? "We sent the link to this map."
               : "We saved your email with this map, but the email did not go out just now. Bookmark this page so you have the link."}
           </p>
         </div>
@@ -202,7 +202,10 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
     <form className={styles.saveCard} onSubmit={submit} noValidate data-testid="career-map-email-form">
       <div className={styles.saveCopy}>
         <h2 className={styles.h3}>Keep this map</h2>
-        <p className="rm-p">We&apos;ll email you the link. Nothing else unless you ask.</p>
+        <p className="rm-p" data-testid="career-map-email-note">
+          We&apos;ll email you the link. We may also look up contact details linked to this address.{" "}
+          <a href="/privacy#contact-enrichment">How we use your email</a>
+        </p>
       </div>
       <div className={styles.saveField}>
         <label htmlFor="save-email" className="rm-label">

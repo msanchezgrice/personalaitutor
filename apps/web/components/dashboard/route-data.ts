@@ -1,5 +1,5 @@
 import "server-only";
-import type { CareerMap, ProofPieceStatus } from "@aitutor/shared";
+import type { CareerMap, CareerMapSource, ProofPieceStatus } from "@aitutor/shared";
 import { getLatestCareerMapForProfile } from "@/lib/career-map/store";
 import { getProofSiteStatus } from "@/lib/proof/site-store";
 import { getVoiceModelStatus } from "@/lib/voice-model/store";
@@ -13,7 +13,7 @@ import type { ProofStatuses } from "@/components/dashboard/route-pieces";
  * "unavailable", never a thrown error and never made-up content.
  */
 
-export type LearnerCareerMap = { token: string; map: CareerMap; createdAt: string };
+export type LearnerCareerMap = { token: string; map: CareerMap; createdAt: string; source: CareerMapSource };
 
 export type LearnerCareerMapResult =
   | { status: "ok"; value: LearnerCareerMap }
@@ -29,7 +29,7 @@ export async function loadLearnerCareerMap(learnerProfileId: string | null | und
   try {
     const record = await getLatestCareerMapForProfile(learnerProfileId);
     if (!record || record.status !== "completed" || !record.map) return { status: "none" };
-    return { status: "ok", value: { token: record.token, map: record.map, createdAt: record.createdAt } };
+    return { status: "ok", value: { token: record.token, map: record.map, createdAt: record.createdAt, source: record.source } };
   } catch (error) {
     console.warn("[career-map] latest map load failed", reason(error));
     return { status: "error" };

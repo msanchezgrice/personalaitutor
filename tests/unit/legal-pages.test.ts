@@ -181,8 +181,12 @@ describe("legal links", () => {
     expect(learning).toContain('href="/privacy"');
     expect(learning).toContain('href="/terms"');
 
-    // The existing honest sentences are untouched.
-    expect(read("apps/web/components/career-map/career-map-actions.tsx")).toContain("We&apos;ll email you the link. Nothing else unless you ask.");
+    // The save-map sentence says what happens to the email now that contact
+    // enrichment runs, and links to that section; the résumé sentence stays.
+    const actions = read("apps/web/components/career-map/career-map-actions.tsx");
+    expect(actions).toContain("We&apos;ll email you the link. We may also look up contact details linked to this address.");
+    expect(actions).toContain('<a href="/privacy#contact-enrichment">How we use your email</a>');
+    expect(actions).not.toContain("Nothing else unless you ask");
     expect(read("apps/web/components/career-map/career-map-input.tsx")).toContain("Your résumé is used to draw the map and nothing else.");
   });
 

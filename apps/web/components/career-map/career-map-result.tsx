@@ -13,7 +13,7 @@ import { RouteMap } from "@/components/remap/route-map";
 import { RemapBrand, RemapSiteFooter } from "@/components/remap/site-chrome";
 import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
 import { CareerMapAutoRefresh, CareerMapCtaLink, CareerMapEmailForm, CareerMapViewTracking, CopyLinkButton, type CareerMapViewer } from "./career-map-actions";
-import { describeStoredFailure } from "./input-helpers";
+import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords, describeStoredFailure } from "./input-helpers";
 import styles from "./career-map.module.css";
 
 /**
@@ -51,12 +51,8 @@ export function careerMapRouteLabel(map: CareerMap): string | null {
   return `${map.person.previousTitle} → ${primary.title}`;
 }
 
-function sourceNoun(source: CareerMapSource) {
-  return source === "describe" ? "what you wrote" : "your résumé";
-}
-
 function kicker(map: CareerMap, source: CareerMapSource) {
-  const drawn = source === "describe" ? "drawn from how you described your last job" : "drawn from your résumé";
+  const { drawn } = careerMapSourceWords(source);
   const name = map.person.displayName?.trim();
   return name ? `Career map for ${name} · ${drawn}` : `Your career map · ${drawn}`;
 }
@@ -110,6 +106,7 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
   const ctaHref = signupHref(signedIn);
   const evidenceCount = map.translations.length;
   const plan = map.proofPlan;
+  const words = careerMapSourceWords(source);
 
   return (
     <div className={`rm ${styles.pageRoot} ${styles.narrowFooter}`} data-testid="career-map-result">
@@ -142,7 +139,7 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
               {CAREER_MAP_FIT_LABELS[map.primary.fit]}
             </span>
             <span className={`rm-chip ${styles.chipQuiet}`}>
-              Backed by {evidenceCount} line{evidenceCount === 1 ? "" : "s"} of {sourceNoun(source)}
+              Backed by {evidenceCount} line{evidenceCount === 1 ? "" : "s"} of {words.noun}
             </span>
           </div>
         </section>
@@ -152,7 +149,6 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
             <RouteMap
               fromTitle={map.person.previousTitle}
               fromField={map.person.previousField}
-              neighbors={map.neighbors}
               toTitle={primary.title}
               toLineId={primary.line}
               alternates={alternates.map((entry) => entry.title.title)}
@@ -166,19 +162,19 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
             What you did, translated
           </h2>
           <p className={styles.intro}>
-            Each row starts with a line from {sourceNoun(source)}. &ldquo;Now&rdquo; is the AI-era skill that work points to, not a claim that
-            you have done it yet; the gaps below say what you still have to show. If a translation looks wrong, it probably is: you can edit
-            every line when you build your site.
+            Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the AI-era skill that work can grow
+            into, not something you already do; the gaps below say what you still have to show. If a translation looks wrong, it probably is:
+            you can edit every line when you build your site.
           </p>
           <ul className={styles.translations} data-testid="career-map-translations">
             {map.translations.map((row, index) => (
               <li className={styles.translation} key={`${row.now}-${index}`}>
                 <div className={styles.translationFrom}>
-                  <span className={styles.fieldLabel}>From {sourceNoun(source)}</span>
+                  <span className={styles.fieldLabel}>{words.fromLabel}</span>
                   <p className={styles.quote}>{`“${row.evidence}”`}</p>
                 </div>
                 <div className={styles.translationNow}>
-                  <span className={styles.fieldLabelNew}>Now</span>
+                  <span className={styles.fieldLabelNew}>{CAREER_MAP_DESTINATION_LABEL}</span>
                   <span className={styles.now}>{row.now}</span>
                   <p className={styles.explanation}>{row.explanation}</p>
                 </div>
@@ -205,7 +201,7 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
             </div>
             <div className={styles.bandColumn}>
               <h2 className={`${styles.h2} ${styles.h2Small}`}>
-                {source === "describe" ? "What your description doesn't show yet" : "What your résumé doesn't show yet"}
+                {words.gapsHeading}
               </h2>
               <ul className={styles.gapList}>
                 {map.gaps.map((gap, index) => (
