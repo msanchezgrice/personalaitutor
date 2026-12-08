@@ -1,5 +1,6 @@
 import { careerLearnArticles } from "./career-learn-content";
 import { trainModelGuideArticles } from "./train-model-guides-content";
+import { aiCareerGuideArticles } from "./ai-career-guides-content";
 import type { CareerToolMode } from "./career-tools";
 
 export type LearnContentBlock =
@@ -190,7 +191,7 @@ export const learnArticles: LearnArticle[] = [
       "A strong AI portfolio is not a gallery of generic screenshots. It is evidence that you can scope work, use AI tools well, ship outputs, and explain the business value of what you built.",
     readingTime: "8 min read",
     publishedAt: "2026-03-06",
-    updatedAt: "2026-03-06",
+    updatedAt: "2026-12-08",
     takeaways: [
       "Center each portfolio page on a business problem and shipped result.",
       "Show the workflow, tool stack, and decision-making process.",
@@ -288,6 +289,20 @@ export const learnArticles: LearnArticle[] = [
           "At least one artifact or build-log signal",
           "Internal links to related projects or guides",
           "A clear CTA to contact, connect, or view more work",
+        ],
+      },
+      {
+        id: "model-you-trained",
+        title: "7. Add a model you trained on your own work",
+        paragraphs: [
+          "A small model fine-tuned on your own writing or decisions is one of the strongest portfolio pieces in 2026, because it shows the whole loop: choosing a job, preparing clean data, training, and testing honestly. Keep it narrow, such as launch emails in your voice or support replies in your team's format.",
+          "Show the before and after: the same held-out prompts answered by the untuned base model and by yours, side by side, plus a short model card. Model Lab in Career Builder trains a LoRA adapter from at least five of your samples and runs that comparison for you. The full method is in [How to train your own AI model](/learn/how-to-train-your-own-ai-model).",
+        ],
+        bullets: [
+          "The job the model does, in one sentence",
+          "The base model and how many examples you trained on",
+          "Base vs. tuned answers on prompts it never saw",
+          "Where it still fails, and what you'd change next",
         ],
       },
     ],
@@ -1463,6 +1478,7 @@ export const learnArticles: LearnArticle[] = [
   },
   ...careerLearnArticles,
   ...trainModelGuideArticles,
+  ...aiCareerGuideArticles,
 ];
 
 /**

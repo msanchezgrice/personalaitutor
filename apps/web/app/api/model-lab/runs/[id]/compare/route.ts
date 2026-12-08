@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { jsonError, jsonOk } from "@aitutor/shared";
 import { z } from "zod";
 import { readJsonBody, resolveVoiceModelOwner } from "@/lib/voice-model/access";
@@ -8,6 +8,7 @@ import { checkCompareCap } from "@/lib/model-lab/caps";
 import { getModelLabConfig, MODEL_LAB_COMPARE_PROMPT_MAX } from "@/lib/model-lab/config";
 import { modelLabCallContext, riverSample } from "@/lib/model-lab/river";
 import { getModelLabRunForOwner, recordModelLabCompare } from "@/lib/model-lab/store";
+import { recordModelLabFunnelEvent } from "@/lib/model-lab/funnel";
 import { modelLabErrorResponseFields } from "@/lib/model-lab/train";
 
 export const maxDuration = 300;
@@ -57,6 +58,13 @@ export async function POST(req: NextRequest, context: Context) {
         baseOutput: result.base,
         tunedOutput: result.tuned,
       });
+      after(() =>
+        recordModelLabFunnelEvent({
+          eventKey: "model_lab_compare_run",
+          learnerProfileId: resolved.owner.learnerProfileId,
+          properties: { run_id: run.id, prompt_chars: prompt.length },
+        }),
+      );
       const copied = result.tuned
         ? findCopiedSpan(result.tuned, run.trainingPairs.map((pair) => pair.text), COPY_SPAN_WORDS)
         : null;

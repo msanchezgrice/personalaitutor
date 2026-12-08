@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { captureAnalyticsEvent } from "@/lib/analytics";
 import { MODEL_LAB_COMPARE_PROMPT_MAX } from "@/lib/model-lab/config";
 import {
   lossCurvePoints,
@@ -183,6 +184,17 @@ export function ModelLab(props: ModelLabProps) {
       setRuns(result.data.runs);
       setRunsLeft(result.data.runsLeft);
     }
+  }, []);
+
+  useEffect(() => {
+    captureAnalyticsEvent("model_lab_viewed", {
+      funnel: "model_lab",
+      enabled: props.enabled,
+      voice_models: props.voiceModels.length,
+      runs: props.initialRuns.length,
+    });
+    // Once per page load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

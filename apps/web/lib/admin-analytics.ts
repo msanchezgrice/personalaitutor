@@ -142,6 +142,12 @@ const TRACKED_STEP_KEYS = [
   "voice_model_public_run",
   "build_log_published",
   "remapped_route_viewed",
+  "model_lab_viewed",
+  "model_lab_run_started",
+  "model_lab_run_completed",
+  "model_lab_run_failed",
+  "model_lab_compare_run",
+  "billing_first_paid_invoice",
 ] as const;
 
 function roundRate(numerator: number, denominator: number) {
