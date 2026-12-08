@@ -47,6 +47,8 @@ export default async function DashboardProofModelPage() {
       <div className="rm" style={{ minHeight: 0, background: "transparent" }}>
         <p style={{ margin: 0, padding: "16px clamp(16px, 3vw, 32px) 0", maxWidth: 1040, marginInline: "auto" }}>
           <a href="/dashboard/proof">← Proof Studio</a>
+          {" · "}
+          <a href="/dashboard/proof/lab">Fine-tune a real model in the model lab</a>
         </p>
         {learnerProfileId ? (
           <VoiceModelStudio
