@@ -6,20 +6,85 @@
  *   2. ViewContent        – landing page / key content views
  *   3. CompleteRegistration – Clerk sign-up completes (account created)
  *   4. Lead               – quiz / assessment completed
- *   5. Subscribe          – paid subscription (future)
- *   6. Purchase           – one-time purchase  (future)
+ *   4b. Lead (career_map) – a career map was generated (/map)
+ *   5. StartTrial         – Stripe checkout completed, 7-day free trial started
+ *   6. Purchase           – first paid invoice (server only, billing relay)
  *
  * Custom events (prefixed with app namespace):
  *   - OnboardingStart     – user begins the onboarding wizard
  *   - QuizStart           – assessment attempt started
  *   - QuizComplete        – assessment submitted with score
  *   - OnboardingComplete  – user finishes full onboarding
+ *   - MapEmailSaved       – email saved on a career map (server relay only)
+ *   - MapSignupClicked    – sign-up CTA clicked on a career map (server relay only)
+ *
+ * Career map pages (/map/{token}): the URL carries the token that opens the
+ * map, and every browser pixel hit sends the page URL (`dl`). So the browser
+ * pixel sends nothing from those pages: the automatic PageView is skipped
+ * (FB_PIXEL_PAGEVIEW_SNIPPET in the layout bootstrap, and the pushState
+ * auto-PageView is switched off by suppressPixelAutoPageViews), and events
+ * there go through the Conversions API relay with a redacted URL instead.
  *
  * Usage:
  *   import { fbEvent, fbCustomEvent } from "@/lib/fb-pixel";
  *   fbEvent("CompleteRegistration", { content_name: "clerk_signup" });
  *   fbCustomEvent("QuizComplete", { score: 0.82 });
  */
+
+/* ---------- private (token) paths ---------- */
+
+/** /map/{token} — the map result page. Plain /map (the input page) is public. */
+const PRIVATE_PIXEL_PATH = /^\/map\/[^/?#]+/;
+
+export function isPrivatePixelPath(pathname: string | null | undefined): boolean {
+  return typeof pathname === "string" && PRIVATE_PIXEL_PATH.test(pathname);
+}
+
+/**
+ * Replaces `fbq('track', 'PageView');` in the layout's pixel bootstrap. On a
+ * /map/{token} page the automatic PageView is not sent (it would carry the
+ * token in `dl`); a flag tells the map page to send a redacted server-side
+ * PageView instead, and the pixel's pushState auto-PageView is switched off.
+ */
+export const FB_PIXEL_PAGEVIEW_SNIPPET =
+  "if(/^\\/map\\/[^/?#]+/.test(window.location.pathname)){window.__mastFbPageViewDeferred=true;window.fbq.disablePushState=true;}else{fbq('track','PageView');}";
+
+type FbqWithFlags = ((...args: unknown[]) => void) & { disablePushState?: boolean };
+
+declare global {
+  interface Window {
+    __mastFbPageViewDeferred?: boolean;
+  }
+}
+
+/**
+ * Stop the pixel's automatic PageView on history changes (it fires for every
+ * pushState with the new URL). Call this before navigating to /map/{token}.
+ * Returns a function that restores the previous setting.
+ */
+export function suppressPixelAutoPageViews(): () => void {
+  if (typeof window === "undefined" || typeof window.fbq !== "function") return () => {};
+  const fbq = window.fbq as FbqWithFlags;
+  const previous = fbq.disablePushState;
+  fbq.disablePushState = true;
+  return () => {
+    if (typeof window.fbq !== "function") return;
+    (window.fbq as FbqWithFlags).disablePushState = previous;
+  };
+}
+
+/** Mark that this page's PageView was not sent by the browser pixel. */
+export function deferPixelPageView() {
+  if (typeof window === "undefined") return;
+  window.__mastFbPageViewDeferred = true;
+}
+
+/** True once per deferred PageView; clears the flag. */
+export function takeDeferredPixelPageView(): boolean {
+  if (typeof window === "undefined" || !window.__mastFbPageViewDeferred) return false;
+  window.__mastFbPageViewDeferred = false;
+  return true;
+}
 
 /* ---------- helpers ---------- */
 
@@ -84,8 +149,8 @@ export function fbCustomEvent(
 /* ---------- convenience wrappers ---------- */
 
 /** Landing / key content page view (beyond the automatic PageView). */
-export function fbViewContent(contentName: string, extras?: Record<string, unknown>) {
-  fbEvent("ViewContent", { content_name: contentName, ...extras });
+export function fbViewContent(contentName: string, extras?: Record<string, unknown>, eventId?: string) {
+  fbEvent("ViewContent", { content_name: contentName, ...extras }, eventId);
 }
 
 /** Clerk sign-up completed → CompleteRegistration. */
@@ -136,7 +201,27 @@ export function fbInitiateCheckout(value?: number, currency = "USD", eventId?: s
   }, eventId);
 }
 
-/** Future: Subscription purchased. */
+/** Career map generated → Lead (content_name career_map). Fired on /map. */
+export function fbCareerMapLead(eventId?: string, extras?: Record<string, unknown>) {
+  fbEvent("Lead", { content_name: "career_map", content_category: "career_map", ...extras }, eventId);
+}
+
+/**
+ * Stripe checkout completed → 7-day free trial started. Meta's standard
+ * event for this is StartTrial; no value is reported because no money has
+ * moved (first paid invoice → Purchase via the billing relay).
+ */
+export function fbStartTrial(value?: number, currency?: string, planId?: string, eventId?: string) {
+  const params: Record<string, unknown> = { content_name: planId };
+  if (typeof value === "number" && Number.isFinite(value)) {
+    params.value = value;
+    params.currency = currency || "USD";
+    params.predicted_ltv = value;
+  }
+  fbEvent("StartTrial", params, eventId);
+}
+
+/** Subscription purchased (not used by the trial flow; see fbStartTrial). */
 export function fbSubscribe(value?: number, currency?: string, planId?: string, eventId?: string) {
   // Value-less Subscribe (free-trial start): report the event without
   // fabricating revenue — value/currency/predicted_ltv only when billed.

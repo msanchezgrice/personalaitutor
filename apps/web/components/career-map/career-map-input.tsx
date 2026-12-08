@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useRef, useState, type ChangeEvent, type
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { CAREER_MAP_INPUT_MAX_CHARS, type CareerMapSource } from "@aitutor/shared";
+import { trackAdCareerMapLead } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
+import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
 import {
   CAREER_MAP_UPLOAD_ACCEPT,
@@ -131,6 +133,13 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
               title_id: data.view?.map?.primary?.titleId ?? null,
               fit: data.view?.map?.primary?.fit ?? null,
             });
+            // Ad platforms: Lead, once per generated map (this is the only
+            // place it fires; the result page never does). Then keep the
+            // pixel's pushState auto-PageView off for /map/{token}: the map
+            // page sends a redacted server-side PageView instead.
+            trackAdCareerMapLead({ source });
+            suppressPixelAutoPageViews();
+            deferPixelPageView();
             setPhase("redirecting");
             router.push(data.mapPath as Route);
             return;

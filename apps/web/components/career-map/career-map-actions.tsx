@@ -2,7 +2,13 @@
 
 import React, { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  trackAdCareerMapEmailSaved,
+  trackAdCareerMapSignupClicked,
+  trackAdPrivatePageView,
+} from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
+import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
 import { describeCareerMapEmailError, isLikelyEmail } from "./input-helpers";
 import styles from "./career-map.module.css";
 
@@ -13,8 +19,24 @@ import styles from "./career-map.module.css";
 
 export type CareerMapViewer = "owner" | "visitor";
 
+/**
+ * While a /map/{token} page is open the Meta pixel's pushState auto-PageView
+ * stays off (it would send the token URL). If the browser PageView for this
+ * page was skipped (layout bootstrap on a direct load, or the /map input flow
+ * before its redirect), one PageView goes through the server relay with the
+ * URL redacted to /map/:token. Ad-platform side only; no map data is sent.
+ */
+export function useCareerMapPixelGuard() {
+  useEffect(() => {
+    const restore = suppressPixelAutoPageViews();
+    if (takeDeferredPixelPageView()) trackAdPrivatePageView({ source: "career_map_page" });
+    return restore;
+  }, []);
+}
+
 export function CareerMapViewTracking({ mapId, titleId, fit, viewer, signedIn }: { mapId: string; titleId: string; fit: string; viewer: CareerMapViewer; signedIn: boolean }) {
   const sent = useRef(false);
+  useCareerMapPixelGuard();
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
@@ -46,7 +68,10 @@ export function CareerMapCtaLink({
       className={className}
       data-testid={testId}
       data-agent-action="start-proof-studio"
-      onClick={() => captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, title_id: titleId, placement, href })}
+      onClick={() => {
+        captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, title_id: titleId, placement, href });
+        trackAdCareerMapSignupClicked({ placement });
+      }}
     >
       {label}
     </a>
@@ -150,6 +175,7 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
       const emailed = Boolean(data.emailed);
       setResult({ emailed });
       captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed });
+      trackAdCareerMapEmailSaved({ emailed });
     } catch {
       setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
     } finally {
@@ -212,6 +238,7 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
 /** Re-renders the server page every few seconds while a map is still generating. */
 export function CareerMapAutoRefresh({ intervalMs = 4000, maxMs = 150000 }: { intervalMs?: number; maxMs?: number }) {
   const router = useRouter();
+  useCareerMapPixelGuard();
   const [gaveUp, setGaveUp] = useState(false);
 
   useEffect(() => {

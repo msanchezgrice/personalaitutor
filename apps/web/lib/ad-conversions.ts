@@ -3,15 +3,18 @@ import {
   createAnalyticsEventId,
   getOrCreateFunnelVisitorId,
 } from "@/lib/analytics";
-import { readClientAttributionEnvelope, type AttributionEnvelope } from "@/lib/attribution";
+import { adTrackingAllowed } from "@/lib/ad-consent";
+import { readClientAttributionEnvelope, redactPrivatePath, type AttributionEnvelope } from "@/lib/attribution";
 import {
+  fbCareerMapLead,
   fbCompleteRegistration,
+  fbViewContent,
   fbInitiateCheckout,
   fbOnboardingComplete,
   fbOnboardingStart,
   fbQuizComplete,
   fbQuizStart,
-  fbSubscribe,
+  fbStartTrial,
 } from "@/lib/fb-pixel";
 import { trackGoogleAdsConversion } from "@/lib/google-ads";
 
@@ -43,7 +46,12 @@ function hasWindow() {
   return typeof window !== "undefined";
 }
 
-type ConversionEvent =
+export type ConversionEvent =
+  | "landing_view"
+  | "page_view"
+  | "career_map_lead"
+  | "career_map_email_saved"
+  | "career_map_signup_clicked"
   | "complete_registration"
   | "lead"
   | "onboarding_start"
@@ -164,6 +172,11 @@ function normalizePaidSource(attribution: AttributionEnvelope | null | undefined
   return "unknown";
 }
 
+/** Redacts map tokens and drops the fragment before a URL goes to an ad platform. */
+export function adSafeSourceUrl(value: string): string {
+  return redactPrivatePath(String(value || "").split("#")[0] ?? "");
+}
+
 export function buildServerConversionPayload(
   payload: {
     event: ConversionEvent;
@@ -187,7 +200,8 @@ export function buildServerConversionPayload(
 
   return {
     ...payload,
-    sourceUrl: context.sourceUrl,
+    // A /map/{token} URL opens the map: ad platforms only ever see /map/:token.
+    sourceUrl: adSafeSourceUrl(context.sourceUrl),
     visitorId: context.visitorId,
     utmSource: last?.utmSource ?? null,
     utmMedium: last?.utmMedium ?? null,
@@ -445,7 +459,7 @@ export function trackAdCheckoutCompleted(input: {
   const value = resolveCheckoutCompletedConversionValue(input.value);
   const currency = value === undefined ? undefined : input.currency?.trim() || "USD";
 
-  fbSubscribe(value, currency, input.planId ?? "monthly_subscription", eventId);
+  fbStartTrial(value, currency, input.planId ?? "monthly_subscription", eventId);
   trackGoogleAdsConversion(googleAdsCheckoutCompletedConversionLabel, {
     value,
     currency,
@@ -465,6 +479,81 @@ export function trackAdCheckoutCompleted(input: {
     sessionId: input.sessionId ?? null,
     source: input.source,
   });
+}
+
+/* ---------- career map funnel (2026-11-26) ---------- */
+
+/**
+ * Landing page `/` → ViewContent (content_name landing_page), pixel + relay
+ * with a shared event id.
+ */
+export function trackAdLandingView(input: { source?: string } = {}) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = createAnalyticsEventId("landing_view");
+  fbViewContent("landing_page", undefined, eventId);
+  sendServerConversion({ event: "landing_view", eventId, source: input.source ?? "home" });
+  captureAdMirror({ event: "landing_view", eventId, source: input.source ?? "home" });
+  return eventId;
+}
+
+/**
+ * A career map was generated → Lead (content_name career_map). Called once,
+ * from the /map input flow when POST /api/career-map succeeds — never on the
+ * result page, so reloads and visitors on a shared link do not fire it. The
+ * pixel and the Conversions API relay share the event id (Meta deduplicates);
+ * the Google Ads lead conversion uses it as the transaction id. Nothing about
+ * the map (token, text, title) is sent.
+ */
+export function trackAdCareerMapLead(input: { source?: string; eventId?: string } = {}) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = input.eventId ?? createAnalyticsEventId("career_map_lead");
+  const source = input.source ?? "career_map";
+
+  fbCareerMapLead(eventId);
+  trackGoogleAdsConversion(googleAdsLeadConversionLabel, { transactionId: eventId });
+  sendServerConversion({ event: "career_map_lead", eventId, source });
+  captureAdMirror({ event: "career_map_lead", eventId, source });
+  return eventId;
+}
+
+/**
+ * Email saved on a career map → custom MapEmailSaved. Fires on /map/{token},
+ * where a browser pixel hit would carry the token in its URL, so it goes
+ * through the Conversions API relay only (URL redacted). No email is sent:
+ * the relay does not hash or forward emails for browser events.
+ */
+export function trackAdCareerMapEmailSaved(input: { emailed?: boolean } = {}) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = createAnalyticsEventId("career_map_email_saved");
+  const source = input.emailed === false ? "email_saved_not_sent" : "email_saved";
+  sendServerConversion({ event: "career_map_email_saved", eventId, source });
+  captureAdMirror({ event: "career_map_email_saved", eventId, source });
+  return eventId;
+}
+
+/**
+ * Sign-up CTA on a career map → custom MapSignupClicked with the placement.
+ * Relay only, for the same reason as MapEmailSaved; the relay uses
+ * sendBeacon, so it survives the full navigation to /sign-up.
+ */
+export function trackAdCareerMapSignupClicked(input: { placement: string }) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = createAnalyticsEventId("career_map_signup_clicked");
+  const source = String(input.placement || "unknown").slice(0, 120);
+  sendServerConversion({ event: "career_map_signup_clicked", eventId, source });
+  captureAdMirror({ event: "career_map_signup_clicked", eventId, source });
+  return eventId;
+}
+
+/**
+ * Server-side PageView for a page whose browser PageView was skipped because
+ * its URL is private (/map/{token}). The relay receives /map/:token.
+ */
+export function trackAdPrivatePageView(input: { source?: string } = {}) {
+  if (!adTrackingAllowed()) return null;
+  const eventId = createAnalyticsEventId("page_view");
+  sendServerConversion({ event: "page_view", eventId, source: input.source ?? "career_map_page" });
+  return eventId;
 }
 
 declare global {

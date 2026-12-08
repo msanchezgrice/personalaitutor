@@ -27,6 +27,20 @@ export function buildGoogleAdsSendTo(label: string | null | undefined) {
 }
 
 /**
+ * A /map/{token} URL opens the map. Before any config call, on such a page
+ * (or when the referrer is one) the Google tag is told to report the redacted
+ * location/referrer (/map/:token, the same rule as redactPrivatePath), so the
+ * automatic page_view and the Ads remarketing hits never carry the token.
+ * Only set when needed: a page_location set globally would stick to later
+ * in-app navigations.
+ */
+export const GOOGLE_TAG_PRIVATE_PATH_SNIPPET =
+  "(function(){var r=/(\\/map\\/)[A-Za-z0-9_%.~-]{8,}/g,s={},l=String(location.href).split('#')[0],f=String(document.referrer||'');" +
+  "if(r.test(l)){s.page_location=l.replace(r,'$1:token');}r.lastIndex=0;" +
+  "if(r.test(f)){s.page_referrer=f.replace(r,'$1:token');}r.lastIndex=0;" +
+  "if(s.page_location||s.page_referrer){gtag('set',s);}})();";
+
+/**
  * Inline bootstrap for the Google tag (gtag.js). Configures every provided
  * destination — the GT container (if any), the Google Ads tag (AW-…), and the
  * GA4 measurement id (G-…) — so Ads conversion tracking and GA4 both fire
@@ -53,6 +67,7 @@ window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 window.gtag = window.gtag || gtag;
 gtag('js', new Date());
+${GOOGLE_TAG_PRIVATE_PATH_SNIPPET}
 ${configLines}
 `;
 }
