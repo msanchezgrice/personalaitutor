@@ -81,7 +81,7 @@ describe("landing page copy", () => {
     expect(body).toContain("per month, after a 7-day free trial");
     expect(body).toContain("Start 7-day free trial");
     expect(body).toContain("Card required to start the trial.");
-    expect(body).toContain("Proof Studio: your site, your voice model, your build log");
+    expect(body).toContain("Proof Studio: your site, your voice model, Model Lab, your build log");
   });
 
   test("shows exactly the three sourced statistics, each with its source", () => {
