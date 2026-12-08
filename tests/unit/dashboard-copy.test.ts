@@ -54,22 +54,25 @@ describe("dashboard home hero uses the shared sanitizer", () => {
     expect(source).not.toContain("function sanitizeDashboardCopy");
   });
 
-  test("the continuation line (buildLog) is sanitized too", () => {
+  test("the hero no longer reads event-log or build-log lines", () => {
+    // Live QA 2026-12-08: "project.chat completed" and "User message: ..."
+    // reached the hero. It now uses the daily summary or product copy only.
     const source = readFileSync(pagePath, "utf8");
-    const continuation = source.slice(source.indexOf("const continuationText"), source.indexOf("const skills"));
-    expect(continuation).toContain("sanitizeDashboardCopy(");
+    const hero = source.slice(source.indexOf("const todayUpdateText"), source.indexOf("const skills"));
+    expect(hero).not.toContain("latestEvents");
+    expect(hero).not.toContain("buildLog");
+    expect(hero).toContain("sanitizeDashboardCopy(summary?.dailyUpdate?.summary)");
   });
 
-  test("gemini-runtime filters the same noise patterns from hero copy candidates", () => {
+  test("gemini-runtime hero copy uses the daily summary and product copy only", () => {
     const source = readFileSync(runtimePath, "utf8");
     expect(source).toContain('"ai tutor reply generated"');
-    expect(source).toContain('"reply generated for"');
-    // All three hero copy selectors go through the noise filter.
-    const eventFn = source.slice(source.indexOf("function latestEventMessage"), source.indexOf("function latestBuildLogMessage"));
-    const buildLogFn = source.slice(source.indexOf("function latestBuildLogMessage"), source.indexOf("function latestChatCacheMessage"));
-    const chatCacheFn = source.slice(source.indexOf("function latestChatCacheMessage"), source.indexOf("var narrowViewport"));
-    expect(eventFn).toContain("isDashboardCopyNoise(");
-    expect(buildLogFn).toContain("isDashboardCopyNoise(");
-    expect(chatCacheFn).toContain("isDashboardCopyNoise(");
+    expect(source).toContain('"generation completed"');
+    expect(source).not.toContain("function latestEventMessage");
+    expect(source).not.toContain("function latestBuildLogMessage");
+    expect(source).not.toContain("function latestChatCacheMessage");
+    const hero = source.slice(source.indexOf("var todayUpdateText"), source.indexOf("var homeRenderState"));
+    expect(hero).toContain("isDashboardCopyNoise(summary.dailyUpdate.summary)");
+    expect(hero).not.toContain("latestEvents");
   });
 });

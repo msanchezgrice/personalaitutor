@@ -82,14 +82,17 @@ export default async function DashboardPage({
   const activeProgressPct = activeModuleSteps.length
     ? Math.round((activeStepsDone / activeModuleSteps.length) * 100)
     : 0;
-  const latestEventMessage = sanitizeDashboardCopy(summary?.latestEvents?.[0]?.message);
+  // Product copy only: event-log and build-log lines are bookkeeping and
+  // leaked into the hero in live QA (2026-12-08). Mirrors gemini-runtime.js.
   const todayUpdateText = summarize(
-    sanitizeDashboardCopy(summary?.dailyUpdate?.summary) || latestEventMessage,
+    sanitizeDashboardCopy(summary?.dailyUpdate?.summary),
     "You are set up for focused progress today. Pick one concrete task and ship it.",
   );
   const continuationText = summarize(
-    sanitizeDashboardCopy(activeProject?.buildLog?.at(-1)?.message),
-    "Open your module workbench, finish the checklist in order, and use Chat Tutor when you get blocked.",
+    activeProject?.title
+      ? `Continue ${activeProject.title} and finish its next step.`
+      : "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
+    "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
     200,
   );
   const skills = user?.skills?.length && hasBuiltOrVerifiedSkills
@@ -196,7 +199,7 @@ export default async function DashboardPage({
                 <h3 className="text-lg font-medium text-white mb-1">
                   <span className="text-emerald-400">Welcome to your dashboard:</span> {todayUpdateText}
                 </h3>
-                <p className="text-sm text-gray-400">Based on your answers, here is the best next move: {continuationText}</p>
+                <p className="text-sm text-gray-400">Next: {continuationText}</p>
               </div>
             </div>
             <a
