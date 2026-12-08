@@ -1,0 +1,1 @@
+ok so i was a QA tester at a small mobile game studio for about 3 years. day to day i played new builds for hours, wrote bug reports with repro steps and screen recordings, and checked that each store update didn't break the tutorial on older phones. the studio closed in march so now im figuring out what's next lol

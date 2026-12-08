@@ -1,0 +1,17 @@
+Jordan Reyes
+Product Manager, Fintech
+Austin, TX
+Experience
+Senior Product Manager, Vantage Ledger, 2021 to present
+Own the bill-pay product line, with 1.2 million monthly active users at peak
+Led the rollout of instant transfers, which raised weekly transfer volume 34 percent over two quarters
+Cut the failed payment rate from 4.8 percent to 1.9 percent by working with the risk team on rule changes
+Manage a squad of 6 engineers and 1 designer and run quarterly planning
+Product Manager, Crestpoint Savings, 2019 to 2021
+Shipped a round-up savings feature used by 140,000 customers in its first year
+Wrote the spec and A/B test plan for a new onboarding flow that increased account activation 18 percent
+Ran more than 40 customer interviews a quarter and turned the findings into a prioritized roadmap
+Skills
+SQL, Amplitude, Jira, Figma, pricing experiments, KYC and AML requirements
+Education
+B.A. Economics, State University of the Hill Country, 2017
