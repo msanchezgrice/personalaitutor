@@ -144,13 +144,16 @@ describe("sign-up page: from=map", () => {
     expect(html).not.toContain("AI-readiness score");
   });
 
-  test("the page branches on from=map and keeps the default panel otherwise", () => {
+  test("the page branches on from=map, from=assessment, and a general default panel", () => {
     const source = read("apps/web/app/sign-up/[[...sign-up]]/page.tsx");
     expect(source).toContain("const fromMap = isSignUpFromMap(params?.from);");
-    expect(source).toContain("{fromMap ? <SignUpMapPanel /> : (");
-    // Default panel copy is untouched.
+    expect(source).toContain("{fromMap ? <SignUpMapPanel /> : fromAssessment ? (");
+    // The score panel is only for people arriving from their assessment report.
     expect(source).toContain("Your score is saved. Create your account to start raising it.");
     expect(source).toContain("AI-readiness score");
+    expect(read("apps/web/app/assessment/report/[token]/page.tsx")).toContain("from=assessment");
+    // Everyone else sees the general panel, which promises no score.
+    expect(source).toContain("Let&apos;s map it.");
   });
 });
 

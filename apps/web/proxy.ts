@@ -20,6 +20,7 @@ const isPublicRoute = createRouteMatcher([
   // under /api/career-map and /api/voice-models/public enforce their own
   // limits; anything owner-only checks auth inside the handler.
   "/map(.*)",
+  "/train-your-own-model",
   "/remapped(.*)",
   "/video/(.*)",
   "/api/career-map(.*)",

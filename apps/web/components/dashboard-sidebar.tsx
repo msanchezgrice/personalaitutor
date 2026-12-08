@@ -21,7 +21,7 @@ export function DashboardSidebar() {
   return (
     <aside className="dash-sidebar">
       <Link href="/" className="dash-brand">
-        <span className="dash-brand-mark">🧠</span>
+        <img className="dash-brand-mark" src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
         <span>{BRAND_NAME}</span>
       </Link>
 

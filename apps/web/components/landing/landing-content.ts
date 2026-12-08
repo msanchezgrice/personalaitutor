@@ -14,7 +14,7 @@ export const LANDING_HERO = {
   kicker: "For people whose job title is disappearing",
   titleLead: "Your experience isn't obsolete. It's",
   titleAccent: "unmapped.",
-  lede: "Tell us what you did before. We map it to the AI-era job it fits, then help you prove it in public: a live site, a model tuned on your own work, and a build log.",
+  lede: "Tell us what you did before. We map it to the AI-era job it fits, then help you prove it in public: a live site, a model that writes in your voice, and a build log.",
   formLabel: "What did you do before?",
   placeholder: "Paste your résumé, or describe your last job in a few lines",
   submitLabel: "Map my career",
@@ -87,7 +87,7 @@ export const LANDING_PROOF = {
     bio: "I turn launch plans into AI workflows, player emails into brand-voice prompts, and communities into agents.",
   },
   model: {
-    title: "A model tuned on your work",
+    title: "A model that writes like you",
     body: "Give it samples of your writing. It learns your voice, and visitors can try it on your page next to the untuned model. The model card says exactly how it was tuned.",
     name: "maya-voice-v1",
     tunedOn: "Tuned on 24 of her launch emails",
@@ -138,7 +138,7 @@ export const LANDING_PRICING = {
     price: "$49.99",
     cadence: "per month, after a 7-day free trial",
     features: [
-      "Proof Studio: your site, your tuned model, your build log",
+      "Proof Studio: your site, your voice model, your build log",
       "A weekly plan built for your new title",
       "The AI tutor, any hour",
       "Daily AI news for your field",
@@ -164,8 +164,8 @@ export const LANDING_FAQS: readonly LandingFaq[] = [
     answer: "From the work in your résumé, not from your old title. Every translated skill shows the line it came from, so you can see the reasoning and disagree with it.",
   },
   {
-    question: "Is the model really tuned on my work?",
-    answer: "Yes, in context: we build a voice profile from your samples and run a base model with your examples. Your model card states the method, the base model and the number of samples.",
+    question: "Is the model really trained on my work?",
+    answer: "Not in its weights yet. Today your voice model works in context: we build a voice profile from your samples and run a base model with your examples. Your model card states the method, the base model and the number of samples. Real fine-tuning is coming as Model Lab.",
   },
   {
     question: "Do I need to know how to code?",

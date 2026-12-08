@@ -311,7 +311,7 @@ export function AnonymousAssessment({ viewer = null }: { viewer?: AssessmentView
       <div className="relative max-w-3xl mx-auto">
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-3 mb-2">
-            <img src="/assets/branding/brand_brain_icon.svg" alt="My AI Skill Tutor" className="h-10 w-10 object-contain" />
+            <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-10 w-10 object-contain" />
             <span className="font-[Outfit] font-bold text-3xl tracking-tight text-white">My AI Skill Tutor</span>
           </a>
           <p className="text-sm text-gray-400">

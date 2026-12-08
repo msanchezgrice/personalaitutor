@@ -132,12 +132,11 @@ describe("legal content", () => {
     expect(privacy).toContain("GPC cannot reach the purchase report described above");
   });
 
-  test("the privacy policy describes the feedback widget the layout loads", () => {
+  test("the feedback widget is gone from the layout and the privacy policy", () => {
     const layout = read("apps/web/app/layout.tsx");
-    expect(layout).toContain("https://selfimprove-iota.vercel.app/widget.js");
-    expect(privacy).toContain("selfimprove-iota.vercel.app");
-    expect(privacy).toContain("Anything you type into the widget and send goes to that service");
-    expect(privacy).toContain("It also does not switch off the feedback widget");
+    expect(layout).not.toContain("selfimprove-iota.vercel.app");
+    expect(privacy).not.toContain("selfimprove-iota.vercel.app");
+    expect(privacy).not.toContain("feedback widget");
   });
 
   test("enrichment mentions outside the provisional section name EnformionGO and when lookups run", () => {

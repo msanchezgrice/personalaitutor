@@ -6,7 +6,9 @@ export const themeBootScript = `
     var isPublicProfilePath = p.indexOf("/u/") === 0;
     var isEmployersPath = p === "/employers" || p.indexOf("/employers/") === 0;
     var isLearnPath = p === "/learn" || p.indexOf("/learn/") === 0 || p === "/learning" || p.indexOf("/learning/") === 0;
-    var shouldHoldForStyles = p === "/" || isDashboardPath || isPublicProfilePath || isEmployersPath || isLearnPath;
+    // Tailwind is compiled at build time now (app/tailwind.css), so styles are
+    // ready at first paint and no page is held back for them.
+    var shouldHoldForStyles = false && (p === "/" || isDashboardPath || isPublicProfilePath || isEmployersPath || isLearnPath);
     var revealed = false;
     var probeId = "__aitutor_style_probe__";
     // Admin pages (/dashboard/admin/*) are fully server-rendered — the Gemini
@@ -74,6 +76,14 @@ export const themeBootScript = `
     }
 
     syncBodyPath();
+
+    // Never leave a dashboard page behind the loader if the runtime script is
+    // slow or fails: show the server-rendered page after a short wait.
+    if (shouldHoldForRuntime) {
+      setTimeout(function () {
+        document.documentElement.setAttribute("data-runtime-ready", "1");
+      }, 4000);
+    }
 
     if (shouldHoldForStyles) {
       var startedAt = Date.now();

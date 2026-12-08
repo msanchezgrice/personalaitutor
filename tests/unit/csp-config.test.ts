@@ -26,14 +26,15 @@ async function readCspDirectives() {
 }
 
 describe("content security policy allows the Google tag", () => {
-  test("script-src allows the gtag.js loader and remarketing / selfimprove scripts", async () => {
+  test("script-src allows the gtag.js loader and remarketing scripts, and no longer the feedback widget", async () => {
     const directives = await readCspDirectives();
     const scriptSrc = directives.get("script-src") ?? "";
     expect(scriptSrc).toContain("https://www.googletagmanager.com");
     expect(scriptSrc).toContain("https://googleads.g.doubleclick.net");
     expect(scriptSrc).toContain("https://www.googleadservices.com");
-    expect(scriptSrc).toContain("https://selfimprove-iota.vercel.app");
-    expect(scriptSrc).toContain("https://shipsitself.com");
+    expect(scriptSrc).not.toContain("https://selfimprove-iota.vercel.app");
+    expect(scriptSrc).not.toContain("https://shipsitself.com");
+    expect(scriptSrc).not.toContain("https://cdn.tailwindcss.com");
   });
 
   test("connect-src allows GA4 + Google Ads measurement endpoints", async () => {
@@ -46,8 +47,8 @@ describe("content security policy allows the Google tag", () => {
     expect(connectSrc).toContain("https://www.google.com");
     expect(connectSrc).toContain("https://ad.doubleclick.net");
     expect(connectSrc).toContain("https://googleads.g.doubleclick.net");
-    expect(connectSrc).toContain("https://selfimprove-iota.vercel.app");
-    expect(connectSrc).toContain("https://shipsitself.com");
+    expect(connectSrc).not.toContain("https://selfimprove-iota.vercel.app");
+    expect(connectSrc).not.toContain("https://shipsitself.com");
   });
 
   test("img-src already permits any https image beacon", async () => {

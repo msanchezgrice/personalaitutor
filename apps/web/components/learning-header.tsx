@@ -41,7 +41,7 @@ export function LearningHeader({ active = "learning", activeTab = null, secondar
       <div className="container">
         <div className="nav flex-row items-center justify-between gap-3 py-3 sm:py-4">
           <Link href="/" className="flex items-center gap-3">
-            <img src="/assets/branding/brand_brain_icon.svg" alt={BRAND_NAME} className="h-9 w-9 object-contain sm:h-11 sm:w-11" />
+            <img src="/assets/branding/logo-mark.svg" alt={BRAND_NAME} className="h-9 w-9 object-contain sm:h-11 sm:w-11" />
             <div className="min-w-0">
               <div className="font-[Outfit] text-[1.45rem] font-bold leading-none tracking-tight text-slate-900 sm:text-[1.85rem]">
                 {BRAND_NAME}

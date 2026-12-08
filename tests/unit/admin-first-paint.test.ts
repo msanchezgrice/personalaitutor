@@ -68,8 +68,10 @@ describe("first-paint runtime hold skips server-rendered admin pages", () => {
     expect(runThemeBoot("/employers/talent")["data-runtime-ready"]).toBe("1");
   });
 
-  test("admin pages still hold for styles like the rest of the dashboard", () => {
-    expect(runThemeBoot("/dashboard/admin/signups")["data-style-ready"]).toBe("0");
+  test("no page holds for styles now that Tailwind is compiled at build time", () => {
+    expect(runThemeBoot("/dashboard/admin/signups")["data-style-ready"]).toBe("1");
+    expect(runThemeBoot("/dashboard")["data-style-ready"]).toBe("1");
+    expect(runThemeBoot("/")["data-style-ready"]).toBe("1");
   });
 });
 

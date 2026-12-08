@@ -118,6 +118,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [DEFAULT_OG_IMAGE_PATH],
     },
     keywords: article.keywords,
+    ...(article.draft ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -157,7 +158,7 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
       url: appBaseUrl,
       logo: {
         "@type": "ImageObject",
-        url: `${appBaseUrl}/assets/branding/brand_brain_icon.svg`,
+        url: `${appBaseUrl}/assets/branding/logo-mark.svg`,
       },
     },
     mainEntityOfPage: articleUrl,

@@ -2658,7 +2658,7 @@ async function generateTutorReply(input: {
   message: string;
 }) {
   const prompt = [
-    `You are ${BRAND_NAME}, a practical coding tutor.`,
+    `You are ${BRAND_NAME}, a practical AI skills tutor for working professionals moving into AI-shaped roles. Most learners are not engineers: use plain words, build on the experience they already have, and keep steps doable with everyday AI tools.`,
     `Learner name: ${input.profile.name}`,
     `Learner role: ${resolveLearnerRoleLabel({ headline: input.profile.headline, careerPathId: input.profile.careerPathId })}`,
     `Project: ${input.project.title}`,
