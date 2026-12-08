@@ -128,7 +128,7 @@ describe("active module selection follows the 30-day plan (spine phase 2)", () =
     if (!profile) throw new Error("TEST_PROFILE_MISSING");
     const guide = await resolveActiveModuleGuideForProfile(profile);
     // Fresh report => week 1 => the plan's week-1 module, not catalog [0].
-    expect(guide.moduleTitle).toBe("PRD Generation");
+    expect(guide.moduleTitle).toBe("Spec an AI Feature");
   });
 
   test("artifact generation context uses the plan module when no guide is supplied", async () => {
@@ -138,7 +138,7 @@ describe("active module selection follows the 30-day plan (spine phase 2)", () =
     if (!profile || !project) throw new Error("TEST_FIXTURE_MISSING");
 
     const context = await buildArtifactGenerationContext({ profile, project });
-    expect(context.module.moduleTitle).toBe("PRD Generation");
+    expect(context.module.moduleTitle).toBe("Spec an AI Feature");
   });
 });
 

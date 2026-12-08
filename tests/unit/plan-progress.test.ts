@@ -248,7 +248,7 @@ describe("getPlanProgressForProfile (memory mode)", () => {
     const progress = await getPlanProgressForProfile(PROFILE_ID);
     expect(progress?.currentWeek).toBe(1);
     expect(progress?.totalWeeks).toBe(4);
-    expect(progress?.moduleTitle).toBe("PRD Generation");
+    expect(progress?.moduleTitle).toBe("Spec an AI Feature");
     expect(progress?.currentEntry.focus).toBe("Automate one recurring PRD workflow");
     expect(progress?.weeks).toHaveLength(4);
     expect(progress?.weeks[0]).toMatchObject({ week: 1, isCurrent: true, completed: false });
@@ -272,17 +272,17 @@ describe("getPlanProgressForProfile (memory mode)", () => {
       new Date(Date.now() + 60 * 86_400_000),
     );
     expect(progress?.currentWeek).toBe(4);
-    expect(progress?.moduleTitle).toBe("Sentiment Analysis");
+    expect(progress?.moduleTitle).toBe("Feedback Synthesis");
   });
 
   test("getPlanModuleTitlesForProfile returns the plan-ordered module titles ([] without a report)", async () => {
     expect(await getPlanModuleTitlesForProfile(PROFILE_ID)).toEqual([]);
     await seedReport();
     expect(await getPlanModuleTitlesForProfile(PROFILE_ID)).toEqual([
-      "PRD Generation",
+      "Spec an AI Feature",
       "Synthetic User Research",
-      "AI Wireframing",
-      "Sentiment Analysis",
+      "AI Prototyping",
+      "Feedback Synthesis",
     ]);
   });
 });
@@ -306,7 +306,7 @@ describe("listCompletedTutorSessionModuleTitles (memory mode)", () => {
 
   test("returns completed session module titles", async () => {
     await completeModuleSession("PRD Generation");
-    expect(await listCompletedTutorSessionModuleTitles(PROFILE_ID)).toEqual(["PRD Generation"]);
+    expect(await listCompletedTutorSessionModuleTitles(PROFILE_ID)).toEqual(["Spec an AI Feature"]);
   });
 });
 

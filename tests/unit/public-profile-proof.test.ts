@@ -239,7 +239,7 @@ describe("assemblePublicProfileProof", () => {
       currentWeek: 2,
       totalWeeks: 4,
       focus: "Wireframe sprint",
-      moduleTitle: "AI Wireframing",
+      moduleTitle: "AI Prototyping",
     });
     expect(proof.plan?.weeks).toHaveLength(4);
     expect(proof.plan?.weeks[0]).toEqual({ week: 1, completed: true, isCurrent: false });
@@ -413,7 +413,7 @@ describe("exampleProfileProof (the alex-chen-ai demo)", () => {
     // 30-day plan mid-flight with real catalog modules.
     expect(proof.plan?.totalWeeks).toBe(4);
     expect(proof.plan?.currentWeek).toBe(3);
-    expect(proof.plan?.moduleTitle).toBe("PRD Generation");
+    expect(proof.plan?.moduleTitle).toBe("Spec an AI Feature");
 
     // Gated skills only; the in-progress skill never leaks.
     expect(proof.skills.length).toBeGreaterThanOrEqual(2);

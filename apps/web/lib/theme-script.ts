@@ -21,7 +21,8 @@ export const themeBootScript = `
     // the runtime only marks them ready, so never hold their first paint on it.
     var isServerRenderedDashboardPath =
       p === "/dashboard/map" || p.indexOf("/dashboard/map/") === 0 ||
-      p === "/dashboard/proof" || p.indexOf("/dashboard/proof/") === 0;
+      p === "/dashboard/proof" || p.indexOf("/dashboard/proof/") === 0 ||
+      p === "/dashboard/course" || p.indexOf("/dashboard/course/") === 0;
     var shouldHoldForRuntime = isDashboardPath && !isAdminDashboardPath && !isServerRenderedDashboardPath;
 
     document.documentElement.setAttribute("data-path", p);

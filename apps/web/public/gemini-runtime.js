@@ -1845,6 +1845,10 @@
         return /^level\s+\d+$/i.test(text);
       });
 
+    // Course rebuild: the server renders the course level into the card; the
+    // XP summary must not overwrite it.
+    if (document.querySelector("[data-sidebar-level-source='course']")) return;
+
     if (levelNode) {
       levelNode.textContent = levelLabel;
       var card = levelNode.closest("[data-sidebar-level-card='1']") || levelNode.closest("div.bg-gradient-to-br");
@@ -5361,7 +5365,9 @@
       currentPath === "/dashboard/map" ||
       currentPath.indexOf("/dashboard/map/") === 0 ||
       currentPath === "/dashboard/proof" ||
-      currentPath.indexOf("/dashboard/proof/") === 0
+      currentPath.indexOf("/dashboard/proof/") === 0 ||
+      currentPath === "/dashboard/course" ||
+      currentPath.indexOf("/dashboard/course/") === 0
     ) {
       // Career Map and Proof Studio pages are server-rendered React (like the
       // admin pages): nothing to hydrate, just release the first-paint hold.

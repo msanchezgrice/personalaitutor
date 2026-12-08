@@ -1,4 +1,6 @@
 import { getCareerPath, isLegacyPersonaHeadline } from "./matrix";
+import { findCurriculumModuleByTitle, type CurriculumModuleRef } from "./curriculum";
+import type { CurriculumToolKey } from "./curriculum-types";
 import type { OAuthConnection } from "./types";
 import type { ArtifactKind, GoalType } from "./types";
 
@@ -180,6 +182,55 @@ const GITHUB_LAUNCH: RecommendedModuleToolLaunch = {
   kind: "external",
   opensInNewTab: true,
   verificationHint: "Link the repo, branch, or PR that contains the build.",
+};
+
+const MAKE_LAUNCH: RecommendedModuleToolLaunch = {
+  key: "make",
+  label: "Make",
+  description: "Open the no-code automation workspace where this session's scenario will run.",
+  href: "https://www.make.com/",
+  ctaLabel: "Open Make",
+  kind: "external",
+  opensInNewTab: true,
+  verificationHint: "Attach a screenshot of the scenario or its run history as proof.",
+};
+
+const FIGMA_LAUNCH: RecommendedModuleToolLaunch = {
+  key: "figma",
+  label: "Figma",
+  description: "Open the design file where the generated assets or prototype screens belong.",
+  href: "https://www.figma.com/",
+  ctaLabel: "Open Figma",
+  kind: "external",
+  opensInNewTab: true,
+  verificationHint: "Link the file or attach a screenshot of the frames you made.",
+};
+
+const CURSOR_LAUNCH: RecommendedModuleToolLaunch = {
+  key: "cursor",
+  label: "Cursor",
+  description: "Open an AI code editor to build the prototype or feature in a real project.",
+  href: "https://cursor.com/",
+  ctaLabel: "Open Cursor",
+  kind: "external",
+  opensInNewTab: true,
+  verificationHint: "Link the repo or attach a screenshot of the running build.",
+};
+
+const TOOL_LAUNCHES_BY_KEY: Record<CurriculumToolKey, RecommendedModuleToolLaunch> = {
+  chatgpt: CHATGPT_LAUNCH,
+  claude: CLAUDE_LAUNCH,
+  notion: NOTION_LAUNCH,
+  "google-analytics": ANALYTICS_LAUNCH,
+  hubspot: HUBSPOT_LAUNCH,
+  zendesk: ZENDESK_LAUNCH,
+  zapier: ZAPIER_LAUNCH,
+  make: MAKE_LAUNCH,
+  greenhouse: GREENHOUSE_LAUNCH,
+  midjourney: MIDJOURNEY_LAUNCH,
+  figma: FIGMA_LAUNCH,
+  github: GITHUB_LAUNCH,
+  cursor: CURSOR_LAUNCH,
 };
 
 const PM_TOOL_LAUNCHES = [CHATGPT_LAUNCH, CLAUDE_LAUNCH, NOTION_LAUNCH];
@@ -1259,6 +1310,17 @@ function stepDefinitionForTitle(
   };
 }
 
+function templateFromCurriculum(ref: CurriculumModuleRef): PlaybookTemplate {
+  const playbook = ref.module.playbook;
+  return {
+    why: playbook.why,
+    expectedOutput: playbook.expectedOutput,
+    proofChecklist: playbook.proofChecklist,
+    steps: playbook.steps,
+    toolLaunches: playbook.tools.map((key) => TOOL_LAUNCHES_BY_KEY[key]).filter(Boolean),
+  };
+}
+
 export function buildRecommendedModuleGuide(input: {
   careerPathId?: string | null;
   moduleTitle: string;
@@ -1266,13 +1328,18 @@ export function buildRecommendedModuleGuide(input: {
   primaryGoal?: GoalType | null;
 }): RecommendedModuleGuide {
   const careerPath = getCareerPath(String(input.careerPathId || "")) ?? null;
-  const trimmedModuleTitle = input.moduleTitle.trim();
-  const template = careerPath
-    ? MODULE_PLAYBOOKS[careerPath.id]?.[trimmedModuleTitle] ?? PLAYBOOKS[careerPath.id] ?? null
-    : null;
+  // Course rebuild (2026-12-08): the curriculum is the source of truth.
+  // Legacy titles (old plans, old projects) resolve to their replacement.
+  const curriculumRef = findCurriculumModuleByTitle(input.moduleTitle, careerPath?.id ?? null);
+  const trimmedModuleTitle = curriculumRef?.module.title ?? input.moduleTitle.trim();
+  const template = curriculumRef
+    ? templateFromCurriculum(curriculumRef)
+    : careerPath
+      ? MODULE_PLAYBOOKS[careerPath.id]?.[trimmedModuleTitle] ?? PLAYBOOKS[careerPath.id] ?? null
+      : null;
   const careerPathId = careerPath?.id ?? "general";
   const careerPathName = careerPath?.name ?? "Current path";
-  const moduleTitle = input.moduleTitle.trim() || "Starter AI Pack";
+  const moduleTitle = trimmedModuleTitle || "Starter AI Pack";
   // UX audit F7: never surface the legacy "AI Builder" persona string —
   // callers historically passed profile.headline (defaulted to "AI Builder")
   // through jobTitle. Fall back to the career-path name instead.

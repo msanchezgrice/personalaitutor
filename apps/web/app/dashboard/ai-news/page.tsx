@@ -25,6 +25,7 @@ export default async function DashboardAiNewsPage() {
         levelSubtitle: state.sidebarLevel.subtitle,
         levelProgressPct: state.sidebarLevel.progressPct,
         levelProgressText: state.sidebarLevel.progressText,
+        levelSource: state.sidebarLevel.source,
       }}
       decor={<div className="absolute top-0 right-1/4 w-[400px] h-[300px] bg-sky-500/10 blur-[120px] pointer-events-none"></div>}
     >

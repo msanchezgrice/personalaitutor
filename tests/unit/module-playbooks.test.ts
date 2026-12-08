@@ -5,9 +5,11 @@ import { buildRecommendedModuleGuide, CAREER_PATHS } from "@aitutor/shared";
  * Rich AI-tool playbooks for ALL career paths (rebuild spine phase 5):
  * every module session is a sequence of actions performed inside an AI tool
  * with a copy-pasteable prompt embedded in the step text, produces pasteable
- * evidence, and ends in artifact generation via the tutor. The shipped
- * product-management and marketing-seo playbooks are frozen byte-identical
- * (existing users' tutor sessions key off those step strings).
+ * evidence, and ends in artifact generation via the tutor. Since the course
+ * rebuild (2026-12-08) module playbooks come from the curriculum
+ * (packages/shared/src/curriculum) and run 4-6 steps; sessions that
+ * snapshotted an older playbook get the workbench's "playbook updated"
+ * restart offer (tutorSessionPlaybookDrifted), so no progress is lost.
  */
 
 const AI_TOOL_PATHS = CAREER_PATHS.map((path) => path.id);
@@ -43,8 +45,9 @@ describe("AI-tool playbooks cover every module of every career path", () => {
       describe(`${pathId} / ${moduleTitle}`, () => {
         const guide = guideFor(pathId, moduleTitle);
 
-        test("session has exactly 5 steps", () => {
-          expect(guide.steps).toHaveLength(5);
+        test("session has 4 to 6 steps", () => {
+          expect(guide.steps.length).toBeGreaterThanOrEqual(4);
+          expect(guide.steps.length).toBeLessThanOrEqual(6);
         });
 
         test("module has an exact-key playbook, not the path fallback template", () => {
@@ -149,34 +152,18 @@ describe("AI-tool playbooks cover every module of every career path", () => {
   });
 });
 
-describe("shipped product-management + marketing-seo playbooks stay byte-identical", () => {
-  test("product-management / Synthetic User Research keeps its exact shipped steps", () => {
-    const guide = guideFor("product-management", "Synthetic User Research");
-    expect(guide.steps).toEqual([
-      'Define your ICP in ChatGPT or Claude (8 min). Paste this prompt: "Act as my product research partner. My product is [one line] and my open question is [one line]. Draft my ideal customer profile: role, company size, top 3 jobs-to-be-done, top 3 pains, and the trigger that makes them look for a solution. Ask me up to 3 clarifying questions before you answer." Paste the final ICP into your evidence notes.',
-      'Turn the ICP into an interview script (7 min). Prompt: "Using this ICP: [paste ICP], write an 8-question user interview script that probes their current workflow, pains, workarounds, and willingness to change. No leading questions." Save the script — you will reuse it five times.',
-      'Run 5 synthetic user interviews (12 min). Open a fresh chat for each persona and paste: "You are a [role from my ICP] at a [company size] company. Stay in character with realistic constraints and skepticism. I will interview you about [topic]. Answer from lived experience, including annoyances and workarounds." Ask your 8 questions, vary one trait per persona (seniority, industry, team size), and copy each full transcript into your evidence.',
-      'Extract themes from the transcripts (8 min). Prompt: "Here are 5 user interview transcripts: [paste transcripts]. Extract the top 5 themes ranked by frequency and intensity. For each theme give a name, a 1-sentence summary, one direct quote per interview that supports it, and any contradictions between interviews." Paste the ranked theme table as evidence.',
-      "Generate your research brief artifact (10 min). Ask the tutor to generate the brief from your pasted ICP, transcripts, and themes — it must cite the interviews directly. Review it for anything the transcripts do not support, then attach it as your final artifact.",
-    ]);
-    expect(guide.expectedOutput).toBe(
-      "A synthetic user research brief that cites five AI-run interviews: your ICP, ranked themes with supporting quotes, and a recommended next decision.",
-    );
+describe("legacy module titles resolve to the rebuilt curriculum (course rebuild 2026-12-08)", () => {
+  test("an old plan title gets the new module's playbook and canonical title", () => {
+    const legacy = guideFor("product-management", "PRD Generation");
+    const current = guideFor("product-management", "Spec an AI Feature");
+    expect(legacy.moduleTitle).toBe("Spec an AI Feature");
+    expect(legacy.steps).toEqual(current.steps);
   });
 
-  test("marketing-seo / Programmatic SEO keeps its exact shipped opening and closing steps", () => {
-    const guide = guideFor("marketing-seo", "Programmatic SEO");
-    expect(guide.steps[0]).toBe(
-      "Find your repeatable pattern (8 min). Paste this prompt: \"I run [business, one line]. Propose 5 programmatic SEO patterns of the form '[modifier] + [head term]' (like 'X for [industry]' or 'X vs Y') that my audience genuinely searches and that I can answer with data I actually have. For each: the pattern, 10 example long-tail queries, and the dataset that would power it. Ask me what data I have first.\" Paste the chosen pattern and queries into your evidence.",
-    );
-    expect(guide.steps[4]).toBe(
-      "Generate your plan artifact (8 min). Ask the tutor to generate the programmatic SEO plan artifact citing your pattern, dataset, and sample pages, then attach it.",
-    );
-    expect(guide.proofChecklist).toEqual([
-      "Paste the chosen pattern with its example long-tail queries.",
-      "Paste the page template with variable slots.",
-      "Paste the three generated sample pages and the dataset rows that power them.",
-    ]);
+  test("Synthetic User Research labels synthetic interviews as hypotheses, not user evidence", () => {
+    const guide = guideFor("product-management", "Synthetic User Research");
+    expect(guide.steps.join(" ")).toMatch(/hypothes/i);
+    expect(guide.steps[guide.steps.length - 1]).toMatch(/tutor/i);
   });
 
   test("marketing-seo path fallback keeps its exact shipped final step", () => {

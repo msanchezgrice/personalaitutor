@@ -6,7 +6,7 @@ import { DashboardRoutePrefetcher } from "@/components/dashboard-route-prefetche
 import { DashboardRouteHydrator } from "@/components/dashboard-route-hydrator";
 import { DashboardSettingsMenu } from "@/components/dashboard-settings-menu";
 
-type DashboardTab = "home" | "map" | "proof" | "chat" | "projects" | "social" | "ai-news" | "activity" | "profile";
+type DashboardTab = "home" | "course" | "map" | "proof" | "chat" | "projects" | "social" | "ai-news" | "activity" | "profile";
 
 type DashboardShellProps = {
   activeTab: DashboardTab;
@@ -30,11 +30,14 @@ type DashboardShellProps = {
     levelSubtitle?: string | null;
     levelProgressPct?: number | null;
     levelProgressText?: string | null;
+    /** "course" when the level comes from the course (the client runtime then leaves it alone). */
+    levelSource?: "course" | "xp" | null;
   } | null;
 };
 
 type DashboardHref =
   | "/dashboard"
+  | "/dashboard/course"
   | "/dashboard/map"
   | "/dashboard/proof"
   | "/dashboard/chat"
@@ -58,6 +61,14 @@ const navItems: NavItem[] = [
     href: "/dashboard",
     label: "Home",
     icon: "fa-house",
+    activeClassName: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+    iconClassName: "text-emerald-400",
+  },
+  {
+    key: "course",
+    href: "/dashboard/course",
+    label: "Course",
+    icon: "fa-graduation-cap",
     activeClassName: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
     iconClassName: "text-emerald-400",
   },
@@ -244,6 +255,7 @@ export function DashboardShell({
               <div className="mt-auto p-6 space-y-4">
                 <div
                   data-sidebar-level-card="1"
+                  data-sidebar-level-source={initialUser?.levelSource ?? undefined}
                   className="bg-gradient-to-br from-emerald-900/40 to-teal-900/40 border border-emerald-500/20 p-4 rounded-xl relative overflow-hidden"
                 >
                   <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/20 blur-2xl rounded-full translate-x-1/2 -translate-y-1/2"></div>

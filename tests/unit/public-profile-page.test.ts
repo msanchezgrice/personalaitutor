@@ -233,7 +233,7 @@ describe("public profile page (memory mode, real data assembly)", () => {
     expect(html).toContain("+26 since first assessment");
     expect(html).toContain("30-Day Plan");
     expect(html).toContain("Week 3");
-    expect(html).toContain("PRD Generation");
+    expect(html).toContain("Spec an AI Feature");
     expect(html).toContain(">Verified<");
     expect(html).toContain("/generated/demo/");
     expect(html).toContain("Momentum");

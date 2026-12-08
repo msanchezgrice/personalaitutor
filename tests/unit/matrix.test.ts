@@ -25,30 +25,42 @@ describe("matrix contract", () => {
 
 describe("orderModuleTracksByPlan (spine phase 2)", () => {
   const pmTracks = getModuleTracksForCareerPath("product-management");
-  // Catalog order: Synthetic User Research, AI Wireframing, PRD Generation, Sentiment Analysis.
+  // Catalog order (course rebuild 2026-12-08): Synthetic User Research, AI Prototyping,
+  // Spec an AI Feature, Feedback Synthesis, then the capstone Ship an AI Feature Prototype.
 
   test("reorders tracks to the plan's per-user module sequence", () => {
     const ordered = orderModuleTracksByPlan(pmTracks, [
-      "PRD Generation",
-      "Sentiment Analysis",
+      "Spec an AI Feature",
+      "Feedback Synthesis",
       "Synthetic User Research",
-      "AI Wireframing",
+      "AI Prototyping",
     ]);
     expect(ordered.map((track) => track.title)).toEqual([
-      "PRD Generation",
-      "Sentiment Analysis",
+      "Spec an AI Feature",
+      "Feedback Synthesis",
       "Synthetic User Research",
-      "AI Wireframing",
+      "AI Prototyping",
+      "Ship an AI Feature Prototype",
+    ]);
+  });
+
+  test("plans written with pre-rebuild titles still order the rebuilt modules", () => {
+    const ordered = orderModuleTracksByPlan(pmTracks, ["PRD Generation", "Sentiment Analysis", "AI Wireframing"]);
+    expect(ordered.map((track) => track.title).slice(0, 3)).toEqual([
+      "Spec an AI Feature",
+      "Feedback Synthesis",
+      "AI Prototyping",
     ]);
   });
 
   test("plan-named tracks come first; the rest keep catalog order; matching is case-insensitive", () => {
-    const ordered = orderModuleTracksByPlan(pmTracks, ["prd generation"]);
+    const ordered = orderModuleTracksByPlan(pmTracks, ["spec an ai feature"]);
     expect(ordered.map((track) => track.title)).toEqual([
-      "PRD Generation",
+      "Spec an AI Feature",
       "Synthetic User Research",
-      "AI Wireframing",
-      "Sentiment Analysis",
+      "AI Prototyping",
+      "Feedback Synthesis",
+      "Ship an AI Feature Prototype",
     ]);
   });
 

@@ -180,6 +180,7 @@ export default async function DashboardPage({
           levelSubtitle: state.sidebarLevel.subtitle,
           levelProgressPct: state.sidebarLevel.progressPct,
           levelProgressText: state.sidebarLevel.progressText,
+          levelSource: state.sidebarLevel.source,
         }}
       >
         <div className="relative p-10 max-w-6xl mx-auto w-full pb-24">
