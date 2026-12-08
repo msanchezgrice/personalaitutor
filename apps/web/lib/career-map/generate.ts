@@ -60,7 +60,7 @@ const JSON_SHAPE = `{
   "inputKind": "work" | "not_work",    // see rule 0
   "person": {
     "displayName": string | null,      // the person's name if the text clearly gives it, else null (max 80 chars)
-    "previousTitle": string,           // most recent job title, as written in the text (2-80 chars)
+    "previousTitle": string,           // most recent job title, as written in the text; when the text names no title, a short noun phrase for the role such as "Support team lead", never a verb phrase like "Run the support team" (2-80 chars)
     "previousField": string,           // 1-3 word label for the old line of work, e.g. "Game Studio", "Agency", "Newsroom", "Hospital" (2-28 chars)
     "yearsExperience": string | null   // only a duration the text itself states, e.g. "7 years" when the text says "7 years"; null otherwise, and never worked out from dates (max 24 chars)
   },
