@@ -25,6 +25,7 @@ describe("train-your-own-model landing variant", () => {
     expect(page).toContain("Model Lab · now live in Career Builder");
     expect(page).toContain("open Model Lab in Proof Studio");
     expect(page).not.toContain("Not inside the app yet.");
+    expect(page).not.toContain("when it opens");
     expect(page).toContain("Illustrative example, not a real training run.");
     expect(page).not.toMatch(/\[(OPEN MODEL|MIN|N\])/);
   });
