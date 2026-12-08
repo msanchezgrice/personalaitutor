@@ -50,8 +50,8 @@ const STEPS = [
     body: "Fine-tune a small open model on those samples, then score it against the untuned base on prompts you choose.",
   },
   {
-    title: "Publish the proof",
-    body: "A side-by-side demo, a model card and talking points go on your proof site, so you can explain every step in an interview.",
+    title: "Show the proof",
+    body: "Keep the held-out test and side-by-side results to walk through in interviews, and put your voice model and build log on your proof site.",
   },
 ] as const;
 
@@ -215,10 +215,10 @@ export default async function TrainYourOwnModelPage() {
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 10 }}>
               <p className="rm-kicker">Pricing</p>
-              <h2 className="rm-h2">The map is free. Model Lab comes to Career Builder.</h2>
+              <h2 className="rm-h2">The map is free. Model Lab is part of Career Builder.</h2>
               <p className="rm-lede">
-                Career Builder already includes the proof studio, a weekly plan, the tutor and daily AI news for your field. Model Lab joins it
-                when it opens, at no extra cost.
+                Career Builder includes Model Lab at no extra cost, along with the proof studio, a weekly plan, the tutor and daily AI news for
+                your field.
               </p>
             </div>
             <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>
