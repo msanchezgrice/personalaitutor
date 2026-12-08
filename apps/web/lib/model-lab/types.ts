@@ -46,8 +46,31 @@ export type ModelLabCompare = {
   createdAt: string;
 };
 
+/**
+ * What a learner reads when a run fails. The stored error_message can carry
+ * River's raw reply (account or billing state), which stays server-side.
+ */
+export function modelLabFailureMessage(code: string | null): string {
+  switch (code) {
+    case "RIVER_NO_CAPACITY":
+      return "The training service is busy right now. Try again in a few minutes.";
+    case "RIVER_TIMEOUT":
+      return "The training service did not answer in time. Try again in a few minutes.";
+    case "TIMED_OUT":
+      return "The training run stopped without finishing.";
+    case "MODEL_LAB_PAIRS_FAILED":
+      return "The training examples could not be prepared from your samples. Try again, or add a few more samples.";
+    default:
+      return "Training is not available right now. Try again later.";
+  }
+}
+
 export function toModelLabRunView(run: ModelLabRun): ModelLabRunView {
-  const view: Record<string, unknown> = { ...run, hasCheckpoint: Boolean(run.checkpointPath) };
+  const view: Record<string, unknown> = {
+    ...run,
+    hasCheckpoint: Boolean(run.checkpointPath),
+    errorMessage: run.status === "failed" ? modelLabFailureMessage(run.errorCode) : null,
+  };
   delete view.checkpointPath;
   delete view.learnerProfileId;
   return view as ModelLabRunView;

@@ -55,7 +55,10 @@ def _map_river_error(error: Exception) -> LabError:
     text = str(error)[:300]
     if name == "AuthenticationError":
         return LabError("RIVER_AUTH_FAILED", "River refused the API key.", 502)
-    if name == "CapacityError":
+    lowered = text.lower()
+    if "insufficient_funds" in lowered or "billing" in lowered:
+        return LabError("RIVER_BILLING", f"River refused the job for billing: {text}", 402)
+    if name == "CapacityError" or "resource_exhausted" in lowered or "capacity" in lowered:
         return LabError("RIVER_NO_CAPACITY", "River has no free capacity right now.", 503)
     if name == "ModelNotFoundError":
         return LabError("RIVER_MODEL_NOT_FOUND", "River does not offer that base model to this key.", 400)

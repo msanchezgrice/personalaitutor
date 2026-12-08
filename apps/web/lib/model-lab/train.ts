@@ -6,7 +6,7 @@ import { estimateTrainingCostUsd, type ModelLabConfig } from "@/lib/model-lab/co
 import { buildModelLabSystemPrompt, buildTrainingPairs, splitHoldout } from "@/lib/model-lab/pairs";
 import { ModelLabRiverError, riverSample, riverTrain, type ModelLabCallContext } from "@/lib/model-lab/river";
 import { updateModelLabRun } from "@/lib/model-lab/store";
-import type { ModelLabRun } from "@/lib/model-lab/types";
+import { modelLabFailureMessage, type ModelLabRun } from "@/lib/model-lab/types";
 
 /** Seconds the Python call may spend training. With the pairs call first, the whole job stays inside the 300 s route limit. */
 export const MODEL_LAB_TRAIN_DEADLINE_SECONDS = 200;
@@ -79,6 +79,7 @@ export async function executeModelLabRun(input: {
     });
   } catch (error) {
     const { code, message } = failure(error);
+    console.error("[model-lab] training run failed", { runId: run.id, code, message });
     try {
       return await updateModelLabRun(run.id, {
         status: "failed",
@@ -110,11 +111,12 @@ export async function runModelLabEval(input: { run: ModelLabRun; context: ModelL
   });
 }
 
+/** Error body for the compare and eval routes: a learner-safe message; River's raw reply is only logged. */
 export function modelLabErrorResponseFields(error: unknown): { code: string; message: string; status: number } {
-  if (error instanceof ModelLabRiverError) {
-    const { code, message } = failure(error);
-    return { code, message, status: error.status >= 400 && error.status < 600 ? error.status : 502 };
-  }
   const { code, message } = failure(error);
-  return { code, message, status: 502 };
+  console.error("[model-lab] request failed", { code, message });
+  const publicCode = code === "RIVER_NO_CAPACITY" || code === "RIVER_TIMEOUT" ? code : "MODEL_LAB_UNAVAILABLE";
+  const status =
+    error instanceof ModelLabRiverError && error.status >= 400 && error.status < 600 && error.status !== 402 ? error.status : 503;
+  return { code: publicCode, message: modelLabFailureMessage(code), status };
 }
