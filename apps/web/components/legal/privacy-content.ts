@@ -11,7 +11,7 @@ import {
 /**
  * Privacy Policy content. Every statement about data here was checked
  * against the code on 2026-11-26 and again on 2026-12-08 (annual plan,
- * "Manage billing", feedback widget, ad events); when the code changes,
+ * "Manage billing", ad events); when the code changes,
  * change this too.
  * Where each fact comes from:
  *  - career map: app/api/career-map/*, lib/career-map/* (input_text, email,
@@ -24,8 +24,6 @@ import {
  *  - analytics and ads: app/layout.tsx, lib/analytics.ts, lib/ad-conversions.ts,
  *    app/api/analytics/conversion, lib/billing-conversion-relay.ts, and the
  *    event table in thoughts/shared/research/2026-11-26-ad-events.md
- *  - feedback widget: the selfimprove-iota.vercel.app/widget.js <Script> in
- *    app/layout.tsx (every page, afterInteractive, not behind GPC)
  *  - GPC opt-out: lib/privacy-signals.ts
  */
 
@@ -282,7 +280,7 @@ const sections: LegalSection[] = [
       },
       {
         kind: "p",
-        text: "GPC does not switch off PostHog or Vercel Analytics, which we use to run and improve the product, not for advertising. It also does not switch off the feedback widget described below.",
+        text: "GPC does not switch off PostHog or Vercel Analytics, which we use to run and improve the product, not for advertising.",
       },
       {
         kind: "p",
@@ -318,14 +316,6 @@ const sections: LegalSection[] = [
           "PostHog and Vercel: analytics.",
           "EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.",
         ],
-      },
-      {
-        kind: "h3",
-        text: "The feedback widget",
-      },
-      {
-        kind: "p",
-        text: "Every page of our site loads a feedback widget, a script from a third-party feedback service (served from selfimprove-iota.vercel.app and shipsitself.com), after the rest of the page has loaded. Your browser fetches it from that service, so the service receives your IP address and browser type, as with any web request. The script runs on the page, including on career map pages, where the page address holds the map's private link. Anything you type into the widget and send goes to that service, so do not put anything private in it.",
       },
       {
         kind: "p",

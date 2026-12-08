@@ -3135,16 +3135,16 @@
       // history gets its divider here — exactly once per session.
       insertSessionDividerOnce(activeTutorSession);
     } else {
-      var introText = "Welcome! Let’s get started. I’m your AI Skill Tutor. I help you learn faster, build projects, and turn your work into proof you can show.";
+      var introText = "Hi, I’m your AI Skill Tutor. I help you turn the experience you already have into AI skills and proof you can show. Tell me what you want to work on first.";
       if (activeTutorSession) {
         var sessionProgressIntro = sessionProgress(activeTutorSession);
         introText = "Welcome back! We’re in your " + (activeTutorSession.moduleTitle || "module") +
           " tutor session — step " + sessionProgressIntro.stepNumber + " of " + sessionProgressIntro.totalSteps +
           ". Paste what you have so far or ask for help with the current step.";
       } else if (project && project.title) {
-        introText = "Welcome! Let’s get started. I’m your AI Skill Tutor. Let’s continue " +
+        introText = "Hi, I’m your AI Skill Tutor. Let’s keep going on " +
           project.title +
-          ". Share where you’re stuck and I’ll guide your next move.";
+          ". Tell me where you’re stuck and I’ll give you the next step.";
       }
       renderMessage("assistant", introText);
       appendAndPersist("assistant", introText);
@@ -3193,7 +3193,7 @@
         appendAndPersist("assistant", replyText);
         captureEvent("chat_message_received", { reply_length: replyText.length });
       } catch (err) {
-        var errorText = "My AI Skill Tutor failed to respond: " + (err && err.message ? err.message : "Unknown error");
+        var errorText = "Sorry, I couldn’t answer that just now. Please try sending it again in a moment.";
         renderMessage("assistant", errorText);
         appendAndPersist("assistant", errorText);
         captureEvent("chat_message_failed", { reason: err && err.message ? err.message : "unknown_error" });

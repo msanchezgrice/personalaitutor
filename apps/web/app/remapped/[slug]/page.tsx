@@ -106,7 +106,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
       "@type": "Organization",
       name: BRAND_NAME,
       url: appBaseUrl,
-      logo: { "@type": "ImageObject", url: `${appBaseUrl}/assets/branding/brand_brain_icon.svg` },
+      logo: { "@type": "ImageObject", url: `${appBaseUrl}/assets/branding/logo-mark.svg` },
     },
   };
   const breadcrumbLd = {

@@ -32,7 +32,7 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
 export function RemapBrand({ href = "/" }: { href?: string }) {
   return (
     <a href={href} className="rm-brand" data-testid="remap-brand">
-      <img src="/assets/branding/brand_brain_icon.svg" alt="" width={38} height={38} />
+      <img src="/assets/branding/logo-mark.svg" alt="" width={38} height={38} />
       <span>{BRAND_NAME}</span>
     </a>
   );
@@ -86,7 +86,7 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
     <footer className="rm-footer">
       <div className="rm-container rm-footer__inner">
         <span style={{ flex: "1 1 240px", display: "inline-flex", alignItems: "center", gap: 10, color: "var(--rm-ink)", fontFamily: "var(--rm-display)", fontWeight: 600 }}>
-          <img src="/assets/branding/brand_brain_icon.svg" alt="" width={28} height={28} />
+          <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
           {BRAND_NAME}
         </span>
         <a href="/map">Career map</a>

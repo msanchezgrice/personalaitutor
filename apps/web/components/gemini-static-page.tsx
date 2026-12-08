@@ -453,7 +453,7 @@ function replaceWithWhitespaceTolerance(input: string, source: string, target: s
 function applyReplacements(input: string, replacements?: Record<string, string>) {
   const brandLockup =
     '<span class="inline-flex items-center gap-2">' +
-    '<img src="/assets/branding/brand_brain_icon.svg" alt="My AI Skill Tutor" class="h-11 w-11 object-contain" />' +
+    '<img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" class="h-11 w-11 object-contain" />' +
     '<span class="font-[Outfit] font-bold text-[1.9rem] leading-none tracking-tight text-[var(--text-main)]">My AI Skill Tutor</span>' +
     "</span>";
 
@@ -510,7 +510,7 @@ function applyReplacements(input: string, replacements?: Record<string, string>)
   );
   output = output.replace(/<button[^>]*id="theme-toggle"[\s\S]*?<\/button>/gi, "");
   output = output.replace(/<img[^>]+src="\/assets\/branding\/brand_wordmark_logo\.png"[^>]*>/gi, brandLockup);
-  output = output.replace(/\/assets\/branding\/brand_logo_icon\.png/g, "/assets/branding/brand_brain_icon.svg");
+  output = output.replace(/\/assets\/branding\/brand_logo_icon\.png/g, "/assets/branding/logo-mark.svg");
   output = output
     .replace(/\\n/g, "")
     .replace(/\\1/g, "")

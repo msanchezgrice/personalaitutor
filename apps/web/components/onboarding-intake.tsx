@@ -1305,7 +1305,7 @@ export function OnboardingIntake() {
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-8">
             <a href="/" className="inline-flex items-center gap-3 mb-5">
-              <img src="/assets/branding/brand_brain_icon.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
+              <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
               <span className="font-[Outfit] font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
             </a>
           </div>
@@ -1370,7 +1370,7 @@ export function OnboardingIntake() {
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-3 mb-5">
-            <img src="/assets/branding/brand_brain_icon.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
+            <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
             <span className="font-[Outfit] font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
           </a>
         </div>

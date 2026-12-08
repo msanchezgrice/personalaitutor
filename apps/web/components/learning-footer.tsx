@@ -51,7 +51,7 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
         <div className="grid gap-8 border-t border-slate-200 pt-8 md:grid-cols-[minmax(0,1.1fr),minmax(0,0.9fr),minmax(0,1fr)]">
           <section className="min-w-0 space-y-4">
             <Link href="/learn" className="inline-flex items-center gap-3">
-              <img src="/assets/branding/brand_brain_icon.svg" alt={BRAND_NAME} className="h-11 w-11 object-contain" />
+              <img src="/assets/branding/logo-mark.svg" alt={BRAND_NAME} className="h-11 w-11 object-contain" />
               <div>
                 <div className="font-[Outfit] text-2xl font-semibold text-slate-900">{BRAND_NAME}</div>
                 <div className="text-sm text-slate-500">Learning Journal</div>

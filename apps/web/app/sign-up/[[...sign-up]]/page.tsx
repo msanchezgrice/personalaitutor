@@ -40,11 +40,15 @@ export default async function SignUpPage({
   // Visitors coming from a career map (?from=map) see what happens to their
   // map and what Proof Studio builds next; everyone else sees the default panel.
   const fromMap = isSignUpFromMap(params?.from);
+  // Visitors coming from their assessment report (?from=assessment) already
+  // have a score; everyone else gets the general panel.
+  const fromParam = Array.isArray(params?.from) ? params?.from[0] : params?.from;
+  const fromAssessment = fromParam === "assessment";
 
   return (
     <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-6xl items-center gap-6 sm:gap-10 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-[minmax(0,1fr),auto]">
-        {fromMap ? <SignUpMapPanel /> : (
+        {fromMap ? <SignUpMapPanel /> : fromAssessment ? (
         <section className="max-w-xl space-y-4 sm:space-y-6">
           <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
             AI-readiness score
@@ -85,9 +89,40 @@ export default async function SignUpPage({
             </div>
           </div>
         </section>
+        ) : (
+        <section className="max-w-xl space-y-4 sm:space-y-6">
+          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
+            Free to start
+          </span>
+          <div className="space-y-3 sm:space-y-4">
+            <h1 className="font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
+              Your experience isn&apos;t obsolete. Let&apos;s map it.
+            </h1>
+            <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
+              Create your account to see which AI roles fit the work you already do, then build the proof that gets
+              you hired, one short tutor session at a time.
+            </p>
+          </div>
+          <ol className="grid gap-2 text-sm text-slate-700 sm:grid-cols-3 sm:gap-3">
+            <li className="rounded-xl border border-slate-200 bg-white/80 px-4 py-3 shadow-sm sm:rounded-2xl sm:p-4">
+              <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">1. Map</span>
+              <span className="mt-1 block font-medium text-slate-900">See the AI roles your experience maps to.</span>
+            </li>
+            <li className="rounded-xl border border-slate-200 bg-white/80 px-4 py-3 shadow-sm sm:rounded-2xl sm:p-4">
+              <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">2. Learn</span>
+              <span className="mt-1 block font-medium text-slate-900">Close one skill gap at a time with your tutor.</span>
+            </li>
+            <li className="rounded-xl border border-slate-200 bg-white/80 px-4 py-3 shadow-sm sm:rounded-2xl sm:p-4">
+              <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">3. Prove</span>
+              <span className="mt-1 block font-medium text-slate-900">Turn each session into work you can show.</span>
+            </li>
+          </ol>
+        </section>
         )}
 
         <div className="flex flex-col items-center">
+          {/* Reserve the widget's height so the page doesn't jump when Clerk mounts. */}
+          <div className="flex min-h-[540px] w-full max-w-[400px] justify-center">
           <SignUp
             routing="path"
             path="/sign-up"
@@ -104,6 +139,7 @@ export default async function SignUpPage({
               },
             }}
           />
+          </div>
           <p className="mt-4 max-w-[400px] text-center text-xs leading-5 text-slate-600" data-testid="sign-up-legal">
             By creating an account you agree to the{" "}
             <a href="/terms" className="font-medium text-emerald-700 underline">Terms</a> and{" "}

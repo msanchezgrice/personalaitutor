@@ -202,7 +202,8 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
     <form className={styles.saveCard} onSubmit={submit} noValidate data-testid="career-map-email-form">
       <div className={styles.saveCopy}>
         <h2 className={styles.h3}>Keep this map</h2>
-        <p className="rm-p" data-testid="career-map-email-note">
+        <p className="rm-p">Get the link by email so you can come back to your route, gaps and proof plan.</p>
+        <p className="rm-small" data-testid="career-map-email-note">
           We&apos;ll email you the link. We may also look up contact details linked to this address.{" "}
           <a href="/privacy#contact-enrichment">How we use your email</a>
         </p>

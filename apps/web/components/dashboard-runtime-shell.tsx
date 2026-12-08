@@ -188,9 +188,7 @@ export function DashboardShell({
                   data-analytics-location="sidebar"
                   data-analytics-destination="/"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-xl shadow-[0_0_15px_rgba(79,70,229,0.5)]">
-                    <i className="fa-solid fa-brain text-sm"></i>
-                  </div>
+                  <img src="/assets/branding/logo-mark.svg" alt="" width={32} height={32} className="w-8 h-8 rounded-lg" />
                   <span className="font-[Outfit] font-bold text-lg tracking-tight text-white">My AI Skill Tutor</span>
                 </Link>
 

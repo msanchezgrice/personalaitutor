@@ -128,7 +128,7 @@ export default async function BuildLogArticlePage({ params }: { params: Promise<
       <header className={styles.topbar}>
         <div className={`rm-container rm-container--narrow ${styles.topbarInner}`}>
           <a href="/" className={styles.brand}>
-            <img src="/assets/branding/brand_brain_icon.svg" alt="" width={28} height={28} />
+            <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
             <span>
               A proof page on <strong>{BRAND_NAME}</strong>
             </span>

@@ -1,4 +1,5 @@
 import { careerLearnArticles } from "./career-learn-content";
+import { trainModelGuideArticles } from "./train-model-guides-content";
 import type { CareerToolMode } from "./career-tools";
 
 export type LearnContentBlock =
@@ -36,6 +37,8 @@ export type LearnArticle = {
   relatedSlugs: string[];
   resource?: { href: string; label: string; description: string; download?: boolean };
   tool?: CareerToolMode;
+  /** Unpublished: shown on preview deployments and local dev, hidden in production. */
+  draft?: boolean;
 };
 
 export const learnArticles: LearnArticle[] = [
@@ -1459,16 +1462,30 @@ export const learnArticles: LearnArticle[] = [
     ],
   },
   ...careerLearnArticles,
+  ...trainModelGuideArticles,
 ];
 
+/**
+ * Draft guides show everywhere except the production deployment, so they can
+ * be reviewed on a preview link before anyone flips `draft` off.
+ */
+export function showDraftLearnArticles(env: Record<string, string | undefined> = process.env) {
+  return env.VERCEL_ENV !== "production";
+}
+
+function visibleLearnArticles() {
+  const showDrafts = showDraftLearnArticles();
+  return learnArticles.filter((article) => showDrafts || !article.draft);
+}
+
 export function getLearnArticles() {
-  return learnArticles;
+  return visibleLearnArticles();
 }
 
 export function getFeaturedLearnArticles(count = 3) {
-  return learnArticles.slice(0, count);
+  return visibleLearnArticles().filter((article) => !article.draft).slice(0, count);
 }
 
 export function getLearnArticleBySlug(slug: string) {
-  return learnArticles.find((article) => article.slug === slug) ?? null;
+  return visibleLearnArticles().find((article) => article.slug === slug) ?? null;
 }

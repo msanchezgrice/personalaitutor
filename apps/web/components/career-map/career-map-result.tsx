@@ -157,6 +157,15 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
           </div>
         </section>
 
+        {showEmailForm ? (
+          <section id="save" className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="Keep this map">
+            <CareerMapEmailForm token={token} mapId={mapId} />
+            <p className={styles.disclaimer} data-testid="career-map-privacy-link">
+              How we store your map and email: <a href="/privacy#career-map">Privacy Policy</a>.
+            </p>
+          </section>
+        ) : null}
+
         <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-translations">
           <h2 id="career-map-translations" className={styles.h2}>
             What you did, translated
@@ -263,13 +272,7 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
           </div>
         </section>
 
-        <section id="save" className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="Keep this map">
-          {showEmailForm ? <CareerMapEmailForm token={token} mapId={mapId} /> : null}
-          {showEmailForm ? (
-            <p className={styles.disclaimer} data-testid="career-map-privacy-link">
-              How we store your map and email: <a href="/privacy#career-map">Privacy Policy</a>.
-            </p>
-          ) : null}
+        <section className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="About this map">
           <p className={styles.disclaimer} data-testid="career-map-disclaimer">
             {CAREER_MAP_DISCLAIMER}
           </p>

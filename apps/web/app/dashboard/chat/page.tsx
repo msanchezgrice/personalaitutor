@@ -7,8 +7,8 @@ export default async function DashboardChatPage() {
   const user = state.user;
   const activeProject = state.activeProject;
   const introText = activeProject?.title
-    ? `Welcome! Let’s get started. I’m your AI Skill Tutor. We’ll use ${activeProject.title} to build practical AI skills step by step. Share where you’re stuck and I’ll guide your next move.`
-    : "Welcome! Let’s get started. I’m your AI Skill Tutor. I help you learn faster, build projects, and turn your work into proof you can show. Tell me what you want to work on first.";
+    ? `Hi, I’m your AI Skill Tutor. We’ll use ${activeProject.title} to turn what you already know into AI work you can show. Tell me where you’re stuck and I’ll give you the next step.`
+    : "Hi, I’m your AI Skill Tutor. I help you turn the experience you already have into AI skills and proof you can show. Tell me what you want to work on first.";
   return (
     <DashboardShell
       activeTab="chat"

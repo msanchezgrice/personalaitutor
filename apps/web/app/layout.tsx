@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { FB_PIXEL_PAGEVIEW_SNIPPET } from "@/lib/fb-pixel";
-import Script from "next/script";
 import { headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -22,6 +21,8 @@ import { themeBootScript } from "@/lib/theme-script";
 import { adTagsAllowed, buildAsyncScriptLoader, guardAdTagScript } from "@/lib/privacy-signals";
 import "./remap.css";
 import "./globals.css";
+import "./tailwind.css";
+import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 const appBaseUrl = getSiteUrl();
 const facebookAppId = process.env.FACEBOOK_APP_ID?.trim() || process.env.NEXT_PUBLIC_FACEBOOK_APP_ID?.trim();
 const defaultOgImageUrl = `${appBaseUrl}${DEFAULT_OG_IMAGE_PATH}`;
@@ -66,6 +67,9 @@ person_profiles:"identified_only"
 });
 `;
 }
+
+const FONT_AWESOME_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+const iconFontLoaderScript = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(FONT_AWESOME_CSS)};document.head.appendChild(l);})();`;
 
 const posthogInitScript = posthogProjectApiKey ? buildPosthogInitScript(posthogProjectApiKey, posthogHost) : "";
 const disableClerkForPrototypeInLocalDev =
@@ -154,21 +158,21 @@ export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
   applicationName: BRAND_NAME,
   icons: {
-    icon: "/assets/branding/brand_brain_icon.svg",
-    shortcut: "/assets/branding/brand_brain_icon.svg",
-    apple: "/assets/branding/brand_brain_icon.svg",
+    icon: "/assets/branding/logo-mark.svg",
+    shortcut: "/assets/branding/logo-mark.svg",
+    apple: "/assets/branding/apple-touch-icon.png",
   },
   title: {
-    default: `${BRAND_NAME} | Build AI Skills and Public Proof`,
+    default: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
     template: "%s",
   },
-  description: "Learn AI, build proof artifacts, and publish system-verified skills.",
+  description: "Your experience isn't obsolete. It's unmapped. See the AI-era job your experience fits, then build proof a hiring manager can open.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: `${BRAND_NAME} | Build AI Skills and Public Proof`,
-    description: "Learn AI and publish proof-based profiles.",
+    title: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
+    description: "See the AI-era job your experience fits, then build proof a hiring manager can open.",
     siteName: BRAND_NAME,
     locale: "en_US",
     type: "website",
@@ -186,8 +190,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: BRAND_X_HANDLE,
     creator: BRAND_X_HANDLE,
-    title: `${BRAND_NAME} | Build AI Skills and Public Proof`,
-    description: "Learn AI and publish proof-based profiles.",
+    title: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
+    description: "See the AI-era job your experience fits, then build proof a hiring manager can open.",
     images: [defaultOgImageUrl],
   },
   // No og:* or twitter:image entries here: `other` is inherited by every page
@@ -212,6 +216,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pathname = requestHeaders.get("x-pathname") ?? "";
   const showAdTags = adTagsAllowed(requestHeaders);
   const shouldDisableClerk = disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype");
+  const needsIconFont = pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding");
 
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
@@ -233,24 +238,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAdTags && xTrackingScript ? (
           <script id="x-pixel" dangerouslySetInnerHTML={{ __html: xTrackingScript }} />
         ) : null}
-        <link rel="icon" href="/assets/branding/brand_brain_icon.svg" />
-        <link rel="preload" href="/styles.css" as="style" />
+        <link rel="icon" href="/assets/branding/logo-mark.svg" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap"
+        />
         <link id="app-shared-stylesheet" rel="stylesheet" href="/styles.css" fetchPriority="high" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+        {needsIconFont ? (
+          <link rel="stylesheet" href={FONT_AWESOME_CSS} />
+        ) : (
+          // Public pages rarely show icons: load the icon font without blocking first paint.
+          <script id="icon-font-loader" dangerouslySetInnerHTML={{ __html: iconFontLoaderScript }} />
+        )}
       </head>
       <body suppressHydrationWarning>
         <div data-shell-loader="1" aria-hidden="true">
-          <div className="first-paint-loader">
-            <div className="first-paint-loader__brand">
-              <img
-                src="/assets/branding/brand_brain_icon.svg"
-                alt=""
-                className="first-paint-loader__icon"
-              />
-              <span>My AI Skill Tutor</span>
-            </div>
-            <div className="first-paint-loader__spinner"></div>
-          </div>
+          {pathname.startsWith("/dashboard") ? <DashboardSkeleton /> : <div className="first-paint-bar" />}
         </div>
         {showAdTags && fbPixelId ? (
           <noscript>
@@ -276,25 +281,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
         {shouldDisableClerk ? (
           <>
-            <Script src="https://cdn.tailwindcss.com" strategy="beforeInteractive" />
             {children}
             <SpeedInsights />
             <Analytics />
           </>
         ) : (
-          <ClerkProvider localization={clerkLocalization}>
-            <Script src="https://cdn.tailwindcss.com" strategy="beforeInteractive" />
+          <ClerkProvider localization={clerkLocalization} signInUrl="/sign-in" signUpUrl="/sign-up">
             <AuthCompletionTracker />
             {children}
             <SpeedInsights />
             <Analytics />
           </ClerkProvider>
         )}
-        <Script
-          src="https://selfimprove-iota.vercel.app/widget.js"
-          data-project="4d3357e8-c1a1-4758-8954-d7e74701e378"
-          strategy="afterInteractive"
-        />
       </body>
     </html>
   );
