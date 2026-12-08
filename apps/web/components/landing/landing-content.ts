@@ -138,7 +138,7 @@ export const LANDING_PRICING = {
     price: "$49.99",
     cadence: "per month, after a 7-day free trial",
     features: [
-      "Proof Studio: your site, your voice model, your build log",
+      "Proof Studio: your site, your voice model, Model Lab, your build log",
       "A weekly plan built for your new title",
       "The AI tutor, any hour",
       "Daily AI news for your field",
