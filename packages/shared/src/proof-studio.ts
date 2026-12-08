@@ -26,7 +26,7 @@ export type ProofPieceStatus = {
 // 1. Site
 // ---------------------------------------------------------------------------
 
-export const proofSiteTranslationSchema = z.object({ before: trimmed(4, 110), now: trimmed(4, 70) });
+export const proofSiteTranslationSchema = z.object({ before: trimmed(4, 160), now: trimmed(4, 90) });
 
 /** LLM draft of the site copy, generated from the learner's career map. The learner edits before publishing. */
 export const proofSiteDraftSchema = z.object({

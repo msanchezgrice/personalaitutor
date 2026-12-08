@@ -13,7 +13,7 @@ export const proofSiteUpdateSchema = z.object({
   tagline: z.string().trim().min(8).max(140),
   bio: z.string().trim().min(40).max(1200),
   translations: z
-    .array(z.object({ before: z.string().trim().min(4).max(110), now: z.string().trim().min(4).max(70) }))
+    .array(z.object({ before: z.string().trim().min(4).max(160), now: z.string().trim().min(4).max(90) }))
     .min(1)
     .max(6),
   contactEmail: z.union([z.string().trim().email().max(254), z.literal("")]).nullable().optional(),

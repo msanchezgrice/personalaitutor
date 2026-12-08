@@ -818,7 +818,14 @@ async function getOrCreateProfile(input: {
     }
 
     if (error?.code === "23505") {
-      const existingRow = await getProfileRowById(input.userId ?? normalizedUserId);
+      // Another request for the same new account won the insert. Its row can
+      // take a moment to be readable, so look more than once before giving up
+      // (seen in production on a first dashboard load, 2026-12-08).
+      let existingRow = await getProfileRowById(input.userId ?? normalizedUserId);
+      for (let lookup = 0; !existingRow && lookup < 3; lookup += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 150 * (lookup + 1)));
+        existingRow = await getProfileRowById(input.userId ?? normalizedUserId);
+      }
       if (existingRow) {
         const skills = await getSkillsForProfile(existingRow.id);
         return profileFromRow(existingRow, skills);

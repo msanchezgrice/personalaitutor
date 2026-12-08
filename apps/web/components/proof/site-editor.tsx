@@ -41,7 +41,7 @@ type FormState = {
 type ApiError = { code: string; message: string; field?: string; recoveryAction?: string };
 
 const MAX_TRANSLATIONS = 6;
-const LIMITS = { newTitle: 80, previousRole: 140, tagline: 140, bio: 1200, before: 110, now: 70 } as const;
+const LIMITS = { newTitle: 80, previousRole: 140, tagline: 140, bio: 1200, before: 160, now: 90 } as const;
 
 function fromSite(site: ProofSite, handle: string): FormState {
   return {

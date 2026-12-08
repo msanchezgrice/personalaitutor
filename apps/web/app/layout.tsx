@@ -175,6 +175,7 @@ export const metadata: Metadata = {
     url: "/",
     images: [{
       url: defaultOgImageUrl,
+      secureUrl: defaultOgImageUrl,
       width: DEFAULT_OG_IMAGE_WIDTH,
       height: DEFAULT_OG_IMAGE_HEIGHT,
       alt: DEFAULT_OG_IMAGE_ALT,
@@ -189,14 +190,11 @@ export const metadata: Metadata = {
     description: "Learn AI and publish proof-based profiles.",
     images: [defaultOgImageUrl],
   },
+  // No og:* or twitter:image entries here: `other` is inherited by every page
+  // and printed before the page's own tags, so a default image listed here
+  // became the first twitter:image on map, profile and post pages and replaced
+  // their own share image on X, Slack and iMessage.
   other: {
-    "og:url": appBaseUrl,
-    "og:image": defaultOgImageUrl,
-    "og:image:secure_url": defaultOgImageUrl,
-    "og:image:width": String(DEFAULT_OG_IMAGE_WIDTH),
-    "og:image:height": String(DEFAULT_OG_IMAGE_HEIGHT),
-    "og:image:alt": DEFAULT_OG_IMAGE_ALT,
-    "twitter:image": defaultOgImageUrl,
     ...(facebookAppId ? { "fb:app_id": facebookAppId } : {}),
   },
   keywords: [
