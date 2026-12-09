@@ -1,0 +1,256 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+@font-face{font-family:JBM;font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
+:root{--ink:#0f172a;--body:#334155;--muted:#475569;--soft:#64748b;--green:#047857;--bright:#10b981;--wash:#ecfdf5;--tint:#d1fae5;--line:#e2e8f0}
+#stage{width:1080px;height:1920px;background:linear-gradient(180deg,#ffffff 0%,#f6fcf9 45%,#e4f7ee 100%);font-family:Inter,sans-serif;color:var(--ink)}
+#stage.feed{height:1350px}
+#stage.wide{width:1920px;height:1080px;background:linear-gradient(120deg,#ffffff 0%,#f6fcf9 50%,#e4f7ee 100%)}
+#photo{position:absolute;inset:0;background-size:cover;background-position:center 18%;opacity:0}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.55) 0%,rgba(15,23,42,.25) 35%,rgba(15,23,42,.82) 100%);opacity:0}
+#hook{position:absolute;left:72px;right:72px;bottom:420px;color:#fff;opacity:0}
+.feed #hook{left:64px;right:64px;bottom:120px}
+.wide #hook{left:120px;right:auto;width:1000px;bottom:130px}
+.wide #photo{background-position:center}
+.wide #shade{background:linear-gradient(90deg,rgba(15,23,42,.82) 0%,rgba(15,23,42,.45) 50%,rgba(15,23,42,.1) 100%)}
+.wide #hook .h{font-size:108px}
+#hook .eyebrow{color:#6ee7b7}
+#hook .h{color:#fff;margin-top:24px}
+#content{position:absolute;left:72px;right:72px;top:250px;bottom:330px}
+.feed #content{left:64px;right:64px;top:64px;bottom:64px}
+.wide #content{left:120px;right:120px;top:90px;bottom:90px}
+#brand{position:absolute;left:0;top:0;right:0;display:flex;align-items:center;gap:20px;font:700 42px/1 Outfit;letter-spacing:-.8px}
+#brand img{width:66px;height:66px}
+#ex{margin-left:auto;font:600 26px/1 Inter;color:#334155;background:#e2e8e5;padding:12px 22px;border-radius:999px}
+.scene{position:absolute;left:0;right:0;top:130px;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:60px;opacity:0;visibility:hidden}
+.feed .scene{top:112px;gap:38px}
+.wide .scene{top:110px;flex-direction:row;align-items:center;justify-content:flex-start;gap:84px}
+.txt{display:flex;flex-direction:column;gap:26px}
+.feed .txt{gap:20px}
+.wide .txt{width:770px;flex:none}
+.viz{position:relative;display:flex;flex-direction:column;gap:22px}
+.wide .viz{flex:1}
+.eyebrow{font:700 27px/1 Inter;letter-spacing:3px;color:var(--green);text-transform:uppercase}
+.eyebrow.g{color:var(--soft)}
+.h{font:800 104px/1.03 Outfit;letter-spacing:-3px;color:var(--ink)}
+.feed .h{font-size:88px}
+.wide .h{font-size:92px;letter-spacing:-2.8px}
+.h em{font-style:normal;color:var(--green)}
+.h.old{font-weight:800}
+.sub{font:400 44px/1.35 Inter;color:var(--muted)}
+.feed .sub{font-size:38px}
+.wide .sub{font-size:38px}
+.wide .mono{font-size:30px}
+.mono{font:500 34px/1.3 JBM,monospace;letter-spacing:-.4px}
+.ty{position:relative}
+.ty .ghost{visibility:hidden}
+.ty .live{position:absolute;left:0;top:0;right:0}
+.card{background:#fff;border:2px solid var(--line);border-radius:28px;box-shadow:0 18px 50px rgba(15,23,42,.07);padding:34px 36px}
+.lbl{font:700 26px/1 Inter;letter-spacing:2.4px;text-transform:uppercase;color:var(--soft)}
+.lbl.gr{color:var(--green)}
+.caret{display:inline-block;width:5px;height:.82em;background:var(--bright);margin-left:5px;vertical-align:-0.06em;border-radius:2px}
+.chips{display:flex;flex-wrap:wrap;gap:14px}
+.chip{font:600 34px/1 Inter;padding:20px 30px;border-radius:999px;background:#f6f8f7;border:2px solid #cbd5e1}
+.feed .chip,.wide .chip{font-size:30px;padding:16px 26px}
+.chip.gr{background:var(--tint);border-color:var(--tint);color:#065f46}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 24px 26px 30px;border-radius:20px;background:var(--wash);border:2px solid var(--bright)}
+.pill{flex:none;font:700 24px/1 Inter;padding:14px 22px;border-radius:14px;background:var(--green);color:#fff}
+.col{display:flex;flex-direction:column;gap:20px}
+/* says */
+#sy-bar{display:flex;align-items:center;gap:22px}
+#sy-bar svg{flex:none}
+#sy-q{position:relative;font:500 38px/1.2 JBM,monospace;color:var(--ink);white-space:nowrap}
+.wide #sy-q{font-size:32px}
+#sy-strike{position:absolute;left:-6px;top:52%;height:4px;background:var(--soft);border-radius:2px;width:0}
+#sy-note{font:600 42px/1.25 Inter;color:var(--ink)}
+.feed #sy-note,.wide #sy-note{font-size:36px}
+/* backs */
+#bk-q{font:500 52px/1.3 Inter;letter-spacing:-.5px}
+.wide #bk-q,.feed #bk-q{font-size:42px}
+#bk-tag{align-self:flex-start;font:700 36px/1 Inter;padding:24px 32px;border-radius:16px;background:var(--green);color:#fff}
+/* rewrite */
+#rw-before{font:400 36px/1.35 Inter;color:var(--soft);text-decoration:line-through;text-decoration-color:#b3bbc4}
+#rw-after{font:500 38px/1.38 Inter;letter-spacing:-.3px}
+.slot{background:#fef3c7;color:#78350f;font-weight:700;padding:2px 12px;border-radius:10px;white-space:nowrap}
+/* jobs */
+.job{display:flex;flex-direction:column;gap:14px}
+.job .t{font:700 44px/1.1 Outfit;letter-spacing:-.6px}
+.job .m{font:400 28px/1.3 Inter;color:var(--body)}
+.job .c{font:700 26px/1 Inter;color:#065f46}
+.bar{height:14px;border-radius:7px;background:#e2e8e5;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--bright)}
+/* compare */
+#cp-grid{display:grid;grid-template-columns:1fr;gap:22px}
+.wide #cp-grid{grid-template-columns:1fr 1fr}
+.ver{padding:28px 28px 30px;display:flex;flex-direction:column;gap:16px}
+.ver .n{font:700 36px/1 Outfit}
+.ver .ln{height:14px;border-radius:7px;background:#cbd5e1}
+.ver .t{font:700 52px/1.1 Outfit;letter-spacing:-.8px;min-height:58px}
+.feed .ver .t{font-size:46px;min-height:52px}
+.wide .ver .t{font-size:34px;min-height:76px}
+.feed .ver .ln{display:none}
+.ver .fit{font-size:26px}
+.ver .fit{align-self:flex-start;font:700 24px/1 Inter;padding:10px 18px;border-radius:999px;background:#e2e8e5;color:#334155}
+#cp-a{border-color:var(--bright);border-width:3px}
+#cp-a .fit{background:var(--tint);color:#065f46}
+#cp-verdict{background:var(--ink);color:#f6f8f7;border-radius:22px;padding:28px 32px;font:600 34px/1.3 Inter}
+/* plan */
+.task{display:flex;align-items:center;gap:22px;font:500 36px/1.25 Inter;letter-spacing:-.3px}
+.box{flex:none;width:52px;height:52px;border-radius:14px;border:3px solid #94a3b8;position:relative;background:#fff}
+.box svg{position:absolute;inset:6px;opacity:0}
+/* proof */
+#pf-card{padding:0;overflow:hidden}
+#pf-bar{display:flex;align-items:center;gap:12px;padding:20px 28px;background:#e2e8e5}
+#pf-bar b{width:16px;height:16px;border-radius:50%;background:#94a3b8;display:block}
+#pf-url{margin-left:10px;font:500 26px/1 JBM,monospace;color:#334155}
+#pf-body{padding:30px 32px 34px;display:flex;flex-direction:column;gap:22px}
+#pf-title{font:800 52px/1.05 Outfit;letter-spacing:-1px}
+#pf-proj{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;border-radius:18px;border:2px solid #cbd5e1}
+#pf-proj .a{font:700 32px/1.1 Outfit}
+#pf-proj .b{font:400 26px/1.3 Inter;color:var(--muted);margin-top:6px}
+#pf-live{font:700 24px/1 Inter;padding:12px 22px;border-radius:999px;background:var(--green);color:#fff}
+/* upload */
+#up-zone{position:relative;height:520px;border:4px dashed #94a3b8;border-radius:32px;background:rgba(255,255,255,.6)}
+.feed #up-zone{height:440px}
+.wide #up-zone{height:500px}
+#up-doc{position:absolute;left:50%;top:60px;width:300px;margin-left:-150px;padding:28px;background:#fff;border:2px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(15,23,42,.12);display:flex;flex-direction:column;gap:14px}
+#up-doc .n{font:700 22px/1 Inter;color:var(--soft);letter-spacing:1.5px;text-transform:uppercase}
+#up-doc i{display:block;height:12px;border-radius:6px;background:#cbd5e1}
+#up-status{position:absolute;left:40px;right:40px;bottom:36px;display:flex;flex-direction:column;gap:14px;font:600 30px/1 Inter;color:var(--body)}
+/* end */
+#end{justify-content:center;gap:0;flex-direction:column;align-items:flex-start}
+.wide #end{align-items:flex-start;justify-content:center}
+#end .h{font-size:108px}
+.feed #end .h{font-size:90px}
+.wide #end .h{font-size:104px;max-width:1300px}
+#end .sub{margin-top:30px;max-width:1200px}
+#btn{margin-top:54px;background:var(--green);color:#fff;font:700 46px/1 Inter;padding:36px 56px;border-radius:24px;box-shadow:0 16px 36px rgba(4,120,87,.28)}
+#fine{margin-top:44px;font:400 28px/1.4 Inter;color:var(--soft)}
+</style></head>
+<body><div id="stage"><div id="photo"></div><div id="shade"></div>
+<div id="hook"><div class="eyebrow" id="hk-eye"></div><div class="h" id="hk-h"></div></div>
+<div id="content">
+  <div id="brand"><img src="logo-mark.svg"><span>My AI Skill Tutor</span><span id="ex">Example</span></div>
+
+  <div class="scene" id="says">
+    <div class="txt"><div class="eyebrow g">Your résumé says</div><div class="h old ty" id="sy-h"><span class="ghost"></span><span class="live"></span></div><div class="mono" id="sy-line" style="font-size:38px;color:#475569"></div></div>
+    <div class="viz"><div class="card" id="sy-card"><div id="sy-bar"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><div id="sy-q"><span id="sy-qt"></span><span id="sy-strike"></span></div></div></div>
+    <div id="sy-note">Employers aren't searching for this title.</div></div>
+  </div>
+
+  <div class="scene" id="new">
+    <div class="txt"><div class="eyebrow">Employers search for</div><div class="h ty" id="nw-h"><span class="ghost"></span><span class="live"></span></div></div>
+    <div class="viz"><div class="card col" id="nw-card"><div class="lbl" id="nw-l1">Also listed as</div><div class="chips"><span class="chip" id="nw-c1"></span><span class="chip" id="nw-c2"></span></div>
+      <div class="lbl gr" id="nw-l2" style="margin-top:10px">Search this tonight</div>
+      <div class="srow" id="nw-s1"><span class="mono" id="nw-s1t"></span><span class="pill" id="nw-p1">Copy</span></div>
+      <div class="srow" id="nw-s2"><span class="mono" id="nw-s2t"></span><span class="pill" id="nw-p2">Copy</span></div></div></div>
+  </div>
+
+  <div class="scene" id="backs">
+    <div class="txt"><div class="h" id="bk-h">Your résumé already <em>backs it.</em></div></div>
+    <div class="viz"><div class="card col" id="bk-card"><div class="lbl">From your résumé</div><div id="bk-q"></div></div><div id="bk-tag"></div></div>
+  </div>
+
+  <div class="scene" id="rewrite">
+    <div class="txt"><div class="h">Then we rewrite it <em>for that title.</em></div><div class="sub" id="rw-sub">Same facts. Nothing invented.</div></div>
+    <div class="viz"><div class="card col"><div class="lbl">Before</div><div id="rw-before">Supervised maintenance team.</div><div class="lbl gr" style="margin-top:8px">After</div><div id="rw-after" class="ty"><span class="ghost"></span><span class="live"></span></div></div></div>
+  </div>
+
+  <div class="scene" id="jobs">
+    <div class="txt"><div class="h">And we find <em>open jobs that fit.</em></div><div class="sub">Each one checked against your résumé.</div></div>
+    <div class="viz"><div class="card job" id="jb-1"><div class="t">Reliability Program Manager</div><div class="m">Regional food manufacturer · Remote</div><div class="c">Your résumé covers 7 of 9 requirements</div><div class="bar"><i id="jb-b1"></i></div></div>
+      <div class="card job" id="jb-2"><div class="t">Predictive Maintenance Lead</div><div class="m">Utility operator · Hybrid</div><div class="c">Your résumé covers 6 of 8 requirements</div><div class="bar"><i id="jb-b2"></i></div></div></div>
+  </div>
+
+  <div class="scene" id="compare">
+    <div class="txt"><div class="h" id="cp-h">Two versions of your résumé.</div><div class="sub" id="cp-sub" style="font-weight:600;color:#047857">Which one lands the better role?</div></div>
+    <div class="viz"><div id="cp-grid">
+      <div class="card ver" id="cp-a"><div class="n">Version A</div><div class="ln" style="width:92%"></div><div class="ln" style="width:74%"></div><div class="lbl" style="margin-top:8px;font-size:20px">Top match</div><div class="t ty" id="cp-at"><span class="ghost"></span><span class="live"></span></div><span class="fit" id="cp-af">Strong fit</span></div>
+      <div class="card ver" id="cp-b"><div class="n">Version B</div><div class="ln" style="width:80%"></div><div class="ln" style="width:94%"></div><div class="lbl" style="margin-top:8px;font-size:20px">Top match</div><div class="t ty" id="cp-bt"><span class="ghost"></span><span class="live"></span></div><span class="fit" id="cp-bf">Good fit</span></div>
+    </div><div id="cp-verdict">Send A for reliability roles. Send B for program roles.</div></div>
+  </div>
+
+  <div class="scene" id="plan">
+    <div class="txt"><div class="h">Three skills. Two weeks. <em>Not another course.</em></div></div>
+    <div class="viz"><div class="card col" style="gap:26px"><div class="lbl">Your two-week plan</div>
+      <div class="task"><span class="box" id="pl-b1"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span><span>Read a failure forecast and know when to overrule it</span></div>
+      <div class="task"><span class="box" id="pl-b2"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span><span>Set up maintenance logs an AI tool can use</span></div>
+      <div class="task"><span class="box" id="pl-b3"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span><span>Write a troubleshooting workflow with a sign-off step</span></div>
+      <div class="bar"><i id="pl-bar"></i></div></div></div>
+  </div>
+
+  <div class="scene" id="proof">
+    <div class="txt"><div class="h">Then <em>show the proof.</em></div><div class="sub">A public page with a project in your own field.</div></div>
+    <div class="viz"><div class="card" id="pf-card"><div id="pf-bar"><b></b><b></b><span id="pf-url">yourname.myaiskilltutor.app</span></div>
+      <div id="pf-body"><div id="pf-title">Reliability Program Lead</div><div class="chips"><span class="chip gr" id="pf-c1">Failure forecasting</span><span class="chip gr" id="pf-c2">Log structure</span><span class="chip gr" id="pf-c3">Sign-off workflow</span></div>
+      <div id="pf-proj"><div><div class="a">Maintenance Triage Analyzer</div><div class="b">Upload a log, get ranked fixes</div></div><span id="pf-live">Live</span></div></div></div></div>
+  </div>
+
+  <div class="scene" id="upload">
+    <div class="txt"><div class="h">Watch a résumé get <em>remapped.</em></div><div class="sub">A sample résumé. About a minute.</div></div>
+    <div class="viz"><div id="up-zone"><div id="up-doc"><span class="n">Sample résumé</span><i style="width:88%"></i><i style="width:70%"></i><i style="width:94%"></i><i style="width:62%"></i><i style="width:80%"></i></div>
+      <div id="up-status"><span id="up-txt">Reading the résumé</span><div class="bar"><i id="up-bar"></i></div></div></div></div>
+  </div>
+
+  <div class="scene" id="end">
+    <div class="h" id="en-h"></div><div class="sub" id="en-sub"></div><div id="btn"></div><div id="fine">About a minute. No account needed to see your map.<br>myaiskilltutor.com</div>
+  </div>
+</div></div>
+<script src="engine.js"></script>
+<script>
+const Q=new URLSearchParams(location.search); const V=Q.get('v')||'retype'; const FMT=Q.get('fmt')||'story'; const BG=Q.get('bg')||'maint'; const FPS=30;
+const PHOTO=Q.get('photo')||''; const HOOK=+(Q.get('hook')||0);
+if(FMT!=='story')$('#stage').classList.add(FMT);
+const DATA={
+ maint:{old:'Plant maintenance supervisor',line:'Ran preventive maintenance across three shifts.',nw:'Reliability Program Lead',aka:['Reliability Program Manager','Predictive Maintenance Lead'],s:['"reliability" program lead','"predictive maintenance" lead'],counts:'Counts as reliability planning',hook:'Fifteen years keeping a plant running.'},
+ claims:{old:'Senior claims adjuster',line:'Made the final call on flagged claims.',nw:'Risk & Review Analyst',aka:['Risk Operations Analyst','Claims Review Lead'],s:['"risk operations" analyst','"claims review" lead'],counts:'Counts as reviewing automated decisions',hook:'Ten years making the final call on claims.'},
+ dispatch:{old:'Fleet dispatcher',line:'Re-routed drivers around delays, every shift.',nw:'Dispatch Systems Analyst',aka:['Routing Operations Analyst','Logistics Systems Coordinator'],s:['"dispatch systems" analyst','"routing operations" analyst'],counts:'Counts as real-time triage',hook:'Twelve years keeping every truck moving.'},
+ office:{old:'Office administrator',line:'Trained every new hire on the scheduling system.',nw:'AI Enablement Specialist',aka:['AI Adoption Specialist','Operations Enablement Lead'],s:['"AI enablement" specialist','"AI adoption" specialist'],counts:'Counts as rollout and training',hook:'Nine years running the whole front office.'},
+ works:{old:'Public works coordinator',line:'Scheduled crews and tracked every work order.',nw:'Asset Program Analyst',aka:['Infrastructure Program Analyst','Asset Management Coordinator'],s:['"asset management" analyst','"capital program" analyst'],counts:'Counts as asset planning',hook:'Fourteen years keeping a city’s crews on schedule.'}
+};
+const D=DATA[BG]||DATA.maint;
+const RW='Led a [team size]-person maintenance team across three shifts, with documented uptime results.';
+const ENDS={def:{h:'Your experience has a <em>new job title.</em>',sub:'Upload your résumé. See your titles, the searches to run, and the lines that back them.',btn:'Remap my résumé free'},
+ cmp:{h:'Which version lands <em>the better role?</em>',sub:'Upload both versions of your résumé and see what each one lands.',btn:'Compare my résumés free'},
+ film:{h:'Your experience isn’t the problem. <em>The title is.</em>',sub:'Upload the résumé you already have. Your map is free.',btn:'Remap my résumé free'}};
+const TLS={retype:[['says',0,3.6],['new',3.6,5.0],['backs',8.6,3.1],['end',11.7,3.3]],
+ product:[['upload',0,3.1],['new',3.1,4.9],['backs',8.0,2.9],['rewrite',10.9,3.8],['end',14.7,3.3]],
+ compare:[['compare',0,11.4],['end',11.4,3.6]]};
+let TL=TLS[V]||TLS.retype; if(Q.get('tl'))TL=Q.get('tl').split(',').map(s=>{const [n,a,d,m]=s.split(':');return [n,+a,+d,m?m.split(';').map(x=>x.split('>').map(Number)):null];});
+const ENDV=Q.get('end')||(V==='compare'?'cmp':'def');
+function setTy(id,text){ const el=$(id); el.querySelector('.ghost').textContent=text; el._text=text; }
+function ty(id,p,caret=true){ const el=$(id); typed(el.querySelector('.live'),el._text,p,caret); }
+function rwHTML(n){ const s=RW.slice(0,n); return s.replace('[team size]','<span class="slot">[team size]</span>'); }
+// init copy
+setTy('#sy-h',D.old); $('#sy-line').textContent=D.line; setTy('#nw-h',D.nw); $('#nw-c1').textContent=D.aka[0]; $('#nw-c2').textContent=D.aka[1]; $('#nw-s1t').textContent=D.s[0]; $('#nw-s2t').textContent=D.s[1];
+$('#bk-q').textContent='“'+D.line+'”'; $('#bk-tag').textContent=D.counts;
+$('#rw-after').querySelector('.ghost').innerHTML=rwHTML(RW.length);
+setTy('#cp-at','Reliability Program Lead'); setTy('#cp-bt','Technical Program Manager');
+$('#en-h').innerHTML=ENDS[ENDV].h; $('#en-sub').textContent=ENDS[ENDV].sub; $('#btn').textContent=ENDS[ENDV].btn;
+if(PHOTO){ $('#photo').style.backgroundImage='url('+PHOTO+')'; $('#hk-eye').textContent=Q.get('hkeye')==='0'?'':D.old; $('#hk-h').textContent=D.hook; }
+function pop(t,el,a,o={}){ return appear(t,el,a,Object.assign({d:.4,y:16,s0:.96},o)); }
+const SC={
+ says(t){ ty('#sy-h',pr(t,-.4,1.2,'lin')); $('#sy-h').style.color=t>2.45?'#64748b':'#0f172a'; appear(t,'#sy-line',1.0,{y:12}); pop(t,'#sy-card',1.15);
+   const q=D.old.toLowerCase()+' jobs'; typed('#sy-qt',q,pr(t,1.4,.8,'lin'),false);
+   const sp=pr(t,2.35,.35,'inout'); $('#sy-strike').style.width=(sp*103)+'%'; $('#sy-qt').style.color=sp>.5?'#64748b':'#0f172a'; pop(t,'#sy-note',2.6); },
+ new(t){ ty('#nw-h',pr(t,.2,.95,'lin')); pop(t,'#nw-card',1.15); appear(t,'#nw-l1',1.25,{y:8}); pop(t,'#nw-c1',1.35); pop(t,'#nw-c2',1.6); appear(t,'#nw-l2',2.0,{y:8}); pop(t,'#nw-s1',2.1); pop(t,'#nw-s2',2.45);
+   const c=t>3.3; const p=$('#nw-p1'); p.textContent=c?'Copied':'Copy'; p.style.background=c?'#0f172a':'#047857'; st(p,{s:1+0.12*Math.sin(Math.PI*clamp((t-3.3)/.3))}); },
+ backs(t){ appear(t,'#bk-h',.05,{y:14}); pop(t,'#bk-card',.35); pop(t,'#bk-tag',1.1,{s0:.9}); },
+ rewrite(t){ appear(t,'#rw-sub',.3,{y:10}); const n=Math.round(pr(t,.7,1.5,'lin')*RW.length); const live=$('#rw-after .live'); live.innerHTML=rwHTML(n)+((n>0&&n<RW.length)?'<span class="caret"></span>':'');
+   const sl=live.querySelector('.slot'); if(sl){ const k=clamp((t-2.4)/.5); sl.style.boxShadow=`0 0 0 ${6*Math.sin(Math.PI*k)}px rgba(245,158,11,.35)`; } },
+ jobs(t){ pop(t,'#jb-1',.35); pop(t,'#jb-2',.75); $('#jb-b1').style.width=(pr(t,.8,.8,'out')*78)+'%'; $('#jb-b2').style.width=(pr(t,1.2,.8,'out')*75)+'%'; },
+ compare(t){ pop(t,'#cp-a',.25); pop(t,'#cp-b',.5); appear(t,'#cp-sub',2.6,{y:10}); ty('#cp-at',pr(t,3.6,.8,'lin')); pop(t,'#cp-af',4.5,{s0:.8}); ty('#cp-bt',pr(t,5.2,.8,'lin')); pop(t,'#cp-bf',6.1,{s0:.8}); pop(t,'#cp-verdict',7.4); },
+ plan(t){ [['#pl-b1',.7],['#pl-b2',1.2]].forEach(([id,a])=>{ const p=pr(t,a,.3,'back'); const b=$(id); b.style.background=p>0?'#047857':'#fff'; b.style.borderColor=p>0?'#047857':'#94a3b8'; b.querySelector('svg').style.opacity=p>0?1:0; st(b,{s:p>0?.8+.2*p:1}); });
+   $('#pl-bar').style.width=(kf(t,[[.6,0],[1.0,33],[1.2,33],[1.6,66]])) +'%'; },
+ proof(t){ pop(t,'#pf-card',.3); pop(t,'#pf-c1',.9,{s0:.8}); pop(t,'#pf-c2',1.1,{s0:.8}); pop(t,'#pf-c3',1.3,{s0:.8}); pop(t,'#pf-proj',1.7); pop(t,'#pf-live',2.2,{s0:.6}); },
+ upload(t){ const p=pr(t,.25,.8,'out'); st('#up-doc',{o:pr(t,.2,.3),y:(1-p)*-160,r:(1-p)*-5}); const g=pr(t,1.1,1.6,'inout'); $('#up-bar').style.width=(g*100)+'%'; $('#up-txt').textContent=g>=1?'Map ready':'Reading the résumé'; st('#up-status',{o:pr(t,.9,.3)}); },
+ end(t){ appear(t,'#en-h',.05,{y:20}); appear(t,'#en-sub',.4,{y:14}); pop(t,'#btn',.75); appear(t,'#fine',1.1,{y:8}); const pu=clamp((t-1.6)/.5); st('#btn',{s:(pr(t,.75,.4,'out5')*.04+.96)*(1+.03*Math.sin(Math.PI*pu)),o:pr(t,.75,.4,'out5')}); }
+};
+window.frame=function(f){ const t0=f/FPS; const hk=!!(PHOTO&&HOOK>0); const t=hk?t0-HOOK:t0; let cur='';
+  if(hk){ const hv=1-pr(t0,HOOK-.3,.3,'inout'); $('#photo').style.transform=`scale(${1.05+.06*clamp(t0/HOOK)})`; st('#photo',{o:hv}); st('#shade',{o:hv}); st('#hook',{o:hv}); st('#content',{o:1-hv}); }
+  TL.forEach(([n,a,d,m],i)=>{ const el=$('#'+n); const last=i===TL.length-1; const first=i===0;
+    let o=first?1:pr(t,a,.3,'out'); if(!last)o*=1-pr(t,a+d-.25,.25,'in'); if(t<a||(!last&&t>=a+d))o=0; st(el,{o}); if(o>0){ SC[n](m?kf(t-a,m,'lin'):t-a); cur=n; } });
+  st('#ex',{o:cur==='end'?0:1}); };
+(async()=>{ await document.fonts.ready; if(PHOTO){ await new Promise(r=>{const im=new Image();im.onload=r;im.onerror=r;im.src=PHOTO;}); } window.READY=true; })();
+</script></body></html>
