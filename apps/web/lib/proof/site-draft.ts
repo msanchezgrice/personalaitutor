@@ -70,7 +70,7 @@ export function buildProofSiteDraftPrompt(input: { map: CareerMap; profile: Proo
     "- Do not claim work the person has not done, tools they have not used, or results they have not reported.",
     "- Each translation must come from one translation in the facts: keep its meaning, you may shorten it.",
     '- Each translation\'s "now" is the skill the old work maps to, the direction the person is heading. It is not work they have done. Never write that the person already runs, leads, builds or uses AI systems unless a "before" line in the facts says so.',
-    '- In the tagline and bio, describe the new title as where the person is taking their experience (for example "I am taking six years of support work into AI support operations"), not as their current job.',
+    '- In the tagline and bio, describe the new title as where the person is taking their experience (for example "I am taking six years of support work into AI support operations"), not as their current job. State a number of years only when the facts give one; never write "about N years".',
     input.strict
       ? "- Your last answer broke these rules. This time copy each translation's before and now exactly as written in the facts, and use no digits anywhere except copied from the facts."
       : "",
@@ -80,7 +80,7 @@ export function buildProofSiteDraftPrompt(input: { map: CareerMap; profile: Proo
     "",
     "Return STRICT JSON with exactly these keys:",
     "{",
-    '  "tagline": string, 8-110 characters. One sentence in the first person on what the person did and where they are taking it, built from the translations (e.g. "I ran game launches for seven years and now build the workflows that run them.").',
+    '  "tagline": string, 8-110 characters. One sentence in the first person on what the person did and where they are taking it, built from the translations (e.g. "I ran game launches for seven years. I am taking that into go-to-market engineering."). Do not write "I now build", "I now run" or any other claim of current AI work.',
     '  "bio": string, 40-600 characters. Two to four first-person sentences: what they did before, the kind of work it maps to, and what they are building next to prove it. Only the facts.',
     '  "translations": array of 2-6 objects { "before": string 4-160 chars, "now": string 4-90 chars }, in the same order as the facts.',
     "}",
