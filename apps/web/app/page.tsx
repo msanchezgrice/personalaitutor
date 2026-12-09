@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
 import { LandingPage } from "@/components/landing/landing-page";
 import { LANDING_FAQS, LANDING_META_DESCRIPTION, LANDING_META_TITLE } from "@/components/landing/landing-content";
-import { landingGuides, landingRemappedRoutes } from "@/components/landing/landing-data";
 import { getAuthSeed } from "@/lib/auth";
 import {
   BRAND_NAME,
@@ -87,8 +86,7 @@ export const metadata: Metadata = {
   },
 };
 
-// Per request: the header depends on the visitor's session, and the Remapped
-// list on today's date.
+// Per request: the header depends on the visitor's session.
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
@@ -98,7 +96,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <LandingPage signedIn={signedIn} remappedRoutes={landingRemappedRoutes()} guides={landingGuides()} />
+      <LandingPage signedIn={signedIn} />
       <HomePageTracking />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(websiteLd) }} />
