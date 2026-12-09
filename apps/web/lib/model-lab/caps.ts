@@ -1,6 +1,8 @@
 import "server-only";
 
+import { after } from "next/server";
 import type { ModelLabConfig } from "@/lib/model-lab/config";
+import { modelLabNearCapThreshold, sendModelLabCapAlert, type ModelLabCapAlertKind } from "@/lib/model-lab/cap-alert";
 import { countCountedModelLabRuns, countModelLabComparesSince, isModelLabRunActive } from "@/lib/model-lab/store";
 import type { ModelLabRun } from "@/lib/model-lab/types";
 
@@ -31,10 +33,24 @@ export async function checkTrainingCaps(input: {
     };
   }
   const total = await countCountedModelLabRuns({ sinceIso });
-  if (total >= input.config.globalRunsPerMonth) {
+  const cap = input.config.globalRunsPerMonth;
+  if (total >= cap) {
+    scheduleCapAlert("hit", total, cap);
     return { ok: false, code: "MODEL_LAB_BUSY", message: "The lab has reached its training limit for now. Try again later.", runsLeft };
   }
+  // This run will be number total + 1: warn once when it reaches 80% of the cap.
+  if (total + 1 === modelLabNearCapThreshold(cap)) scheduleCapAlert("near", total + 1, cap);
   return { ok: true, runsLeft };
+}
+
+/** Sends the alert after the response; outside a request (tests, scripts) it just runs. */
+function scheduleCapAlert(kind: ModelLabCapAlertKind, total: number, cap: number) {
+  const send = () => sendModelLabCapAlert({ kind, total, cap }).catch(() => undefined);
+  try {
+    after(send);
+  } catch {
+    void send();
+  }
 }
 
 export async function runsLeftThisMonth(input: { learnerProfileId: string; config: ModelLabConfig }): Promise<number> {
