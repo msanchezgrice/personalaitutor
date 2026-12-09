@@ -1164,7 +1164,7 @@
       Array.prototype.forEach.call(
         document.querySelectorAll("[data-public-profile-link='1'], a[href='/u/alex-chen-ai/'], a[href='/u/test-user-0001/'], a[href='/u/alex-chen-ai'], a[href='/u/test-user-0001']"),
         function (node) {
-          setPublicProfileLinkState(node, "/u/" + ctx.handle + "/", true);
+          setPublicProfileLinkState(node, "/u/" + ctx.handle, true);
         },
       );
     } else {
@@ -1235,19 +1235,25 @@
     node.setAttribute("href", value);
   }
 
+  // A learner with a published profile gets a link to /u/{handle}; otherwise
+  // the link is hidden (never a dead href="#").
   function setPublicProfileLinkState(node, url, enabled) {
     if (!node) return;
     if (enabled && url) {
       node.setAttribute("href", url);
       node.setAttribute("data-analytics-destination", url);
       node.removeAttribute("aria-disabled");
+      node.removeAttribute("aria-hidden");
+      node.removeAttribute("tabindex");
+      node.style.display = "";
       node.classList.remove("opacity-50", "pointer-events-none");
       return;
     }
-    node.setAttribute("href", "#");
-    node.setAttribute("data-analytics-destination", "/dashboard/profile/");
-    node.setAttribute("aria-disabled", "true");
-    node.classList.add("opacity-50", "pointer-events-none");
+    node.setAttribute("href", "/dashboard/profile");
+    node.setAttribute("data-analytics-destination", "/dashboard/profile");
+    node.setAttribute("aria-hidden", "true");
+    node.setAttribute("tabindex", "-1");
+    node.style.display = "none";
   }
 
   function renameSocialNavLabels() {
@@ -1899,7 +1905,7 @@
 
     var publicProfileLinks = document.querySelectorAll("[data-public-profile-link='1'], a[href='/u/alex-chen-ai/'], a[href='/u/test-user-0001/'], a[href='/u/alex-chen-ai'], a[href='/u/test-user-0001']");
     Array.prototype.forEach.call(publicProfileLinks, function (link) {
-      setPublicProfileLinkState(link, user.handle ? "/u/" + user.handle + "/" : null, Boolean(user.published));
+      setPublicProfileLinkState(link, user.handle ? "/u/" + user.handle : null, Boolean(user.published));
     });
 
     var greeting = document.querySelector("[data-dashboard-greeting='1']") ||
