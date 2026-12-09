@@ -29,11 +29,11 @@ export type TutorStarterInput = {
   nextModuleTitle?: string | null;
 };
 
-function roleWords(targetTitle: string | null): { asA: string; role: string } {
+function roleWords(targetTitle: string | null): { asA: string; role: string; workOf: string } {
   const title = clipText(targetTitle, 80);
-  if (!title) return { asA: "in the role I'm moving into", role: "the role I'm moving into" };
+  if (!title) return { asA: "in my new role", role: "my new role", workOf: "the work of my new role" };
   const article = /^[aeiou]/i.test(title) ? "an" : "a";
-  return { asA: `as ${article} ${title}`, role: title };
+  return { asA: `as ${article} ${title}`, role: title, workOf: `the work of ${article} ${title}` };
 }
 
 function firstSkill(module: TutorStarterInput["module"]): string | null {
@@ -42,7 +42,7 @@ function firstSkill(module: TutorStarterInput["module"]): string | null {
 }
 
 export function buildTutorStarterPrompts(input: TutorStarterInput): TutorStarterPrompt[] {
-  const { asA, role } = roleWords(input.targetTitle);
+  const { asA, role, workOf } = roleWords(input.targetTitle);
   const prompts: TutorStarterPrompt[] = [];
   const module = input.module;
 
@@ -58,7 +58,7 @@ export function buildTutorStarterPrompts(input: TutorStarterInput): TutorStarter
       prompts.push({
         id: "walk-first-step",
         label: "Walk me through step 1",
-        prompt: `Walk me through step 1 of "${title}" (${clipText(module.steps[0], 90)}). What do I paste in, and what should I get back?`,
+        prompt: `Walk me through step 1 of "${title}": ${clipText(module.steps[0], 90)}. What do I paste in, and what should I get back?`,
       });
     } else if (module.kind === "lab") {
       prompts.push({
@@ -104,7 +104,7 @@ export function buildTutorStarterPrompts(input: TutorStarterInput): TutorStarter
   prompts.push({
     id: "experience-to-proof",
     label: "Turn my experience into proof",
-    prompt: `Which part of my past work could I turn into a small AI project that shows I can do the job ${asA}?`,
+    prompt: `Which part of my past work could I turn into a small AI project that shows I can do ${workOf}?`,
   });
   const project = clipText(input.projectTitle, 80);
   if (project) {

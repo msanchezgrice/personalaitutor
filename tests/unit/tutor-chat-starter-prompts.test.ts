@@ -35,7 +35,7 @@ describe("buildTutorStarterPrompts", () => {
       expect(entry.prompt).not.toContain("null");
       expect(entry.prompt).not.toContain("undefined");
     }
-    expect(prompts[0].prompt).toContain("in the role I'm moving into");
+    expect(prompts[0].prompt).toContain("in my new role");
   });
 
   test("a Model Lab lesson asks how to do it in the lab", () => {

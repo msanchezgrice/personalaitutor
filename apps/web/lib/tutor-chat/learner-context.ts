@@ -89,7 +89,7 @@ function dateOnly(value: string | null | undefined): string | null {
 
 function list(values: string[], max: number, itemMax = 90): string {
   return values
-    .map((value) => clipText(value, itemMax))
+    .map((value) => clipText(String(value ?? "").trim().replace(/[.;]+$/, ""), itemMax))
     .filter(Boolean)
     .slice(0, max)
     .join("; ");
