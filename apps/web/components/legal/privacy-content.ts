@@ -240,7 +240,7 @@ const sections: LegalSection[] = [
           "When you create an account, start checkout and start your free trial (sent as StartTrial, with no amount), your browser and our server tell Meta, and we tell Google.",
           "When you start onboarding, start or finish the AI readiness assessment, or finish onboarding, we tell Meta the same way. Finishing the assessment is also reported to Google as a lead.",
           "When our server reports a step to Meta, it includes your IP address, browser type, the page address (with any map link replaced) and the Meta cookie ids in your browser. When it reports a step to Google, it includes the Google ad click id, and only if you arrived from a Google ad.",
-          "When your first payment goes through, our server tells Meta about the purchase (Purchase), with the amount and a hashed (scrambled) copy of your email address and account id, so Meta can match it to an ad. If you arrived from a Google ad, we tell Google about the purchase with the ad click id. This is the only ad event that carries your email address, and only in hashed form.",
+          "When your first payment goes through, our server tells Meta about the purchase and subscription (Purchase and Subscribe), with the amount and a hashed (scrambled) copy of your email address and account id, so Meta can match it to an ad. If you arrived from a Google ad, we tell Google about the purchase with the ad click id. This is the only ad event that carries your email address, and only in hashed form.",
           "No résumé text, map content, map id or map link is sent in any ad event.",
         ],
       },

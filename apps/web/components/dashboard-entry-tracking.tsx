@@ -52,6 +52,16 @@ export function DashboardEntryTracking({
       sessionId: checkoutSessionId,
       source: "dashboard_billing_success",
     });
+    captureAnalyticsEvent("trial_started", {
+      funnel: "acquisition_activation",
+      checkout_session_id: checkoutSessionId,
+      source: "dashboard_billing_success",
+    });
+    captureAnalyticsEvent("billing_checkout_completed", {
+      funnel: "acquisition_activation",
+      checkout_session_id: checkoutSessionId,
+      source: "dashboard_billing_success",
+    });
 
     try {
       window.sessionStorage.setItem(storageKey, "1");

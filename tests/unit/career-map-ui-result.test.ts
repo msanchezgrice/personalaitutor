@@ -105,11 +105,13 @@ describe("career map result view", () => {
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
     expect(html).toContain("Start building, free for 7 days");
-    expect(html).toContain("Then $49.99 per month. Card required. Cancel any time.");
+    expect(html).toContain("Free map now. $49.99/mo only if you start the 7-day trial — card required, cancel anytime.");
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
 
-    // Save + share + disclaimer
+    // Save + share + disclaimer (both top #save and bottom Proof Plan capture)
     expect(html).toContain("Keep this map");
+    expect(html).toContain("Not ready for the trial? Email me my map");
+    expect(html).toContain('data-testid="career-map-email-form-proof"');
     expect(html).toContain("Email me my map");
     expect(html).toContain('href="#save"');
     expect(html).toContain("Copy link");
@@ -192,11 +194,14 @@ describe("career map catalog lookups", () => {
 });
 
 describe("career map status states", () => {
-  test("generating state explains the wait and refreshes itself", () => {
+  test("generating state explains the wait and shows staged steps while refreshing", () => {
     const html = renderToStaticMarkup(createElement(CareerMapGeneratingState));
     expect(html).toContain("Your map is still being drawn");
     expect(html).toContain("10 to 30 seconds");
     expect(html).toContain("checks again every few seconds");
+    expect(html).toContain("Reading your résumé lines…");
+    expect(html).toContain("Mapping AI-era titles…");
+    expect(html).toContain("Drafting your proof plan…");
   });
 
   test("failed state gives a human reason and a retry link to /map", () => {

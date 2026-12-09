@@ -293,12 +293,26 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
               className="rm-btn rm-btn--primary rm-btn--lg"
               testId="career-map-cta-proof"
             />
-            <span className={styles.ctaNote}>
+            <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
                 ? "Proof Studio is part of the Career Builder plan."
-                : "Then $49.99 per month. Card required. Cancel any time. Or save 50% with Annual ($299/year) at checkout."}
+                : "Free map now. $49.99/mo only if you start the 7-day trial — card required, cancel anytime. Or save 50% with Annual ($299/year) at checkout."}
             </span>
           </div>
+          {showEmailForm ? (
+            <div className={styles.proofEmailWrap}>
+              <CareerMapEmailForm
+                token={token}
+                mapId={mapId}
+                placement="proof_plan"
+                inputId="save-email-proof"
+                testId="career-map-email-form-proof"
+                heading="Not ready for the trial? Email me my map"
+                description="Keep your free map link in your inbox so you can revisit your route, gaps and proof plan anytime."
+                buttonVariant="ink"
+              />
+            </div>
+          ) : null}
         </section>
 
         <section className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="About this map">
