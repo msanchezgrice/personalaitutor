@@ -79,8 +79,8 @@ describe("career map input validation", () => {
 describe("career map progress copy", () => {
   test("messages advance with elapsed time and never show a percentage", () => {
     expect(careerMapProgressMessage(0)).toBe(CAREER_MAP_PROGRESS_STAGES[0].message);
-    expect(careerMapProgressMessage(9)).toContain(`${CAREER_MAP_TITLES.length} AI-era titles`);
-    expect(careerMapProgressMessage(14)).toContain("proof plan");
+    expect(careerMapProgressMessage(6)).toContain(`${CAREER_MAP_TITLES.length} AI-era titles`);
+    expect(careerMapProgressMessage(12)).toContain("proof plan");
     expect(careerMapProgressMessage(20)).toContain("your own words");
     expect(careerMapProgressMessage(500)).toBe(CAREER_MAP_PROGRESS_STAGES[CAREER_MAP_PROGRESS_STAGES.length - 1].message);
     for (const stage of CAREER_MAP_PROGRESS_STAGES) expect(stage.message).not.toMatch(/%/);
@@ -88,15 +88,15 @@ describe("career map progress copy", () => {
     expect([...thresholds].sort((a, b) => a - b)).toEqual(thresholds);
   });
 
-  test("three-step progress narrative transitions cleanly through the ~23s wait", () => {
+  test("three-step progress narrative transitions cleanly through the wait", () => {
     expect(CAREER_MAP_PROGRESS_STEPS.map((s) => s.label)).toEqual([
       "Reading your résumé lines…",
       "Mapping AI-era titles…",
       "Drafting your proof plan…",
     ]);
     expect(careerMapProgressStepStates(2).map((s) => s.state)).toEqual(["active", "pending", "pending"]);
-    expect(careerMapProgressStepStates(9).map((s) => s.state)).toEqual(["done", "active", "pending"]);
-    expect(careerMapProgressStepStates(16).map((s) => s.state)).toEqual(["done", "done", "active"]);
+    expect(careerMapProgressStepStates(6).map((s) => s.state)).toEqual(["done", "active", "pending"]);
+    expect(careerMapProgressStepStates(12).map((s) => s.state)).toEqual(["done", "done", "active"]);
     expect(careerMapProgressStepStates(23, true).map((s) => s.state)).toEqual(["done", "done", "done"]);
   });
 
