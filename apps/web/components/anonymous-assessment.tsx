@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ASSESSMENT_QUIZ_QUESTIONS } from "@/lib/assessment-quiz";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
+import styles from "./assessment.module.css";
 
 /**
  * Anonymous assessment flow — no account required. Role + goals + quiz run
@@ -298,379 +299,326 @@ export function AnonymousAssessment({ viewer = null }: { viewer?: AssessmentView
   const stepIndex = step === "role" ? 1 : step === "goals" ? 2 : step === "quiz" ? 3 : step === "generating" ? 4 : 5;
   const progressPercent = stepIndex * 20;
 
-  const inputClass =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder:text-gray-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-colors";
-  const labelClass = "block text-sm font-medium mb-2 text-gray-300";
+  const choiceClass = (on: boolean) => (on ? `${styles.choice} ${styles.choiceOn}` : styles.choice);
 
   return (
-    <div className="relative min-h-screen bg-[#0b0f19] text-gray-200 overflow-x-hidden px-4 py-10 md:px-6">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px]"
-        style={{ background: "radial-gradient(ellipse at top, rgba(16,185,129,0.12), transparent 60%)" }}
-      />
-      <div className="relative max-w-3xl mx-auto">
-        <div className="text-center mb-8">
-          <a href="/" className="inline-flex items-center gap-3 mb-2">
-            <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-10 w-10 object-contain" />
-            <span className="font-[Outfit] font-bold text-3xl tracking-tight text-white">My AI Skill Tutor</span>
-          </a>
-          <p className="text-sm text-gray-400">
-            {viewer
-              ? `Signed in as ${viewer.email ?? viewer.name ?? "your account"} · Retakes update your saved score · ~2 minutes`
-              : "Free AI-readiness assessment · No account required · ~2 minutes"}
-          </p>
+    <div className={styles.narrow}>
+      <p className={`rm-small ${styles.intro}`}>
+        {viewer
+          ? `Signed in as ${viewer.email ?? viewer.name ?? "your account"} · Retakes update your saved score · ~2 minutes`
+          : "Free AI-readiness assessment · No account required · ~2 minutes"}
+      </p>
+
+      <div className={`rm-card rm-card--raised ${styles.card}`}>
+        <div className={styles.head}>
+          <h1 className="rm-h3">
+            {step === "role" && "Your role"}
+            {step === "goals" && "Goals and context"}
+            {step === "quiz" && "Your AI habits"}
+            {step === "generating" && "Building your report"}
+            {step === "email" && "Your score is ready"}
+          </h1>
+          <span className={styles.stepCount}>Step {stepIndex} of 5</span>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 md:p-10 shadow-2xl backdrop-blur">
-          <div className="flex items-center justify-between mb-5">
-            <h1 className="text-2xl md:text-3xl font-[Outfit] font-semibold text-white">
-              {step === "role" && "Your Role"}
-              {step === "goals" && "Goals & Context"}
-              {step === "quiz" && "Your AI Habits"}
-              {step === "generating" && "Building Your Report"}
-              {step === "email" && "Your Score Is Ready"}
-            </h1>
-            <span className="text-xs uppercase tracking-[0.18em] text-emerald-400 font-semibold">Step {stepIndex}/5</span>
-          </div>
+        <div className={styles.progress} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-label="Assessment progress">
+          <span style={{ width: `${progressPercent}%` }} />
+        </div>
 
-          <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-8">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
+        {error ? (
+          <div className="rm-alert rm-alert--error" role="alert">
+            {error}
           </div>
+        ) : null}
 
-          {error ? (
-            <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-              {error}
+        {step === "role" ? (
+          <div className={styles.fields}>
+            <div>
+              <label className="rm-label" htmlFor="assessment-career">Career category</label>
+              <select
+                id="assessment-career"
+                value={careerCategory}
+                onChange={(event) => setCareerCategory(event.target.value as (typeof careerCategoryOptions)[number]["value"])}
+                className="rm-select"
+              >
+                {careerCategoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          ) : null}
-
-          {step === "role" ? (
-            <div className="space-y-5">
+            <div>
+              <label className="rm-label" htmlFor="assessment-title">Job title (optional)</label>
+              <input
+                id="assessment-title"
+                type="text"
+                value={jobTitle}
+                onChange={(event) => setJobTitle(event.target.value)}
+                placeholder="e.g., Senior Product Manager"
+                className="rm-input"
+              />
+            </div>
+            <div className={styles.two}>
               <div>
-                <label className={labelClass}>Career Category</label>
+                <label className="rm-label" htmlFor="assessment-years">Years of experience</label>
                 <select
-                  value={careerCategory}
-                  onChange={(event) => setCareerCategory(event.target.value as (typeof careerCategoryOptions)[number]["value"])}
-                  className={inputClass}
+                  id="assessment-years"
+                  value={yearsExperience}
+                  onChange={(event) => setYearsExperience(event.target.value as (typeof yearsExperienceOptions)[number]["value"])}
+                  className="rm-select"
                 >
-                  {careerCategoryOptions.map((option) => (
-                    <option key={option.value} value={option.value} className="bg-[#0b0f19]">
+                  {yearsExperienceOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Job Title (optional)</label>
-                <input
-                  type="text"
-                  value={jobTitle}
-                  onChange={(event) => setJobTitle(event.target.value)}
-                  placeholder="e.g., Senior Product Manager"
-                  className={inputClass}
-                />
+                <label className="rm-label" htmlFor="assessment-company">Company size</label>
+                <select id="assessment-company" value={companySize} onChange={(event) => setCompanySize(event.target.value)} className="rm-select">
+                  {companySizeOptions.map((option) => (
+                    <option key={option.value || "none"} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label className={labelClass}>Years of Experience</label>
-                  <select
-                    value={yearsExperience}
-                    onChange={(event) => setYearsExperience(event.target.value as (typeof yearsExperienceOptions)[number]["value"])}
-                    className={inputClass}
+            </div>
+            <div>
+              <label className="rm-label" htmlFor="assessment-situation">Current situation</label>
+              <select
+                id="assessment-situation"
+                value={situation}
+                onChange={(event) => setSituation(event.target.value as (typeof situationOptions)[number]["value"])}
+                className="rm-select"
+              >
+                {situationOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        ) : null}
+
+        {step === "goals" ? (
+          <div className={styles.fields}>
+            <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
+              <legend className="rm-label">What are you here to do?</legend>
+              <div className={styles.choices}>
+                {goalOptions.map((goal) => {
+                  const checked = goals.includes(goal.value);
+                  return (
+                    <label key={goal.value} className={choiceClass(checked)}>
+                      <input type="checkbox" checked={checked} onChange={() => toggleGoal(goal.value)} />
+                      {goal.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <div>
+              <p className="rm-label" id="assessment-comfort">How comfortable are you with AI tools today?</p>
+              <div className={styles.choices3} role="group" aria-labelledby="assessment-comfort">
+                {[
+                  { value: 2, label: "Beginner" },
+                  { value: 3, label: "Intermediate" },
+                  { value: 5, label: "Advanced" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setAiComfort(option.value)}
+                    className={choiceClass(aiComfort === option.value)}
+                    aria-pressed={aiComfort === option.value}
                   >
-                    {yearsExperienceOptions.map((option) => (
-                      <option key={option.value} value={option.value} className="bg-[#0b0f19]">
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={labelClass}>Company Size</label>
-                  <select value={companySize} onChange={(event) => setCompanySize(event.target.value)} className={inputClass}>
-                    {companySizeOptions.map((option) => (
-                      <option key={option.value || "none"} value={option.value} className="bg-[#0b0f19]">
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className={labelClass}>Current Situation</label>
-                <select
-                  value={situation}
-                  onChange={(event) => setSituation(event.target.value as (typeof situationOptions)[number]["value"])}
-                  className={inputClass}
-                >
-                  {situationOptions.map((option) => (
-                    <option key={option.value} value={option.value} className="bg-[#0b0f19]">
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
-          ) : null}
-
-          {step === "goals" ? (
-            <div className="space-y-6">
-              <div>
-                <label className={labelClass}>What are you here to do?</label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {goalOptions.map((goal) => {
-                    const checked = goals.includes(goal.value);
-                    return (
-                      <label
-                        key={goal.value}
-                        className={`rounded-xl border px-3 py-2.5 text-sm cursor-pointer transition-colors ${
-                          checked
-                            ? "border-emerald-400/60 bg-emerald-500/10 text-emerald-300"
-                            : "border-white/10 bg-white/5 text-gray-300 hover:border-emerald-400/40"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mr-2 align-middle accent-emerald-500"
-                          checked={checked}
-                          onChange={() => toggleGoal(goal.value)}
-                        />
-                        {goal.label}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-              <div>
-                <label className={labelClass}>How comfortable are you with AI tools today?</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: 2, label: "Beginner" },
-                    { value: 3, label: "Intermediate" },
-                    { value: 5, label: "Advanced" },
-                  ].map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setAiComfort(option.value)}
-                      className={`rounded-xl border px-3 py-2.5 text-sm transition-colors ${
-                        aiComfort === option.value
-                          ? "border-emerald-400/60 bg-emerald-500/10 text-emerald-300"
-                          : "border-white/10 bg-white/5 text-gray-300 hover:border-emerald-400/40"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className={labelClass}>LinkedIn Profile (optional)</label>
-                <input
-                  type="url"
-                  value={linkedinUrl}
-                  onChange={(event) => setLinkedinUrl(event.target.value)}
-                  placeholder="https://linkedin.com/in/your-profile"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Paste your resume or LinkedIn summary (optional — sharpens your report)</label>
-                <textarea
-                  value={resumeText}
-                  onChange={(event) => setResumeText(event.target.value)}
-                  rows={4}
-                  placeholder="A few lines about what you do, what you've shipped, and the tools you use..."
-                  className={inputClass}
-                />
-              </div>
+            <div>
+              <label className="rm-label" htmlFor="assessment-linkedin">LinkedIn profile (optional)</label>
+              <input
+                id="assessment-linkedin"
+                type="url"
+                value={linkedinUrl}
+                onChange={(event) => setLinkedinUrl(event.target.value)}
+                placeholder="https://linkedin.com/in/your-profile"
+                className="rm-input"
+              />
             </div>
-          ) : null}
-
-          {step === "quiz" ? (
-            <div className="space-y-7">
-              {ASSESSMENT_QUIZ_QUESTIONS.map((question, index) => (
-                <div key={question.id}>
-                  <p className="mb-3 text-[15px] text-white">
-                    <span className="mr-2 text-emerald-400 font-semibold">{index + 1}.</span>
-                    {question.question}
-                  </p>
-                  <div className="grid grid-cols-5 gap-2">
-                    {[1, 2, 3, 4, 5].map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setAnswer(question.id, value)}
-                        className={`rounded-lg border py-2 text-sm font-medium transition-colors ${
-                          answers[question.id] === value
-                            ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-300"
-                            : "border-white/10 bg-white/5 text-gray-400 hover:border-emerald-400/40"
-                        }`}
-                      >
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-1.5 flex justify-between text-[11px] text-gray-500">
-                    <span>{question.lowLabel}</span>
-                    <span>{question.highLabel}</span>
-                  </div>
-                </div>
-              ))}
+            <div>
+              <label className="rm-label" htmlFor="assessment-resume">Paste your resume or LinkedIn summary (optional — sharpens your report)</label>
+              <textarea
+                id="assessment-resume"
+                value={resumeText}
+                onChange={(event) => setResumeText(event.target.value)}
+                rows={4}
+                placeholder="A few lines about what you do, what you've shipped, and the tools you use..."
+                className="rm-textarea"
+              />
             </div>
-          ) : null}
+          </div>
+        ) : null}
 
-          {step === "generating" ? (
-            <div className="py-12 text-center">
-              <div className="mx-auto mb-6 h-16 w-16 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin" />
-              <h2 className="text-2xl font-[Outfit] font-semibold text-white mb-5">Analyzing your answers…</h2>
-              <div className="max-w-md mx-auto rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-5 py-4 text-sm text-emerald-200">
-                {generatingSteps[generatingIndex]}
-              </div>
-              <p className="mt-4 text-xs text-gray-500">This usually takes 15-30 seconds.</p>
-            </div>
-          ) : null}
-
-          {step === "email" ? (
-            <div className="space-y-7">
-              <div className="text-center">
-                <div className="mx-auto relative h-36 w-36 mb-4">
-                  <div
-                    className="h-full w-full rounded-full"
-                    style={{
-                      background: `conic-gradient(#10b981 ${(score ?? 0) * 3.6}deg, rgba(255,255,255,0.08) 0deg)`,
-                    }}
-                  />
-                  <div className="absolute inset-3 rounded-full bg-[#0d1322] flex flex-col items-center justify-center">
-                    <span className="text-5xl font-bold text-emerald-400">{score ?? "–"}</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400 mt-1">
-                      AI-Readiness
-                    </span>
-                  </div>
-                </div>
-                <h2 className="text-2xl font-[Outfit] font-semibold text-white">
-                  Your AI-readiness score is {score ?? "ready"}.
-                </h2>
-                <p className="mt-2 text-sm text-gray-400 max-w-md mx-auto">
-                  {viewer
-                    ? "Your full report — strengths, skill gaps ranked by market impact, and a 30-day plan — is saved to your account."
-                    : "Your full report — strengths, skill gaps ranked by market impact, and a 30-day plan — is ready. Enter your email and we'll send you the link so you can come back to it any time."}
+        {step === "quiz" ? (
+          <div className={styles.fields}>
+            {ASSESSMENT_QUIZ_QUESTIONS.map((question, index) => (
+              <div key={question.id} role="group" aria-labelledby={`assessment-q-${question.id}`}>
+                <p className={styles.question} id={`assessment-q-${question.id}`}>
+                  <span className={styles.questionNo}>{index + 1}.</span>
+                  {question.question}
                 </p>
-              </div>
-              {viewer ? (
-                <>
-                  <div className="mx-auto flex max-w-md flex-col gap-3 sm:flex-row">
-                    <a
-                      href={reportPath ?? "/dashboard/"}
-                      className="flex-1 whitespace-nowrap rounded-xl bg-emerald-500 px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-400"
-                    >
-                      View Full Report
-                    </a>
-                    <a
-                      href="/dashboard/"
-                      className="flex-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-center text-sm font-semibold text-gray-200 transition hover:border-white/25"
-                    >
-                      Back to Dashboard
-                    </a>
-                  </div>
-                  <p className="text-center text-xs text-gray-500">
-                    Retakes append to your score history and re-anchor your 30-day plan to this week.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void submitEmail();
-                    }}
-                    className="mx-auto flex max-w-md flex-col gap-3 sm:flex-row"
-                  >
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@work-email.com"
-                      className={inputClass}
-                    />
+                <div className={styles.scale}>
+                  {[1, 2, 3, 4, 5].map((value) => (
                     <button
-                      type="submit"
-                      disabled={emailBusy}
-                      className="whitespace-nowrap rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
+                      key={value}
+                      type="button"
+                      onClick={() => setAnswer(question.id, value)}
+                      className={choiceClass(answers[question.id] === value)}
+                      aria-pressed={answers[question.id] === value}
                     >
-                      {emailBusy ? "Opening…" : "See Your Full Report"}
+                      {value}
                     </button>
-                  </form>
-                  <p className="text-center text-xs text-gray-500">
-                    No spam — one email with your report link. Creating an account is optional.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : null}
+                  ))}
+                </div>
+                <div className={styles.scaleLabels}>
+                  <span>{question.lowLabel}</span>
+                  <span>{question.highLabel}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
-          {step === "role" || step === "goals" || step === "quiz" ? (
-            <div className="mt-9 flex items-center justify-between border-t border-white/10 pt-6">
+        {step === "generating" ? (
+          <div className={styles.center} style={{ paddingBlock: 32 }}>
+            <div className={styles.spinner} aria-hidden />
+            <h2 className="rm-h4">Analyzing your answers…</h2>
+            <div className={`rm-alert rm-alert--success ${styles.status}`} role="status">
+              {generatingSteps[generatingIndex]}
+            </div>
+            <p className="rm-small">This usually takes 15-30 seconds.</p>
+          </div>
+        ) : null}
+
+        {step === "email" ? (
+          <div className={styles.center}>
+            <div
+              className={styles.ring}
+              style={{ background: `conic-gradient(var(--rm-green) ${(score ?? 0) * 3.6}deg, var(--rm-hairline) 0deg)` }}
+            >
+              <div className={styles.ringInner}>
+                <span className={styles.ringScore} style={{ color: "var(--rm-green-deep)" }}>{score ?? "–"}</span>
+                <span className={styles.ringLabel}>AI-readiness</span>
+              </div>
+            </div>
+            <h2 className="rm-h3">Your AI-readiness score is {score ?? "ready"}.</h2>
+            <p className="rm-p" style={{ maxWidth: "30em" }}>
+              {viewer
+                ? "Your full report — strengths, skill gaps ranked by market impact, and a 30-day plan — is saved to your account."
+                : "Your full report — strengths, skill gaps ranked by market impact, and a 30-day plan — is ready. Enter your email and we'll send you the link so you can come back to it any time."}
+            </p>
+            {viewer ? (
+              <>
+                <div className={styles.buttons}>
+                  <a href={reportPath ?? "/dashboard/"} className="rm-btn rm-btn--primary">
+                    View full report
+                  </a>
+                  <a href="/dashboard/" className="rm-btn rm-btn--secondary">
+                    Back to dashboard
+                  </a>
+                </div>
+                <p className="rm-small">Retakes append to your score history and re-anchor your 30-day plan to this week.</p>
+              </>
+            ) : (
+              <>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void submitEmail();
+                  }}
+                  className={styles.emailForm}
+                >
+                  <label htmlFor="assessment-email" className="rm-sr-only">Email</label>
+                  <input
+                    id="assessment-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@work-email.com"
+                    className="rm-input"
+                  />
+                  <button type="submit" disabled={emailBusy} className="rm-btn rm-btn--primary">
+                    {emailBusy ? "Opening…" : "See your full report"}
+                  </button>
+                </form>
+                <p className="rm-small">No spam — one email with your report link. Creating an account is optional.</p>
+              </>
+            )}
+          </div>
+        ) : null}
+
+        {step === "role" || step === "goals" || step === "quiz" ? (
+          <div className={styles.nav}>
+            <button
+              type="button"
+              className="rm-btn rm-btn--secondary"
+              onClick={() => {
+                setError(null);
+                setStep((prev) => (prev === "quiz" ? "goals" : "role"));
+              }}
+              disabled={busy || step === "role"}
+            >
+              Back
+            </button>
+            {step !== "quiz" ? (
               <button
                 type="button"
-                className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm text-gray-300 transition hover:border-white/25 disabled:opacity-40"
+                className="rm-btn rm-btn--primary"
                 onClick={() => {
                   setError(null);
-                  setStep((prev) => (prev === "quiz" ? "goals" : "role"));
-                }}
-                disabled={busy || step === "role"}
-              >
-                Back
-              </button>
-              {step !== "quiz" ? (
-                <button
-                  type="button"
-                  className="rounded-xl bg-emerald-500 px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
-                  onClick={() => {
-                    setError(null);
-                    if (step === "goals") {
-                      const validation = validateGoalsStep();
-                      if (validation) {
-                        setError(validation);
-                        return;
-                      }
+                  if (step === "goals") {
+                    const validation = validateGoalsStep();
+                    if (validation) {
+                      setError(validation);
+                      return;
                     }
-                    setStep((prev) => (prev === "role" ? "goals" : "quiz"));
-                  }}
-                  disabled={busy}
-                >
-                  Continue →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="rounded-xl bg-emerald-500 px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
-                  onClick={() => void runAnalysis()}
-                  disabled={busy || answeredCount < ASSESSMENT_QUIZ_QUESTIONS.length}
-                >
-                  {busy ? "Analyzing…" : "Get My Score"}
-                </button>
-              )}
-            </div>
-          ) : null}
-        </div>
-
-        {viewer ? null : (
-          <p className="mt-6 text-center text-xs text-gray-500">
-            Already have an account?{" "}
-            <a href="/sign-in?redirect_url=/dashboard/" className="text-emerald-400 hover:text-emerald-300">
-              Sign in
-            </a>
-          </p>
-        )}
-        <p data-assessment-legal-links="1" className="mt-4 flex justify-center gap-4 text-xs text-gray-500">
-          <a href="/privacy#assessment" className="hover:text-gray-300" data-testid="footer-privacy">Privacy</a>
-          <a href="/terms" className="hover:text-gray-300" data-testid="footer-terms">Terms</a>
-        </p>
+                  }
+                  setStep((prev) => (prev === "role" ? "goals" : "quiz"));
+                }}
+                disabled={busy}
+              >
+                Continue
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="rm-btn rm-btn--primary"
+                onClick={() => void runAnalysis()}
+                disabled={busy || answeredCount < ASSESSMENT_QUIZ_QUESTIONS.length}
+              >
+                {busy ? "Analyzing…" : "Get my score"}
+              </button>
+            )}
+          </div>
+        ) : null}
       </div>
+
+      {viewer ? null : (
+        <p className={styles.footnote}>
+          Already have an account? <a href="/sign-in?redirect_url=/dashboard/">Sign in</a>
+        </p>
+      )}
+      <p data-assessment-legal-links="1" className={styles.legal}>
+        <a href="/privacy#assessment">How we use your answers</a>
+        <a href="/terms">Terms</a>
+      </p>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AnonymousAssessment } from "@/components/anonymous-assessment";
+import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
+import styles from "@/components/assessment.module.css";
 import { getAuthSeed } from "@/lib/auth";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import {
@@ -67,10 +69,14 @@ export default async function AssessmentPage() {
   ]);
 
   return (
-    <>
-      <AnonymousAssessment viewer={viewer} />
+    <div className="rm">
+      <RemapSiteHeader signedIn={Boolean(viewer)} />
+      <main id="main" className={`rm-container ${styles.page}`}>
+        <AnonymousAssessment viewer={viewer} />
+      </main>
+      <RemapSiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
-    </>
+    </div>
   );
 }
