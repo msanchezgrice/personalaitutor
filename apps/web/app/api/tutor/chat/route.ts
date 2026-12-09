@@ -12,6 +12,7 @@ import { loadTutorLearnerContext } from "@/lib/tutor-chat/load-context";
 import { buildGenericTutorChatPrompt, buildSessionTutorChatPrompt, TUTOR_CHAT_HISTORY_MAX_TURNS } from "@/lib/tutor-chat/prompt";
 import { encodeTutorChatEvent, tutorChatFailureCode, type TutorChatEvent } from "@/lib/tutor-chat/events";
 import { recordTutorChatReply, recordTutorChatRequest } from "@/lib/tutor-chat/record";
+import { checkTutorChatRateLimit } from "@/lib/tutor-chat/rate-limit";
 
 /**
  * Streaming tutor chat (2026-12-09). One endpoint for the Chat Tutor tab:
@@ -58,6 +59,12 @@ export async function POST(req: NextRequest) {
   const access = await requireBillingAccess({ userId });
   if (!access.ok) {
     return access.response;
+  }
+  const limited = checkTutorChatRateLimit(userId);
+  if (!limited.ok) {
+    return jsonError("CHAT_RATE_LIMITED", "You're sending messages quickly. Try again in a few minutes.", 429, {
+      retryAfterSeconds: limited.retryAfterSeconds,
+    });
   }
 
   const [profile, project] = await Promise.all([runtimeFindUserById(userId), runtimeFindProjectById(parsed.data.projectId)]);
