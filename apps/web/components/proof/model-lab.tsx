@@ -10,7 +10,9 @@ import {
   nextModelLabModule,
   type ModelLabProgressInput,
 } from "@/lib/model-lab/modules";
+import { buildModelLabResumeKit, modelLabResumeKitText } from "@/lib/model-lab/resume-kit";
 import { MODEL_LAB_MAX_PINNED_COMPARES, type ModelLabCompare, type ModelLabRunView } from "@/lib/model-lab/types";
+import { SiteCopyButton } from "./site-copy-button";
 import styles from "./model-lab.module.css";
 
 /**
@@ -19,7 +21,7 @@ import styles from "./model-lab.module.css";
  * a held-out test and a side-by-side comparison with the base model.
  */
 
-export type ModelLabVoiceModelOption = { id: string; name: string; sampleCount: number };
+export type ModelLabVoiceModelOption = { id: string; name: string; sampleCount: number; sampleType?: string | null };
 
 export type ModelLabPlan = {
   baseModel: string;
@@ -161,6 +163,51 @@ function ModuleTrack({ progress }: { progress: ModelLabProgressInput }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/**
+ * Résumé line and three interview talking points for a finished run, built
+ * from the run's own numbers (lib/model-lab/resume-kit.ts, no LLM call).
+ */
+function ResumeKitPanel(props: { run: ModelLabRunView; sampleType: string | null; compareCount: number }) {
+  const { run } = props;
+  const kit = useMemo(
+    () =>
+      buildModelLabResumeKit({
+        baseModel: run.baseModel,
+        loraRank: run.loraRank,
+        sampleType: props.sampleType,
+        trainingExamples: run.exampleCount,
+        heldOutSample: run.holdout !== null,
+        steps: run.steps,
+        losses: run.losses,
+        hasEval: run.eval !== null,
+        compareCount: props.compareCount,
+      }),
+    [run, props.sampleType, props.compareCount],
+  );
+  return (
+    <div className={styles.evalBlock} data-testid="model-lab-resume-kit">
+      <h3 className="rm-h4">Résumé line and talking points</h3>
+      <p className="rm-small">Built from this run&apos;s own numbers. Edit the wording to fit your résumé; keep the numbers as they are.</p>
+      <p className={styles.resumeLine}>{kit.resumeLine}</p>
+      <ol className={styles.points}>
+        {kit.talkingPoints.map((point) => (
+          <li key={point.slice(0, 40)}>{point}</li>
+        ))}
+      </ol>
+      <div>
+        <SiteCopyButton
+          value={modelLabResumeKitText(kit)}
+          label="Copy résumé line and talking points"
+          testId="model-lab-resume-kit-copy"
+          onCopied={() =>
+            captureAnalyticsEvent("model_lab_resume_kit_copied", { funnel: "model_lab", run_id: run.id, has_eval: run.eval !== null })
+          }
+        />
+      </div>
+    </div>
   );
 }
 
@@ -675,6 +722,14 @@ export function ModelLab(props: ModelLabProps) {
                     </div>
                   ))}
                 </form>
+              ) : null}
+
+              {run.status === "ready" ? (
+                <ResumeKitPanel
+                  run={run}
+                  sampleType={props.voiceModels.find((model) => model.id === run.voiceModelId)?.sampleType ?? null}
+                  compareCount={runCompares.length}
+                />
               ) : null}
 
               {run.status === "ready" ? (

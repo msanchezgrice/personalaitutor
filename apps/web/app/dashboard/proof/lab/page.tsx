@@ -67,7 +67,12 @@ export default async function DashboardProofLabPage() {
             ) : null}
             <ModelLab
               enabled={config.enabled && !loadError}
-              voiceModels={models.map((model) => ({ id: model.id, name: model.name, sampleCount: model.sampleCount }))}
+              voiceModels={models.map((model) => ({
+                id: model.id,
+                name: model.name,
+                sampleCount: model.sampleCount,
+                sampleType: model.sampleType,
+              }))}
               initialRuns={runs}
               initialRunsLeft={runsLeft}
               plan={{
