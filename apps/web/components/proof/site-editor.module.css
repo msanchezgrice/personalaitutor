@@ -39,6 +39,12 @@
   background: var(--rm-ground);
   border: 1.5px solid var(--rm-hairline);
 }
+.urlLabel {
+  flex: 0 0 100%;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rm-muted);
+}
 .url {
   flex: 1 1 240px;
   min-width: 0;

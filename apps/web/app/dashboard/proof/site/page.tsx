@@ -4,6 +4,7 @@ import { SiteEditor, type SiteEditorInitial } from "@/components/proof/site-edit
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { buildProofSiteState } from "@/lib/proof/site-api";
 import { getSiteUrl } from "@/lib/site";
+import { getLearnerSitesDomain } from "@/lib/learner-sites";
 
 export const metadata = {
   title: "Proof site | Proof Studio",
@@ -19,7 +20,7 @@ export default async function DashboardProofSitePage() {
   if (user) {
     try {
       const siteState = await buildProofSiteState(user);
-      initial = { ...siteState, siteUrl: getSiteUrl() };
+      initial = { ...siteState, siteUrl: getSiteUrl(), learnerSitesDomain: getLearnerSitesDomain() };
     } catch (error) {
       console.error("[dashboard/proof/site] load failed", error instanceof Error ? error.message : error);
       loadError = "We could not load your proof site. Refresh the page to try again.";

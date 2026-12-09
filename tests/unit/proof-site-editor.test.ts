@@ -78,6 +78,28 @@ describe("proof site editor states", () => {
     expect(html).not.toContain('data-testid="proof-site-publish"');
   });
 
+  test("published: the learner's own subdomain address, with its own copy button", () => {
+    const html = render({
+      site: SITE,
+      siteLive: true,
+      profile: { handle: "pat-rivera", name: "Pat Rivera", published: true },
+      learnerSitesDomain: "myaiskilltutor.app",
+    });
+    expect(html).toContain('data-testid="proof-site-own-address"');
+    expect(html).toContain("https://pat-rivera.myaiskilltutor.app");
+    expect(html).toContain('data-testid="proof-site-copy-subdomain"');
+    expect(html).toContain("Copy address");
+    // The /u/ link stays alongside.
+    expect(html).toContain("https://www.myaiskilltutor.com/u/pat-rivera");
+  });
+
+  test("the own address is not shown while the site is a draft, or without a configured domain", () => {
+    const draft = render({ site: SITE, map: MAP_VIEW, learnerSitesDomain: "myaiskilltutor.app" });
+    expect(draft).not.toContain("pat-rivera.myaiskilltutor.app");
+    const noDomain = render({ site: SITE, siteLive: true, profile: { handle: "pat-rivera", name: "Pat Rivera", published: true } });
+    expect(noDomain).not.toContain('data-testid="proof-site-own-address"');
+  });
+
   test("profile already public, site never published from the editor: still a draft, publish replaces the earlier page", () => {
     const html = render({ site: SITE, map: MAP_VIEW, siteLive: false, profile: { handle: "pat-rivera", name: "Pat Rivera", published: true } });
     expect(html).toContain('data-state="draft"');
