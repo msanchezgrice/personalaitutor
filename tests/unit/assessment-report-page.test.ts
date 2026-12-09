@@ -81,7 +81,7 @@ describe("assessment report page", () => {
     expect(html).toContain("Strong instincts, weak systems.");
     expect(html).toContain("No automated campaign pipeline");
     expect(html).toContain("High impact");
-    expect(html).toContain("Your 30-Day Plan");
+    expect(html).toContain("Your 30-day plan");
     expect(html).toContain("Week 1");
     expect(html).toContain("Marketing &amp; SEO");
     // Score history trend (48 → 62).

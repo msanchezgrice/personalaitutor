@@ -95,8 +95,8 @@ export type CareerMapProgressStep = { afterSeconds: number; label: string };
 
 export const CAREER_MAP_PROGRESS_STEPS: ReadonlyArray<CareerMapProgressStep> = [
   { afterSeconds: 0, label: "Reading your résumé lines…" },
-  { afterSeconds: 6, label: "Mapping AI-era titles…" },
-  { afterSeconds: 13, label: "Drafting your proof plan…" },
+  { afterSeconds: 4, label: "Mapping AI-era titles…" },
+  { afterSeconds: 10, label: "Drafting your proof plan…" },
 ];
 
 export function careerMapProgressStepStates(
@@ -120,11 +120,11 @@ export function careerMapProgressStepStates(
 
 export const CAREER_MAP_PROGRESS_STAGES: ReadonlyArray<{ afterSeconds: number; message: string }> = [
   { afterSeconds: 0, message: "Reading your résumé lines…" },
-  { afterSeconds: 6, message: `Mapping ${CAREER_MAP_TITLES.length} AI-era titles…` },
-  { afterSeconds: 13, message: "Drafting your proof plan…" },
-  { afterSeconds: 19, message: "Checking every translation against your own words…" },
-  { afterSeconds: 32, message: "Still working. A translation that did not match your text gets redone, which adds time." },
-  { afterSeconds: 65, message: "This is taking longer than usual. You can keep waiting; we stop after two minutes." },
+  { afterSeconds: 4, message: `Mapping ${CAREER_MAP_TITLES.length} AI-era titles…` },
+  { afterSeconds: 10, message: "Drafting your proof plan…" },
+  { afterSeconds: 18, message: "Checking every translation against your own words…" },
+  { afterSeconds: 30, message: "Still working. A translation that did not match your text gets redone, which adds time." },
+  { afterSeconds: 60, message: "This is taking longer than usual. You can keep waiting; we stop after two minutes." },
 ];
 
 export function careerMapProgressMessage(elapsedSeconds: number): string {

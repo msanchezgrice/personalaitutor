@@ -1,0 +1,481 @@
+/*
+ * Layout for /learn, the guide pages (/learn/{slug}) and /tools/career-remapping.
+ * Colours, type, buttons and cards come from the rm system (app/remap.css);
+ * this file only places things.
+ */
+
+.page {
+  padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 88px);
+}
+
+/* Anchored sections land below the sticky header. */
+.anchor {
+  scroll-margin-top: 120px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 40px 56px;
+  align-items: start;
+  margin-bottom: clamp(48px, 7vw, 72px);
+}
+
+.heroMain {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.heroTitle {
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+}
+
+.chip {
+  align-self: flex-start;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  color: var(--rm-muted);
+}
+
+.crumbs li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--rm-faint);
+}
+
+.crumbs a {
+  color: var(--rm-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--rm-muted);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.textLinks {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 0.9375rem;
+  color: var(--rm-muted);
+}
+
+.sideCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--rm-body);
+}
+
+.takeaways {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.takeaways li {
+  border-top: 1.5px solid var(--rm-hairline);
+  padding-block: 12px;
+  color: var(--rm-body);
+}
+
+.takeaways li:last-child {
+  padding-bottom: 0;
+}
+
+/* Section headings with a short note beside them */
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-bottom: 24px;
+}
+
+.sectionHead > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 40em;
+}
+
+.sectionHead > p {
+  max-width: 32em;
+}
+
+.block {
+  margin-bottom: clamp(48px, 7vw, 72px);
+}
+
+/* Guide cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.rmCardLink {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.grid a.rmCardLink,
+.grid a.rmCardLink:hover {
+  color: var(--rm-ink);
+}
+
+.grid a.rmCardLink:hover {
+  border-color: var(--rm-green);
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 0.875rem;
+  color: var(--rm-muted);
+}
+
+.cardKicker {
+  font-weight: 600;
+  color: var(--rm-green-deep);
+}
+
+.cardText {
+  margin: 0;
+  color: var(--rm-body);
+  font-size: 0.9375rem;
+}
+
+.cardMore {
+  margin-top: auto;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--rm-green-deep);
+}
+
+/* Collections */
+.collection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.linkList {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.linkList li {
+  border-top: 1.5px solid var(--rm-hairline);
+}
+
+.linkList a {
+  display: block;
+  padding-block: 10px;
+  text-decoration: none;
+}
+
+.linkList a:hover {
+  text-decoration: underline;
+}
+
+.bottom {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+/* Guide body */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.section {
+  scroll-margin-top: 120px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin-bottom: 16px;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sticky {
+  position: sticky;
+  top: 96px;
+}
+
+.outline {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9375rem;
+}
+
+.outline a {
+  text-decoration: none;
+}
+
+.outline a:hover {
+  text-decoration: underline;
+}
+
+.stackButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.faqItem {
+  border-top: 1.5px solid var(--rm-hairline);
+  padding-block: 16px;
+}
+
+.faqItem h3 {
+  margin: 0 0 6px;
+  font-family: var(--rm-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--rm-ink);
+}
+
+.faqItem p {
+  margin: 0;
+  color: var(--rm-body);
+}
+
+/* Prose (components/learn-content-blocks.tsx and the guide page) */
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--rm-body);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.prose strong {
+  color: var(--rm-ink);
+}
+
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+ul.list {
+  list-style: disc;
+}
+
+ol.list {
+  list-style: decimal;
+}
+
+.quote {
+  margin: 0;
+  border-left: 4px solid var(--rm-green);
+  background: var(--rm-green-wash);
+  border-radius: 0 var(--rm-radius-sm) var(--rm-radius-sm) 0;
+  padding: 14px 18px;
+  color: var(--rm-ink-2);
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1.5px solid var(--rm-hairline);
+  border-radius: var(--rm-radius-sm);
+  background: var(--rm-surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.table th {
+  background: var(--rm-green-wash);
+  color: var(--rm-ink);
+  font-weight: 600;
+  padding: 10px 14px;
+  border-bottom: 1.5px solid var(--rm-hairline);
+  vertical-align: bottom;
+}
+
+.table td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--rm-hairline);
+  vertical-align: top;
+}
+
+.bullets {
+  margin: 18px 0 0;
+  padding: 16px 18px 16px 2.2em;
+  list-style: disc;
+  background: var(--rm-ground);
+  border-radius: var(--rm-radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--rm-body);
+}
+
+/* Footer band (components/learning-footer.tsx) */
+.next {
+  padding-block: clamp(40px, 6vw, 64px);
+}
+
+.nextInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 48px;
+}
+
+.nextLead {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9375rem;
+}
+
+.footList a {
+  display: inline-block;
+  padding-block: 5px;
+  text-decoration: none;
+}
+
+.footList a:hover {
+  text-decoration: underline;
+}
+
+.footHeading {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--rm-ink);
+}
+
+.readNext span {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--rm-faint);
+}
+
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+
+  .nextInner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .nextLead {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .nextInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ctaRow > a {
+    flex: 1 1 100%;
+  }
+}

@@ -226,15 +226,17 @@ describe("legal links", () => {
     expect(result).toContain('href="/privacy#career-map"');
     expect(result.indexOf("career-map-privacy-link")).toBeGreaterThan(result.indexOf("<CareerMapEmailForm"));
 
-    for (const file of ["apps/web/components/dashboard-runtime-shell.tsx", "apps/web/app/employers/page.tsx", "apps/web/components/anonymous-assessment.tsx"]) {
+    for (const file of ["apps/web/components/dashboard-runtime-shell.tsx", "apps/web/components/anonymous-assessment.tsx"]) {
       const source = read(file);
       expect(source, file).toMatch(/href="\/privacy(#[a-z-]+)?"/);
       expect(source, file).toContain('href="/terms"');
     }
 
-    const learning = read("apps/web/components/learning-footer.tsx");
-    expect(learning).toContain('href="/privacy"');
-    expect(learning).toContain('href="/terms"');
+    // The employer pages and the learning footer use the shared rm footer,
+    // which links both policies (checked above).
+    for (const file of ["apps/web/app/employers/page.tsx", "apps/web/components/learning-footer.tsx"]) {
+      expect(read(file), file).toContain("<RemapSiteFooter />");
+    }
 
     // The save-map sentence says what happens to the email now that contact
     // enrichment runs, and links to that section; the résumé sentence stays.

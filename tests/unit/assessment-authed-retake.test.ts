@@ -121,8 +121,8 @@ describe("authed assessment retake", () => {
   test("finale skips email capture entirely for signed-in users", () => {
     const source = read("apps/web/components/anonymous-assessment.tsx");
     // Authed finale: report link + dashboard link instead of the email form.
-    expect(source).toContain("View Full Report");
-    expect(source).toContain("Back to Dashboard");
+    expect(source).toContain("View full report");
+    expect(source).toContain("Back to dashboard");
     expect(source).toContain('href="/dashboard/"');
     // The flow stays Clerk-free client-side: auth arrives via server prop.
     expect(source).not.toContain("useAuth");

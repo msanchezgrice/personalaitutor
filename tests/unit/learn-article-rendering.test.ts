@@ -32,7 +32,7 @@ describe("structured learning guides", () => {
     expect(html).toContain("<strong>actual tasks</strong>");
     expect(html).toContain('<th scope="col"');
     expect(html).toContain("Games QA");
-    expect(html).toContain("overflow-x-auto");
+    expect(html).toMatch(/role="region" aria-label="Map your work table" tabindex="0"/i);
     expect(html).toContain("<blockquote");
     expect(html).toContain("<ol");
     expect(html.indexOf("<table")).toBeLessThan(html.indexOf("<blockquote"));
@@ -55,5 +55,17 @@ describe("structured learning guides", () => {
     expect(html).toContain("Resume evidence builder");
     expect(html).toContain("What did you actually do?");
     expect(html).toContain("ph-no-capture");
+  });
+});
+
+describe("guide pages show readers the guide, not its SEO metadata", () => {
+  test("no keyword chips, stat cards or team-facing copy; the call to action is the free map in sentence case", async () => {
+    const html = renderToStaticMarkup(await LearnArticlePage({ params: Promise.resolve({ slug: "career-map-test" }) }));
+    expect(html).not.toContain(">Keywords<");
+    expect(html).not.toContain(">Sections<");
+    expect(html).not.toContain("FAQ items");
+    expect(html).not.toContain("Map My Career Free");
+    expect(html).toMatch(/href="\/map" class="rm-btn rm-btn--primary"[^>]*>Map my career, free</);
+    expect(html).toContain('class="rm"');
   });
 });
