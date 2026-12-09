@@ -71,3 +71,134 @@ export async function callOpenAiResponses(input: {
   }
   return text;
 }
+
+/**
+ * Streaming variant of `callOpenAiResponses` for the tutor chat: the same
+ * provider, endpoint and model resolution, with `stream: true`. Yields the
+ * output text as it arrives.
+ *
+ * Failure contract matches the non-streaming client:
+ * - `OPENAI_API_KEY_MISSING` when the key is absent.
+ * - `OPENAI_RESPONSE_FAILED:<status>:<detail>` on HTTP errors, and
+ *   `OPENAI_RESPONSE_FAILED:stream:<detail>` when the stream reports a failure.
+ * - `OPENAI_EMPTY_RESPONSE` when the stream ends without any text.
+ */
+
+export type OpenAiStreamEvent = { type: string; data: Record<string, unknown> | null };
+
+/**
+ * Splits a buffer of server-sent events into complete events plus the
+ * unfinished remainder. Pure, so it can be unit tested without a network.
+ */
+export function parseOpenAiStreamBuffer(buffer: string): { events: OpenAiStreamEvent[]; rest: string } {
+  const normalized = buffer.replace(/\r\n/g, "\n");
+  const blocks = normalized.split("\n\n");
+  const rest = blocks.pop() ?? "";
+  const events: OpenAiStreamEvent[] = [];
+  for (const block of blocks) {
+    let eventName: string | null = null;
+    const dataLines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+    }
+    if (!dataLines.length && !eventName) continue;
+    const raw = dataLines.join("\n");
+    if (raw === "[DONE]") {
+      events.push({ type: "done", data: null });
+      continue;
+    }
+    let data: Record<string, unknown> | null = null;
+    try {
+      const parsed = raw ? JSON.parse(raw) : null;
+      data = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      data = null;
+    }
+    const type = typeof data?.type === "string" ? data.type : eventName ?? "unknown";
+    events.push({ type, data });
+  }
+  return { events, rest };
+}
+
+function streamFailureDetail(data: Record<string, unknown> | null): string {
+  const response = data?.response as { error?: { message?: unknown } } | undefined;
+  const error = (data?.error as { message?: unknown } | undefined) ?? response?.error;
+  const message = typeof error?.message === "string" ? error.message : typeof data?.message === "string" ? data.message : "unknown";
+  return message.slice(0, 200);
+}
+
+export async function* streamOpenAiResponses(input: {
+  prompt: string;
+  temperature?: number;
+  model?: string;
+  maxOutputTokens?: number;
+  signal?: AbortSignal;
+}): AsyncGenerator<string, void, void> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY_MISSING");
+  }
+
+  const model = input.model ?? resolveOpenAiModel();
+
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+      accept: "text/event-stream",
+    },
+    body: JSON.stringify({
+      model,
+      input: input.prompt,
+      temperature: input.temperature ?? 0.2,
+      stream: true,
+      ...(input.maxOutputTokens ? { max_output_tokens: input.maxOutputTokens } : {}),
+    }),
+    signal: input.signal,
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`OPENAI_RESPONSE_FAILED:${response.status}:${detail.slice(0, 200)}`);
+  }
+  if (!response.body) {
+    throw new Error("OPENAI_RESPONSE_FAILED:stream:no body");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let produced = false;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      // At the end of the stream, flush a final event that has no blank line after it.
+      const parsed = parseOpenAiStreamBuffer(done ? `${buffer}\n\n` : buffer);
+      buffer = parsed.rest;
+      for (const event of parsed.events) {
+        if (event.type === "response.output_text.delta") {
+          const delta = typeof event.data?.delta === "string" ? event.data.delta : "";
+          if (delta) {
+            produced = true;
+            yield delta;
+          }
+        } else if (event.type === "response.failed" || event.type === "error") {
+          throw new Error(`OPENAI_RESPONSE_FAILED:stream:${streamFailureDetail(event.data)}`);
+        } else if (event.type === "response.completed" || event.type === "response.incomplete" || event.type === "done") {
+          if (!produced) throw new Error("OPENAI_EMPTY_RESPONSE");
+          return;
+        }
+      }
+      if (done) break;
+    }
+  } finally {
+    // Stops the upstream request when the caller stops early (e.g. the learner left the page).
+    reader.cancel().catch(() => undefined);
+  }
+  if (!produced) {
+    throw new Error("OPENAI_EMPTY_RESPONSE");
+  }
+}
