@@ -111,6 +111,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     return {
       title: `Example profile: ${profile.name} | ${BRAND_NAME}`,
       description: `An example profile of a fictional learner on ${BRAND_NAME}.`,
+      alternates: { canonical: `/u/${profile.handle}` },
       robots: { index: false, follow: true },
     };
   }
@@ -284,7 +285,7 @@ function builtItemsFor(handle: string, projects: Project[]): ProofSitePageData["
     items.push({
       title: project.title,
       description: project.description,
-      href: `/u/${handle}/projects/${project.slug}/`,
+      href: `/u/${handle}/projects/${project.slug}`,
       steps: links.map((artifact) => ({ label: artifact.label, href: safeArtifactHref(artifact.url) })),
     });
   }

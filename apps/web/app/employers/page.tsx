@@ -210,7 +210,7 @@ export default async function EmployersPage() {
             </div>
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               {featuredTalent.map((candidate) => (
-                <a key={candidate.handle} href={`/u/${candidate.handle}/`} className="glass group rounded-2xl border border-white/10 p-5 transition hover:bg-white/5 hover:border-emerald-500/40">
+                <a key={candidate.handle} href={`/u/${candidate.handle}`} className="glass group rounded-2xl border border-white/10 p-5 transition hover:bg-white/5 hover:border-emerald-500/40">
                   <div className="mb-4 flex items-start justify-between gap-3">
                     <img src={candidate.avatarUrl || "/assets/avatar.png"} alt={candidate.name} className="h-14 w-14 rounded-full border border-white/20 object-cover" />
                     <div className="flex flex-col items-end gap-1.5">

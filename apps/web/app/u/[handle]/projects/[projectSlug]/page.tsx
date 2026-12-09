@@ -75,6 +75,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     return {
       title: `Example project: ${view.project.title} | ${BRAND_NAME}`,
       description: view.project.description,
+      alternates: { canonical: `/u/${view.profile.handle}/projects/${view.project.slug}` },
       robots: { index: false, follow: true },
     };
   }

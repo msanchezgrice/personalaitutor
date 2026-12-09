@@ -288,7 +288,7 @@ export function AnonymousAssessment({ viewer = null }: { viewer?: AssessmentView
         emailed: Boolean(payload.emailed),
         score,
       });
-      window.location.href = payload.reportPath ?? reportPath ?? "/assessment/";
+      window.location.href = payload.reportPath ?? reportPath ?? "/assessment";
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save your email");
       setEmailBusy(false);

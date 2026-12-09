@@ -246,7 +246,7 @@ export const careerLearnArticles: LearnArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "Complete the Career Remapping Workbook's task inventory, then rewrite three bullets against one target role. Choose one missing capability for a small project using the [AI upskilling roadmap](/learn/ai-upskilling-roadmap). Explore [My AI Skill Tutor](/) or [start your learning assessment](/assessment/) when you are ready to turn that gap into practice. You can find related help in the [learning library](/learn)."
+            "text": "Complete the Career Remapping Workbook's task inventory, then rewrite three bullets against one target role. Choose one missing capability for a small project using the [AI upskilling roadmap](/learn/ai-upskilling-roadmap). Explore [My AI Skill Tutor](/) or [start your learning assessment](/assessment) when you are ready to turn that gap into practice. You can find related help in the [learning library](/learn)."
           }
         ]
       }
@@ -499,7 +499,7 @@ export const careerLearnArticles: LearnArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "Use the Career Remapping Workbook to list five actual tasks and compare two directions. Choose one gap to practice with the [AI upskilling roadmap](/learn/ai-upskilling-roadmap), then follow the [proof guide](/learn/prove-ai-skills-to-employers) to document what you completed. Explore [My AI Skill Tutor](/), [start a learning assessment](/assessment/), or browse the [learning library](/learn)."
+            "text": "Use the Career Remapping Workbook to list five actual tasks and compare two directions. Choose one gap to practice with the [AI upskilling roadmap](/learn/ai-upskilling-roadmap), then follow the [proof guide](/learn/prove-ai-skills-to-employers) to document what you completed. Explore [My AI Skill Tutor](/), [start a learning assessment](/assessment), or browse the [learning library](/learn)."
           }
         ]
       }
@@ -777,7 +777,7 @@ export const careerLearnArticles: LearnArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "Use the Career Remapping Workbook to compare one games role and one adjacent direction. For the capability you choose to develop, use the [AI upskilling roadmap](/learn/ai-upskilling-roadmap) and [proof guide](/learn/prove-ai-skills-to-employers). Explore [My AI Skill Tutor](/), [start a learning assessment](/assessment/), or browse the [learning library](/learn)."
+            "text": "Use the Career Remapping Workbook to compare one games role and one adjacent direction. For the capability you choose to develop, use the [AI upskilling roadmap](/learn/ai-upskilling-roadmap) and [proof guide](/learn/prove-ai-skills-to-employers). Explore [My AI Skill Tutor](/), [start a learning assessment](/assessment), or browse the [learning library](/learn)."
           }
         ]
       }
@@ -1101,7 +1101,7 @@ export const careerLearnArticles: LearnArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "Complete the Career Remapping Workbook, choose one target responsibility, and define one proof project. Explore [My AI Skill Tutor](/) or [start your learning assessment](/assessment/) to identify practice areas. Find role-specific guides in the [learning library](/learn)."
+            "text": "Complete the Career Remapping Workbook, choose one target responsibility, and define one proof project. Explore [My AI Skill Tutor](/) or [start your learning assessment](/assessment) to identify practice areas. Find role-specific guides in the [learning library](/learn)."
           }
         ]
       }
@@ -1410,7 +1410,7 @@ export const careerLearnArticles: LearnArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "Complete the Career Remapping Workbook: five tasks, two directions, one gap, one proof project. Use the [AI upskilling roadmap](/learn/ai-upskilling-roadmap) to plan practice, explore [My AI Skill Tutor](/), or [start your learning assessment](/assessment/). Find more role examples in the [learning library](/learn)."
+            "text": "Complete the Career Remapping Workbook: five tasks, two directions, one gap, one proof project. Use the [AI upskilling roadmap](/learn/ai-upskilling-roadmap) to plan practice, explore [My AI Skill Tutor](/), or [start your learning assessment](/assessment). Find more role examples in the [learning library](/learn)."
           }
         ]
       }
@@ -2379,7 +2379,7 @@ export const careerLearnArticles: LearnArticle[] = [
         "blocks": [
           {
             "type": "paragraph",
-            "text": "Explore [My AI Skill Tutor](/) or [start a learning assessment](/assessment/) to identify areas for practice. Read the [AI upskilling roadmap](/learn/ai-upskilling-roadmap), [portfolio guide](/learn/how-to-build-an-ai-portfolio), and [proof guide](/learn/prove-ai-skills-to-employers)."
+            "text": "Explore [My AI Skill Tutor](/) or [start a learning assessment](/assessment) to identify areas for practice. Read the [AI upskilling roadmap](/learn/ai-upskilling-roadmap), [portfolio guide](/learn/how-to-build-an-ai-portfolio), and [proof guide](/learn/prove-ai-skills-to-employers)."
           },
           {
             "type": "paragraph",

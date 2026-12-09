@@ -153,7 +153,7 @@ describe("learner with a proof site", () => {
     const html = await render("jordan-lee");
     expect(html).toContain("Things I built");
     expect(html).toContain("Eval Harness");
-    expect(html).toContain(`/u/jordan-lee/projects/${project.slug}/`);
+    expect(html).toContain(`/u/jordan-lee/projects/${project.slug}"`);
     expect(html).toContain(`/generated/${project.slug}/pdf-1.pdf`);
     expect(html).not.toContain("Placeholder Project");
   });
