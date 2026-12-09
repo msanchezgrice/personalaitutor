@@ -39,7 +39,7 @@ const schema = z.object({
   moduleId: z
     .string()
     .regex(/^[a-z0-9-]{2,80}$/)
-    .optional(),
+    .nullish(),
   history: z
     .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(8000) }))
     .max(40)

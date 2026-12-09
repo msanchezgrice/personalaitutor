@@ -3432,7 +3432,9 @@
         }
         try {
           await streamTutorChat(
-            { projectId: project.id, message: text, moduleId: chatModuleId, history: turns },
+            chatModuleId
+              ? { projectId: project.id, message: text, moduleId: chatModuleId, history: turns }
+              : { projectId: project.id, message: text, history: turns },
             function (event) {
               if (event.type === "meta") {
                 void syncSessionFromStream(project, event.mode);
