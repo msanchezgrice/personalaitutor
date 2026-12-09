@@ -3,8 +3,18 @@
 .hero {
   padding-top: clamp(40px, 7vw, 72px);
   padding-bottom: clamp(20px, 3vw, 32px);
-  max-width: 820px;
-  margin-inline: auto;
+}
+.hero p {
+  max-width: 720px;
+}
+.exampleTag {
+  align-self: flex-start;
+}
+.exampleActions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .list {
   padding-bottom: clamp(32px, 5vw, 48px);

@@ -2159,16 +2159,43 @@
     }
   }
 
-  async function ensurePrimaryProject(summary) {
-    var projects = (summary && summary.projects) || [];
-    var ranked = projects.slice().sort(function (a, b) {
+  // The learner's active project, chosen the same way as the server
+  // (app/dashboard/_lib.ts): the open project touched most recently. Only
+  // without an open project does a finished one stand in. Before, a finished
+  // project outranked the one in progress, so Chat could open an old session.
+  function pickPrimaryProject(projects, preferredId) {
+    var list = (projects || []).filter(function (project) {
+      return project && project.state !== "archived";
+    });
+    if (preferredId) {
+      for (var i = 0; i < list.length; i += 1) {
+        if (String(list[i].id) === String(preferredId)) return list[i];
+      }
+    }
+    var open = list.filter(function (project) {
+      return project.state === "building" || project.state === "planned" || project.state === "idea";
+    });
+    if (open.length) {
+      return open.reduce(function (best, project) {
+        var bestAt = Date.parse(best.updatedAt || "") || 0;
+        var projectAt = Date.parse(project.updatedAt || "") || 0;
+        return projectAt > bestAt ? project : best;
+      }, open[0]);
+    }
+    var ranked = list.slice().sort(function (a, b) {
       return projectStateRank(b.state) - projectStateRank(a.state);
     });
+    return ranked.length ? ranked[0] : null;
+  }
 
-    if (ranked.length) {
-      ctx.projectId = ranked[0].id;
+  async function ensurePrimaryProject(summary, preferredId) {
+    var projects = (summary && summary.projects) || [];
+    var primary = pickPrimaryProject(projects, preferredId);
+
+    if (primary) {
+      ctx.projectId = primary.id;
       saveCtx(ctx);
-      return ranked[0];
+      return primary;
     }
 
     var recommendation = summary && Array.isArray(summary.moduleRecommendations) && summary.moduleRecommendations.length
@@ -2687,10 +2714,10 @@
           var title = escapeHtml(track && track.title ? track.title : "Starter Pack");
           var summaryText = escapeHtml(track && track.summary ? track.summary : "Build one outcome and turn it into proof.");
           return (
-            '<article class="glass flex flex-col p-6 rounded-xl border border-amber-400/20 bg-amber-500/5">' +
+            '<article class="glass flex flex-col p-6 rounded-xl border border-emerald-400/20 bg-emerald-500/5">' +
             '<div class="flex items-center justify-between gap-2 mb-3">' +
-            '<span class="text-[10px] uppercase tracking-wider text-amber-300">' + (index === 0 ? "Module · Start here" : "Module · Recommended") + "</span>" +
-            '<i class="fa-solid fa-compass text-amber-400"></i>' +
+            '<span class="text-[10px] uppercase tracking-wider text-emerald-300">' + (index === 0 ? "Module · Start here" : "Module · Recommended") + "</span>" +
+            '<i class="fa-solid fa-compass text-emerald-400"></i>' +
             "</div>" +
             '<h3 class="text-lg font-medium text-white mb-2">' + title + "</h3>" +
             '<p class="text-sm text-gray-300 mb-5 flex-grow">' + summaryText + "</p>" +
@@ -2941,7 +2968,9 @@
     // the learner has started it, so its tutor session and history come along.
     var chatModuleId = readChatModuleId();
     var moduleProject = findChatModuleProject(summary, chatModuleId);
-    var projectPromise = moduleProject ? Promise.resolve(moduleProject) : ensurePrimaryProject(summary);
+    var chatStartersNode = document.querySelector("[data-chat-starters='1']");
+    var serverProjectId = chatStartersNode ? chatStartersNode.getAttribute("data-chat-project-id") : null;
+    var projectPromise = moduleProject ? Promise.resolve(moduleProject) : ensurePrimaryProject(summary, serverProjectId);
 
     function readChatModuleId() {
       var fromUrl = "";
@@ -4414,10 +4443,10 @@
             summaryText +
             "</p>" +
             (why
-              ? '<p class="text-xs text-slate-700 mb-2"><strong class="font-semibold">Why relevant:</strong> ' + why + "</p>"
+              ? '<p class="text-xs text-slate-700 mb-2"><strong class="font-semibold">Why you are seeing it:</strong> ' + why + "</p>"
               : "") +
             (action
-              ? '<p class="text-xs text-slate-700 mb-3"><strong class="font-semibold">Action:</strong> ' + action + "</p>"
+              ? '<p class="text-xs text-slate-700 mb-3"><strong class="font-semibold">Try this:</strong> ' + action + "</p>"
               : "") +
             '<div class="flex items-center justify-between gap-3 text-xs">' +
             '<span class="text-slate-500">' + sourceLabel + "</span>" +

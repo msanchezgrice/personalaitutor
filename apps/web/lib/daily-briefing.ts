@@ -276,11 +276,11 @@ function matchedRankingKeywords(story: BriefingStory, pathTerms: Set<string>, ma
   return matches;
 }
 
-function truncateHeadline(headline: string, maxChars = 70): string {
-  const cleaned = headline.replace(/\s+/g, " ").trim();
-  if (cleaned.length <= maxChars) return cleaned;
-  return `${cleaned.slice(0, maxChars - 3).trimEnd()}...`;
+function joinWords(words: string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
+
 
 function toStory(
   story: BriefingStory,
@@ -292,18 +292,22 @@ function toStory(
   // (Source trust tier is not persisted per story, so it is never claimed.)
   const matched = matchedRankingKeywords(story, input.pathTerms);
   const trendingFeeds = Math.max(1, Math.round(story.trendingScore ?? 1));
+  // Plain sentences, so each card reads like a note and not a template.
   const whyParts: string[] = [
     matched.length
-      ? `Matched ${matched.map((keyword) => `"${keyword}"`).join(" + ")} for ${input.pathName}`
-      : `Ranked #${input.rank + 1} for ${input.pathName} by recency and feed signals`,
+      ? `It mentions ${joinWords(matched)}, which comes up in ${input.pathName} work.`
+      : `It's #${input.rank + 1} in today's ${input.pathName} picks.`,
   ];
-  if (input.isTop) whyParts.push("today's top-ranked story");
-  if (trendingFeeds > 1) whyParts.push(`trending across ${trendingFeeds} feeds`);
+  if (input.isTop) whyParts.push("It's today's top story.");
+  if (trendingFeeds > 1) whyParts.push(`${trendingFeeds} news feeds ran it today.`);
 
-  const topic = truncateHeadline(story.headline);
-  const recommendedAction = story.source
-    ? `Open the ${story.source} story and note one way "${topic}" changes your ${input.pathName} work this week.`
-    : `Open the source and note one way "${topic}" changes your ${input.pathName} work this week.`;
+  const sourceName = story.source ? `the ${story.source} piece` : "it";
+  const actionVariants = [
+    `Read ${sourceName} and write down one task in your ${input.pathName} work it could change.`,
+    `Skim ${sourceName} and decide whether it affects a tool or step you use this week.`,
+    `Read ${sourceName} and note one question it raises for your team.`,
+  ];
+  const recommendedAction = actionVariants[input.rank % actionVariants.length];
 
   return {
     title: story.headline,
@@ -312,7 +316,7 @@ function toStory(
     category: "workflow",
     relevanceScore: Math.max(10, 100 - input.rank * 10),
     rankingScore: Math.max(10, 100 - input.rank * 10),
-    whyRelevant: whyParts.join(" · "),
+    whyRelevant: whyParts.join(" "),
     recommendedAction,
     impact: input.isTop ? "high" : "medium",
     source: story.source || null,

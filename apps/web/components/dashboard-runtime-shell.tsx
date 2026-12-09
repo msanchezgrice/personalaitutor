@@ -102,8 +102,8 @@ const navItems: NavItem[] = [
     href: "/dashboard/projects",
     label: "Projects",
     icon: "fa-folder-open",
-    activeClassName: "bg-amber-500/20 text-amber-400 border border-amber-500/30",
-    iconClassName: "text-amber-400",
+    activeClassName: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+    iconClassName: "text-emerald-400",
   },
   // The social-drafts entry was removed from the nav (rebuild dashboard batch
   // item 5). The route and its hydration remain for direct URL access.
@@ -112,16 +112,16 @@ const navItems: NavItem[] = [
     href: "/dashboard/ai-news",
     label: "AI News",
     icon: "fa-newspaper",
-    activeClassName: "bg-sky-500/20 text-sky-400 border border-sky-500/30",
-    iconClassName: "text-sky-400",
+    activeClassName: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+    iconClassName: "text-emerald-400",
   },
   {
     key: "activity",
     href: "/dashboard/updates",
     label: "Activity",
     icon: "fa-clock-rotate-left",
-    activeClassName: "bg-white/10 text-white border border-white/15",
-    iconClassName: "text-white",
+    activeClassName: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+    iconClassName: "text-emerald-400",
   },
 ];
 
