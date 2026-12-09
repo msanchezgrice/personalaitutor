@@ -452,9 +452,16 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               </span>
             </Link>
             <div className="flex gap-4">
-              <Link href="/dashboard/profile" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">
-                Dashboard
-              </Link>
+              {/* Only the owner reaches an unpublished profile, so only they get Dashboard. */}
+              {!view.isExample && !profile.published ? (
+                <Link href="/dashboard/profile" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">
+                  Dashboard
+                </Link>
+              ) : (
+                <a href="/map" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]" data-testid="cta-map-career-profile" data-agent-action="start-career-map">
+                  Map your own career
+                </a>
+              )}
             </div>
           </div>
         </header>
@@ -788,7 +795,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                     return (
                       <a
                         key={project.id}
-                        href={`/u/${profile.handle}/projects/${project.slug}/`}
+                        href={`/u/${profile.handle}/projects/${project.slug}`}
                         className="group relative block overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-6 sm:p-8 transition hover:bg-white/10 hover:border-emerald-500/40 glass"
                       >
                         <div className="pointer-events-none absolute right-0 top-0 h-full w-64 bg-gradient-to-l from-emerald-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100"></div>

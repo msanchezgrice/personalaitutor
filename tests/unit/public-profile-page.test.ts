@@ -192,6 +192,25 @@ describe("public profile page (memory mode, real data assembly)", () => {
     const html = await renderProfile(profile.handle);
     expect(html).toContain("Private owner preview");
     expect(html).toContain("owner preview");
+    // The owner gets their way back to the dashboard.
+    expect(html).toContain('href="/dashboard/profile"');
+  });
+
+  test("visitors get the career map, not a Dashboard button that sends them to sign-in", async () => {
+    const profile = await seedPublishedUser();
+    const html = await renderProfile(profile.handle);
+    expect(html).toContain('data-testid="cta-map-career-profile"');
+    expect(html).not.toContain('href="/dashboard/profile"');
+
+    const example = await renderProfile("alex-chen-ai");
+    expect(example).toContain("Map your own career");
+    expect(example).not.toContain(">Dashboard<");
+
+    const project = renderToStaticMarkup(
+      await PublicProjectPage({ params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "customer-support-copilot" }) }),
+    );
+    expect(project).toContain('data-testid="cta-map-career-project"');
+    expect(project).not.toContain('href="/dashboard/projects"');
   });
 
   test("publish flow: runtimePublishProfile flips the flag and the page serves the public label", async () => {

@@ -52,7 +52,7 @@ async function resolveProjectView(handle: string, projectSlug: string) {
   const projects = await runtimeListProjectsByUser(profile.id);
   const project = projects.find((entry) => entry.slug === projectSlug) ?? null;
   if (!project && projectSlug === EXAMPLE_PROJECT_SLUG && projects[0]) {
-    redirect((`/u/${profile.handle}/projects/${projects[0].slug}/`) as never);
+    redirect((`/u/${profile.handle}/projects/${projects[0].slug}`) as never);
   }
 
   return { profile, project, canView: Boolean(project), isExample: false };
@@ -154,13 +154,18 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
         <header className="glass fixed top-0 z-50 w-full rounded-none border-x-0 border-t-0 bg-opacity-80 backdrop-blur-xl">
           <div className="container nav py-4">
-            <a href={`/u/${profile.handle}/`} className="flex items-center gap-2 text-gray-400 hover:text-white transition">
+            <a href={`/u/${profile.handle}`} className="flex items-center gap-2 text-gray-400 hover:text-white transition">
               <i className="fa-solid fa-arrow-left"></i>
               <span>Back to {profile.name}</span>
             </a>
             <div className="flex gap-4">
-              <a href={`/u/${profile.handle}/`} className="btn btn-secondary py-2 px-4 shadow-none">View Profile</a>
-              <a href="/dashboard/projects" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">Dashboard</a>
+              <a href={`/u/${profile.handle}`} className="btn btn-secondary py-2 px-4 shadow-none">View Profile</a>
+              {/* Only the owner reaches a project on an unpublished profile, so only they get Dashboard. */}
+              {!view.isExample && !profile.published ? (
+                <a href="/dashboard/projects" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">Dashboard</a>
+              ) : (
+                <a href="/map" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]" data-testid="cta-map-career-project" data-agent-action="start-career-map">Map your own career</a>
+              )}
             </div>
           </div>
         </header>
