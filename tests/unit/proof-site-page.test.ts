@@ -21,6 +21,10 @@ vi.mock("@/components/proof/profile-voice-model-section", () => ({
   ProfileVoiceModelSection: (props: { learnerProfileId: string; handle: string; displayName: string }) =>
     createElement("section", { "data-stub": "voice-model", "data-props": JSON.stringify(props) }),
 }));
+vi.mock("@/components/proof/profile-model-lab-section", () => ({
+  ProfileModelLabSection: (props: { learnerProfileId: string; handle: string; displayName: string }) =>
+    createElement("section", { "data-stub": "model-lab", "data-props": JSON.stringify(props) }),
+}));
 vi.mock("@/components/proof/profile-build-log-section", () => ({
   ProfileBuildLogSection: (props: { learnerProfileId: string; handle: string; displayName: string }) =>
     createElement("section", { "data-stub": "build-log", "data-props": JSON.stringify(props) }),
@@ -112,6 +116,7 @@ describe("learner with a proof site", () => {
     expect(html).toContain("https://www.linkedin.com/in/jordan-lee-example/");
     // Other workstreams' sections are rendered with the learner's ids.
     expect(html).toContain('data-stub="voice-model"');
+    expect(html).toContain('data-stub="model-lab"');
     expect(html).toContain('data-stub="build-log"');
     expect(html).toContain("&quot;learnerProfileId&quot;:&quot;learner-site-1&quot;");
     expect(html).toContain("&quot;handle&quot;:&quot;jordan-lee&quot;");
@@ -303,6 +308,7 @@ describe("maya-ortiz example", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain("application/ld+json");
     expect(html).not.toContain('data-stub="voice-model"');
+    expect(html).not.toContain('data-stub="model-lab"');
     expect(html).not.toContain("linkedin.com");
   });
 

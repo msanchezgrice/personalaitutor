@@ -26,6 +26,7 @@ import {
 } from "@/components/proof/example-profile";
 import { ProfileVoiceModelSection } from "@/components/proof/profile-voice-model-section";
 import { ProfileBuildLogSection } from "@/components/proof/profile-build-log-section";
+import { ProfileModelLabSection } from "@/components/proof/profile-model-lab-section";
 import type { Project, ProofSite, UserProfile } from "@aitutor/shared";
 import {
   BRAND_NAME,
@@ -334,6 +335,7 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
         data={data}
         variant={variant}
         voiceSection={<ProfileVoiceModelSection {...sectionProps} />}
+        modelLabSection={<ProfileModelLabSection {...sectionProps} />}
         buildLogSection={<ProfileBuildLogSection {...sectionProps} />}
         footerNote={`${profile.name} wrote and published this page with ${BRAND_NAME}.`}
       />

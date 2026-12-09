@@ -145,7 +145,8 @@ export function unwrapSoftLineBreaks(text: string): string {
   return out.join("\n");
 }
 
-async function extractPdfText(bytes: Uint8Array): Promise<string> {
+/** `pagesLeft` is true when pages were not read (the page cap or the character budget). */
+async function extractPdfText(bytes: Uint8Array, maxChars: number): Promise<{ text: string; pagesLeft: boolean }> {
   const { getDocumentProxy } = await import("unpdf");
   let doc: Awaited<ReturnType<typeof getDocumentProxy>>;
   try {
@@ -176,9 +177,9 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
       }
       pages.push(pageText);
       total += pageText.length;
-      if (total > CAREER_MAP_INPUT_MAX_CHARS * 1.5) break;
+      if (total > maxChars * 1.5) break;
     }
-    return pages.map(unwrapSoftLineBreaks).join("\n\n");
+    return { text: pages.map(unwrapSoftLineBreaks).join("\n\n"), pagesLeft: pages.length < doc.numPages };
   } catch {
     throw new ResumeExtractError("RESUME_TEXT_NOT_FOUND", "We could not read the text in this PDF. Paste the text instead.");
   } finally {
@@ -352,6 +353,8 @@ export async function extractResumeText(input: {
   fileName: string;
   mimeType: string;
   bytes: Uint8Array;
+  /** Characters kept before `truncated` is set. Defaults to the career map's input limit. */
+  maxChars?: number;
 }): Promise<ResumeExtractResult> {
   if (input.bytes.byteLength > RESUME_MAX_BYTES) {
     throw new ResumeExtractError("RESUME_FILE_TOO_LARGE", "That file is over 4 MB. Upload a smaller file, or paste the text.");
@@ -361,8 +364,16 @@ export async function extractResumeText(input: {
   }
 
   const kind = detectResumeFileKind(input);
-  const raw =
-    kind === "pdf" ? await extractPdfText(input.bytes) : kind === "docx" ? await extractDocxText(input.bytes) : decodeText(input.bytes);
+  const maxChars = input.maxChars ?? CAREER_MAP_INPUT_MAX_CHARS;
+  let pdfPagesLeft = false;
+  let raw: string;
+  if (kind === "pdf") {
+    const pdf = await extractPdfText(input.bytes, maxChars);
+    raw = pdf.text;
+    pdfPagesLeft = pdf.pagesLeft;
+  } else {
+    raw = kind === "docx" ? await extractDocxText(input.bytes) : decodeText(input.bytes);
+  }
 
   const normalized = normalizeExtractedText(raw);
   const letters = normalized.match(/\p{L}/gu)?.length ?? 0;
@@ -375,7 +386,9 @@ export async function extractResumeText(input: {
     );
   }
 
-  const truncated = normalized.length > CAREER_MAP_INPUT_MAX_CHARS;
-  const text = truncated ? normalized.slice(0, CAREER_MAP_INPUT_MAX_CHARS).trimEnd() : normalized;
+  // With an explicit budget (voice samples), pages left unread count as cut text too;
+  // the career map keeps its old behaviour of reading the first pages only.
+  const truncated = normalized.length > maxChars || (input.maxChars !== undefined && pdfPagesLeft);
+  const text = truncated ? normalized.slice(0, maxChars).trimEnd() : normalized;
   return { text, chars: text.length, truncated, kind };
 }
