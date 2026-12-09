@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
+import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import { getTutorSessionForProject } from "@/lib/tutor-session";
 import {
@@ -120,7 +121,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return {
     title: `${profile.name} | ${BRAND_NAME} Profile`,
     description: profile.bio,
-    alternates: { canonical: `/u/${profile.handle}` },
+    alternates: { canonical: publicProfileCanonical(profile) },
     openGraph: {
       title: `${profile.name} | ${BRAND_NAME} Profile`,
       description: profile.bio,
@@ -199,6 +200,11 @@ async function resolveProofSite(
   return null;
 }
 
+/** The learner's own address (https://{handle}.myaiskilltutor.app) once the page is public and indexable; else /u/{handle}. */
+function publicProfileCanonical(profile: UserProfile) {
+  return learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published }) ?? `/u/${profile.handle}`;
+}
+
 function proofSiteTitle(name: string, newTitle: string) {
   return `${name}, ${newTitle} | ${BRAND_NAME}`;
 }
@@ -209,7 +215,7 @@ function proofSiteMetadata(profile: UserProfile, site: ProofSite): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: `/u/${profile.handle}` },
+    alternates: { canonical: publicProfileCanonical(profile) },
     openGraph: {
       title,
       description,

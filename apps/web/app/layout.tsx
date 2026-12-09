@@ -18,6 +18,7 @@ import {
 import { attributionCaptureScript } from "@/lib/attribution";
 import { buildGoogleTagInitScript } from "@/lib/google-ads";
 import { themeBootScript } from "@/lib/theme-script";
+import { LEARNER_SITE_HEADER } from "@/lib/learner-sites";
 import { adTagsAllowed, buildAsyncScriptLoader, guardAdTagScript } from "@/lib/privacy-signals";
 import "./remap.css";
 import "./globals.css";
@@ -215,7 +216,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") ?? "";
   const showAdTags = adTagsAllowed(requestHeaders);
-  const shouldDisableClerk = disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype");
+  // Learner subdomains ({handle}.myaiskilltutor.app) serve public pages only and are
+  // not a Clerk domain, so the client Clerk script is left off there (proxy.ts sets the header).
+  const isLearnerSite = Boolean(requestHeaders.get(LEARNER_SITE_HEADER));
+  const shouldDisableClerk =
+    isLearnerSite || (disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype"));
   const needsIconFont = pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding");
 
   return (
