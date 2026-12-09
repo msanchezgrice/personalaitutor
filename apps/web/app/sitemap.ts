@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/`,
     `${appBaseUrl}/map`,
     `${appBaseUrl}/remapped`,
+    `${appBaseUrl}/gallery`,
     `${appBaseUrl}/employers`,
     `${appBaseUrl}/employers/talent`,
     `${appBaseUrl}/learn`,

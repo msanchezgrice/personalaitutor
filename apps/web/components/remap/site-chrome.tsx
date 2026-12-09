@@ -9,7 +9,7 @@ import { BRAND_NAME } from "@/lib/site";
  * other workstreams, and typedRoutes would reject them on <Link>.
  */
 
-export type RemapNavKey = "how" | "proof" | "remapped" | "pricing" | "guides" | null;
+export type RemapNavKey = "how" | "proof" | "remapped" | "pricing" | "guides" | "gallery" | null;
 
 type RemapSiteHeaderProps = {
   active?: RemapNavKey;
@@ -27,6 +27,7 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
   { key: "remapped", href: "/remapped", label: "Remapped" },
   { key: "pricing", href: "/#pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
+  { key: "gallery", href: "/gallery", label: "Gallery" },
 ];
 
 export function RemapBrand({ href = "/" }: { href?: string }) {
@@ -92,6 +93,7 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
         <a href="/map">Career map</a>
         <a href="/remapped">Remapped</a>
         <a href="/learn">Guides</a>
+        <a href="/gallery">Sites learners built</a>
         <a href="/employers">For employers</a>
         <a href="/assessment">AI skills assessment</a>
         <a href="/privacy" data-testid="footer-privacy">Privacy</a>
