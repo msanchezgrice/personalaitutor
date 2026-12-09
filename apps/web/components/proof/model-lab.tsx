@@ -11,6 +11,7 @@ import {
   type ModelLabProgressInput,
 } from "@/lib/model-lab/modules";
 import { buildModelLabResumeKit, modelLabResumeKitText } from "@/lib/model-lab/resume-kit";
+import { describeSensitiveFinding, type SensitiveSampleFinding } from "@/lib/model-lab/sensitive";
 import { MODEL_LAB_MAX_PINNED_COMPARES, type ModelLabCompare, type ModelLabRunView } from "@/lib/model-lab/types";
 import { SiteCopyButton } from "./site-copy-button";
 import styles from "./model-lab.module.css";
@@ -21,7 +22,14 @@ import styles from "./model-lab.module.css";
  * a held-out test and a side-by-side comparison with the base model.
  */
 
-export type ModelLabVoiceModelOption = { id: string; name: string; sampleCount: number; sampleType?: string | null };
+export type ModelLabVoiceModelOption = {
+  id: string;
+  name: string;
+  sampleCount: number;
+  sampleType?: string | null;
+  /** Sensitive-text findings from when the page rendered; the server checks again on start. */
+  sensitive?: SensitiveSampleFinding[];
+};
 
 export type ModelLabPlan = {
   baseModel: string;
@@ -43,7 +51,9 @@ export type ModelLabProps = {
 
 type LabCompare = ModelLabCompare & { copiedSpan?: string | null };
 
-type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string | null; message: string | null };
+type ApiResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; code: string | null; message: string | null; details?: Record<string, unknown> | null };
 
 async function callApi<T>(path: string, init?: { method?: string; body?: unknown }): Promise<ApiResult<T>> {
   try {
@@ -55,11 +65,17 @@ async function callApi<T>(path: string, init?: { method?: string; body?: unknown
     });
     const json = (await response.json().catch(() => null)) as
       | ({ ok: true } & T)
-      | { ok: false; error?: { code?: string; message?: string } }
+      | { ok: false; error?: { code?: string; message?: string } & Record<string, unknown> }
       | null;
     if (!response.ok || !json || !json.ok) {
       const failure = json && !json.ok ? json.error : undefined;
-      return { ok: false, status: response.status, code: failure?.code ?? null, message: failure?.message ?? null };
+      return {
+        ok: false,
+        status: response.status,
+        code: failure?.code ?? null,
+        message: failure?.message ?? null,
+        details: failure ?? null,
+      };
     }
     return { ok: true, data: json as T };
   } catch {
@@ -361,6 +377,8 @@ export function ModelLab(props: ModelLabProps) {
   const [voiceModelId, setVoiceModelId] = useState(trainable[0]?.id ?? "");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sensitive, setSensitive] = useState<{ voiceModelId: string; findings: SensitiveSampleFinding[] } | null>(null);
+  const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(props.initialRuns[0]?.id ?? null);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalError, setEvalError] = useState<string | null>(null);
@@ -424,23 +442,50 @@ export function ModelLab(props: ModelLabProps) {
     [props.voiceModels, runs, compareCount],
   );
 
-  async function startRun(event: FormEvent) {
-    event.preventDefault();
+  function showSensitiveWarning(findings: SensitiveSampleFinding[], source: "page" | "server") {
+    setSensitive({ voiceModelId, findings });
+    setSensitiveConfirmed(false);
+    captureAnalyticsEvent("model_lab_sensitive_warning_shown", {
+      funnel: "model_lab",
+      source,
+      samples: findings.length,
+    });
+  }
+
+  async function submitRun(acknowledgedSensitive: boolean) {
     if (!voiceModelId || starting) return;
     setStarting(true);
     setError(null);
     const result = await callApi<{ run: ModelLabRunView; runsLeft: number }>("/api/model-lab/runs", {
       method: "POST",
-      body: { voiceModelId },
+      body: acknowledgedSensitive ? { voiceModelId, acknowledgedSensitive: true } : { voiceModelId },
     });
     setStarting(false);
     if (!result.ok) {
+      const findings = result.details?.findings;
+      if (result.code === "MODEL_LAB_SENSITIVE_FOUND" && Array.isArray(findings) && findings.length > 0) {
+        showSensitiveWarning(findings as SensitiveSampleFinding[], "server");
+        return;
+      }
       setError(errorText(result, "The training run did not start. Try again."));
       return;
     }
+    setSensitive(null);
     setRuns((current) => [result.data.run, ...current]);
     setRunsLeft(result.data.runsLeft);
     setSelectedRunId(result.data.run.id);
+  }
+
+  async function startRun(event: FormEvent) {
+    event.preventDefault();
+    if (!voiceModelId || starting) return;
+    // Checked when the page rendered: warn before asking the server.
+    const found = props.voiceModels.find((model) => model.id === voiceModelId)?.sensitive ?? [];
+    if (found.length > 0) {
+      showSensitiveWarning(found, "page");
+      return;
+    }
+    await submitRun(false);
   }
 
   async function runEval() {
@@ -508,7 +553,10 @@ export function ModelLab(props: ModelLabProps) {
               id="lab-voice-model"
               className="rm-select"
               value={voiceModelId}
-              onChange={(event) => setVoiceModelId(event.target.value)}
+              onChange={(event) => {
+                setVoiceModelId(event.target.value);
+                setSensitive(null);
+              }}
             >
               {trainable.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -543,6 +591,52 @@ export function ModelLab(props: ModelLabProps) {
               </button>
             </div>
             {error ? <p className="rm-alert rm-alert--error">{error}</p> : null}
+            {sensitive && sensitive.voiceModelId === voiceModelId ? (
+              <div className="rm-alert" role="alert" data-testid="model-lab-sensitive-warning">
+                <p className="rm-p">
+                  <strong>Check these samples before you train.</strong> They look like they hold private or confidential
+                  details. A fine-tuned model can repeat what it was trained on, and you may show this model publicly.
+                </p>
+                <ul className={styles.findings}>
+                  {sensitive.findings.map((finding) => (
+                    <li key={finding.sampleNumber}>
+                      {describeSensitiveFinding(finding)}
+                      {finding.samplePreview ? <span className="rm-small"> · “{finding.samplePreview}”</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="rm-small">
+                  This check looks for email addresses, phone numbers, long numbers and words like “confidential” or “NDA”. It
+                  does not catch names or client details, so read your samples too.
+                </p>
+                <div className={styles.warnActions}>
+                  <a className="rm-btn rm-btn--primary rm-btn--sm" href="/dashboard/proof/model">
+                    Edit samples
+                  </a>
+                  <button type="button" className="rm-btn rm-btn--secondary rm-btn--sm" onClick={() => setSensitive(null)}>
+                    Cancel
+                  </button>
+                </div>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={sensitiveConfirmed}
+                    onChange={(event) => setSensitiveConfirmed(event.target.checked)}
+                  />
+                  <span>I checked these samples and they are mine to train on as they are.</span>
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    className="rm-btn rm-btn--secondary rm-btn--sm"
+                    disabled={!sensitiveConfirmed || starting || active || runsLeft <= 0}
+                    onClick={() => void submitRun(true)}
+                  >
+                    {starting ? "Starting…" : "Train anyway"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </form>
         )}
       </section>

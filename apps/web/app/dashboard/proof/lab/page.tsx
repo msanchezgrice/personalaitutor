@@ -5,9 +5,11 @@ import { ModelLab } from "@/components/proof/model-lab";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { runsLeftThisMonth } from "@/lib/model-lab/caps";
 import { getModelLabConfig } from "@/lib/model-lab/config";
+import { canTrainOn } from "@/lib/model-lab/pairs";
+import { scanSamplesForSensitive, type SensitiveSampleFinding } from "@/lib/model-lab/sensitive";
 import { failStaleModelLabRuns, listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { toModelLabRunView, type ModelLabRunView } from "@/lib/model-lab/types";
-import { listVoiceModelsForProfile } from "@/lib/voice-model/store";
+import { listVoiceModelSamples, listVoiceModelsForProfile } from "@/lib/voice-model/store";
 
 export const metadata: Metadata = {
   title: "Model lab | Proof Studio",
@@ -22,6 +24,23 @@ export default async function DashboardProofLabPage() {
   const config = getModelLabConfig();
 
   const models = learnerProfileId ? await listVoiceModelsForProfile(learnerProfileId) : [];
+  // The sensitive-text check runs here too, so the warning shows before a run
+  // is requested; POST /api/model-lab/runs checks again. A failed read skips it.
+  const sensitiveByModel = new Map<string, SensitiveSampleFinding[]>();
+  if (config.enabled) {
+    await Promise.all(
+      models
+        .filter((model) => canTrainOn(model.sampleCount))
+        .map(async (model) => {
+          try {
+            const rows = await listVoiceModelSamples(model.id);
+            sensitiveByModel.set(model.id, scanSamplesForSensitive(rows.map((row) => ({ content: row.content, title: row.title }))));
+          } catch {
+            // The server check still runs when training starts.
+          }
+        }),
+    );
+  }
   let runs: ModelLabRunView[] = [];
   let runsLeft = config.runsPerMonth;
   let loadError = false;
@@ -72,6 +91,7 @@ export default async function DashboardProofLabPage() {
                 name: model.name,
                 sampleCount: model.sampleCount,
                 sampleType: model.sampleType,
+                sensitive: sensitiveByModel.get(model.id) ?? [],
               }))}
               initialRuns={runs}
               initialRunsLeft={runsLeft}

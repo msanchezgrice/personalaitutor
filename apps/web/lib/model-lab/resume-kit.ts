@@ -59,7 +59,7 @@ export function buildModelLabResumeKit(facts: ModelLabResumeFacts): ModelLabResu
     "LoRA trains a small set of extra weights instead of the whole model, so the run is cheap and the base model stays unchanged." +
     (loss
       ? loss.fell
-        ? ` Training loss fell from ${first} to ${final}, which means the model fit my examples more closely. Loss alone does not show it writes well, so I also read its answers.`
+        ? ` Training loss fell from ${first} to ${final}, which means the model fit my examples more closely. Loss only shows fit to the training examples, not quality, so the real test is reading its answers.`
         : ` Training loss went from ${first} to ${final} and did not fall, which I read as a sign it needed more examples or more steps.`
       : "");
 
