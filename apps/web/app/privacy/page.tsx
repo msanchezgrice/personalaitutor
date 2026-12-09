@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
 import { PRIVACY_POLICY } from "@/components/legal/privacy-content";
-import { BRAND_NAME, getSiteUrl } from "@/lib/site";
+import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: PRIVACY_POLICY.metaTitle,
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     description: PRIVACY_POLICY.description,
     url: `${getSiteUrl()}${PRIVACY_POLICY.path}`,
     siteName: BRAND_NAME,
+    images: DEFAULT_OG_IMAGES,
   },
 };
 

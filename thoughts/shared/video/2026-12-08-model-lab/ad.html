@@ -1,0 +1,231 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--ink:#0f172a;--muted:#475569;--soft:#64748b;--green:#047857;--bright:#10b981;--wash:#ecfdf5;--tint:#d1fae5;--line:#e2e8f0}
+#stage{width:1080px;height:1920px;background:linear-gradient(180deg,#ffffff 0%,#f6fcf9 45%,#e4f7ee 100%);font-family:Inter,sans-serif;color:var(--ink)}
+#stage.feed{height:1350px}
+#content{position:absolute;left:72px;right:72px;top:250px;bottom:330px}
+.feed #content{top:64px;bottom:64px}
+#brand{position:absolute;left:0;top:0;display:flex;align-items:center;gap:20px;font:700 42px/1 Outfit;letter-spacing:-.8px}
+#brand img{width:66px;height:66px}
+.scene{position:absolute;left:0;right:0;top:120px;bottom:0}
+.eyebrow{font:700 27px/1 Inter;letter-spacing:3px;color:var(--green);text-transform:uppercase}
+.h{font:800 98px/1.03 Outfit;letter-spacing:-3px;color:var(--ink)}
+.feed .h{font-size:88px}
+.h em{font-style:normal;color:var(--green)}
+.sub{font:400 40px/1.35 Inter;color:var(--muted)}
+.card{background:#fff;border:2px solid var(--line);border-radius:28px;box-shadow:0 18px 50px rgba(15,23,42,.07)}
+.lbl{font:700 24px/1 Inter;letter-spacing:2.4px;text-transform:uppercase;color:var(--soft)}
+.caret{display:inline-block;width:4px;height:.9em;background:var(--bright);margin-left:4px;vertical-align:-0.1em;border-radius:2px}
+/* end card */
+#end{display:flex;flex-direction:column;justify-content:center}
+#end .h{font-size:92px}
+.feed #end .h{font-size:84px}
+#end .sub{margin-top:30px}
+#btn{align-self:flex-start;margin-top:56px;background:var(--green);color:#fff;font:700 46px/1 Inter;padding:36px 56px;border-radius:24px;box-shadow:0 16px 36px rgba(4,120,87,.28)}
+#fine{position:absolute;left:0;right:0;bottom:0;font:400 25px/1.4 Inter;color:var(--soft)}
+/* ---- ad 1: interview ---- */
+.who{font:600 32px/1 Inter;color:var(--soft);margin:0 0 20px 10px}
+.bub{display:inline-block;max-width:880px;padding:40px 48px;border-radius:46px;font:500 66px/1.2 Inter;letter-spacing:-1px}
+.feed .bub{font-size:60px;padding:34px 42px}
+.bub.in{background:#fff;border:2px solid var(--line);border-bottom-left-radius:10px;box-shadow:0 18px 50px rgba(15,23,42,.08)}
+.bub.out{background:var(--green);color:#fff;border-bottom-right-radius:10px;box-shadow:0 18px 44px rgba(4,120,87,.25)}
+#chat{position:absolute;left:0;right:0;top:230px}
+.feed #chat{top:120px}
+#reply{position:absolute;right:0;top:600px;text-align:right}
+.feed #reply{top:450px}
+.dots{display:inline-flex;gap:16px;align-items:center;height:79px}
+.dots i{width:24px;height:24px;border-radius:50%;background:#fff;display:block}
+.dots.g i{background:#94a3b8}
+#i-big{position:absolute;left:0;right:0;top:60px}
+.feed #i-big{top:20px}
+#i-big .h{font-size:132px;letter-spacing:-4.5px}
+.feed #i-big .h{font-size:112px}
+#i-show{font:700 58px/1.12 Outfit;letter-spacing:-1.4px;margin-top:30px;color:var(--ink)}
+.feed #i-show{font-size:52px;margin-top:20px}
+#i-rows{position:absolute;left:0;right:0;top:560px;display:flex;flex-direction:column;gap:26px}
+.feed #i-rows{top:420px;gap:18px}
+.row{display:flex;align-items:center;gap:26px;padding:38px 36px;font:600 47px/1.15 Inter;letter-spacing:-.7px}
+.feed .row{padding:28px 32px;font-size:41px}
+.n{flex:none;width:68px;height:68px;border-radius:50%;background:var(--wash);color:var(--green);font:800 36px/68px Outfit;text-align:center;position:relative;display:block}
+.n svg{position:absolute;inset:0;opacity:0}
+.row.done{border-color:#6ee7b7;background:#f4fdf9}
+/* ---- ad 2: versus ---- */
+#v-head{position:absolute;left:0;right:0;top:66px;height:230px}
+.feed #v-head{top:54px}
+#v-head .h{position:absolute;left:0;top:0;right:0}
+#v-prompt{position:absolute;left:0;right:0;top:330px;padding:30px 36px;display:flex;gap:22px;align-items:baseline}
+.feed #v-prompt{top:286px;padding:26px 32px}
+#v-prompt .t{font:600 40px/1.25 Inter;letter-spacing:-.4px}
+.vcard{position:absolute;left:0;right:0;padding:36px 40px 40px}
+.vcard .t{margin-top:20px;font:400 43px/1.3 Inter;letter-spacing:-.4px;color:var(--soft);min-height:168px}
+#v-base{top:480px}
+#v-tuned{top:812px;border-color:var(--bright);border-width:3px;box-shadow:0 22px 60px rgba(16,185,129,.22)}
+#v-tuned .lbl{color:var(--green)}
+#v-tuned .t{color:var(--ink);font-weight:600}
+.feed #v-base{top:418px;padding:28px 34px 30px}
+.feed #v-tuned{top:702px;padding:28px 34px 30px}
+.feed .vcard .t{font-size:39px;min-height:150px;margin-top:16px}
+#v-note{position:absolute;left:4px;top:1150px;font:400 26px/1 Inter;color:var(--soft)}
+.feed #v-note{top:996px}
+/* ---- ad 3: steps ---- */
+#s-head{position:absolute;left:0;right:0;top:56px}
+.feed #s-head{top:40px}
+#s-list{position:absolute;left:0;right:0;top:372px;display:flex;flex-direction:column;gap:22px}
+.feed #s-list{top:300px;gap:16px}
+.step{padding:0 36px;overflow:hidden}
+.step .top{display:flex;align-items:center;gap:26px;height:140px;font:600 44px/1.15 Inter;letter-spacing:-.6px}
+.feed .step .top{height:112px;font-size:40px}
+.step .viz{position:relative;height:0;overflow:hidden}
+.step.on{border-color:var(--bright);border-width:3px;background:#f6fefa}
+.chips{position:absolute;left:0;top:8px;right:0;display:flex;flex-wrap:wrap;gap:16px}
+.chip{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px 22px;font:500 30px/1 Inter;color:var(--muted);display:flex;gap:14px;align-items:center}
+.chip b{width:26px;height:32px;border-radius:5px;background:var(--tint);display:block;border:2px solid #6ee7b7}
+#s-count{align-self:center;margin-left:8px;font:700 36px/1 Outfit;color:var(--green);white-space:nowrap}
+#s-loss{position:absolute;left:0;top:0}
+#s-step{position:absolute;right:0;top:4px;font:500 28px/1 Inter;color:var(--soft);font-variant-numeric:tabular-nums}
+.duo{position:absolute;left:0;right:0;top:6px;display:flex;gap:20px}
+.duo>div{flex:1;border-radius:20px;border:2px solid var(--line);background:#fff;padding:24px 26px;height:200px}
+.duo>div.y{border-color:var(--bright);border-width:3px}
+.duo .lbl{font-size:20px;letter-spacing:2px}
+.duo .y .lbl{color:var(--green)}
+.bars i{display:block;height:16px;border-radius:8px;background:#e2e8f0;margin-top:20px}
+.duo .y .bars i{background:#a7f3d0}
+</style></head>
+<body><div id="stage"><div id="content">
+  <div id="brand"><img src="logo-mark.svg"><span>My AI Skill Tutor</span></div>
+
+  <!-- AD 1 -->
+  <div class="scene ad-interview" id="i-chat">
+    <div id="chat"><div class="who" id="i-who">Interviewer</div><div class="bub in" id="i-q"></div></div>
+    <div id="reply"><div class="bub out" id="i-a"><span class="dots"><i></i><i></i><i></i></span></div></div>
+  </div>
+  <div class="scene ad-interview" id="i-pay">
+    <div id="i-big"><div class="h" id="i-h1">Next time,</div><div class="h" id="i-h2"><em>say yes.</em></div><div id="i-show">And show the model you trained.</div></div>
+    <div id="i-rows">
+      <div class="card row"><span class="n">1</span><span>Upload samples of your past work</span></div>
+      <div class="card row"><span class="n">2</span><span>Train an open model on them</span></div>
+      <div class="card row"><span class="n">3</span><span>Compare it with the base model</span></div>
+    </div>
+  </div>
+
+  <!-- AD 2 -->
+  <div class="scene ad-versus" id="v-main">
+    <div class="eyebrow" id="v-eye">Real fine-tuning &middot; no code</div>
+    <div id="v-head"><div class="h" id="v-h1">Same prompt.<br>Two models.</div><div class="h" id="v-h2">One learned from <em>your work.</em></div></div>
+    <div class="card" id="v-prompt"><span class="lbl">Prompt</span><span class="t" id="v-pt"></span></div>
+    <div class="card vcard" id="v-base"><div class="lbl">Base model</div><div class="t" id="v-bt"></div></div>
+    <div class="card vcard" id="v-tuned"><div class="lbl">Your fine-tuned model</div><div class="t" id="v-tt"></div></div>
+    <div id="v-note">Illustrative example.</div>
+  </div>
+
+  <!-- AD 3 -->
+  <div class="scene ad-steps" id="s-main">
+    <div id="s-head"><div class="eyebrow" id="s-eye">Model Lab</div><div class="h" id="s-h" style="margin-top:26px">Fine-tune your first AI model. <em>No code.</em></div></div>
+    <div id="s-list">
+      <div class="card step" id="st1"><div class="top"><span class="n row-n">1</span><span>Upload samples of your past work</span></div>
+        <div class="viz"><div class="chips">
+          <span class="chip"><b></b>launch-email.txt</span><span class="chip"><b></b>campaign-brief.docx</span><span class="chip"><b></b>product-spec.md</span>
+          <span class="chip"><b></b>release-notes.txt</span><span class="chip"><b></b>customer-reply.txt</span><span class="chip"><b></b>weekly-update.md</span><span id="s-count"></span></div></div></div>
+      <div class="card step" id="st2"><div class="top"><span class="n row-n">2</span><span>Train an open model on them</span></div>
+        <div class="viz"><div id="s-step">step 1 of 8</div>
+          <svg id="s-loss" width="864" height="230" viewBox="0 0 864 230">
+            <g stroke="#e2e8f0" stroke-width="2"><line x1="0" y1="26" x2="864" y2="26"/><line x1="0" y1="92" x2="864" y2="92"/><line x1="0" y1="158" x2="864" y2="158"/><line x1="0" y1="222" x2="864" y2="222"/></g>
+            <text x="0" y="16" font-family="Inter" font-size="24" font-weight="600" fill="#64748b">Training loss</text>
+            <path id="s-path" pathLength="1" fill="none" stroke="#10b981" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g id="s-dots"></g></svg></div></div>
+      <div class="card step" id="st3"><div class="top"><span class="n row-n">3</span><span>Compare it with the base model</span></div>
+        <div class="viz"><div class="duo"><div><div class="lbl">Base model</div><div class="bars"><i style="width:92%"></i><i style="width:78%"></i><i style="width:60%"></i></div></div>
+          <div class="y"><div class="lbl">Your model</div><div class="bars"><i style="width:74%"></i><i style="width:88%"></i><i style="width:46%"></i></div></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- END CARD (all ads) -->
+  <div class="scene" id="end"><div class="h" id="e-h"></div><div class="sub" id="e-sub"></div><div id="btn"></div><div id="fine"></div></div>
+</div></div>
+<script src="engine.js"></script>
+<script>
+const Q=new URLSearchParams(location.search); const AD=Q.get('ad')||'interview'; const FMT=Q.get('fmt')||'story'; const FPS=30;
+const FEED=FMT==='feed'; if(FEED)$('#stage').classList.add('feed');
+const FINE='Model Lab is part of Career Builder: 7-day free trial, then $49.99/mo or $299/yr.';
+const END={
+  interview:{h:'Train your first <em>AI model.</em>',sub:'On your own past work. Test it against the untuned base model. No code.',btn:'Map my career free',fine:'Real LoRA fine-tuning. '+FINE},
+  versus:{h:'Proof beats <em>&ldquo;familiar with AI.&rdquo;</em>',sub:'Fine-tune an open model on your own emails, briefs or specs.',btn:'Start 7-day free trial',fine:'Illustrative example. '+FINE},
+  steps:{h:'A fine-tuning project you can <em>talk about in interviews.</em>',sub:'Model Lab walks you through each step in plain language.',btn:'Start 7-day free trial',fine:FINE}}[AD];
+$$('.scene').forEach(s=>{ if(s.id!=='end' && !s.classList.contains('ad-'+AD)) s.remove(); });
+$('#e-h').innerHTML=END.h; $('#e-sub').textContent=END.sub; $('#btn').textContent=END.btn; $('#fine').textContent=END.fine;
+const CHECK='<svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="34" fill="#047857"/><path d="M20 35l10 10 19-21" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$$('.row .n, .row-n').forEach(n=>{ n.classList.add('n'); n.insertAdjacentHTML('beforeend',CHECK); });
+function sm(pts){ let d=`M${pts[0][0]},${pts[0][1]}`; for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)]; d+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`;} return d; }
+const LOSS=[1.00,0.80,0.61,0.47,0.37,0.31,0.27,0.25]; let LP=[];
+if(AD==='steps'){ LP=LOSS.map((v,i)=>[20+i*(824/7), 40+(1-v)/0.8*176]); $('#s-path').setAttribute('d',sm(LP)); $('#s-dots').innerHTML=LP.map(p=>`<circle class="sd" cx="${p[0]}" cy="${p[1]}" r="0" fill="#fff" stroke="#10b981" stroke-width="5"/>`).join(''); }
+function endCard(t,a){ // a = start time
+  st('#end',{o:pr(t,a,0.01)}); appear(t,'#e-h',a+0.05,{d:0.55,y:34}); appear(t,'#e-sub',a+0.3,{d:0.5,y:24});
+  const b=pr(t,a+0.6,0.5,'back'); st('#btn',{o:pr(t,a+0.6,0.2),s:0.86+0.14*b,y:(1-pr(t,a+0.6,0.5,'out5'))*20}); $('#btn').style.transformOrigin='left center';
+  // a gentle pulse on the button so the end card is alive
+  const pulse=1+0.022*Math.max(0,Math.sin((t-(a+1.4))*Math.PI*1.6))*(t>a+1.4?1:0); if(t>a+1.2) st('#btn',{o:1,s:pulse,y:0});
+  appear(t,'#fine',a+0.95,{d:0.5,y:10}); }
+function check(el,p){ const sv=el.querySelector('svg'); sv.style.opacity=clamp(p*3); sv.style.transform=`scale(${0.6+0.4*EASE.back(clamp(p))})`; }
+
+// ---------------- AD 1: the interview question (14.0 s, music lift at 4.62) ----------------
+function adInterview(t){ const LIFT=4.62, END_AT=10.55;
+  appear(t,'#brand',0.0,{d:0.4,y:-14});
+  const out=pr(t,LIFT-0.12,0.32,'in');
+  st('#i-chat',{o:1-out,y:-out*70});
+  appear(t,'#i-who',0.15,{d:0.3,y:8});
+  // question bubble: dots, then typed
+  const qIn=pr(t,0.2,0.38,'back'); st('#i-q',{o:pr(t,0.2,0.15),s:0.8+0.2*qIn}); $('#i-q').style.transformOrigin='left bottom';
+  const Qtxt='Have you ever fine-tuned a model?';
+  if(t<0.75){ $('#i-q').innerHTML='<span class="dots g"><i></i><i></i><i></i></span>'; $$('#i-q .dots i').forEach((d,i)=>d.style.opacity=0.35+0.65*Math.max(0,Math.sin((t*9)-i*0.9))); }
+  else typed('#i-q',Qtxt,pr(t,0.75,1.15,'lin'),true);
+  // your reply: hesitating dots
+  const rIn=pr(t,2.45,0.38,'back'); st('#i-a',{o:pr(t,2.45,0.15),s:0.8+0.2*rIn}); $('#i-a').style.transformOrigin='right bottom';
+  $$('#i-a .dots i').forEach((d,i)=>d.style.opacity=0.35+0.65*Math.max(0,Math.sin((t*8)-i*0.9)));
+  // payoff
+  st('#i-pay',{o:pr(t,LIFT-0.05,0.05)*(1-pr(t,END_AT-0.3,0.3,'in'))});
+  const h1=pr(t,LIFT,0.5,'out5'); st('#i-h1',{o:pr(t,LIFT,0.18),y:(1-h1)*60,s:0.9+0.1*h1}); $('#i-h1').style.transformOrigin='left bottom';
+  const h2=pr(t,LIFT+0.3,0.55,'back'); st('#i-h2',{o:pr(t,LIFT+0.3,0.18),y:(1-pr(t,LIFT+0.3,0.5,'out5'))*60,s:0.86+0.14*h2}); $('#i-h2').style.transformOrigin='left bottom';
+  appear(t,'#i-show',LIFT+1.45,{d:0.5,y:22});
+  $$('#i-rows .row').forEach((r,i)=>{ const a=LIFT+2.3+i*1.02; appear(t,r,a,{d:0.5,y:40}); const done=pr(t,a+0.55,0.4,'lin'); check(r.querySelector('.n'),done); r.classList.toggle('done',done>0.3); });
+  endCard(t,END_AT);
+}
+// ---------------- AD 2: same prompt, two models (15.0 s) ----------------
+function adVersus(t){ const END_AT=10.9; const PT='Announce the new team calendar.';
+  const BT='We are excited to announce an innovative new feature that will revolutionize…', TT='Your team’s calendars now live in one place. Open Schedule, click Team, done.';
+  appear(t,'#brand',0.0,{d:0.4,y:-14});
+  const main=1-pr(t,END_AT-0.3,0.3,'in'); st('#v-main',{o:main,y:-(1-main)*40});
+  appear(t,'#v-eye',0.1,{d:0.4,y:10});
+  const swap=pr(t,8.35,0.35,'in'); const h1=pr(t,0.2,0.55,'out5');
+  st('#v-h1',{o:pr(t,0.2,0.2)*(1-swap),y:(1-h1)*50-swap*30});
+  const h2=pr(t,8.6,0.55,'out5'); st('#v-h2',{o:pr(t,8.6,0.2),y:(1-h2)*50});
+  appear(t,'#v-prompt',0.9,{d:0.45,y:30}); typed('#v-pt','“'+PT+'”',pr(t,1.15,0.95,'lin'),true);
+  appear(t,'#v-base',2.15,{d:0.5,y:44}); typed('#v-bt','“'+BT+'”',pr(t,2.55,2.25,'lin'),true);
+  appear(t,'#v-tuned',5.05,{d:0.5,y:44}); typed('#v-tt','“'+TT+'”',pr(t,5.45,2.45,'lin'),true);
+  // emphasis: the base card dims, the tuned card lifts when the headline lands
+  const em=pr(t,8.6,0.5,'out'); $('#v-base').style.opacity=String((pr(t,2.15,0.45,'out5'))*(1-0.5*em)); $('#v-tuned').style.transform=`translate(0px,${(1-pr(t,5.05,0.5,'out5'))*44}px) scale(${1+0.025*em})`;
+  appear(t,'#v-note',5.6,{d:0.4,y:0});
+  endCard(t,END_AT);
+}
+// ---------------- AD 3: three steps (15.0 s) ----------------
+function adSteps(t){ const END_AT=11.9; const A=[1.9,5.0,8.7]; const D=[3.1,3.7,3.2]; const VH=FEED?[336,236,214]:[344,250,226];
+  appear(t,'#brand',0.0,{d:0.4,y:-14});
+  const main=1-pr(t,END_AT-0.3,0.3,'in'); st('#s-main',{o:main,y:-(1-main)*40});
+  appear(t,'#s-eye',0.1,{d:0.4,y:10}); appear(t,'#s-h',0.2,{d:0.6,y:50});
+  ['#st1','#st2','#st3'].forEach((id,i)=>{ const el=$(id); appear(t,el,0.85+i*0.16,{d:0.5,y:40});
+    const open=pr(t,A[i],0.45,'out5')*(1-pr(t,A[i]+D[i]-0.1,0.4,'inout')); const on=t>=A[i]&&t<A[i]+D[i]+0.15;
+    el.classList.toggle('on',on); el.querySelector('.viz').style.height=(open*VH[i])+'px';
+    check(el.querySelector('.n'),pr(t,A[i]+D[i]-0.25,0.4,'lin')); });
+  // step 1: files drop in
+  $$('#st1 .chip').forEach((c,i)=>{ const a=A[0]+0.4+i*0.3; const p=pr(t,a,0.35,'back'); st(c,{o:pr(t,a,0.12),y:(1-p)*-26,s:0.9+0.1*p}); });
+  const n=Math.max(0,Math.min(6,Math.floor((t-(A[0]+0.4))/0.3)+1)); $('#s-count').textContent='6 samples'; st('#s-count',{o:pr(t,A[0]+2.0,0.25)});
+  // step 2: loss curve
+  const dp=pr(t,A[1]+0.55,2.3,'inout'); draw('#s-path',dp);
+  $$('.sd').forEach((c,i)=>{ const a=pr(t,A[1]+0.55+2.3*(i/7)*0.97-0.05,0.2,'back'); c.setAttribute('r',String(9*Math.max(0,a))); });
+  $('#s-step').textContent='step '+Math.max(1,Math.min(8,Math.ceil(dp*8+0.001)))+' of 8'; st('#s-step',{o:pr(t,A[1]+0.4,0.2)});
+  // step 3: two cards fill in
+  $$('#st3 .duo>div').forEach((d,i)=>{ const a=A[2]+0.4+i*0.5; const p=pr(t,a,0.45,'out5'); st(d,{o:pr(t,a,0.15),y:(1-p)*24}); d.querySelectorAll('.bars i').forEach((b,j)=>{ b.style.transformOrigin='left'; b.style.transform=`scaleX(${pr(t,a+0.25+j*0.22,0.5,'out')})`; }); });
+  endCard(t,END_AT);
+}
+window.frame=function(f){ const t=f/FPS; if(AD==='interview')adInterview(t); else if(AD==='versus')adVersus(t); else adSteps(t); };
+(async()=>{ await document.fonts.ready; window.READY=true; })();
+</script></body></html>

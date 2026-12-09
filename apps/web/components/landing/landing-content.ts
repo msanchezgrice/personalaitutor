@@ -26,7 +26,7 @@ export const LANDING_HERO = {
 export const LANDING_META_DESCRIPTION = LANDING_HERO.lede;
 
 export const LANDING_FILM = {
-  title: "The 65-second version",
+  title: "The short version",
   summary: "Maya's studio closed. 140 applications, 0 callbacks. Then someone drew her a map.",
   note: "Maya and her studio are fictional. The film is an example of how a route gets drawn.",
   posterAlt: "Frame from the launch film: a career transit map with a green route crossing from old jobs to new jobs",

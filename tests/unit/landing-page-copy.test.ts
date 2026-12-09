@@ -52,7 +52,7 @@ describe("landing page copy", () => {
     const body = text(render());
     const headings = [
       "Your experience isn't obsolete",
-      "The 65-second version",
+      "The short version",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
       "How the map gets drawn",
       "Maya's translation",

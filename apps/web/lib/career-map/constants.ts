@@ -18,5 +18,6 @@ export const CAREER_MAP_SIGNED_IN_HREF = "/dashboard/proof";
 export const CAREER_MAP_DRAFT_STORAGE_KEY = "mast_cm_draft";
 
 /** Public paths of the launch film. */
-export const LAUNCH_FILM_SRC = "/video/the-missing-map-720p.mp4";
+// v2 (2026-12-08): new logo, and the model scene shows a real fine-tune (loss curve, base vs tuned).
+export const LAUNCH_FILM_SRC = "/video/the-missing-map-v2-720p.mp4";
 export const LAUNCH_FILM_POSTER = "/video/the-missing-map-poster.jpg";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
 import { TERMS_OF_SERVICE } from "@/components/legal/terms-content";
-import { BRAND_NAME, getSiteUrl } from "@/lib/site";
+import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: TERMS_OF_SERVICE.metaTitle,
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     description: TERMS_OF_SERVICE.description,
     url: `${getSiteUrl()}${TERMS_OF_SERVICE.path}`,
     siteName: BRAND_NAME,
+    images: DEFAULT_OG_IMAGES,
   },
 };
 

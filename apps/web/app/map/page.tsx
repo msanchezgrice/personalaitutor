@@ -5,7 +5,7 @@ import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
-import { BRAND_NAME, getSiteUrl } from "@/lib/site";
+import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
 import styles from "@/components/career-map/career-map.module.css";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `${getSiteUrl()}/map` },
-  openGraph: { type: "website", title: TITLE, description: DESCRIPTION, url: `${getSiteUrl()}/map`, siteName: BRAND_NAME },
+  openGraph: { type: "website", title: TITLE, description: DESCRIPTION, url: `${getSiteUrl()}/map`, siteName: BRAND_NAME, images: DEFAULT_OG_IMAGES },
 };
 
 function first(value: string | string[] | undefined): string | null {

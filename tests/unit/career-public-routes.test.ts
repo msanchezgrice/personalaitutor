@@ -29,6 +29,8 @@ test("career map, Remapped, the launch film and agent files are public", async (
     "/privacy",
     "/terms",
     "/video/the-missing-map-720p.mp4",
+    "/video/the-missing-map-v2-720p.mp4",
+    "/video/model-lab-three-steps-9x16.mp4",
     "/api/career-map",
     "/api/career-map/abc123/email",
     "/api/voice-models/public/maya-ortiz/maya-voice-v1/run",

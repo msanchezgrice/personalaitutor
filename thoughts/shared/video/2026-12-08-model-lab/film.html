@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+#stage{width:1280px;height:720px;background:#f6f8f8;font-family:Inter,sans-serif;color:#141a2b}
+#bg{position:absolute;inset:0;width:1280px;height:720px}
+.seg{position:absolute;inset:0;display:none}
+/* ---- logo patch ---- */
+#cover1{position:absolute;left:502px;top:203px;width:78px;height:78px;background:#f6f8f8}
+#icon1{position:absolute;left:512px;top:213px;width:59px;height:59px}
+/* ---- model card ---- */
+#mcover{position:absolute;left:406px;top:133px;width:652px;height:453px;background:#fff}
+#m-icon{position:absolute;left:442px;top:168px;width:44px;height:42px;border-radius:9px;background:#d5f7e8}
+#m-icon i{position:absolute;left:10px;height:4.5px;border-radius:3px;background:#17b888}
+#m-title{position:absolute;left:500px;top:165px;font:700 38.6px/50px Outfit;letter-spacing:-.6px;color:#141a2b;white-space:nowrap}
+#m-sub{position:absolute;left:442px;top:222px;font:400 20px/28px Inter;color:#6f7480;white-space:nowrap}
+#m-train{position:absolute;left:442px;top:270px;font:500 17.6px/24px Inter;color:#232a3a;white-space:nowrap}
+#m-ready,#m-step{position:absolute;right:258px;top:270px;font:500 17.6px/24px Inter;color:#187a60;white-space:nowrap;text-align:right}
+#m-step{color:#7b808c;font-weight:400;font-variant-numeric:tabular-nums}
+#m-track{position:absolute;left:442px;top:300px;width:580px;height:9px;border-radius:5px;background:#e9eeec;overflow:hidden}
+#m-fill{position:absolute;left:0;top:0;height:9px;border-radius:5px;background:#12b885;width:0}
+#m-baselbl{position:absolute;left:442px;top:331px;font:400 17.1px/22px Inter;color:#8b8f99}
+#m-base{position:absolute;left:442px;top:356px;font:400 24.5px/34px Inter;color:#8b8f99;white-space:nowrap;letter-spacing:-.1px}
+#m-tunedlbl{position:absolute;left:442px;top:409px;font:500 17px/22px Inter;color:#187a60}
+#m-bar{position:absolute;left:442px;top:435px;width:5px;height:36px;border-radius:2px;background:#17b888}
+#m-tuned{position:absolute;left:463px;top:431px;font:600 31px/44px Outfit;color:#141a2b;white-space:nowrap;letter-spacing:-.2px}
+#m-prompt{position:absolute;left:442px;top:508px;font:400 16px/24px Inter;color:#6f7480;white-space:nowrap}
+#m-prompt b{font-weight:600;color:#232a3a}
+/* loss panel inside the card */
+#loss{position:absolute;left:442px;top:330px;width:580px;height:232px}
+#loss .lbl{position:absolute;left:0;top:0;font:500 16px/22px Inter;color:#232a3a}
+#loss .sub{position:absolute;right:0;top:0;font:400 15px/22px Inter;color:#7b808c}
+#loss svg{position:absolute;left:0;top:34px}
+#loss .hi,#loss .lo{position:absolute;font:500 13px/16px Inter;color:#8b8f99}
+/* caption under the card */
+.cap{position:absolute;left:0;width:1280px;top:622px;text-align:center;font:600 31px/40px Outfit;letter-spacing:-.3px;color:#141a2b}
+.cap em{font-style:normal;color:#0e9e73}
+.caret{display:inline-block;width:2px;height:.95em;background:#17b888;margin-left:2px;vertical-align:-0.12em}
+#pcover{position:absolute;left:540px;top:344px;width:168px;height:14px;background:#fff}
+#psub{position:absolute;left:544px;top:345.4px;font:400 20px/28px Inter;color:#6f7480;white-space:nowrap;transform:scale(.4);transform-origin:0 0}
+/* ---- end card ---- */
+#e-line{position:absolute;left:0;top:356px;height:6px;width:0;background:#10b981;border-radius:0 3px 3px 0}
+#e-icon{position:absolute;left:301px;top:314px;width:91px;height:91px}
+#e-wm{position:absolute;left:424px;top:318px;font:700 66px/84px Outfit;letter-spacing:-1.6px;color:#141a2b;white-space:nowrap}
+#e-tag{position:absolute;left:426px;top:428px;font:500 29px/40px Outfit;color:#3d4454;white-space:nowrap}
+#e-btn{position:absolute;left:424px;top:492px;height:54px;padding:0 24px;border-radius:8px;background:#047857;color:#fff;font:600 23px/54px Inter;white-space:nowrap}
+</style></head>
+<body><div id="stage">
+  <img id="bg">
+  <div class="seg" id="seg-logo"><div id="cover1"></div><img id="icon1" src="logo-mark.svg"></div>
+  <div class="seg" id="seg-model">
+    <div id="mcover"></div>
+    <div id="m-icon"><i style="top:9px;width:22px"></i><i style="top:18.5px;width:17px"></i><i style="top:28px;width:20px"></i></div>
+    <div id="m-title">maya-voice-v1</div>
+    <div id="m-sub">Fine-tuned on her own launch emails</div>
+    <div id="m-train">Training on her campaigns</div>
+    <div id="m-step"></div><div id="m-ready">Ready</div>
+    <div id="m-track"><div id="m-fill"></div></div>
+    <div id="loss">
+      <div class="lbl">Training loss</div><div class="sub">8 steps &middot; LoRA</div>
+      <svg width="580" height="190" viewBox="0 0 580 190">
+        <g stroke="#e9eeec" stroke-width="1"><line x1="0" y1="20" x2="580" y2="20"/><line x1="0" y1="75" x2="580" y2="75"/><line x1="0" y1="130" x2="580" y2="130"/><line x1="0" y1="185" x2="580" y2="185"/></g>
+        <path id="losspath" pathLength="1" fill="none" stroke="#12b885" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d=""/>
+        <g id="lossdots"></g>
+      </svg>
+    </div>
+    <div id="m-baselbl">Base model</div><div id="m-base"></div>
+    <div id="m-tunedlbl">maya-voice-v1</div><div id="m-bar"></div><div id="m-tuned"></div>
+    <div id="m-prompt"><b>Same prompt:</b> &ldquo;Announce Season 4.&rdquo;</div>
+    <div class="cap" id="cap1">Real fine-tuning. <em>No code.</em></div>
+    <div class="cap" id="cap2">Same prompt. <em>One model learned from her work.</em></div>
+  </div>
+  <div class="seg" id="seg-profile"><div id="pcover"></div><div id="psub">Fine-tuned on her own launch emails</div></div>
+  <div class="seg" id="seg-end">
+    <div id="e-line"></div><img id="e-icon" src="logo-mark.svg">
+    <div id="e-wm">My AI Skill Tutor</div>
+    <div id="e-tag">Find your new title</div>
+    <div id="e-btn">myaiskilltutor.com &rarr;</div>
+  </div>
+</div>
+<script src="engine.js"></script><script src="icon1.js"></script>
+<script>
+const Q=new URLSearchParams(location.search); const SEG=Q.get('seg')||'model'; const FPS=30;
+const pad=n=>String(n).padStart(5,'0');
+let ICON1=null;
+// loss curve: eight steps, falling fast then flattening (illustrative shape, no numbers shown)
+const LOSS=[1.00,0.80,0.61,0.47,0.37,0.31,0.27,0.25];
+const LP=LOSS.map((v,i)=>[14+i*(552/7), 20+(1-v)/(1-0.2)*165*1.0]); // y grows as loss falls
+function smooth(pts){ let d=`M${pts[0][0]},${pts[0][1]}`; for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)]; const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6]; d+=` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;} return d; }
+function setup(){
+  document.getElementById('seg-'+SEG).style.display='block';
+  if(SEG==='model'){ $('#losspath').setAttribute('d',smooth(LP)); $('#lossdots').innerHTML=LP.map((p,i)=>`<circle class="ld" cx="${p[0]}" cy="${p[1]}" r="6" fill="#fff" stroke="#12b885" stroke-width="3.5"/>`).join(''); $('#bg').src='oldpng/01300.png'; }
+  if(SEG==='end'){ $('#bg').style.display='none'; }
+}
+const BASE='Exciting update coming soon!', TUNED='Squad up. Season 4 drops Friday.';
+function frameModel(f){ const t=f/FPS;            // local seconds; 319 frames
+  // training bar: fills during the narration line
+  const fill=0.012+0.988*pr(t,0.1,1.55,'inout'); $('#m-fill').style.width=(fill*580)+'px';
+  const step=Math.max(1,Math.min(8,Math.ceil(fill*8)));
+  st('#m-step',{o:(t<1.72)?pr(t,0.1,0.2):1-pr(t,1.72,0.18)}); $('#m-step').textContent='step '+step+' of 8';
+  st('#m-ready',{o:pr(t,1.86,0.25)});
+  // loss panel
+  const lossIn=pr(t,1.95,0.4,'out5'), lossOut=pr(t,5.0,0.35,'in');
+  st('#loss',{o:lossIn*(1-lossOut),y:(1-lossIn)*14-lossOut*10});
+  const dp=pr(t,2.25,1.7,'inout'); draw('#losspath',dp);
+  $$('.ld').forEach((c,i)=>{ const a=pr(t,2.25+1.7*(i/7)*0.98-0.05,0.18,'back'); c.setAttribute('r',String(6*Math.max(0,a))); c.style.opacity=a>0?1:0; });
+  // comparison rows (final layout matches the original card)
+  st('#m-prompt',{o:pr(t,5.3,0.35)*(1-pr(t,9.55,0.35,'in')),y:(1-pr(t,5.3,0.35,'out5'))*8});
+  st('#m-baselbl',{o:pr(t,5.75,0.3)});
+  typed('#m-base',BASE,pr(t,5.95,0.95,'lin'),true);
+  st('#m-tunedlbl',{o:pr(t,7.2,0.3)});
+  st('#m-bar',{o:pr(t,7.35,0.2)}); $('#m-bar').style.transformOrigin='top'; $('#m-bar').style.transform=`scaleY(${pr(t,7.35,0.3,'out5')})`;
+  typed('#m-tuned',TUNED,pr(t,7.5,1.15,'lin'),true);
+  // captions under the card
+  appear(t,'#cap1',2.0,{d:0.5,y:14,out:4.95,od:0.3});
+  appear(t,'#cap2',5.45,{d:0.5,y:14,out:9.75,od:0.35});
+}
+function frameLogo(f){ const n=686+f; $('#bg').src='oldpng/'+pad(n)+'.png';
+  const on=n>=689&&n<=759; st('#cover1',{o:on?1:0});
+  let a=0; if(ICON1){ const row=ICON1.alpha.find(r=>r[0]===n); a=row?Math.min(1,row[1]):0; if(n>757)a=0; if(n<691)a=0; }
+  st('#icon1',{o:a,s:0.9+0.1*Math.min(1,a)}); }
+function frameEnd(f){ const t=f/FPS;              // local seconds from old frame 1796 (59.87 s)
+  const lp=pr(t,0.02,0.42,'out'); $('#e-line').style.width=(lp*312)+'px';
+  const ip=pr(t,0.14,0.42,'back'); st('#e-icon',{o:pr(t,0.14,0.16),x:(1-pr(t,0.14,0.38,'out5'))*-150,s:0.55+0.45*ip});
+  const wp=pr(t,0.38,0.5,'out5'); st('#e-wm',{o:pr(t,0.38,0.2),clip:`inset(0 ${(1-wp)*100}% 0 0)`,x:(1-wp)*-14});
+  appear(t,'#e-tag',1.78,{d:0.5,y:12}); appear(t,'#e-btn',2.3,{d:0.5,y:12}); }
+function frameProfile(f){ $('#bg').src='oldpng/'+pad(1470+f)+'.png'; }
+window.frame=function(f){ if(SEG==='model')frameModel(f); else if(SEG==='logo')frameLogo(f); else if(SEG==='profile')frameProfile(f); else frameEnd(f); const im=$('#bg'); if(im.style.display==='none'||!im.getAttribute('src')) return Promise.resolve(); return im.decode().catch(()=>{}); };
+(async()=>{ ICON1=window.ICON1; setup(); await document.fonts.ready; window.READY=true; })();
+</script></body></html>

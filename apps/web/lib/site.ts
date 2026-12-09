@@ -8,6 +8,10 @@ export const DEFAULT_OG_IMAGE_PATH = "/assets/og_default_1200x630.png";
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 export const DEFAULT_OG_IMAGE_ALT = `${BRAND_NAME} platform preview`;
+/** For pages that define their own `openGraph`: a page's openGraph replaces the root one whole, image included. */
+export const DEFAULT_OG_IMAGES = [
+  { url: DEFAULT_OG_IMAGE_PATH, width: DEFAULT_OG_IMAGE_WIDTH, height: DEFAULT_OG_IMAGE_HEIGHT, alt: DEFAULT_OG_IMAGE_ALT, type: "image/png" },
+];
 const LOCAL_DEV_URL = "http://localhost:6396";
 const CANONICAL_HOST = "www.myaiskilltutor.com";
 const CANONICAL_HOST_ALIASES = new Set(["myaiskilltutor.com", CANONICAL_HOST]);

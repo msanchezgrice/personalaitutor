@@ -9,7 +9,7 @@ import styles from "./landing.module.css";
  * The launch film, self-hosted (the CSP has no media-src, so it must be same
  * origin). Native controls stay on so the film plays without JS too; the big
  * play button is a shortcut that disappears once the film has started.
- * preload="none" keeps the 2.7 MB file off the critical path; only the poster loads.
+ * preload="none" keeps the 5 MB file off the critical path; only the poster loads.
  */
 export function LaunchFilm() {
   const videoRef = useRef<HTMLVideoElement>(null);
