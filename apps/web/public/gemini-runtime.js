@@ -2795,6 +2795,7 @@
       var aiBubble = document.createElement("div");
       aiBubble.className = "chat-ai-bubble glass p-5 rounded-2xl rounded-tl-sm text-sm border-emerald-500/20 bg-emerald-500/5";
       var aiText = document.createElement("p");
+      aiText.style.whiteSpace = "pre-wrap";
       aiText.textContent = String(text || "");
       aiBubble.appendChild(aiText);
       wrapper.appendChild(iconWrap);
@@ -2807,8 +2808,112 @@
     return wrapper;
   }
 
+  // Streaming tutor chat (2026-12-09): POST /api/tutor/chat answers with one
+  // JSON event per line (meta, delta, done, error; see
+  // apps/web/lib/tutor-chat/events.ts). A failure before the first word comes
+  // back as a normal JSON error with a status code.
+  var TUTOR_CHAT_STREAM_URL = "/api/tutor/chat";
+
+  async function streamTutorChat(payload, onEvent) {
+    var res = await fetch(TUTOR_CHAT_STREAM_URL, {
+      method: "POST",
+      headers: requestHeaders(true),
+      cache: "no-store",
+      credentials: "same-origin",
+      body: JSON.stringify(payload),
+    });
+    var contentType = String((res.headers && res.headers.get("content-type")) || "");
+    if (!res.ok || contentType.indexOf("ndjson") === -1) {
+      var data = await res.json().catch(function () {
+        return {};
+      });
+      var failure = new Error(data && data.error && data.error.message ? data.error.message : "Request failed");
+      failure.code = data && data.error && data.error.code ? data.error.code : "REQUEST_FAILED";
+      failure.status = res.status;
+      throw failure;
+    }
+
+    var buffer = "";
+    var finished = false;
+    function drain(final) {
+      var lines = buffer.split("\n");
+      buffer = final ? "" : lines.pop();
+      for (var i = 0; i < lines.length; i += 1) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        var event = null;
+        try {
+          event = JSON.parse(line);
+        } catch {
+          event = null;
+        }
+        if (!event || typeof event.type !== "string") continue;
+        if (event.type === "error") {
+          var streamErr = new Error(event.message || "The reply stopped early");
+          streamErr.code = event.code || "STREAM_FAILED";
+          streamErr.midStream = true;
+          throw streamErr;
+        }
+        if (event.type === "done") {
+          finished = true;
+          continue;
+        }
+        onEvent(event);
+      }
+    }
+
+    if (res.body && typeof res.body.getReader === "function" && typeof TextDecoder === "function") {
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      try {
+        while (true) {
+          var chunk = await reader.read();
+          if (chunk.done) {
+            buffer += decoder.decode();
+            break;
+          }
+          buffer += decoder.decode(chunk.value, { stream: true });
+          drain(false);
+        }
+      } catch (readErr) {
+        try {
+          reader.cancel();
+        } catch {
+          // ignore
+        }
+        throw readErr;
+      }
+    } else {
+      buffer = await res.text();
+    }
+    drain(true);
+    if (!finished) {
+      var cut = new Error("The reply was cut off");
+      cut.code = "STREAM_INCOMPLETE";
+      cut.midStream = true;
+      throw cut;
+    }
+  }
+
+  // Starter chips on the chat page (data-chat-starter-prompt) are bound once;
+  // each hydration points the dispatcher at its own send function.
+  var activeChatStarterHandler = null;
+  var chatStarterListenerBound = false;
+
+  function bindChatStarterListener() {
+    if (chatStarterListenerBound) return;
+    chatStarterListenerBound = true;
+    document.addEventListener("click", function (event) {
+      var target = event.target && event.target.closest ? event.target.closest("[data-chat-starter-prompt]") : null;
+      if (!target || !activeChatStarterHandler) return;
+      event.preventDefault();
+      activeChatStarterHandler(target);
+    });
+  }
+
   async function hydrateChatPage() {
     captureEvent("dashboard_tab_viewed", { tab: "chat" });
+    activeChatStarterHandler = null;
     var history = document.querySelector("main .flex-1.overflow-y-auto");
     var textarea = document.querySelector("textarea");
     var sendBtn = Array.prototype.find.call(document.querySelectorAll("button"), function (btn) {
@@ -2822,7 +2927,40 @@
 
     var summary = await getDashboardSummary();
     updateSharedUserUi(summary);
-    var projectPromise = ensurePrimaryProject(summary);
+    // Opened from a lesson (?module=<id>): use that lesson's course project when
+    // the learner has started it, so its tutor session and history come along.
+    var chatModuleId = readChatModuleId();
+    var moduleProject = findChatModuleProject(summary, chatModuleId);
+    var projectPromise = moduleProject ? Promise.resolve(moduleProject) : ensurePrimaryProject(summary);
+
+    function readChatModuleId() {
+      var fromUrl = "";
+      try {
+        fromUrl = new URLSearchParams(window.location.search).get("module") || "";
+      } catch {
+        fromUrl = "";
+      }
+      var starters = document.querySelector("[data-chat-starters='1']");
+      var value = String(fromUrl || (starters && starters.getAttribute("data-chat-module-id")) || "").trim().toLowerCase();
+      return /^[a-z0-9-]{2,80}$/.test(value) ? value : null;
+    }
+
+    function findChatModuleProject(summaryValue, moduleId) {
+      if (!moduleId) return null;
+      var projects = (summaryValue && summaryValue.projects) || [];
+      var slugPattern = new RegExp("^course-" + moduleId + "(?:-\\d+)?$");
+      for (var i = 0; i < projects.length; i += 1) {
+        var candidate = projects[i];
+        if (candidate && candidate.state !== "archived" && slugPattern.test(String(candidate.slug || ""))) return candidate;
+      }
+      return null;
+    }
+
+    function chatModuleTitle() {
+      var starters = document.querySelector("[data-chat-starters='1']");
+      var title = starters ? starters.getAttribute("data-chat-module-title") : "";
+      return title ? String(title) : "";
+    }
 
     var subtitle = document.querySelector("header .text-xs.text-gray-400");
     projectPromise.then(function (project) {
@@ -3119,6 +3257,10 @@
         introText = "Welcome back! We’re in your " + (activeTutorSession.moduleTitle || "module") +
           " tutor session — step " + sessionProgressIntro.stepNumber + " of " + sessionProgressIntro.totalSteps +
           ". Paste what you have so far or ask for help with the current step.";
+      } else if (chatModuleTitle()) {
+        introText = "Hi, I’m your AI Skill Tutor. Let’s work on " +
+          chatModuleTitle() +
+          ". Ask about the idea, a step, or the proof you need, or pick a question below.";
       } else if (project && project.title) {
         introText = "Hi, I’m your AI Skill Tutor. Let’s keep going on " +
           project.title +
@@ -3128,57 +3270,227 @@
       appendAndPersist("assistant", introText);
     }
 
-    async function sendMessage() {
+    // The last few turns go with each message so the tutor remembers the
+    // conversation (the server trims them again). Dividers stay local.
+    function recentTurnsForServer(pendingText) {
+      var turns = chatHistoryState.filter(function (entry) {
+        return entry && (entry.role === "user" || entry.role === "assistant") && entry.text;
+      });
+      var last = turns[turns.length - 1];
+      if (last && last.role === "user" && last.text === pendingText) {
+        turns = turns.slice(0, -1);
+      }
+      return turns.slice(-8).map(function (entry) {
+        return { role: entry.role, text: stripTutorLabel(entry.text).slice(0, 1200) };
+      });
+    }
+
+    function hideStarterPrompts() {
+      var starters = document.querySelector("[data-chat-starters='1']");
+      if (starters) starters.setAttribute("hidden", "");
+    }
+
+    // Typing state: three dots in a tutor bubble until the first words arrive.
+    function renderPendingReply() {
+      var wrapper = createBubble("", false);
+      wrapper.setAttribute("data-chat-pending-reply", "1");
+      var bubble = wrapper.querySelector(".chat-ai-bubble");
+      var textNode = wrapper.querySelector(".chat-ai-bubble p");
+      var typing = document.createElement("span");
+      typing.setAttribute("data-chat-typing", "1");
+      typing.setAttribute("role", "status");
+      typing.setAttribute("aria-label", "Your tutor is typing");
+      typing.className = "inline-flex items-center gap-1 py-1";
+      typing.innerHTML =
+        '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style="animation-delay:0ms"></span>' +
+        '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style="animation-delay:150ms"></span>' +
+        '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style="animation-delay:300ms"></span>';
+      if (bubble) bubble.insertBefore(typing, bubble.firstChild);
+      history.appendChild(wrapper);
+      history.scrollTop = history.scrollHeight;
+      return { wrapper: wrapper, bubble: bubble, text: textNode, typing: typing };
+    }
+
+    function clearTyping(pending) {
+      if (pending && pending.typing && pending.typing.parentNode) {
+        pending.typing.parentNode.removeChild(pending.typing);
+      }
+      if (pending) pending.typing = null;
+    }
+
+    // A failed reply is never a dead end: say what happened and offer to send it again.
+    function renderReplyFailure(pending, partialText, retryText) {
+      clearTyping(pending);
+      if (!pending || !pending.bubble) return;
+      pending.wrapper.removeAttribute("data-chat-pending-reply");
+      pending.wrapper.setAttribute("data-chat-reply-failed", "1");
+      var note = document.createElement("p");
+      note.setAttribute("data-chat-reply-error", "1");
+      note.className = "text-xs text-amber-600 " + (partialText ? "mt-3" : "");
+      note.textContent = partialText
+        ? "Your tutor stopped partway through this answer."
+        : "Your tutor couldn’t answer that just now. Your message is saved above.";
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.setAttribute("data-chat-retry", "1");
+      retry.className = "btn btn-secondary text-xs mt-3";
+      retry.textContent = "Try again";
+      retry.addEventListener("click", function () {
+        if (sending) return;
+        if (pending.wrapper.parentNode) pending.wrapper.parentNode.removeChild(pending.wrapper);
+        captureEvent("chat_message_retried", { chat_mode: activeTutorSession ? "tutor_session" : "generic" });
+        void sendMessage(retryText, { retry: true });
+      });
+      if (!partialText && pending.text && pending.text.parentNode) {
+        pending.text.parentNode.removeChild(pending.text);
+      }
+      pending.bubble.appendChild(note);
+      pending.bubble.appendChild(retry);
+      history.scrollTop = history.scrollHeight;
+    }
+
+    function setComposerBusy(busy) {
+      if (sendBtn) sendBtn.disabled = Boolean(busy);
+    }
+
+    // Fallback for a deployment without /api/tutor/chat: the older one-shot
+    // endpoints ("/tutor-session/message" in a session, "/chat" otherwise).
+    async function legacyChatReply(project, text) {
+      var endpoint = activeTutorSession
+        ? "/api/projects/" + encodeURIComponent(project.id) + "/tutor-session/message"
+        : "/api/projects/" + encodeURIComponent(project.id) + "/chat";
+      try {
+        return await postJson(endpoint, { message: text });
+      } catch (sendErr) {
+        if (activeTutorSession && sendErr && sendErr.code === "TUTOR_SESSION_NOT_FOUND") {
+          // The session ended elsewhere (e.g. completed in the workbench):
+          // drop to generic chat instead of failing the message.
+          activeTutorSession = null;
+          renderTutorSessionBanner(project);
+          updateChatSubtitle(project);
+          return await postJson("/api/projects/" + encodeURIComponent(project.id) + "/chat", { message: text });
+        }
+        throw sendErr;
+      }
+    }
+
+    async function syncSessionFromStream(project, mode) {
+      if (mode === "generic" && activeTutorSession) {
+        // The session ended elsewhere; the server answered as generic chat.
+        activeTutorSession = null;
+        renderTutorSessionBanner(project);
+        updateChatSubtitle(project);
+      } else if (mode === "tutor_session" && !activeTutorSession) {
+        activeTutorSession = await fetchActiveTutorSession(project.id);
+        renderTutorSessionBanner(project);
+        updateChatSubtitle(project);
+      }
+    }
+
+    async function sendMessage(textOverride, options) {
       if (sending) return;
-      var text = (textarea.value || "").trim();
+      var isRetry = Boolean(options && options.retry);
+      var text = String(textOverride != null ? textOverride : textarea.value || "").trim();
       if (!text) return;
       sending = true;
+      setComposerBusy(true);
+      hideStarterPrompts();
 
-      renderMessage("user", text);
-      appendAndPersist("user", text);
-      textarea.value = "";
+      var turns = recentTurnsForServer(text);
+      if (!isRetry) {
+        renderMessage("user", text);
+        appendAndPersist("user", text);
+        textarea.value = "";
+      }
       captureEvent("chat_message_sent", {
         message_length: text.length,
         chat_mode: activeTutorSession ? "tutor_session" : "generic",
+        module_id: chatModuleId,
+        retry: isRetry,
       });
 
+      var pending = renderPendingReply();
+      var replyText = "";
+      var startedAt = Date.now();
+      var firstWordMs = null;
       try {
         var project = await projectPromise;
         if (!project || !project.id) {
-          throw new Error("Project context unavailable");
+          var noProject = new Error("Project context unavailable");
+          noProject.code = "PROJECT_UNAVAILABLE";
+          throw noProject;
         }
-        var endpoint = activeTutorSession
-          ? "/api/projects/" + encodeURIComponent(project.id) + "/tutor-session/message"
-          : "/api/projects/" + encodeURIComponent(project.id) + "/chat";
-        var result;
         try {
-          result = await postJson(endpoint, { message: text });
-        } catch (sendErr) {
-          if (activeTutorSession && sendErr && sendErr.code === "TUTOR_SESSION_NOT_FOUND") {
-            // The session ended elsewhere (e.g. completed in the workbench):
-            // drop to generic chat instead of failing the message.
-            activeTutorSession = null;
-            renderTutorSessionBanner(project);
-            updateChatSubtitle(project);
-            result = await postJson("/api/projects/" + encodeURIComponent(project.id) + "/chat", { message: text });
+          await streamTutorChat(
+            { projectId: project.id, message: text, moduleId: chatModuleId, history: turns },
+            function (event) {
+              if (event.type === "meta") {
+                void syncSessionFromStream(project, event.mode);
+                return;
+              }
+              if (event.type === "delta" && typeof event.text === "string") {
+                if (firstWordMs === null) firstWordMs = Date.now() - startedAt;
+                clearTyping(pending);
+                // A hydration clobber can re-render the transcript mid-reply; keep the reply on screen.
+                if (!pending.wrapper.isConnected && history) history.appendChild(pending.wrapper);
+                replyText += event.text;
+                if (pending.text) pending.text.textContent = stripTutorLabel(replyText);
+                history.scrollTop = history.scrollHeight;
+              }
+            },
+          );
+        } catch (streamErr) {
+          // Only a missing route (an older deployment) falls back; real failures surface.
+          if (!replyText && streamErr && streamErr.status === 404 && streamErr.code === "REQUEST_FAILED") {
+            var legacy = await legacyChatReply(project, text);
+            replyText = String((legacy && legacy.reply) || "");
           } else {
-            throw sendErr;
+            throw streamErr;
           }
         }
 
-        var replyText = stripTutorLabel(result.reply) || "I logged this step in your project build log.";
-        renderMessage("assistant", replyText);
+        replyText = stripTutorLabel(replyText).trim();
+        if (!replyText) {
+          var empty = new Error("Empty reply");
+          empty.code = "EMPTY_REPLY";
+          throw empty;
+        }
+        clearTyping(pending);
+        if (pending.text) pending.text.textContent = replyText;
+        if (!pending.wrapper.isConnected && history) history.appendChild(pending.wrapper);
+        pending.wrapper.removeAttribute("data-chat-pending-reply");
         appendAndPersist("assistant", replyText);
-        captureEvent("chat_message_received", { reply_length: replyText.length });
+        captureEvent("chat_message_received", {
+          reply_length: replyText.length,
+          chat_mode: activeTutorSession ? "tutor_session" : "generic",
+          first_word_ms: firstWordMs,
+          total_ms: Date.now() - startedAt,
+        });
       } catch (err) {
-        var errorText = "Sorry, I couldn’t answer that just now. Please try sending it again in a moment.";
-        renderMessage("assistant", errorText);
-        appendAndPersist("assistant", errorText);
-        captureEvent("chat_message_failed", { reason: err && err.message ? err.message : "unknown_error" });
+        // Partial words stay on screen with the retry; nothing failed is saved to history.
+        renderReplyFailure(pending, stripTutorLabel(replyText).trim(), text);
+        captureEvent("chat_message_failed", {
+          reason: err && err.message ? err.message : "unknown_error",
+          code: err && err.code ? err.code : null,
+          mid_stream: Boolean(replyText),
+        });
       } finally {
         sending = false;
+        setComposerBusy(false);
       }
     }
+
+    activeChatStarterHandler = function (target) {
+      if (sending) return;
+      var prompt = target.getAttribute("data-chat-starter-prompt") || "";
+      if (!prompt) return;
+      captureEvent("chat_starter_clicked", {
+        starter_id: target.getAttribute("data-chat-starter-id") || null,
+        module_id: chatModuleId,
+      });
+      void sendMessage(prompt);
+    };
+    bindChatStarterListener();
 
     function bindChatComposer() {
       sendBtn.addEventListener("click", function () {

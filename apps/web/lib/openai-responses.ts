@@ -18,6 +18,9 @@ import "server-only";
 export {
   callOpenAiResponses,
   extractOpenAiOutputText,
+  parseOpenAiStreamBuffer,
   resolveOpenAiModel,
+  streamOpenAiResponses,
   type OpenAiResponsesPayload,
+  type OpenAiStreamEvent,
 } from "@aitutor/shared";

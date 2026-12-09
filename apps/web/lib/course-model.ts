@@ -70,7 +70,7 @@ export type CourseProgressInput = {
   lab: ModelLabProgressInput | null;
 };
 
-const PROOF_MODULES: Array<{ id: string; key: "site" | "model" | "log"; title: string; summary: string; href: string }> = [
+export const PROOF_MODULES: Array<{ id: string; key: "site" | "model" | "log"; title: string; summary: string; href: string }> = [
   {
     id: "proof-site",
     key: "site",

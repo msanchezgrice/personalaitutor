@@ -223,6 +223,13 @@ export function CourseModuleLesson({
         </p>
         <div className={styles.actions}>
           <CourseStartButton moduleId={module.id} label={startLabel} testId="course-module-start" />
+          <a
+            href={`/dashboard/chat?module=${encodeURIComponent(module.id)}`}
+            className="rm-btn rm-btn--secondary rm-btn--sm"
+            data-testid="course-module-ask-tutor"
+          >
+            Ask your tutor about this lesson
+          </a>
           {nextHref ? (
             <a href={nextHref} className="rm-btn rm-btn--secondary rm-btn--sm">
               Next module
