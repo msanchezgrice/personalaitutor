@@ -103,7 +103,7 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
 
   if (site.kind === "invalid") {
     // No such learner can exist: a path no route serves, so app/not-found.tsx answers with a 404.
-    const notFoundUrl = req.nextUrl.clone();
+    const notFoundUrl = new URL(req.nextUrl.href);
     notFoundUrl.pathname = "/_learner-site-not-found";
     notFoundUrl.search = "";
     requestHeaders.set("x-pathname", notFoundUrl.pathname);
@@ -116,7 +116,7 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
     return NextResponse.redirect(target, 307);
   }
   if (route.action === "redirect-site") {
-    const target = req.nextUrl.clone();
+    const target = new URL(req.nextUrl.href);
     target.pathname = route.pathname;
     return NextResponse.redirect(target, 308);
   }
@@ -127,7 +127,7 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  const rewriteUrl = req.nextUrl.clone();
+  const rewriteUrl = new URL(req.nextUrl.href);
   rewriteUrl.pathname = route.pathname;
   requestHeaders.set("x-pathname", route.pathname);
   return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
