@@ -95,23 +95,13 @@ describe("landing page selectors", () => {
     }
   });
 
-  test("Remapped section lists up to five routes and is hidden when the library is empty", () => {
-    expect(render({ remappedRoutes: [] })).not.toContain('id="remapped"');
-
-    const routes = Array.from({ length: 7 }, (_, index) => ({ slug: `route-${index}`, fromTitle: `Old ${index}`, toTitle: `New ${index}` }));
-    const html = render({ remappedRoutes: routes });
-    expect(html).toContain('id="remapped"');
-    expect(html.match(/href="\/remapped\/route-\d"/g)).toHaveLength(5);
-    expect(html).toContain('href="/remapped/route-0"');
-    expect(html).not.toContain('href="/remapped/route-5"');
-    expect(html).toContain('href="/remapped" class="rm-btn rm-btn--secondary');
-  });
-
-  test("guides section links each guide and hides when there are none", () => {
-    expect(render({ guides: [] })).not.toContain('data-testid="landing-guides"');
-    const html = render({ guides: [{ slug: "my-job-is-disappearing", title: "My job is disappearing", description: "What to do next.", category: "Career Proof", readingTime: "7 min read" }] });
-    expect(html).toContain('href="/learn/my-job-is-disappearing"');
-    expect(html).toContain('href="/learn"');
+  test("homepage stays short: no Remapped, tutor or Guides sections (they live in the nav)", () => {
+    const routes = Array.from({ length: 3 }, (_, index) => ({ slug: `route-${index}`, fromTitle: `Old ${index}`, toTitle: `New ${index}` }));
+    const guides = [{ slug: "my-job-is-disappearing", title: "My job is disappearing", description: "What to do next.", category: "Career Proof", readingTime: "7 min read" }];
+    const html = render({ remappedRoutes: routes, guides });
+    expect(html).not.toContain('id="remapped"');
+    expect(html).not.toContain('data-testid="landing-guides"');
+    expect(html).not.toContain('id="tutor-heading"');
   });
 
   test("page uses the rm design system and no legacy dark or Gemini shell markup", () => {

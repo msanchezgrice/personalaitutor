@@ -11,7 +11,7 @@ test.describe("hard gate browser verification", () => {
     await expect(page.getByTestId("cta-play-film")).toBeVisible();
     await expect(page.getByRole("heading", { name: "How the map gets drawn" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Then we help you prove it" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "A tutor for the whole route" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The map is free. Building the proof is one plan." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Questions people ask first" })).toBeVisible();
     await expect(page.getByText("$49.99")).toBeVisible();
     await expect(page.locator("body")).toContainText(/7-day free trial/i);

@@ -12,14 +12,11 @@ import {
   LANDING_FILM,
   LANDING_FINAL,
   LANDING_GAP_HEADING,
-  LANDING_GUIDES,
   LANDING_HERO,
   LANDING_PRICING,
   LANDING_PROOF,
-  LANDING_REMAPPED,
   LANDING_STATS,
   LANDING_STEPS,
-  LANDING_TUTOR,
 } from "./landing-content";
 import styles from "./landing.module.css";
 
@@ -31,9 +28,9 @@ export type LandingGuide = { slug: string; title: string; description: string; c
 
 export type LandingPageProps = {
   signedIn: boolean;
-  /** Up to five published routes, newest first. The section is hidden when empty. */
-  remappedRoutes: LandingRemappedRoute[];
-  guides: LandingGuide[];
+  /** No longer shown on the homepage (Remapped and Guides live in the nav); kept so callers still compile. */
+  remappedRoutes?: LandingRemappedRoute[];
+  guides?: LandingGuide[];
 };
 
 const STAT_TONE_CLASS = { old: styles.statOld, new: styles.statNew, deep: styles.statDeep } as const;
@@ -43,8 +40,7 @@ function ExampleChip() {
   return <span className={`rm-chip ${styles.exampleChip}`}>Example</span>;
 }
 
-export function LandingPage({ signedIn, remappedRoutes, guides }: LandingPageProps) {
-  const routes = remappedRoutes.slice(0, 5);
+export function LandingPage({ signedIn }: LandingPageProps) {
   const trialHref = signedIn ? CAREER_MAP_SIGNED_IN_HREF : PRICING_SIGNUP_HREF;
 
   return (
@@ -220,52 +216,6 @@ export function LandingPage({ signedIn, remappedRoutes, guides }: LandingPagePro
           </div>
         </section>
 
-        {/* Remapped: hidden until the library has published routes */}
-        {routes.length > 0 ? (
-          <section id="remapped" className={`rm-container ${styles.section} ${styles.remapped}`} aria-labelledby="remapped-heading" data-testid="landing-remapped">
-            <div className={styles.remappedCopy}>
-              <p className="rm-kicker">{LANDING_REMAPPED.kicker}</p>
-              <h2 id="remapped-heading" className="rm-h2">
-                {LANDING_REMAPPED.heading}
-              </h2>
-              <p className={styles.introLede}>{LANDING_REMAPPED.body}</p>
-              <a href="/remapped" className={`rm-btn rm-btn--secondary ${styles.alignStart}`} data-testid="cta-see-remapped" data-cta-location="remapped">
-                {LANDING_REMAPPED.cta}
-              </a>
-            </div>
-            <ul className={styles.routeList}>
-              {routes.map((route) => (
-                <li key={route.slug}>
-                  <a href={`/remapped/${route.slug}`} className={styles.routeLink}>
-                    <span className={styles.routeFrom}>{route.fromTitle}</span>
-                    <span className={styles.routeBar} aria-hidden="true" />
-                    <span className="rm-sr-only"> to </span>
-                    <span className={styles.routeTo}>{route.toTitle}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {/* A tutor for the whole route */}
-        {/* White band only when Remapped sits between it and the white Proof band. */}
-        <section className={routes.length > 0 ? "rm-band" : undefined} aria-labelledby="tutor-heading">
-          <div className={`rm-container ${styles.bandInner} ${styles.tutorInner}`}>
-            <h2 id="tutor-heading" className={styles.tutorHeading}>
-              {LANDING_TUTOR.heading}
-            </h2>
-            <div className={styles.tutorItems}>
-              {LANDING_TUTOR.items.map((item) => (
-                <div key={item.title} className={styles.tutorItem}>
-                  <h3 className="rm-h4">{item.title}</h3>
-                  <p className="rm-p">{item.body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* Pricing */}
         <section id="pricing" className={`rm-container ${styles.section} ${styles.pricing}`} aria-labelledby="pricing-heading" data-testid="landing-pricing">
           <h2 id="pricing-heading" className="rm-h2">
@@ -322,38 +272,6 @@ export function LandingPage({ signedIn, remappedRoutes, guides }: LandingPagePro
             </div>
           </div>
         </section>
-
-        {/* Guides */}
-        {guides.length > 0 ? (
-          <section className={`rm-container ${styles.section} ${styles.guides}`} aria-labelledby="guides-heading" data-testid="landing-guides">
-            <div className={styles.guidesHead}>
-              <div className={styles.intro}>
-                <h2 id="guides-heading" className="rm-h2">
-                  {LANDING_GUIDES.heading}
-                </h2>
-                <p className={styles.introLede}>{LANDING_GUIDES.lede}</p>
-              </div>
-              <a href="/learn" className="rm-btn rm-btn--secondary" data-cta-location="guides">
-                {LANDING_GUIDES.cta}
-              </a>
-            </div>
-            <ul className={styles.guideGrid}>
-              {guides.map((guide) => (
-                <li key={guide.slug}>
-                  <a href={`/learn/${guide.slug}`} className={styles.guideCard}>
-                    <span className={styles.guideMeta}>
-                      <span>{guide.category}</span>
-                      <span>{guide.readingTime}</span>
-                    </span>
-                    <span className={styles.guideTitle}>{guide.title}</span>
-                    <span className={styles.guideBody}>{guide.description}</span>
-                    <span className={styles.guideMore}>Read the guide</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
 
         {/* Final CTA */}
         <section className={`rm-container ${styles.final}`} aria-labelledby="final-heading">

@@ -60,11 +60,8 @@ describe("landing page copy", () => {
       "A site of your own",
       "A model that writes like you",
       "A build log that shows the work",
-      "One new career, remapped every week",
-      "A tutor for the whole route",
       "The map is free. Building the proof is one plan.",
       "Questions people ask first",
-      "Guides for the move",
       // The final call to action (the header's button carries the same words).
       "Find your new title Paste your résumé",
     ];

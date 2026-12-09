@@ -90,7 +90,7 @@ describe("career map progress copy", () => {
 
   test("three-step progress narrative transitions cleanly through the wait", () => {
     expect(CAREER_MAP_PROGRESS_STEPS.map((s) => s.label)).toEqual([
-      "Reading your résumé lines…",
+      "Reading what you did, line by line…",
       "Mapping AI-era titles…",
       "Drafting your proof plan…",
     ]);

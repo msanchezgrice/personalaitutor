@@ -15,19 +15,20 @@ export const metadata: Metadata = {
   },
 };
 
-const fallbackRedirect = "/onboarding/";
+// New accounts with nowhere else to go start with the career map, the same first step the homepage offers.
+const fallbackRedirect = "/map";
 
 function safeRedirect(input?: string) {
-  if (!input || typeof input !== "string") return "/onboarding/";
+  if (!input || typeof input !== "string") return fallbackRedirect;
   // "//host" and "/\\host" are read by browsers as another site, so only a single leading slash is a local path.
   if (input.startsWith("/")) return /^\/[/\\]/.test(input) ? fallbackRedirect : input;
   try {
     const url = new URL(input);
     const site = new URL(getSiteUrl());
-    if (url.origin !== site.origin) return "/onboarding/";
-    return `${url.pathname}${url.search}` || "/onboarding/";
+    if (url.origin !== site.origin) return fallbackRedirect;
+    return `${url.pathname}${url.search}` || fallbackRedirect;
   } catch {
-    return "/onboarding/";
+    return fallbackRedirect;
   }
 }
 
@@ -137,7 +138,7 @@ export default async function SignUpPage({
             routing="path"
             path="/sign-up"
             forceRedirectUrl={forceRedirectUrl}
-            fallbackRedirectUrl="/onboarding/"
+            fallbackRedirectUrl={fallbackRedirect}
             appearance={{
               baseTheme: clerkSimple,
               variables: {

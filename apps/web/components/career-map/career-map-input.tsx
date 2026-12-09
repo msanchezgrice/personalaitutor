@@ -102,6 +102,8 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   }, [from]);
 
   const text = texts[mode];
+  const privacyLine =
+    mode === "describe" ? "What you write is used to draw the map and nothing else." : "Your résumé is used to draw the map and nothing else.";
   const check = checkCareerMapInput(text);
   const showTextarea = mode !== "upload" || upload !== null;
 
@@ -318,7 +320,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           <p className={styles.progressMeta}>
             {elapsed} s so far. It usually takes 10 to 30 seconds. Keep this tab open.
           </p>
-          <p className={styles.privacy}>Your résumé is used to draw the map and nothing else.</p>
+          <p className={styles.privacy}>{privacyLine}</p>
         </div>
       </div>
     );
@@ -456,7 +458,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
         <button type="submit" className="rm-btn rm-btn--primary rm-btn--lg" disabled={!showTextarea || phase === "extracting" || waiting} data-testid="career-map-submit" data-agent-action="generate-career-map">
           Map my career
         </button>
-        <p className={styles.privacy}>Free. No account needed. Your résumé is used to draw the map and nothing else.</p>
+        <p className={styles.privacy}>Free. No account needed. {privacyLine}</p>
       </div>
     </form>
   );
