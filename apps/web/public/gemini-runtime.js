@@ -2210,13 +2210,23 @@
       : null;
 
     var projects = summary.projects || [];
-    var activeProject = projects.find(function (project) {
-      return project.state === "building" || project.state === "planned" || project.state === "idea";
-    }) || projects[0] || null;
+    // Same picks as the server render (app/dashboard/_lib.ts): the home is
+    // shown before this runtime runs, so a different pick here would swap the
+    // card under the learner. Active = the open project touched most recently
+    // (ties keep the newest-first order); completed = built or showcased only.
+    var activeProject = projects.reduce(function (best, project) {
+      if (!(project.state === "building" || project.state === "planned" || project.state === "idea")) return best;
+      if (!best) return project;
+      var projectTime = Date.parse(project.updatedAt || "");
+      var bestTime = Date.parse(best.updatedAt || "");
+      return projectTime > bestTime ? project : best;
+    }, null);
 
     var completed = projects.find(function (project) {
       return project.state === "built" || project.state === "showcased";
-    }) || projects[1] || null;
+    }) || null;
+    // Social drafts keep their earlier source project when nothing is open.
+    var socialSourceProject = activeProject || projects[0] || null;
 
     var activeCard = activeProject;
     if (!activeCard && topRecommendation) {
@@ -2438,7 +2448,7 @@
     }
 
     if (socialQuote) {
-      var socialProjectId = activeProject && activeProject.id ? activeProject.id : null;
+      var socialProjectId = socialSourceProject && socialSourceProject.id ? socialSourceProject.id : null;
       if (normalizeInlineText(homeRenderState.tweetText || "")) {
         // Re-render after clobber: the tweet is already in memory.
         applySocialQuote(homeRenderState.tweetText);

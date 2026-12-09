@@ -51,9 +51,15 @@ function runThemeBoot(pathname: string) {
 }
 
 describe("first-paint runtime hold skips server-rendered admin pages", () => {
-  test("regular dashboard pages still hold for the runtime", () => {
-    expect(runThemeBoot("/dashboard")["data-runtime-ready"]).toBe("0");
+  test("runtime-rendered dashboard pages still hold for the runtime", () => {
     expect(runThemeBoot("/dashboard/ai-news")["data-runtime-ready"]).toBe("0");
+    expect(runThemeBoot("/dashboard/projects")["data-runtime-ready"]).toBe("0");
+    expect(runThemeBoot("/dashboard/chat")["data-runtime-ready"]).toBe("0");
+  });
+
+  test("dashboard home is server-rendered and paints without waiting for the runtime", () => {
+    expect(runThemeBoot("/dashboard")["data-runtime-ready"]).toBe("1");
+    expect(runThemeBoot("/dashboard/")["data-runtime-ready"]).toBe("1");
   });
 
   test("admin dashboard pages reveal without waiting for the runtime", () => {
