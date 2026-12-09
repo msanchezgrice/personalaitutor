@@ -1,6 +1,8 @@
 import React from "react";
 import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
+import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-marker";
+import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
 import { getAuthSeed } from "@/lib/auth";
@@ -14,8 +16,9 @@ import { BRAND_NAME, getSiteUrl } from "@/lib/site";
  * property so the funnel can be compared.
  *
  * Model Lab (real LoRA fine-tuning on River) is live in Career Builder since
- * 2026-12-08, after its first successful training run. This page still starts
- * people on the free Career Map. Kept out of the sitemap and noindexed: it is
+ * 2026-12-08, after its first successful training run. Since the Dec 9 QA the
+ * main button starts the trial and opens Model Lab; the free Career Map is the
+ * second button. Kept out of the sitemap and noindexed: it is
  * an ad landing page, not a search page.
  */
 
@@ -24,7 +27,7 @@ export const dynamic = "force-dynamic";
 const PATH = "/train-your-own-model";
 const TITLE = `Train an AI model on your own work | ${BRAND_NAME}`;
 const DESCRIPTION =
-  "Learn what fine-tuning really is, then train a small open model on your own work and show the result. Start with a free Career Map that picks the model worth building.";
+  "Learn what fine-tuning really is, then train a small open model on your own work and show the result. Not sure what to train? A free Career Map picks the model worth building.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -38,12 +41,12 @@ const MAP_HREF = "/map?from=model_lab";
 
 const STEPS = [
   {
-    title: "Pick a target job",
-    body: "Your free Career Map reads your résumé and names the AI-era title your work fits. That decides which model is worth building.",
+    title: "Pick a target job (optional, free)",
+    body: "Not sure what to train? The free Career Map reads your résumé and names the AI-era title your work fits, and the model worth building for it.",
   },
   {
     title: "Bring your samples",
-    body: "Collect pieces of your own work: emails, briefs, specs, tickets. Your tutor helps you strip out anything confidential first.",
+    body: "Paste in five or more pieces of your own work: emails, briefs, specs, tickets. Strip client names and anything confidential first.",
   },
   {
     title: "Train and evaluate",
@@ -87,13 +90,16 @@ export default async function TrainYourOwnModelPage() {
   const seed = await getAuthSeed().catch(() => null);
   const signedIn = Boolean(seed?.userId);
   const paid = LANDING_PRICING.paid;
+  const trialHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
+  const trialLabel = signedIn ? "Open Model Lab" : "Start 7-day free trial";
 
   return (
     <div className="rm" data-testid="train-model-landing">
       <HomePageTracking location="train_your_own_model" variant="train_model_technical" />
+      <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: MAP_HREF, label: "Start free", testId: "cta-train-model-nav" }}
+        primaryAction={{ href: trialHref, label: signedIn ? "Open Model Lab" : "Start trial", testId: "cta-train-model-nav" }}
       />
       <main>
         <section className="rm-section">
@@ -104,18 +110,26 @@ export default async function TrainYourOwnModelPage() {
               </span>
               <h1 className="rm-h1">Train a real AI model on your own work.</h1>
               <p className="rm-lede">
-                Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Start with a free Career Map that picks the model
-                worth building for the job you want, then train it in Model Lab.
+                Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Train one in Model Lab on your own emails, briefs or
+                specs, then test it against the untuned base. Not sure what to train? A free Career Map picks the model worth building.
               </p>
               <div className="rm-row" style={{ flexWrap: "wrap", gap: 12 }}>
-                <a href={MAP_HREF} className="rm-btn rm-btn--primary rm-btn--lg" data-testid="cta-train-model-hero" data-cta-location="hero">
-                  Map my career, free
+                <a
+                  href={trialHref}
+                  className="rm-btn rm-btn--primary rm-btn--lg"
+                  data-testid="cta-train-model-hero"
+                  data-cta-location="hero"
+                  data-agent-action="start-trial"
+                >
+                  {trialLabel}
                 </a>
-                <a href="#how" className="rm-btn rm-btn--secondary rm-btn--lg">
-                  See how it works
+                <a href={MAP_HREF} className="rm-btn rm-btn--secondary rm-btn--lg" data-cta-location="hero_secondary">
+                  Or map my career, free
                 </a>
               </div>
-              <p className="rm-small">No coding. The Career Map is free and needs no account.</p>
+              <p className="rm-small">
+                No coding. Card required to start the trial; cancel before day 7 and you pay nothing. The Career Map is free and needs no account.
+              </p>
             </div>
 
             <div className="rm-card rm-card--raised rm-stack" style={{ gap: 16 }} aria-label="Example model card">
@@ -226,8 +240,8 @@ export default async function TrainYourOwnModelPage() {
                 {paid.price} <span className="rm-p">{paid.cadence}</span>
               </p>
               <p className="rm-small" style={{ margin: 0 }}>{paid.annualNote}</p>
-              <a href={MAP_HREF} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-train-model-pricing" data-cta-location="pricing">
-                Start with the free map
+              <a href={trialHref} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-train-model-pricing" data-cta-location="pricing">
+                {trialLabel}
               </a>
               <p className="rm-small" style={{ margin: 0 }}>{paid.note}</p>
             </div>
@@ -250,9 +264,9 @@ export default async function TrainYourOwnModelPage() {
 
         <section className="rm-band rm-section">
           <div className="rm-container rm-row" style={{ flexWrap: "wrap", gap: 24, justifyContent: "space-between", alignItems: "center" }}>
-            <h2 className="rm-h2" style={{ flex: "1 1 420px", margin: 0 }}>Your experience isn&apos;t obsolete. Start by mapping it.</h2>
-            <a href={MAP_HREF} className="rm-btn rm-btn--primary rm-btn--lg" data-testid="cta-train-model-footer" data-cta-location="footer_band">
-              Map my career, free
+            <h2 className="rm-h2" style={{ flex: "1 1 420px", margin: 0 }}>Your experience isn&apos;t obsolete. Train it into a model.</h2>
+            <a href={trialHref} className="rm-btn rm-btn--primary rm-btn--lg" data-testid="cta-train-model-footer" data-cta-location="footer_band">
+              {trialLabel}
             </a>
           </div>
         </section>

@@ -10,11 +10,12 @@ describe("billing gate overlay", () => {
 
     expect(source).toContain("Your dashboard is ready. Start your 7-day free trial");
     expect(source).toContain("Pay to unlock features including:");
-    expect(source).toContain("Get career-related AI news sent to you daily");
-    expect(source).toContain("Get suggested tweets that you can post to show your progress and your focus on AI");
-    expect(source).toContain("Get dedicated AI skills modules based on your career");
-    expect(source).toContain("Get a 24/7 dedicated AI tutor that can help with any questions");
-    expect(source).toContain("Cancel anytime. Satisfaction guaranteed.");
+    expect(source).toContain("Start your 7-day free trial and Model Lab opens next.");
+    expect(source).toContain('data-billing-gate-model-lab="1"');
+    expect(source).toContain("Daily AI news for your field, with cited sources");
+    expect(source).toContain("A weekly plan of AI skills modules for your new title, with a tutor to help");
+    expect(source).toContain("Card required. Cancel before day 7 and you pay nothing.");
+    expect(source).not.toContain("Satisfaction guaranteed");
     expect(source).toContain("Start 7-Day Free Trial");
     expect(source).toContain("Back to My Report");
     expect(source).toContain("Auto-renews at $49.99/month unless canceled before trial end.");

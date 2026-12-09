@@ -5,6 +5,7 @@ import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 import { AuthPageTracking } from "@/components/auth-page-tracking";
 import { AuthWidgetFallback } from "@/components/auth-widget-fallback";
 import { SignUpMapPanel, isSignUpFromMap } from "@/app/sign-up/sign-up-map-panel";
+import { SignUpModelLabPanel, SignUpPricingPanel, signUpFromValue } from "@/app/sign-up/sign-up-offer-panels";
 
 export const metadata: Metadata = {
   title: `${BRAND_NAME} | Sign Up`,
@@ -44,11 +45,20 @@ export default async function SignUpPage({
   // have a score; everyone else gets the general panel.
   const fromParam = Array.isArray(params?.from) ? params?.from[0] : params?.from;
   const fromAssessment = fromParam === "assessment";
+  const fromValue = signUpFromValue(params?.from);
+  const offerPanel =
+    fromValue === "model_lab" ? <SignUpModelLabPanel /> : fromValue === "pricing" ? <SignUpPricingPanel /> : null;
 
   return (
     <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-6xl">
+        <a href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-emerald-700" data-testid="sign-up-home-link">
+          <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} className="h-7 w-7" />
+          My AI Skill Tutor
+        </a>
+      </div>
       <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-6xl items-center gap-6 sm:gap-10 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-[minmax(0,1fr),auto]">
-        {fromMap ? <SignUpMapPanel /> : fromAssessment ? (
+        {offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (
         <section className="max-w-xl space-y-4 sm:space-y-6">
           <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
             AI-readiness score

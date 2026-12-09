@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HomePageTracking } from "@/components/home-page-tracking";
+import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-marker";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
 import {
@@ -45,12 +46,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const STEPS = [
   {
-    title: "Map your career, free",
-    body: "Paste your résumé. The Career Map names the AI-era title your work fits, which decides the model worth building.",
+    title: "Pick what to train (optional, free)",
+    body: "Not sure which model to build? Paste your résumé and the free Career Map names the AI-era title your work fits, and the model worth building for it.",
   },
   {
     title: "Bring your samples",
-    body: "Add at least five pieces of your own writing: emails, briefs, specs, replies. Strip client names and anything confidential first.",
+    body: "Paste in at least five pieces of your own writing: emails, briefs, specs, replies (six or more also unlocks a held-out test). Strip client names and anything confidential first.",
   },
   {
     title: "Train it",
@@ -141,16 +142,22 @@ function ExampleCard({ landing }: { landing: AdLanding }) {
   );
 }
 
-function StepsCard() {
+function StepsCard({ threeSteps = false }: { threeSteps?: boolean }) {
   return (
     <div className="rm-card rm-card--raised rm-stack" style={{ gap: 12 }} aria-label="What happens in Model Lab">
       <p className="rm-kicker rm-kicker--muted">What happens in Model Lab</p>
-      {[
-        "Pick a voice model with 5+ samples of your writing",
-        "Train a LoRA adapter on a small open model",
-        "Watch the loss curve, then run a held-out test",
-        "Compare your model with the base on any prompt",
-      ].map((line, index) => (
+      {(threeSteps
+        ? [
+            "Add 5+ samples of your writing (6+ unlocks the held-out test)",
+            "Train a LoRA adapter on a small open model and watch the loss curve",
+            "Test it against the base: a held-out test and any prompt side by side",
+          ]
+        : [
+            "Add 5+ samples of your writing (6+ unlocks the held-out test)",
+            "Train a LoRA adapter on a small open model",
+            "Watch the loss curve, then run a held-out test",
+            "Compare your model with the base on any prompt",
+          ]).map((line, index) => (
         <div key={line} className="rm-row" style={{ gap: 12, alignItems: "baseline" }}>
           <span className="rm-h3 rm-accent" aria-hidden="true">{index + 1}</span>
           <p className="rm-p" style={{ margin: 0 }}>{line}</p>
@@ -179,11 +186,17 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
       ? { href: mapHref, label: "Or start with the free Career Map" }
       : { href: "#how", label: "See how it works" };
   const builds = landing.role === "marketing" ? MARKETING_BUILDS : BUILDS;
+  // The "three steps" ad promises three steps: leave out the optional map step there.
+  const steps = landing.id === "three_steps" ? STEPS.slice(1) : STEPS;
 
   return (
     <div className="rm" data-testid={`ad-landing-${landing.id}`}>
       <HomePageTracking location={`lp_${landing.id}`} variant={adLandingVariant(landing)} />
-      <RemapSiteHeader signedIn={signedIn} primaryAction={{ href: primary.href, label: "Start free", testId: "cta-lp-nav" }} />
+      <ModelLabIntentMarker />
+      <RemapSiteHeader
+        signedIn={signedIn}
+        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? "Start trial" : "Start free", testId: "cta-lp-nav" }}
+      />
       <main>
         <section className="rm-section">
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
@@ -207,11 +220,11 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
               </div>
               <p className="rm-small">
                 {landing.primaryCta === "trial"
-                  ? "Card required to start the trial. Cancel before day 7 and you pay nothing."
+                  ? "Card required to start the trial. Cancel before day 7 and you pay nothing. The Career Map is free and needs no account."
                   : "No coding. The Career Map is free and needs no account."}
               </p>
             </div>
-            {landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard />}
+            {landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard threeSteps={landing.id === "three_steps"} />}
           </div>
         </section>
 
@@ -232,7 +245,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
               <h2 className="rm-h2">From your old work to a model you trained</h2>
             </div>
             <ol className="rm-row" style={{ flexWrap: "wrap", gap: 16, listStyle: "none", padding: 0, margin: 0, alignItems: "stretch" }}>
-              {STEPS.map((step, index) => (
+              {steps.map((step, index) => (
                 <li key={step.title} className="rm-card rm-stack" style={{ flex: "1 1 220px", gap: 8 }}>
                   <span className="rm-h2 rm-accent" aria-hidden="true">{index + 1}</span>
                   <h3 className="rm-h4" style={{ margin: 0 }}>{step.title}</h3>
@@ -240,7 +253,11 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
                 </li>
               ))}
             </ol>
-            <p className="rm-small">Step 1 is free and needs no account. Steps 2 to 4 happen in Model Lab, part of Career Builder.</p>
+            <p className="rm-small">
+              {landing.id === "three_steps"
+                ? "All three happen in Model Lab, part of Career Builder. Card required to start the 7-day trial."
+                : "Step 1 is free and needs no account. Steps 2 to 4 happen in Model Lab, part of Career Builder."}
+            </p>
           </div>
         </section>
 

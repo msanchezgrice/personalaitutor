@@ -147,7 +147,7 @@ describe("sign-up page: from=map", () => {
   test("the page branches on from=map, from=assessment, and a general default panel", () => {
     const source = read("apps/web/app/sign-up/[[...sign-up]]/page.tsx");
     expect(source).toContain("const fromMap = isSignUpFromMap(params?.from);");
-    expect(source).toContain("{fromMap ? <SignUpMapPanel /> : fromAssessment ? (");
+    expect(source).toContain("{offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (");
     // The score panel is only for people arriving from their assessment report.
     expect(source).toContain("Your score is saved. Create your account to start raising it.");
     expect(source).toContain("AI-readiness score");
@@ -157,25 +157,36 @@ describe("sign-up page: from=map", () => {
   });
 });
 
-describe("billing gate overlay: Proof Studio", () => {
-  test("lists Proof Studio alongside everything it listed before", () => {
+describe("billing gate overlay: Model Lab and Proof Studio", () => {
+  test("lists Model Lab, Proof Studio, modules and news", () => {
     const source = read("apps/web/components/billing-gate-overlay.tsx");
-    expect(source).toContain("Get Proof Studio: a public site, a voice model tuned on your own writing, and a build log");
     for (const line of [
-      "Get career-related AI news sent to you daily",
-      "Get suggested tweets that you can post to show your progress and your focus on AI",
-      "Get dedicated AI skills modules based on your career",
-      "Get a 24/7 dedicated AI tutor that can help with any questions",
+      "Model Lab: fine-tune a real open model on your own writing",
+      "Proof Studio: a public site, a voice model tuned on your own writing, and a build log",
+      "A weekly plan of AI skills modules for your new title, with a tutor to help",
+      "Daily AI news for your field, with cited sources",
     ]) {
       expect(source).toContain(line);
     }
+    // Lines the product does not deliver as written stay out.
+    expect(source).not.toContain("suggested tweets");
+    expect(source).not.toContain("Satisfaction guaranteed");
   });
 
-  test("renders the Proof Studio line first in the list", () => {
+  test("renders Model Lab first, then Proof Studio, before the news line", () => {
     const html = renderToStaticMarkup(createElement(BillingGateOverlay, {}));
-    const proofIndex = html.indexOf("Get Proof Studio");
-    expect(proofIndex).toBeGreaterThan(-1);
-    expect(proofIndex).toBeLessThan(html.indexOf("Get career-related AI news sent to you daily"));
+    const labIndex = html.indexOf("Model Lab: fine-tune");
+    const proofIndex = html.indexOf("Proof Studio: a public site");
+    expect(labIndex).toBeGreaterThan(-1);
+    expect(labIndex).toBeLessThan(proofIndex);
+    expect(proofIndex).toBeLessThan(html.indexOf("Daily AI news for your field"));
     expect(html).toContain("Start 7-Day Free Trial");
+    expect(html).toContain("Your dashboard is ready.");
+  });
+
+  test("leads with Model Lab when the visitor is on the way to the lab", () => {
+    const html = renderToStaticMarkup(createElement(BillingGateOverlay, { returnTo: "/dashboard/proof/lab" }));
+    expect(html).toContain("Start your 7-day free trial and Model Lab opens next.");
+    expect(html).not.toContain("Your dashboard is ready.");
   });
 });

@@ -6,8 +6,8 @@ import type { LearnArticle } from "./learn-content";
  * Published 2026-12-08 after the prices and pay rates were rechecked on
  * the providers' own pages (AWS, Coursera, DataAnnotation). Recheck them
  * when updating `updatedAt`. Set `draft: true` on a guide to hide it in
- * production again. Model Lab is live in Proof Studio since 2026-12-08; any
- * lab call to action should send people to Career Builder first.
+ * production again. Model Lab is live in Proof Studio since 2026-12-08; the first
+ * guide's `resource` sends readers to /train-your-own-model (the trial).
  *
  * Template: answer-first short answer (40-60 words), one comparison table,
  * numbered steps, an FAQ from Google's "People also ask", and the team byline
@@ -76,7 +76,7 @@ export const trainModelGuideArticles: LearnArticle[] = [
           "A narrow job. \"Rewrite product updates in our brand voice\" works. \"Be good at marketing\" does not.",
           "Examples. Each one is an input and the output you wanted. Start with 100. Quality beats quantity.",
           "A base model. Pick a small open model. Small models train faster, cost less and are easier to test.",
-          "A hosted fine-tuning service. You upload a file, press start and get a model back. No GPU or code needed.",
+          "A hosted fine-tuning service. You upload a file, press start and get a model back. No GPU or code needed. Model Lab in My AI Skill Tutor is one: it fine-tunes an open model on your own writing samples.",
           "A test set. Hold back 20 examples the model never sees, so you can check it honestly.",
         ],
       },
@@ -137,6 +137,12 @@ export const trainModelGuideArticles: LearnArticle[] = [
       { question: "Is it legal to make your own AI?", answer: "Yes, in general. Check the license of the base model you use and only train on data you have the right to use." },
       { question: "How long does it take?", answer: "Collecting examples takes the most time. The training run itself often finishes in under an hour." },
     ],
+    resource: {
+      href: "/train-your-own-model",
+      label: "Try it in Model Lab",
+      description:
+        "Model Lab fine-tunes a real open model on your own writing samples, then shows its answers next to the untuned base so you can see what changed. It comes with the 7-day trial.",
+    },
     relatedSlugs: ["best-ai-certifications-2026", "how-to-become-an-ai-trainer", "how-to-build-an-ai-portfolio"],
   },
   {
