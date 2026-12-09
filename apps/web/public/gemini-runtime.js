@@ -206,6 +206,7 @@
   var restoredDashboardSnapshot = false;
   var lastPosthogIdentifiedUserId = null;
   var routeHydrateInFlight = null;
+  var routeHydrateInFlightPath = null;
   var lastHydratedPath = null;
   // Self-healing render probe for the active route (live regression
   // 2026-07-08, first seen on /dashboard/ai-news): React's hydration fallback
@@ -5830,7 +5831,18 @@
 
   function routeHydrate() {
     syncPathAttributes();
-    if (routeHydrateInFlight) return routeHydrateInFlight;
+    if (routeHydrateInFlight) {
+      if (routeHydrateInFlightPath === currentPath) return routeHydrateInFlight;
+      // Fast tab switch (live 2026-12-09): the previous page was still
+      // hydrating when this one rendered. Returning that promise used to mark
+      // THIS path hydrated without hydrating it, leaving its loader up for
+      // good. Wait for the old run, then hydrate the page now on screen.
+      return routeHydrateInFlight
+        .catch(function () {})
+        .then(function () {
+          return routeHydrate();
+        });
+    }
     if (lastHydratedPath === currentPath && document.documentElement.getAttribute("data-runtime-ready") === "1") {
       if (!hydratedOutputDetached()) {
         return Promise.resolve();
@@ -5840,6 +5852,8 @@
       clearRouteHydratedGuard();
     }
 
+    var hydratingPath = currentPath;
+    routeHydrateInFlightPath = hydratingPath;
     routeHydrateInFlight = (async function () {
       wireThemeToggle();
       if (isDashboardPath) {
@@ -5852,7 +5866,7 @@
       } catch (err) {
         if (isDashboardPath) {
           renderDashboardHydrationError(err);
-          markRouteHydrated(currentPath);
+          markRouteHydrated(hydratingPath);
           return;
         }
         throw err;
@@ -5867,7 +5881,7 @@
         });
         if (isDashboardPath) {
           renderDashboardHydrationError(err);
-          markRouteHydrated(currentPath);
+          markRouteHydrated(hydratingPath);
           return;
         }
         throw err;
@@ -5875,9 +5889,10 @@
       clearDashboardSkeletons();
       persistDashboardSnapshot(currentPath);
       document.documentElement.setAttribute("data-runtime-ready", "1");
-      markRouteHydrated(currentPath);
+      markRouteHydrated(hydratingPath);
     })().finally(function () {
       routeHydrateInFlight = null;
+      routeHydrateInFlightPath = null;
     });
 
     return routeHydrateInFlight;
