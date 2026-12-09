@@ -6,6 +6,7 @@ import type { DashboardRuntimeBootstrap } from "@/app/dashboard/_lib";
 import { DashboardRoutePrefetcher } from "@/components/dashboard-route-prefetcher";
 import { DashboardRouteHydrator } from "@/components/dashboard-route-hydrator";
 import { DashboardSettingsMenu } from "@/components/dashboard-settings-menu";
+import { DashboardNavLink } from "@/components/dashboard-nav-link";
 
 type DashboardTab = "home" | "course" | "map" | "proof" | "chat" | "projects" | "social" | "ai-news" | "activity" | "profile";
 
@@ -205,7 +206,7 @@ export function DashboardShell({
                   <span className="font-[Outfit] font-bold text-lg tracking-tight text-white">My AI Skill Tutor</span>
                 </Link>
 
-                <Link
+                <DashboardNavLink
                   href="/dashboard/profile"
                   className={
                     activeTab === "profile"
@@ -231,13 +232,13 @@ export function DashboardShell({
                       {displayHeadline}
                     </div>
                   </div>
-                </Link>
+                </DashboardNavLink>
 
                 <nav className="space-y-1">
                   {navItems.map((item) => {
                     const active = activeTab === item.key;
                     return (
-                      <Link
+                      <DashboardNavLink
                         key={item.href}
                         href={item.href}
                         className={navLinkClassName(active, item.activeClassName)}
@@ -248,7 +249,7 @@ export function DashboardShell({
                       >
                         <i className={navIconClassName(item, active)}></i>
                         <span>{item.label}</span>
-                      </Link>
+                      </DashboardNavLink>
                     );
                   })}
                 </nav>

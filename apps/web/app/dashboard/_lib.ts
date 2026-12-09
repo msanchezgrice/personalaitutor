@@ -60,6 +60,18 @@ export type DashboardServerState = {
   operatorToolsUrl: string | null;
 };
 
+/**
+ * One log line per dashboard render with where the server time went, so tab
+ * speed can be read from the runtime logs. Carries durations only.
+ */
+function logDashboardTiming(timing: Record<string, number>) {
+  try {
+    console.info(`[perf] dashboard-state ${JSON.stringify(timing)}`);
+  } catch {
+    // Logging never affects the page.
+  }
+}
+
 function greetingForServerTime(date = new Date()) {
   const hour = date.getHours();
   if (hour >= 5 && hour < 12) return "Good morning";
@@ -109,6 +121,7 @@ async function getDashboardBillingState(
       : Promise.resolve(),
   ]);
 
+  const billingStartedAt = Date.now();
   const billing = await runtimeGetBillingAccessState({
     userId: seed?.userId ?? null,
     seed: seed
@@ -122,6 +135,7 @@ async function getDashboardBillingState(
       : undefined,
   });
 
+  const linkStartedAt = Date.now();
   const learnerProfileId = billing.profile?.id;
   const assessmentEmail = seed?.email ?? null;
   // The two links are independent and each is failure-isolated, so they run
@@ -163,6 +177,9 @@ async function getDashboardBillingState(
       : Promise.resolve(),
   ]);
 
+  const billingMs = Date.now() - billingStartedAt;
+  logDashboardTiming({ billingProfileMs: linkStartedAt - billingStartedAt, linkMs: Date.now() - linkStartedAt, billingMs });
+
   const checkoutSessionId = options?.checkoutSessionId?.trim();
   if (checkoutSessionId && billing.profile) {
     try {
@@ -198,7 +215,12 @@ async function getDashboardBillingState(
  * of the layout and the page each doing the whole chain. Keys are primitives
  * so equal options hit the same entry.
  */
-const getRequestAuthSeed = cache(() => getAuthSeed());
+const getRequestAuthSeed = cache(async () => {
+  const startedAt = Date.now();
+  const seed = await getAuthSeed();
+  logDashboardTiming({ seedMs: Date.now() - startedAt });
+  return seed;
+});
 
 const getRequestBillingState = cache(async (checkoutSessionId: string, onboardingSessionId: string) => {
   const seed = await getRequestAuthSeed();
@@ -234,10 +256,12 @@ export async function getDashboardServerState(options?: {
   checkoutSessionId?: string | null;
   onboardingSessionId?: string | null;
 }): Promise<DashboardServerState> {
+  const stateStartedAt = Date.now();
   const [seed, billingState] = await Promise.all([
     getRequestAuthSeed(),
     getDashboardBillingGateState(options),
   ]);
+  const gateDoneAt = Date.now();
   const billing = {
     subscription: billingState.subscription,
     status: billingState.status,
@@ -297,12 +321,18 @@ export async function getDashboardServerState(options?: {
     };
   }
 
-  const summary = await runtimeGetDashboardSummary(seed.userId, {
-    name: seed.name,
-    handleBase: seed.handleBase,
-    avatarUrl: seed.avatarUrl ?? null,
-    email: seed.email ?? null,
-  });
+  const tSummary = Date.now();
+  const summary = await runtimeGetDashboardSummary(
+    seed.userId,
+    {
+      name: seed.name,
+      handleBase: seed.handleBase,
+      avatarUrl: seed.avatarUrl ?? null,
+      email: seed.email ?? null,
+    },
+    { profile: billingUser },
+  );
+  const summaryMs = Date.now() - tSummary;
 
   const user = summary?.user ?? billingUser ?? null;
   const projects = summary?.projects ?? [];
@@ -331,6 +361,12 @@ export async function getDashboardServerState(options?: {
     : null;
   // The course level is the learner's level; XP stays as the total.
   const courseLevel = course ? courseSidebarLevel(course) : null;
+  logDashboardTiming({
+    gateMs: gateDoneAt - stateStartedAt,
+    summaryMs,
+    courseMs: Date.now() - tSummary - summaryMs,
+    totalMs: Date.now() - stateStartedAt,
+  });
 
   return {
     seed,
