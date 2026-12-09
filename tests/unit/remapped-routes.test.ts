@@ -7,8 +7,10 @@ import {
   getRelatedRemappedRoutes,
   getRemappedNearbyStops,
   getRemappedRoute,
+  isLinkableRemappedHref,
   listRemappedRoutes,
 } from "@/lib/remapped/routes";
+import { aiCareerGuideArticles } from "@/lib/ai-career-guides-content";
 
 const LAUNCH = new Date("2026-11-25T12:00:00Z");
 
@@ -187,5 +189,27 @@ describe("publishing schedule", () => {
     const live = new Set(listRemappedRoutes(LAUNCH).map((entry) => entry.slug));
     for (const entry of related) expect(live.has(entry.slug)).toBe(true);
     expect(getCareerMapTitle(related[0].toTitleId)?.line).toBe("evals");
+  });
+});
+
+describe("links from guides to Remapped routes", () => {
+  const DEC_9 = new Date("2026-12-09T12:00:00Z");
+
+  test("only live routes are linkable; other hrefs are untouched", () => {
+    expect(isLinkableRemappedHref("/remapped/qa-tester-to-model-evaluator", DEC_9)).toBe(true);
+    expect(isLinkableRemappedHref("/remapped/paralegal-to-legal-ai-operations-specialist", DEC_9)).toBe(false);
+    expect(isLinkableRemappedHref("/remapped/paralegal-to-legal-ai-operations-specialist", new Date("2027-01-04T00:00:00Z"))).toBe(true);
+    expect(isLinkableRemappedHref("/remapped/not-a-route", DEC_9)).toBe(false);
+    expect(isLinkableRemappedHref("/remapped", DEC_9)).toBe(true);
+    expect(isLinkableRemappedHref("/map", DEC_9)).toBe(true);
+    expect(isLinkableRemappedHref("https://example.com/remapped/x", DEC_9)).toBe(true);
+  });
+
+  test("every /remapped link in the guides names a route that exists", () => {
+    const slugs = new Set(REMAPPED_ROUTES.map((route) => route.slug));
+    const text = JSON.stringify(aiCareerGuideArticles);
+    const linked = [...text.matchAll(/\(\/remapped\/([a-z0-9-]+)\)/g)].map((match) => match[1]);
+    expect(linked.length).toBeGreaterThan(0);
+    for (const slug of linked) expect(slugs.has(slug), slug).toBe(true);
   });
 });

@@ -68,8 +68,9 @@ export function skillTone(status: "verified" | "built") {
 }
 
 /**
- * The seeded example profile (kept clearly labeled "Example profile" on the
- * page). Its data mirrors what the rebuilt product actually produces: gated
+ * The older seeded example profile (kept clearly labeled "Example profile" on
+ * the page, noindexed, and no longer linked from public pages: /u/maya-ortiz
+ * is the promoted example). Alex Chen is fictional. Its data mirrors what the rebuilt product actually produces: gated
  * skills, real-module 30-day plan, generated artifacts served through the
  * demo-rendering /generated route, tutor-session activity, streak, and XP.
  */
@@ -91,10 +92,8 @@ export function exampleProfile(now: Date = new Date()): UserProfile {
       { skill: "Feedback Synthesis", status: "in_progress", score: 0.4, evidenceCount: 1 },
     ],
     tools: ["Cursor IDE", "Python", "OpenAI API", "Zapier"],
-    socialLinks: {
-      linkedin: "https://www.linkedin.com/in/alexchenai/",
-      website: "https://www.myaiskilltutor.com/u/alex-chen-ai/",
-    },
+    // Fictional person: no social links, so nothing points at a real account.
+    socialLinks: {},
     published: true,
     tokensUsed: 0,
     goals: ["upskill_current_job", "showcase_for_job"],

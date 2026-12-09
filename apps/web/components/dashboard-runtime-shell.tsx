@@ -157,7 +157,8 @@ export function DashboardShell({
   // Pages resolve the role label (never the legacy "AI Builder" persona — UX audit F7).
   const displayHeadline = initialUser?.headline?.trim() || "Learner";
   const avatarUrl = initialUser?.avatarUrl?.trim() || "/assets/avatar.png";
-  const publicProfileUrl = initialUser?.publicProfileUrl?.trim() || "#";
+  // Published learners get /u/{handle}; without one the link is hidden, never "#".
+  const publicProfileUrl = initialUser?.publicProfileUrl?.trim().replace(/\/+$/, "") || null;
   const levelLabel = initialUser?.levelLabel?.trim() || "Level 1";
   const levelSubtitle = initialUser?.levelSubtitle?.trim() || "Starter Builder";
   const levelProgressPct = Math.max(0, Math.min(100, Number(initialUser?.levelProgressPct ?? 20)));
@@ -274,16 +275,15 @@ export function DashboardShell({
                 </div>
 
                 <a
-                  href={publicProfileUrl}
-                  aria-disabled={publicProfileUrl === "#" ? "true" : undefined}
+                  href={publicProfileUrl ?? "/dashboard/profile"}
+                  aria-hidden={publicProfileUrl ? undefined : "true"}
+                  tabIndex={publicProfileUrl ? undefined : -1}
+                  style={publicProfileUrl ? undefined : { display: "none" }}
                   data-public-profile-link="1"
                   data-analytics-event="public_profile_clicked"
                   data-analytics-location="sidebar"
-                  data-analytics-destination={publicProfileUrl}
-                  className={
-                    "flex items-center justify-between px-4 py-2 text-gray-400 text-xs border border-white/10 rounded-lg transition" +
-                    (publicProfileUrl === "#" ? " opacity-50 pointer-events-none" : "")
-                  }
+                  data-analytics-destination={publicProfileUrl ?? "/dashboard/profile"}
+                  className="flex items-center justify-between px-4 py-2 text-gray-400 text-xs border border-white/10 rounded-lg transition"
                 >
                   <span className="flex items-center gap-2">
                     <i className="fa-solid fa-globe"></i> Public Profile

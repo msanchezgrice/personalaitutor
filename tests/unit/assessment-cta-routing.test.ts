@@ -135,9 +135,13 @@ describe("anonymous assessment routing", () => {
       expect(source, file).not.toContain("/sign-up?redirect_url=/onboarding/");
     }
 
+    // The learn header reuses the site header, whose nav and primary action
+    // go to /remapped and the free /map.
     const header = read("apps/web/components/learning-header.tsx");
-    expect(header).toContain('href="/map"');
-    expect(header).toContain('href="/remapped"');
+    expect(header).toContain("<RemapSiteHeader");
+    const siteChrome = read("apps/web/components/remap/site-chrome.tsx");
+    expect(siteChrome).toContain('href: "/map"');
+    expect(siteChrome).toContain('href: "/remapped"');
 
     const footer = read("apps/web/components/learning-footer.tsx");
     expect(footer).toContain('href="/map"');

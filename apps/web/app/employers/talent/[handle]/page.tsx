@@ -1,7 +1,30 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { runtimeGetTalentByHandle } from "@/lib/runtime";
+import { runtimeFindUserByHandle, runtimeGetTalentByHandle } from "@/lib/runtime";
 import { BRAND_NAME } from "@/lib/site";
+
+/** The candidate's public proof page, when they have a published one. */
+async function publicProfileHref(handle: string): Promise<string | null> {
+  const profile = await runtimeFindUserByHandle(handle).catch(() => null);
+  return profile?.published ? `/u/${profile.handle}` : null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  const { handle } = await params;
+  const candidate = await runtimeGetTalentByHandle(handle);
+  if (!candidate) {
+    return { title: `Candidate not found | ${BRAND_NAME}`, robots: { index: false, follow: false } };
+  }
+  const profileHref = await publicProfileHref(handle);
+  return {
+    title: `${candidate.name}, ${candidate.role} | Talent | ${BRAND_NAME}`,
+    description: `${candidate.name}'s AI skills, tools and proof signals on ${BRAND_NAME}.`,
+    alternates: { canonical: `/employers/talent/${candidate.handle}` },
+    // Only candidates with a public proof page are indexable.
+    robots: profileHref ? undefined : { index: false, follow: true },
+  };
+}
 
 function statusLabel(value: string) {
   switch (value) {
@@ -36,6 +59,7 @@ export default async function TalentDetailPage({ params }: { params: Promise<{ h
   if (!candidate) {
     notFound();
   }
+  const profileHref = await publicProfileHref(handle);
 
   return (
     <main data-gemini-shell="1" className="gemini-light-shell relative min-h-screen flex flex-col">
@@ -74,9 +98,20 @@ export default async function TalentDetailPage({ params }: { params: Promise<{ h
                 <p className="mt-1 text-sm text-gray-500">{candidate.careerType}</p>
               </div>
             </div>
-            <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusTone(candidate.status)}`}>
-              {statusLabel(candidate.status)}
-            </span>
+            <div className="flex flex-col items-start gap-3 md:items-end">
+              <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusTone(candidate.status)}`}>
+                {statusLabel(candidate.status)}
+              </span>
+              {profileHref ? (
+                <a
+                  href={profileHref}
+                  data-testid="talent-public-profile-link"
+                  className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]"
+                >
+                  View public proof page
+                </a>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -103,6 +138,12 @@ export default async function TalentDetailPage({ params }: { params: Promise<{ h
             <p className="mt-3 text-sm leading-6 text-gray-300">
               This profile shows visible AI work in {candidate.topSkills[0] || "applied AI"} and a working stack that includes {candidate.topTools[0] || BRAND_NAME}. Use the talent pool to compare proof signals, then reach out once the role and evidence line up.
             </p>
+            {profileHref ? (
+              <p className="mt-3 text-sm leading-6 text-gray-300">
+                Their projects, build log and outputs are on their{" "}
+                <a href={profileHref} className="font-semibold text-emerald-400 underline underline-offset-4">public proof page</a>.
+              </p>
+            ) : null}
           </div>
         </section>
       </div>

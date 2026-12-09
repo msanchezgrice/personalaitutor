@@ -80,6 +80,7 @@ import { recordPersistedFunnelEvent } from "./funnel-events-server";
 import { captureServerPosthogEvent } from "./posthog-server";
 import { billingAccessAllowed, normalizeBillingStatus } from "./billing";
 import { avoidReservedProfileHandle, isReservedProfileHandle } from "./reserved-handles";
+import { isSyntheticOrQaHandle } from "./handle-hygiene";
 
 const DEFAULT_USER_ID = "00000000-0000-0000-0000-000000000001";
 
@@ -5017,7 +5018,8 @@ export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
   };
 
   const real: TalentCard[] = profiles
-    .filter((profile) => profile.published)
+    // Internal test / audit accounts never appear in the employer directory.
+    .filter((profile) => profile.published && !isSyntheticOrQaHandle(profile.handle))
     .map((profile) => {
       const candidateSkills = skillMap.get(profile.id) ?? [];
       const sortedSkills = [...candidateSkills].sort(
@@ -5081,6 +5083,7 @@ export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
 
 export async function runtimeGetTalentByHandle(handle: string) {
   if (mode() === "memory") return getTalentByHandle(handle);
+  if (isSyntheticOrQaHandle(handle)) return null;
 
   const profile = await runtimeFindUserByHandle(handle);
   if (profile?.published) {

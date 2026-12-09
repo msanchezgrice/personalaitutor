@@ -11,6 +11,7 @@ import {
   getLearnArticles,
 } from "@/lib/learn-content";
 import { getLearningCollectionIdForCategory } from "@/lib/learning-taxonomy";
+import { isLinkableRemappedHref } from "@/lib/remapped/routes";
 import {
   BRAND_NAME,
   BRAND_LINKEDIN_URL,
@@ -45,6 +46,10 @@ function renderInlineLinks(text: string) {
       }
 
       const [, label, href] = match;
+      // A Remapped route that is not live yet is named, not linked (it would 404).
+      if (!isLinkableRemappedHref(href)) {
+        return <span key={`${index}-${label.slice(0, 24)}`}>{label}</span>;
+      }
       const className =
         "text-emerald-500 underline decoration-emerald-500/40 underline-offset-4 transition hover:text-emerald-600";
 

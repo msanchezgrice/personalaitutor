@@ -57,9 +57,25 @@ test("the privacy policy and terms are public", async () => {
     expect(response.headers.get("location"), path).toBeNull();
     expect(response.status, path).toBe(200);
   }
-  // Exact paths only: nothing nested under them becomes public by accident.
-  const nested = await request(async () => ({ userId: null }), makeRequest("/privacy/anything"));
-  expect(nested.headers.get("location")).toContain("/sign-in");
+});
+
+test("unknown URLs fall through to the 404 page instead of a sign-in wall", async () => {
+  for (const path of ["/this-does-not-exist", "/privacy/anything", "/tools/unknown-tool"]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.headers.get("location"), path).toBeNull();
+    expect(response.status, path).toBe(200);
+  }
+});
+
+test("private areas still need a session", async () => {
+  for (const path of ["/dashboard", "/dashboard/settings", "/emails/daily-update", "/emails/fail-state-alert"]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.headers.get("location"), path).toContain("/sign-in");
+  }
+  for (const path of ["/api/profile", "/api/does-not-exist", "/api/admin/signups"]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.status, path).toBe(401);
+  }
 });
 
 test("a client-supplied x-user-id header never reaches route handlers", async () => {

@@ -473,7 +473,7 @@ function applyReplacements(input: string, replacements?: Record<string, string>)
       'href="/sign-in?redirect_url=/dashboard/" class="btn btn-secondary">Log In</a>',
     'href="#proof" class="nav-link">Public Proof</a>': 'href="#public-proof" class="nav-link">Public Proof</a>',
     'href="/employers/talent/" class="btn btn-secondary text-lg px-8 py-4">See Example Profiles</a>':
-      'href="/u/alex-chen-ai/" class="btn btn-secondary text-lg px-8 py-4">See Example Profiles</a>',
+      'href="/u/maya-ortiz" class="btn btn-secondary text-lg px-8 py-4">See Example Profiles</a>',
     'href="#how" class="nav-link text-gray-300">How it works</a>':
       'href="/employers/" class="nav-link text-gray-300">How it works</a>',
     'href="#talent" class="nav-link text-gray-300">Browse Talent</a>':

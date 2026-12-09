@@ -29,10 +29,11 @@ export const revalidate = 300;
 
 async function resolveProjectView(handle: string, projectSlug: string) {
   const profile = await runtimeFindUserByHandle(handle);
-  if (handle === EXAMPLE_PROFILE_HANDLE && projectSlug === EXAMPLE_PROJECT_SLUG && (!profile || !profile.published)) {
-    const sampleProfile = exampleProfile();
-    const sampleProject = exampleProjects().find((entry) => entry.slug === projectSlug) ?? exampleProjects()[0];
-    return { profile: sampleProfile, project: sampleProject, canView: true, isExample: true };
+  if (handle === EXAMPLE_PROFILE_HANDLE && (!profile || !profile.published)) {
+    // Every project on the example profile has its own page; unknown slugs 404.
+    const sampleProject = exampleProjects().find((entry) => entry.slug === projectSlug) ?? null;
+    if (!sampleProject) return { profile: null, project: null, canView: false, isExample: false };
+    return { profile: exampleProfile(), project: sampleProject, canView: true, isExample: true };
   }
 
   let canView = false;
@@ -51,7 +52,7 @@ async function resolveProjectView(handle: string, projectSlug: string) {
   const projects = await runtimeListProjectsByUser(profile.id);
   const project = projects.find((entry) => entry.slug === projectSlug) ?? null;
   if (!project && projectSlug === EXAMPLE_PROJECT_SLUG && projects[0]) {
-    redirect((`/u/${profile.handle}/projects/${projects[0].slug}/`) as never);
+    redirect((`/u/${profile.handle}/projects/${projects[0].slug}`) as never);
   }
 
   return { profile, project, canView: Boolean(project), isExample: false };
@@ -67,6 +68,15 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
         index: false,
         follow: false,
       },
+    };
+  }
+
+  if (view.isExample) {
+    return {
+      title: `Example project: ${view.project.title} | ${BRAND_NAME}`,
+      description: view.project.description,
+      alternates: { canonical: `/u/${view.profile.handle}/projects/${view.project.slug}` },
+      robots: { index: false, follow: true },
     };
   }
 
@@ -145,13 +155,18 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
         <header className="glass fixed top-0 z-50 w-full rounded-none border-x-0 border-t-0 bg-opacity-80 backdrop-blur-xl">
           <div className="container nav py-4">
-            <a href={`/u/${profile.handle}/`} className="flex items-center gap-2 text-gray-400 hover:text-white transition">
+            <a href={`/u/${profile.handle}`} className="flex items-center gap-2 text-gray-400 hover:text-white transition">
               <i className="fa-solid fa-arrow-left"></i>
               <span>Back to {profile.name}</span>
             </a>
             <div className="flex gap-4">
-              <a href={`/u/${profile.handle}/`} className="btn btn-secondary py-2 px-4 shadow-none">View Profile</a>
-              <a href="/dashboard/projects" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">Dashboard</a>
+              <a href={`/u/${profile.handle}`} className="btn btn-secondary py-2 px-4 shadow-none">View Profile</a>
+              {/* Only the owner reaches a project on an unpublished profile, so only they get Dashboard. */}
+              {!view.isExample && !profile.published ? (
+                <a href="/dashboard/projects" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">Dashboard</a>
+              ) : (
+                <a href="/map" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]" data-testid="cta-map-career-project" data-agent-action="start-career-map">Map your own career</a>
+              )}
             </div>
           </div>
         </header>
@@ -164,6 +179,11 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
             <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr,0.85fr]">
               <div>
+                {view.isExample ? (
+                  <span data-testid="example-project-label" className="mb-4 mr-2 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">
+                    Example project · fictional person
+                  </span>
+                ) : null}
                 <span className={`mb-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] ${stateTone(project.state)}`}>
                   {prettyProjectState(project.state)}
                 </span>

@@ -1,5 +1,6 @@
 import React from "react";
 import type { LearnContentBlock } from "@/lib/learn-content";
+import { isLinkableRemappedHref } from "@/lib/remapped/routes";
 
 export function LearnInline({ text }: { text: string }) {
   return text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean).map((part, index) => {
@@ -10,6 +11,7 @@ export function LearnInline({ text }: { text: string }) {
     if (!match) return <React.Fragment key={index}>{part}</React.Fragment>;
     const [, label, href] = match;
     if (!/^(https?:\/\/|\/(?!\/)|#)/i.test(href)) return <React.Fragment key={index}>{label}</React.Fragment>;
+    if (!isLinkableRemappedHref(href)) return <React.Fragment key={index}>{label}</React.Fragment>;
     const external = /^https?:\/\//i.test(href);
     return <a key={index} href={href} className="text-emerald-600 underline decoration-emerald-500/40 underline-offset-4 transition hover:text-emerald-700" target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>{label}</a>;
   });

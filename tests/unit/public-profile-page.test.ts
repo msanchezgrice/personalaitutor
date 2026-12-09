@@ -192,6 +192,25 @@ describe("public profile page (memory mode, real data assembly)", () => {
     const html = await renderProfile(profile.handle);
     expect(html).toContain("Private owner preview");
     expect(html).toContain("owner preview");
+    // The owner gets their way back to the dashboard.
+    expect(html).toContain('href="/dashboard/profile"');
+  });
+
+  test("visitors get the career map, not a Dashboard button that sends them to sign-in", async () => {
+    const profile = await seedPublishedUser();
+    const html = await renderProfile(profile.handle);
+    expect(html).toContain('data-testid="cta-map-career-profile"');
+    expect(html).not.toContain('href="/dashboard/profile"');
+
+    const example = await renderProfile("alex-chen-ai");
+    expect(example).toContain("Map your own career");
+    expect(example).not.toContain(">Dashboard<");
+
+    const project = renderToStaticMarkup(
+      await PublicProjectPage({ params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "customer-support-copilot" }) }),
+    );
+    expect(project).toContain('data-testid="cta-map-career-project"');
+    expect(project).not.toContain('href="/dashboard/projects"');
   });
 
   test("publish flow: runtimePublishProfile flips the flag and the page serves the public label", async () => {
@@ -251,5 +270,25 @@ describe("public profile page (memory mode, real data assembly)", () => {
     expect(html).toContain("/generated/demo/pdf-support-brief.pdf");
     expect(html).toContain("Project Brief");
     expect(html).toContain("Proof artifacts");
+    expect(html).toContain('data-testid="example-project-label"');
+  });
+
+  test("every project card on the example profile opens a page", async () => {
+    const element = await PublicProjectPage({
+      params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "lead-scraper-pro" }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain("Lead Scraper Pro");
+    expect(html).toContain("/generated/demo/pptx-lead-scraper.pptx");
+    expect(html).toContain("Example project");
+    await expect(
+      PublicProjectPage({ params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "not-a-project" }) }),
+    ).rejects.toThrow();
+  });
+
+  test("the fictional example has no social links", async () => {
+    const html = await renderProfile("alex-chen-ai");
+    expect(html).not.toContain("linkedin.com/in/");
+    expect(html).toContain("fictional person");
   });
 });
