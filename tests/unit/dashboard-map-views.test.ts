@@ -319,10 +319,15 @@ describe("Your route card", () => {
 
   test("dashboard home mounts the card failure-isolated, only for billed learners, without touching the overlay", () => {
     const source = read("apps/web/app/dashboard/page.tsx");
-    expect(source).toContain("loadYourRouteCard({ learnerProfileId: user.id, published: Boolean(user.published) }).catch(() => null)");
+    expect(source).toContain("loadYourRouteCard({ learnerProfileId, published }).catch(() => null)");
     expect(source).toContain("{yourRouteCard ? <YourRouteCard data={yourRouteCard} /> : null}");
-    const loader = source.slice(source.indexOf("const yourRouteCard"), source.indexOf("return ("));
-    expect(loader).toContain("state.billing.accessAllowed && user?.id");
+    // The cards load only for billed learners, and only after the billing state
+    // (which links the learner's career map) has been read.
+    const page = source.slice(source.indexOf("export default async function DashboardPage"));
+    const loader = page.slice(page.indexOf("const billingGate"), page.indexOf("const state = await getDashboardServerState"));
+    expect(loader).toContain("billingGate.accessAllowed ? billingGate.profile : null");
+    expect(loader).toContain("cardsProfile?.id ? loadHomeCards(");
+    expect(page).toContain("<HomeCards cards={homeCards} />");
     expect(source).toContain("lockOverlay={!state.billing.accessAllowed ? (");
     expect(source.indexOf("<YourRouteCard")).toBeLessThan(source.indexOf("<ReadinessScoreCard"));
   });
