@@ -27,7 +27,6 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
   { key: "remapped", href: "/remapped", label: "Remapped" },
   { key: "pricing", href: "/#pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
-  { key: "gallery", href: "/gallery", label: "Gallery" },
 ];
 
 export function RemapBrand({ href = "/" }: { href?: string }) {
