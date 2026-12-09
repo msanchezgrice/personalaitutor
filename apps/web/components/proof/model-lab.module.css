@@ -168,3 +168,27 @@
   gap: 8px;
   padding-top: 12px;
 }
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--rm-ink);
+  cursor: pointer;
+}
+.check input {
+  margin-top: 4px;
+  flex: none;
+  accent-color: var(--rm-green-deep);
+}
+.pinList {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pinList legend {
+  padding: 0;
+  margin-bottom: 6px;
+}

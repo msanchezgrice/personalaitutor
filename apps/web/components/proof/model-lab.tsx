@@ -10,7 +10,7 @@ import {
   nextModelLabModule,
   type ModelLabProgressInput,
 } from "@/lib/model-lab/modules";
-import type { ModelLabCompare, ModelLabRunView } from "@/lib/model-lab/types";
+import { MODEL_LAB_MAX_PINNED_COMPARES, type ModelLabCompare, type ModelLabRunView } from "@/lib/model-lab/types";
 import styles from "./model-lab.module.css";
 
 /**
@@ -35,7 +35,11 @@ export type ModelLabProps = {
   initialRuns: ModelLabRunView[];
   initialRunsLeft: number;
   plan: ModelLabPlan;
+  /** The learner's public page, for the "Show on my public page" panel; null without a handle. */
+  publicPage?: { href: string; published: boolean } | null;
 };
+
+type LabCompare = ModelLabCompare & { copiedSpan?: string | null };
 
 type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string | null; message: string | null };
 
@@ -160,6 +164,149 @@ function ModuleTrack({ progress }: { progress: ModelLabProgressInput }) {
   );
 }
 
+/**
+ * "Show on my public page": opt-in per finished run (off by default), with
+ * separate opt-ins for the held-out test answers and up to two pinned
+ * compares. The learner sees exactly what will be public before saving.
+ */
+function PublicCardPanel(props: {
+  run: ModelLabRunView;
+  compares: LabCompare[];
+  publicPage: { href: string; published: boolean } | null;
+  onSaved: (run: ModelLabRunView, compares: ModelLabCompare[]) => void;
+}) {
+  const { run } = props;
+  const savedPinnedKey = props.compares
+    .filter((c) => c.pinnedAt)
+    .map((c) => c.id)
+    .join(",");
+  const savedPinned = useMemo(() => (savedPinnedKey ? savedPinnedKey.split(",") : []), [savedPinnedKey]);
+  const [shown, setShown] = useState(Boolean(run.publicAt));
+  const [showEval, setShowEval] = useState(run.publicShowEval);
+  const [pinned, setPinned] = useState<string[]>(savedPinned);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setShown(Boolean(run.publicAt));
+    setShowEval(run.publicShowEval);
+  }, [run.id, run.publicAt, run.publicShowEval]);
+  useEffect(() => {
+    setPinned(savedPinned);
+  }, [savedPinned]);
+
+  const pinnable = props.compares.filter((c) => c.baseOutput && c.tunedOutput);
+  const dirty =
+    shown !== Boolean(run.publicAt) ||
+    (shown && showEval !== run.publicShowEval) ||
+    pinned.length !== savedPinned.length ||
+    pinned.some((id) => !savedPinned.includes(id));
+
+  function togglePin(id: string) {
+    setNotice(null);
+    setPinned((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : current.length >= MODEL_LAB_MAX_PINNED_COMPARES
+          ? current
+          : [...current, id],
+    );
+  }
+
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await callApi<{ run: ModelLabRunView; compares: ModelLabCompare[] }>(`/api/model-lab/runs/${run.id}/public`, {
+      method: "PUT",
+      body: { shown, showEval: shown && showEval, pinnedCompareIds: pinned },
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(errorText(result, "Your public page settings were not saved. Try again."));
+      return;
+    }
+    props.onSaved(result.data.run, result.data.compares);
+    setNotice(result.data.run.publicAt ? "Saved. This run is on your public page." : "Saved. This run is not on your public page.");
+  }
+
+  return (
+    <div className={styles.evalBlock} data-testid="model-lab-public-panel">
+      <h3 className="rm-h4">Show on my public page</h3>
+      <p className="rm-small">
+        Off unless you turn it on. The card shows the base model, how many examples it trained on, the steps and the first and
+        last training loss. Your samples, the training pairs and the model file are never shown.
+        {props.publicPage ? (
+          <>
+            {" "}
+            It appears on <a href={props.publicPage.href}>your proof site</a>
+            {props.publicPage.published ? "." : " once you publish it."}
+          </>
+        ) : null}
+      </p>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={shown}
+          onChange={(event) => {
+            setShown(event.target.checked);
+            setNotice(null);
+          }}
+        />
+        <span>Show this run on my public page</span>
+      </label>
+      {shown && run.eval ? (
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={showEval}
+            onChange={(event) => {
+              setShowEval(event.target.checked);
+              setNotice(null);
+            }}
+          />
+          <span>Include the held-out test: the request and both models&apos; answers (your real text stays private)</span>
+        </label>
+      ) : null}
+      {shown ? (
+        pinnable.length > 0 ? (
+          <fieldset className={styles.pinList}>
+            <legend className="rm-small">
+              Pin up to {MODEL_LAB_MAX_PINNED_COMPARES} side-by-side comparisons ({pinned.length} pinned)
+            </legend>
+            {pinnable.map((compare) => (
+              <label key={compare.id} className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={pinned.includes(compare.id)}
+                  disabled={!pinned.includes(compare.id) && pinned.length >= MODEL_LAB_MAX_PINNED_COMPARES}
+                  onChange={() => togglePin(compare.id)}
+                />
+                <span>{compare.prompt}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <p className="rm-small">Run a side-by-side comparison below to pin one to the card.</p>
+        )
+      ) : null}
+      <div>
+        <button type="button" className="rm-btn rm-btn--secondary" onClick={() => void save()} disabled={busy || !dirty}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {error ? <p className="rm-alert rm-alert--error">{error}</p> : null}
+      {notice ? (
+        <p className="rm-alert rm-alert--success" role="status">
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ModelLab(props: ModelLabProps) {
   const [runs, setRuns] = useState<ModelLabRunView[]>(props.initialRuns);
   const [runsLeft, setRunsLeft] = useState(props.initialRunsLeft);
@@ -173,10 +320,26 @@ export function ModelLab(props: ModelLabProps) {
   const [prompt, setPrompt] = useState("");
   const [comparing, setComparing] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
-  const [compares, setCompares] = useState<Array<ModelLabCompare & { copiedSpan: string | null }>>([]);
+  const [comparesByRun, setComparesByRun] = useState<Record<string, LabCompare[]>>({});
 
   const run = runs.find((item) => item.id === selectedRunId) ?? runs[0] ?? null;
   const active = runs.some((item) => item.status === "preparing" || item.status === "training");
+  const runCompares = run ? (comparesByRun[run.id] ?? []) : [];
+  const compareCount = Object.values(comparesByRun).reduce((total, list) => total + list.length, 0);
+  const readyRunId = run && run.status === "ready" ? run.id : null;
+
+  // Saved compares for the selected finished run (they survive a reload and can be pinned).
+  useEffect(() => {
+    if (!readyRunId || comparesByRun[readyRunId]) return;
+    let cancelled = false;
+    void callApi<{ compares: ModelLabCompare[] }>(`/api/model-lab/runs/${readyRunId}/compare`).then((result) => {
+      if (cancelled || !result.ok) return;
+      setComparesByRun((current) => (current[readyRunId] ? current : { ...current, [readyRunId]: result.data.compares }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readyRunId, comparesByRun]);
 
   const refresh = useCallback(async () => {
     const result = await callApi<{ runs: ModelLabRunView[]; runsLeft: number }>("/api/model-lab/runs");
@@ -209,9 +372,9 @@ export function ModelLab(props: ModelLabProps) {
       hasTrainingPairs: runs.some((item) => item.trainingPairs.length > 0),
       hasReadyRun: runs.some((item) => item.status === "ready"),
       hasEval: runs.some((item) => item.eval !== null),
-      hasCompare: compares.length > 0,
+      hasCompare: compareCount > 0,
     }),
-    [props.voiceModels, runs, compares.length],
+    [props.voiceModels, runs, compareCount],
   );
 
   async function startRun(event: FormEvent) {
@@ -260,7 +423,8 @@ export function ModelLab(props: ModelLabProps) {
       setCompareError(errorText(result, "The comparison did not run. Try again in a minute."));
       return;
     }
-    setCompares((current) => [{ ...result.data.compare, copiedSpan: result.data.copiedSpan }, ...current]);
+    const added: LabCompare = { ...result.data.compare, copiedSpan: result.data.copiedSpan };
+    setComparesByRun((current) => ({ ...current, [added.runId]: [added, ...(current[added.runId] ?? [])] }));
   }
 
   const modelName = (id: string) => props.voiceModels.find((model) => model.id === id)?.name ?? "Voice model";
@@ -487,32 +651,49 @@ export function ModelLab(props: ModelLabProps) {
                     </button>
                   </div>
                   {compareError ? <p className="rm-alert rm-alert--error">{compareError}</p> : null}
-                  {compares
-                    .filter((item) => item.runId === run.id)
-                    .map((item) => (
-                      <div key={item.id} className={styles.compare}>
-                        <p className="rm-small">
-                          <strong>Request:</strong> {item.prompt}
-                        </p>
-                        <div className={styles.columns2}>
-                          <div>
-                            <p className="rm-label">Base model</p>
-                            <p className={styles.sampleText}>{item.baseOutput ?? "No answer."}</p>
-                          </div>
-                          <div>
-                            <p className="rm-label">Your fine-tuned model</p>
-                            <p className={styles.sampleText}>{item.tunedOutput ?? "No answer."}</p>
-                          </div>
+                  {runCompares.map((item) => (
+                    <div key={item.id} className={styles.compare}>
+                      <p className="rm-small">
+                        <strong>Request:</strong> {item.prompt}
+                      </p>
+                      <div className={styles.columns2}>
+                        <div>
+                          <p className="rm-label">Base model</p>
+                          <p className={styles.sampleText}>{item.baseOutput ?? "No answer."}</p>
                         </div>
-                        {item.copiedSpan ? (
-                          <p className="rm-alert">
-                            The fine-tuned answer repeats a passage from your samples word for word: “{item.copiedSpan}”. That is
-                            overfitting (module 4): with few samples the model memorised some of them.
-                          </p>
-                        ) : null}
+                        <div>
+                          <p className="rm-label">Your fine-tuned model</p>
+                          <p className={styles.sampleText}>{item.tunedOutput ?? "No answer."}</p>
+                        </div>
                       </div>
-                    ))}
+                      {item.copiedSpan ? (
+                        <p className="rm-alert">
+                          The fine-tuned answer repeats a passage from your samples word for word: “{item.copiedSpan}”. That is
+                          overfitting (module 4): with few samples the model memorised some of them.
+                        </p>
+                      ) : null}
+                    </div>
+                  ))}
                 </form>
+              ) : null}
+
+              {run.status === "ready" ? (
+                <PublicCardPanel
+                  key={run.id}
+                  run={run}
+                  compares={runCompares}
+                  publicPage={props.publicPage ?? null}
+                  onSaved={(saved, savedCompares) => {
+                    setRuns((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+                    setComparesByRun((current) => {
+                      const previous = new Map((current[saved.id] ?? []).map((item) => [item.id, item.copiedSpan ?? null]));
+                      return {
+                        ...current,
+                        [saved.id]: savedCompares.map((item) => ({ ...item, copiedSpan: previous.get(item.id) ?? null })),
+                      };
+                    });
+                  }}
+                />
               ) : null}
             </article>
           ) : null}

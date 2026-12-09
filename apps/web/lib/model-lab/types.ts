@@ -32,7 +32,14 @@ export type ModelLabRun = {
   finishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Shown on the learner's public page since this time; null = not shown (the default). */
+  publicAt: string | null;
+  /** The public card also shows the held-out test answers (never the real held-out text). */
+  publicShowEval: boolean;
 };
+
+/** Compares a learner can pin to one run's public card. */
+export const MODEL_LAB_MAX_PINNED_COMPARES = 2;
 
 /** What the browser sees: never the checkpoint path. */
 export type ModelLabRunView = Omit<ModelLabRun, "checkpointPath" | "learnerProfileId"> & { hasCheckpoint: boolean };
@@ -44,6 +51,8 @@ export type ModelLabCompare = {
   baseOutput: string | null;
   tunedOutput: string | null;
   createdAt: string;
+  /** Pinned to the run's public card since this time; null = not pinned (the default). */
+  pinnedAt: string | null;
 };
 
 /**

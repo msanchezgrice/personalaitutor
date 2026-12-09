@@ -77,6 +77,7 @@ export default async function DashboardProofLabPage() {
                 maxSteps: config.maxSteps,
                 runsPerMonth: config.runsPerMonth,
               }}
+              publicPage={user?.handle ? { href: `/u/${user.handle}`, published: Boolean(user.published) } : null}
             />
           </>
         ) : (

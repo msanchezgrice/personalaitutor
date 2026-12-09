@@ -10,7 +10,8 @@ import styles from "./site-page.module.css";
  * sections come in as rendered nodes (owned by other workstreams).
  *
  * Section order is the spec: slim top bar, hero, route strip + translations,
- * "Things I built", voice model, build log, footer with the contact address.
+ * "Things I built", voice model, Model Lab card (opt-in), build log, footer
+ * with the contact address.
  */
 
 export type ProofSiteBuiltStep = { label: string; href?: string | null; highlight?: boolean };
@@ -94,12 +95,15 @@ export function ProofSitePage({
   data,
   variant,
   voiceSection,
+  modelLabSection,
   buildLogSection,
   footerNote,
 }: {
   data: ProofSitePageData;
   variant: ProofSitePageVariant;
   voiceSection?: ReactNode;
+  /** Opt-in Model Lab card(s); rendered after the voice model. */
+  modelLabSection?: ReactNode;
   buildLogSection?: ReactNode;
   footerNote: string;
 }) {
@@ -205,6 +209,7 @@ export function ProofSitePage({
         ) : null}
 
         {voiceSection}
+        {modelLabSection}
         {buildLogSection}
       </main>
 
