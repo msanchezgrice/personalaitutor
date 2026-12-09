@@ -1095,6 +1095,17 @@ export function getRemappedRoute(slug: string, now: Date = new Date()): Remapped
   return route;
 }
 
+/**
+ * False only for a link to a /remapped/{slug} route page that is not live yet
+ * (scheduled or unknown), so content can show the title without linking to a
+ * 404. Every other href is left alone.
+ */
+export function isLinkableRemappedHref(href: string, now: Date = new Date()): boolean {
+  const match = /^\/remapped\/([a-z0-9-]+)\/?(?:[?#].*)?$/.exec(href);
+  if (!match) return true;
+  return getRemappedRoute(match[1], now) !== null;
+}
+
 /** Catalog entry for a route's destination title. Throws if the catalog is missing it (tests guard this). */
 export function getRemappedDestination(route: RemappedRoute): CareerMapTitle {
   const title = getCareerMapTitle(route.toTitleId);
