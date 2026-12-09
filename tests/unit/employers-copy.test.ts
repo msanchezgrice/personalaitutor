@@ -26,4 +26,12 @@ describe("employers page honesty (F6)", () => {
     expect(source).toMatch(/opening soon/i);
     expect(source).toContain("Join as a candidate");
   });
+
+  test("sends candidates to the free career map and has no screenshot hero (QA 2026-12-09 #35)", () => {
+    expect(source).toMatch(/<a href="\/map">Join as a candidate<\/a>/);
+    expect(source).not.toContain('href="/assessment"');
+    expect(source).not.toContain("screenshot_profile.png");
+    expect(source).toContain("<RemapSiteHeader");
+    expect(source).toContain("<RemapSiteFooter />");
+  });
 });

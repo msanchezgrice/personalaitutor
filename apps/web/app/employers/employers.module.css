@@ -1,0 +1,381 @@
+/*
+ * Layout for /employers, /employers/talent and /employers/talent/{handle}.
+ * Colours, type, buttons and cards come from the rm system (app/remap.css).
+ */
+
+.page {
+  padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 88px);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 820px;
+  padding-block: clamp(24px, 5vw, 56px) clamp(40px, 6vw, 64px);
+}
+
+.title {
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+}
+
+.chip {
+  align-self: flex-start;
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 0.9375rem;
+  color: var(--rm-muted);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-bottom: 24px;
+}
+
+.sectionHead > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 44em;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stepNo {
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--rm-green-deep);
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.cards a.candidate,
+.cards a.candidate:hover {
+  color: var(--rm-ink);
+}
+
+.cards a.candidate:hover {
+  border-color: var(--rm-green);
+}
+
+.candidateTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.person > div {
+  min-width: 0;
+}
+
+.avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--rm-hairline);
+}
+
+.avatarLg {
+  width: 88px;
+  height: 88px;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--rm-display);
+  font-weight: 600;
+  font-size: 1.1875rem;
+  color: var(--rm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--rm-green-deep);
+}
+
+.badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border: 1.5px solid var(--rm-hairline);
+  background: var(--rm-surface);
+  color: var(--rm-body);
+}
+
+.badgeExample {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.badgeGreen {
+  border-color: var(--rm-green-tint);
+  background: var(--rm-green-wash);
+  color: var(--rm-green-ink);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  background: var(--rm-ground);
+  border: 1px solid var(--rm-hairline);
+  color: var(--rm-body);
+}
+
+.muted {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--rm-muted);
+}
+
+.more {
+  margin-top: auto;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--rm-green-deep);
+}
+
+.block {
+  margin-bottom: clamp(48px, 7vw, 72px);
+}
+
+/* Talent pool */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.filterActions {
+  display: flex;
+  gap: 10px;
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.quickFilters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9375rem;
+  color: var(--rm-body);
+}
+
+.quickFilters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.quickFilters input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--rm-green-deep);
+}
+
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rm-hairline);
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rm-green);
+}
+
+.meterLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: var(--rm-muted);
+  margin-bottom: 6px;
+}
+
+.label {
+  display: block;
+  margin: 0 0 6px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--rm-muted);
+}
+
+.empty {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Talent detail */
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.detailActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.facts {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.fact {
+  background: var(--rm-ground);
+  border-radius: var(--rm-radius-sm);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.factValue {
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 1.75rem;
+  color: var(--rm-ink);
+}
+
+.why {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters > :first-child,
+  .filterActions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detailActions {
+    align-items: flex-start;
+  }
+}

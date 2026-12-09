@@ -34,7 +34,7 @@ describe("employer talent detail page (memory mode)", () => {
 
   test("shows no profile link when there is no published profile", async () => {
     const html = renderToStaticMarkup(await TalentDetailPage({ params: Promise.resolve({ handle: "candidate-002" }) }));
-    expect(html).toContain("Back to Talent Pool");
+    expect(html).toContain("Back to the talent pool");
     expect(html).not.toContain('data-testid="talent-public-profile-link"');
   });
 
