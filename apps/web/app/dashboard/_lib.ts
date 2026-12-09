@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { getAuthSeed } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-access";
@@ -79,27 +80,34 @@ async function getDashboardBillingState(
   seed: Awaited<ReturnType<typeof getAuthSeed>>,
   options?: { checkoutSessionId?: string | null; onboardingSessionId?: string | null },
 ) {
-  const cookieAcquisition = seed?.userId ? await readDashboardCookieAttribution() : undefined;
-  const onboardingSessionId = options?.onboardingSessionId?.trim();
-  if (seed?.userId && onboardingSessionId) {
-    try {
-      await runtimeClaimOnboardingSession({
-        sessionId: onboardingSessionId,
-        authUserId: seed.userId,
-        seed: {
-          name: seed.name,
-          email: seed.email ?? null,
-          handleBase: seed.handleBase,
-          avatarUrl: seed.avatarUrl ?? null,
-        },
-      });
-    } catch (error) {
-      console.warn(
-        "[onboarding] dashboard session claim failed",
-        error instanceof Error ? error.message : "unknown",
-      );
-    }
-  }
+  const onboardingSessionId = options?.onboardingSessionId?.trim() || "";
+  const claimSeed = seed?.userId && onboardingSessionId ? seed : null;
+  // The attribution cookie read and the onboarding claim are independent;
+  // both finish before the billing state is loaded.
+  const [cookieAcquisition] = await Promise.all([
+    seed?.userId ? readDashboardCookieAttribution() : Promise.resolve(undefined),
+    claimSeed
+      ? (async () => {
+          try {
+            await runtimeClaimOnboardingSession({
+              sessionId: onboardingSessionId,
+              authUserId: claimSeed.userId,
+              seed: {
+                name: claimSeed.name,
+                email: claimSeed.email ?? null,
+                handleBase: claimSeed.handleBase,
+                avatarUrl: claimSeed.avatarUrl ?? null,
+              },
+            });
+          } catch (error) {
+            console.warn(
+              "[onboarding] dashboard session claim failed",
+              error instanceof Error ? error.message : "unknown",
+            );
+          }
+        })()
+      : Promise.resolve(),
+  ]);
 
   const billing = await runtimeGetBillingAccessState({
     userId: seed?.userId ?? null,
@@ -114,35 +122,46 @@ async function getDashboardBillingState(
       : undefined,
   });
 
-  // Attach any anonymous assessments taken before sign-up (matched on email).
-  // Idempotent: only unlinked assessment rows are claimed.
-  if (billing.profile?.id && seed?.email) {
-    try {
-      await linkAnonymousAssessmentsToProfile({
-        learnerProfileId: billing.profile.id,
-        email: seed.email,
-      });
-    } catch (error) {
-      console.warn(
-        "[assessment] anonymous assessment link failed",
-        error instanceof Error ? error.message : "unknown",
-      );
-    }
-  }
-
-  // Attach career maps drawn before sign-up (the map cookie, plus maps saved
-  // with the same email). Never throws; memoised so repeat loads stay cheap.
-  if (billing.profile?.id) {
-    try {
-      await linkCareerMapsForLearner({
-        learnerProfileId: billing.profile.id,
-        email: seed?.email ?? null,
-        cookieToken: await readCareerMapCookieToken(),
-      });
-    } catch (error) {
-      console.warn("[career-map] map link failed", error instanceof Error ? error.message : "unknown");
-    }
-  }
+  const learnerProfileId = billing.profile?.id;
+  const assessmentEmail = seed?.email ?? null;
+  // The two links are independent and each is failure-isolated, so they run
+  // side by side. Both finish before this returns, so anything loaded after
+  // the billing state (the Home "Your route" card included) sees the linked
+  // map and assessments.
+  await Promise.all([
+    // Attach any anonymous assessments taken before sign-up (matched on email).
+    // Idempotent: only unlinked assessment rows are claimed.
+    learnerProfileId && assessmentEmail
+      ? (async () => {
+          try {
+            await linkAnonymousAssessmentsToProfile({
+              learnerProfileId,
+              email: assessmentEmail,
+            });
+          } catch (error) {
+            console.warn(
+              "[assessment] anonymous assessment link failed",
+              error instanceof Error ? error.message : "unknown",
+            );
+          }
+        })()
+      : Promise.resolve(),
+    // Attach career maps drawn before sign-up (the map cookie, plus maps saved
+    // with the same email). Never throws; memoised so repeat loads stay cheap.
+    learnerProfileId
+      ? (async () => {
+          try {
+            await linkCareerMapsForLearner({
+              learnerProfileId,
+              email: seed?.email ?? null,
+              cookieToken: await readCareerMapCookieToken(),
+            });
+          } catch (error) {
+            console.warn("[career-map] map link failed", error instanceof Error ? error.message : "unknown");
+          }
+        })()
+      : Promise.resolve(),
+  ]);
 
   const checkoutSessionId = options?.checkoutSessionId?.trim();
   if (checkoutSessionId && billing.profile) {
@@ -171,12 +190,29 @@ async function getDashboardBillingState(
   return billing;
 }
 
+/**
+ * Request-scoped caches. The dashboard layout and the page render in the same
+ * request and both need the signed-in seed (a Clerk user lookup) and the
+ * billing state (profile upsert, subscription read, map/assessment linking).
+ * React's `cache` runs each once per request and shares the result, instead
+ * of the layout and the page each doing the whole chain. Keys are primitives
+ * so equal options hit the same entry.
+ */
+const getRequestAuthSeed = cache(() => getAuthSeed());
+
+const getRequestBillingState = cache(async (checkoutSessionId: string, onboardingSessionId: string) => {
+  const seed = await getRequestAuthSeed();
+  return getDashboardBillingState(seed, { checkoutSessionId, onboardingSessionId });
+});
+
 export async function getDashboardBillingGateState(options?: {
   checkoutSessionId?: string | null;
   onboardingSessionId?: string | null;
 }) {
-  const seed = await getAuthSeed();
-  return getDashboardBillingState(seed, options);
+  return getRequestBillingState(
+    options?.checkoutSessionId?.trim() ?? "",
+    options?.onboardingSessionId?.trim() ?? "",
+  );
 }
 
 export function buildDashboardRuntimeBootstrap(state: DashboardServerState): DashboardRuntimeBootstrap | null {
@@ -198,8 +234,10 @@ export async function getDashboardServerState(options?: {
   checkoutSessionId?: string | null;
   onboardingSessionId?: string | null;
 }): Promise<DashboardServerState> {
-  const seed = await getAuthSeed();
-  const billingState = await getDashboardBillingState(seed, options);
+  const [seed, billingState] = await Promise.all([
+    getRequestAuthSeed(),
+    getDashboardBillingGateState(options),
+  ]);
   const billing = {
     subscription: billingState.subscription,
     status: billingState.status,
