@@ -24,9 +24,9 @@ export default function NotFoundPage() {
         </div>
         <h1 className="font-[Outfit] text-4xl md:text-5xl font-semibold tracking-tight mb-4">Page not found</h1>
         <p className="mx-auto max-w-lg text-slate-600 text-base md:text-lg leading-7 mb-10">
-          The page you requested does not exist, moved, or is not available from this account.
+          The page you asked for does not exist or has moved. Start from the home page, or map your own career for free.
         </p>
-        <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-3">
           <Link
             href="/"
             className="inline-flex items-center justify-center rounded-2xl px-6 py-3 font-semibold text-white no-underline"
@@ -36,6 +36,12 @@ export default function NotFoundPage() {
             }}
           >
             Go Home
+          </Link>
+          <Link
+            href="/map"
+            className="inline-flex items-center justify-center rounded-2xl border border-slate-300 px-6 py-3 font-semibold text-slate-900 no-underline"
+          >
+            Map your career
           </Link>
         </div>
       </div>

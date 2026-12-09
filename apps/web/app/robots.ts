@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: ["/", "/employers", "/employers/talent", "/u/", "/map", "/remapped"],
         // "/map/" holds tokenised personal career maps; "/map" itself (the input page) stays crawlable.
-        disallow: ["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/"],
+        disallow: ["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/", "/emails"],
       },
     ],
     sitemap: `${appBaseUrl}/sitemap.xml`,

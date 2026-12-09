@@ -57,7 +57,7 @@ describe("robots", () => {
     const allow = [rule.allow].flat();
     const disallow = [rule.disallow].flat();
     expect(allow).toEqual(expect.arrayContaining(["/", "/employers", "/employers/talent", "/u/", "/map", "/remapped"]));
-    expect(disallow).toEqual(expect.arrayContaining(["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/"]));
+    expect(disallow).toEqual(expect.arrayContaining(["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/", "/emails"]));
     expect(disallow).not.toContain("/map");
     expect(disallow.some((entry) => entry?.startsWith("/remapped"))).toBe(false);
     expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);

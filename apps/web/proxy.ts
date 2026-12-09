@@ -67,6 +67,16 @@ const isPublicRoute = createRouteMatcher([
   "/sitemap.xml",
 ]);
 const isApiRoute = createRouteMatcher(["/api/(.*)"]);
+// Only these areas need a session. Everything else that is not listed above
+// falls through to the page or to app/not-found.tsx, so an unknown URL shows
+// the 404 page instead of a sign-in wall. A private area that is also listed
+// in isPublicRoute (the public /api routes) stays public.
+const isPrivateRoute = createRouteMatcher([
+  "/dashboard(.*)",
+  "/emails(.*)",
+  "/api/(.*)",
+  "/trpc(.*)",
+]);
 
 export default clerkMiddleware(async (auth, req) => {
   const { userId } = await auth();
@@ -77,7 +87,7 @@ export default clerkMiddleware(async (auth, req) => {
   // (route handlers fall back to this header via getUserId/getAuthUserId).
   requestHeaders.delete("x-user-id");
 
-  if (!isPublicRoute(req) && !userId) {
+  if (isPrivateRoute(req) && !isPublicRoute(req) && !userId) {
     if (isApiRoute(req)) {
       return NextResponse.json(
         {
