@@ -49,7 +49,7 @@ export function normalizeLearnerSitesDomain(input: string | null | undefined): s
 }
 
 /** The base domain for learner sites, from LEARNER_SITES_DOMAIN (server side only). */
-export function getLearnerSitesDomain(env: { LEARNER_SITES_DOMAIN?: string } = process.env): string {
+export function getLearnerSitesDomain(env: Record<string, string | undefined> = process.env): string {
   return normalizeLearnerSitesDomain(env.LEARNER_SITES_DOMAIN);
 }
 
