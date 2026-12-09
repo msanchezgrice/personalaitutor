@@ -20,6 +20,13 @@ import {
 import { verifyOnboardingSessionToken } from "@/lib/onboarding-session-token";
 import { computeDeterministicAssessmentScore } from "@/lib/assessment-report";
 import { resolveOnboardingReadiness } from "@/lib/onboarding-readiness";
+import {
+  ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+  consumeDurableRateLimit,
+  consumeRateLimit,
+  extractClientIp,
+  rateLimitedResponse,
+} from "@/app/api/assessment/anonymous/_rate-limit";
 
 const goalEnum = z.enum([
   "build_business",
@@ -48,13 +55,36 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = extractClientIp(req);
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
+      const invalidLimit = consumeRateLimit({
+        scope: "onboarding-complete-invalid",
+        keys: [{ label: "ip", value: ip, max: ANONYMOUS_RATE_LIMIT_MAX_PER_IP }],
+      });
+      if (!invalidLimit.ok) {
+        return rateLimitedResponse("Too many requests. Please wait a few minutes and try again.", invalidLimit.retryAfterSeconds);
+      }
       return jsonError("INVALID_BODY", "Invalid onboarding completion payload", 400, { issues: parsed.error.issues });
     }
 
     const seed = await getAuthSeed(req);
     const payload = parsed.data;
+    const limit = await consumeDurableRateLimit({
+      scope: "onboarding-complete",
+      ip,
+      maxPerIpBurst: ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+      extraKeys: [
+        { label: "session", value: payload.sessionId, max: 3 },
+        ...(seed?.email ? [{ label: "email", value: seed.email, max: ANONYMOUS_RATE_LIMIT_MAX_PER_IP }] : []),
+      ],
+    });
+    if (!limit.ok) {
+      return rateLimitedResponse(
+        "Too many onboarding completion requests. Please wait a few minutes before trying again.",
+        limit.retryAfterSeconds,
+      );
+    }
     const existingSession = await runtimeFindOnboardingSession(payload.sessionId);
     if (!existingSession) {
       return jsonError("SESSION_NOT_FOUND", "Onboarding session was not found", 404, {

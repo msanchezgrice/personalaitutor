@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getUserId } from "@/lib/api";
+import { getAuthSeed } from "@/lib/auth";
 import {
   REALTIME_ONBOARDING_INSTRUCTIONS,
   REALTIME_ONBOARDING_TOOL,
@@ -14,7 +16,42 @@ type OpenAiClientSecretResponse = {
   error?: { message?: string };
 };
 
-export async function POST() {
+function isRealtimePrototypeEnabled() {
+  if (process.env.NODE_ENV === "production") {
+    return false;
+  }
+  return process.env.ENABLE_CHAT_ONBOARDING_PROTOTYPE === "true";
+}
+
+export async function POST(req: NextRequest) {
+  const seed = await getAuthSeed(req).catch(() => null);
+  const userId = seed?.userId ?? getUserId(req);
+  if (!userId) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Sign in required",
+        },
+      },
+      { status: 401 },
+    );
+  }
+
+  if (!isRealtimePrototypeEnabled()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "PROTOTYPE_DISABLED",
+          message: "Realtime onboarding prototype is disabled.",
+        },
+      },
+      { status: 403 },
+    );
+  }
+
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   const model = process.env.OPENAI_REALTIME_MODEL?.trim() || "gpt-realtime";
 

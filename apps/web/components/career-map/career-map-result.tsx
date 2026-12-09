@@ -97,6 +97,41 @@ function RoleSearchQueries({
   );
 }
 
+const FIELD_LABEL_ACRONYMS: Record<string, string> = {
+  ai: "AI",
+  b2b: "B2B",
+  b2c: "B2C",
+  crm: "CRM",
+  cx: "CX",
+  erp: "ERP",
+  hr: "HR",
+  it: "IT",
+  ml: "ML",
+  pr: "PR",
+  qa: "QA",
+  saas: "SaaS",
+  seo: "SEO",
+  ux: "UX",
+  wfm: "WFM",
+};
+
+/**
+ * Formats raw kebab-case or snake_case industry slugs (e.g. "healthcare-ops", "it_support")
+ * into clean Title Case ("Healthcare Ops", "IT Support") while preserving human-formatted
+ * labels like "Game Studio" or "B2B SaaS".
+ */
+export function formatCareerMapFieldLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  const looksLikeSlug = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(trimmed) || /^[a-z0-9]+$/.test(trimmed);
+  if (!looksLikeSlug) return trimmed;
+  return trimmed
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => FIELD_LABEL_ACRONYMS[part.toLowerCase()] ?? `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join(" ");
+}
+
 /** "Senior Marketing Manager → Go-to-Market Engineer" */
 export function careerMapRouteLabel(map: CareerMap): string | null {
   const primary = getCareerMapTitle(map.primary.titleId);
@@ -232,11 +267,10 @@ export function CareerMapResult({
           <div className={styles.routeCard}>
             <RouteMap
               fromTitle={map.person.previousTitle}
-              fromField={map.person.previousField}
+              fromField={formatCareerMapFieldLabel(map.person.previousField)}
               toTitle={primary.title}
               toLineId={primary.line}
               alternates={alternates.map((entry) => entry.title.title)}
-              animate
             />
           </div>
         </section>

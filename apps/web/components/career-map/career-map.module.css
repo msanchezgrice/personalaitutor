@@ -77,6 +77,18 @@
   padding: clamp(16px, 2.4vw, 24px);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
 }
+.routeCard :global(.rm-routemap) {
+  overflow: visible;
+}
+.routeCard :global(.rm-routemap__route) {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+.routeCard :global(.rm-routemap__arrive) {
+  opacity: 1;
+  animation: none;
+}
 
 /* Section headings */
 .sectionStack {

@@ -4,6 +4,7 @@ import { getDashboardServerState } from "@/app/dashboard/_lib";
 import { courseShellProps } from "@/app/dashboard/course/shell-props";
 import { loadLearnerCareerMap } from "@/components/dashboard/route-data";
 import { CourseOverview } from "@/components/dashboard/route-course";
+import { VignettesCourseCard } from "@/components/vignettes/vignettes-course-card";
 
 export default async function DashboardCoursePage() {
   const state = await getDashboardServerState();
@@ -46,6 +47,7 @@ export default async function DashboardCoursePage() {
             <p className="rm-p">We couldn't load your course just now. Refresh the page in a moment.</p>
           </section>
         )}
+        <VignettesCourseCard afterCourseOverview={Boolean(course)} />
       </div>
     </DashboardShell>
   );

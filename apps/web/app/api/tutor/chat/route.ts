@@ -13,6 +13,7 @@ import { buildGenericTutorChatPrompt, buildSessionTutorChatPrompt, TUTOR_CHAT_HI
 import { encodeTutorChatEvent, tutorChatFailureCode, type TutorChatEvent } from "@/lib/tutor-chat/events";
 import { recordTutorChatReply, recordTutorChatRequest } from "@/lib/tutor-chat/record";
 import { checkTutorChatRateLimit } from "@/lib/tutor-chat/rate-limit";
+import { COACHING_MODE_IDS, detectCoachingMode } from "@/lib/tutor/coaching-modes";
 
 /**
  * Streaming tutor chat (2026-12-09). One endpoint for the Chat Tutor tab:
@@ -21,6 +22,11 @@ import { checkTutorChatRateLimit } from "@/lib/tutor-chat/rate-limit";
  *   /tutor-session/message);
  * - adds the learner's own context (career map, course, build log, projects,
  *   Model Lab runs), the lesson the chat was opened from, and the last turns;
+ * - Wave 2 career coaching: the learner's linked Career Map (target role,
+ *   alternates, quoted résumé lines, translated skills, gaps, proof project,
+ *   active track) is injected as grounding, and one of four coaching modes
+ *   (mock interview, résumé rewriter, skill-gap drill, proof co-builder) is
+ *   detected from the chip opener / in-mode reply header or set explicitly;
  * - streams the reply as NDJSON lines: {type:"meta"}, {type:"delta",text},
  *   then {type:"done"} or {type:"error"}.
  *
@@ -44,6 +50,8 @@ const schema = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(8000) }))
     .max(40)
     .optional(),
+  /** Optional explicit coaching mode; otherwise detected from the message and history. */
+  coachingMode: z.enum(COACHING_MODE_IDS).nullish(),
 });
 
 export async function POST(req: NextRequest) {
@@ -86,6 +94,8 @@ export async function POST(req: NextRequest) {
   ]);
   const activeSession = session && session.status === "active" ? session : null;
   const mode: "tutor_session" | "generic" = activeSession ? "tutor_session" : "generic";
+  const coach = context.coach;
+  const coachingMode = detectCoachingMode({ explicit: parsed.data.coachingMode ?? null, message, history });
 
   let prompt: string;
   if (activeSession) {
@@ -109,7 +119,7 @@ export async function POST(req: NextRequest) {
         : null,
       message,
     });
-    prompt = buildSessionTutorChatPrompt({ sessionPrompt, contextBlock: context.contextBlock, history });
+    prompt = buildSessionTutorChatPrompt({ sessionPrompt, contextBlock: context.contextBlock, history, coach, coachingMode });
   } else {
     prompt = buildGenericTutorChatPrompt({
       learnerName: profile.name,
@@ -119,6 +129,8 @@ export async function POST(req: NextRequest) {
       focusBlock: context.focusBlock,
       history,
       message,
+      coach,
+      coachingMode,
     });
   }
 
@@ -129,7 +141,8 @@ export async function POST(req: NextRequest) {
   req.signal?.addEventListener("abort", () => upstream.abort());
   const iterator = streamOpenAiResponses({
     prompt,
-    temperature: activeSession ? 0.3 : 0.2,
+    // Coaching modes (interview questions, rewrites, drills) read better with a little more range.
+    temperature: coachingMode ? 0.4 : activeSession ? 0.3 : 0.2,
     signal: upstream.signal,
   });
 
@@ -141,7 +154,7 @@ export async function POST(req: NextRequest) {
     const reason = error instanceof Error ? error.message : "UNKNOWN";
     const code = tutorChatFailureCode(reason);
     await requestLogged;
-    await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: false, failureCode: code, reason });
+    await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: false, failureCode: code, reason, coachingMode });
     return jsonError(code, "Your tutor couldn't answer just now. Send your message again in a moment.", 502, {
       recoveryAction: "Retry in a minute",
     });
@@ -158,7 +171,7 @@ export async function POST(req: NextRequest) {
         }
       };
       let reply = "";
-      send({ type: "meta", mode, moduleId: context.focusModule?.id ?? null });
+      send({ type: "meta", mode, moduleId: context.focusModule?.id ?? null, coachingMode, grounded: coach.grounded });
       try {
         if (!head.done) {
           reply += head.value;
@@ -172,7 +185,7 @@ export async function POST(req: NextRequest) {
         }
         send({ type: "done" });
         await requestLogged;
-        await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: true, reply });
+        await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: true, reply, coachingMode });
       } catch (error) {
         const reason = error instanceof Error ? error.message : "UNKNOWN";
         const code = upstream.signal.aborted ? "CLIENT_ABORTED" : tutorChatFailureCode(reason);
@@ -182,7 +195,7 @@ export async function POST(req: NextRequest) {
           message: "Your tutor stopped partway through that answer. Send your message again to get a full reply.",
         });
         await requestLogged;
-        await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: false, failureCode: code, reason });
+        await recordTutorChatReply({ mode, projectId: project.id, userId: profile.id, message, ok: false, failureCode: code, reason, coachingMode });
       } finally {
         try {
           controller.close();

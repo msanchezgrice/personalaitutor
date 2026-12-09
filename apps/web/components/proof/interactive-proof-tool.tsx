@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useMemo, useState, type ChangeEvent } from "react";
+import { BRAND_NAME } from "@/lib/site";
 import {
   DEFAULT_AUDIT_RULES,
   DEFAULT_OPS_TRIAGE_CSV,
@@ -332,7 +333,12 @@ function OpsTriagePanel({
       </div>
 
       <div className={styles.field}>
-        <h3 className={styles.sectionHeading}>3. Ranked Triage Priority Queue</h3>
+        <div className={styles.tableHeaderRow}>
+          <h3 className={styles.sectionHeading}>3. Ranked Triage Priority Queue</h3>
+          <span className={styles.tableSwipeHint} data-testid="table-swipe-hint">
+            Swipe to see scores &amp; recs →
+          </span>
+        </div>
         <div className={styles.tableScroll}>
           <table className={styles.table} data-testid="ops-triage-table">
             <thead>
@@ -995,6 +1001,9 @@ function RiskReviewPanel({
           </div>
         </div>
 
+        <div className={styles.tableHeaderRow}>
+          <span className={styles.tableSwipeHint}>Swipe to see decisions &amp; overrides →</span>
+        </div>
         <div className={styles.tableScroll}>
           <table className={styles.table} data-testid="risk-queue-table">
             <thead>
@@ -1292,7 +1301,10 @@ function SchedulingOptimizerPanel({
       </div>
 
       <div className={styles.field}>
-        <h3 className={styles.sectionHeading}>2. Shift-by-Shift Coverage Board</h3>
+        <div className={styles.tableHeaderRow}>
+          <h3 className={styles.sectionHeading}>2. Shift-by-Shift Coverage Board</h3>
+          <span className={styles.tableSwipeHint}>Swipe to see coverage &amp; status →</span>
+        </div>
         <div className={styles.tableScroll}>
           <table className={styles.table} data-testid="sched-table">
             <thead>
@@ -1445,7 +1457,8 @@ export function InteractiveProofTool({
           </div>
           {ownerName ? (
             <span className={styles.categoryLabel}>
-              {isDemo ? `Sample showcase · ${ownerName} (Demo)` : `Built by ${ownerName}`}
+              {/* Honest attribution: the widget is a platform template the learner configured, not code they wrote. */}
+              {isDemo ? `Sample showcase · ${ownerName} (Demo)` : `Configured by ${ownerName} · ${BRAND_NAME} template`}
               {!isDemo && ownerRole ? ` · ${ownerRole}` : ""}
             </span>
           ) : null}

@@ -26,7 +26,11 @@ describe("streaming chat in the runtime", () => {
   });
 
   test("the payload carries the project, the lesson id and recent turns", () => {
-    expect(chat).toMatch(/streamTutorChat\(\s*\{ projectId: project\.id, message: text, moduleId: chatModuleId, history: turns \}/);
+    // The lesson id is only sent when the chat was opened from a lesson (a null
+    // moduleId used to fail outside a lesson, #33), so the payload has two shapes.
+    expect(chat).toMatch(
+      /streamTutorChat\(\s*chatModuleId\s*\?\s*\{ projectId: project\.id, message: text, moduleId: chatModuleId, history: turns \}\s*:\s*\{ projectId: project\.id, message: text, history: turns \}/,
+    );
     expect(chat).toContain("function recentTurnsForServer(");
   });
 

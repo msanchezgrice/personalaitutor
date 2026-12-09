@@ -17,7 +17,6 @@ const isPublicRoute = createRouteMatcher([
   "/onboarding(.*)",
   "/assessment(.*)",
   "/architecture(.*)",
-  "/chat-onboarding-prototype(.*)",
   "/employers(.*)",
   "/gallery",
   "/learn(.*)",
@@ -28,6 +27,9 @@ const isPublicRoute = createRouteMatcher([
   // under /api/career-map and /api/voice-models/public enforce their own
   // limits; anything owner-only checks auth inside the handler.
   "/map(.*)",
+  // Interactive workplace vignettes (2026-12-09): free practice for visitors and learners.
+  "/vignettes(.*)",
+  "/api/vignettes/(.*)",
   "/train-your-own-model",
   // Ad landing pages, one per Model Lab ad (lib/ad-landings.ts).
   "/lp/(.*)",

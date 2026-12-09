@@ -1,5 +1,7 @@
 import { BRAND_NAME } from "@/lib/site";
 import { clipText } from "@/lib/tutor-chat/learner-context";
+import { coachGroundingSection, type TutorCoachContext } from "@/lib/tutor/coach-context";
+import { buildCoachingModeInstructions, type CoachingModeId } from "@/lib/tutor/coaching-modes";
 
 /**
  * Prompts for the streaming tutor chat (2026-12-09). Pure, unit tested.
@@ -67,6 +69,16 @@ function focusSection(focusBlock: string): string[] {
   ];
 }
 
+/**
+ * Career coaching sections (Wave 2): the Career Map grounding (or the no-map
+ * fallback) and, when one is active, the coaching mode's instructions. Only
+ * added when the route passes a coach context, so older callers are unchanged.
+ */
+function coachingSections(coach: TutorCoachContext | null | undefined, coachingMode: CoachingModeId | null | undefined): string[] {
+  if (coach === undefined && !coachingMode) return [];
+  return [...coachGroundingSection(coach ?? null), ...buildCoachingModeInstructions(coachingMode ?? null, coach ?? null)];
+}
+
 export function buildGenericTutorChatPrompt(input: {
   roleLabel: string | null;
   learnerName: string | null;
@@ -75,9 +87,14 @@ export function buildGenericTutorChatPrompt(input: {
   focusBlock: string;
   history: TutorChatTurn[];
   message: string;
+  /** The learner's Career Map coaching context (null = no map linked yet). */
+  coach?: TutorCoachContext | null;
+  /** The active coaching mode, if any. */
+  coachingMode?: CoachingModeId | null;
 }): string {
+  const inMode = Boolean(input.coachingMode);
   return [
-    `You are ${BRAND_NAME}, a practical AI skills tutor for working professionals moving into AI-shaped roles. Most learners are not engineers: use plain words, build on the experience they already have, and keep steps doable with everyday AI tools.`,
+    `You are ${BRAND_NAME}, a practical AI skills tutor and career coach for working professionals moving into AI-shaped roles. Most learners are not engineers: use plain words, build on the experience they already have, and keep steps doable with everyday AI tools.`,
     `Learner name: ${clipText(input.learnerName, 80) || "Not provided"}`,
     `Learner role: ${clipText(input.roleLabel, 80) || "Not provided"}`,
     ...(input.project
@@ -85,16 +102,36 @@ export function buildGenericTutorChatPrompt(input: {
       : []),
     "",
     ...contextSection(input.contextBlock),
-    ...focusSection(input.focusBlock),
+    ...coachingSections(input.coach, input.coachingMode),
+    ...(inMode ? [] : focusSection(input.focusBlock)),
     ...historySection(input.history),
-    'If the learner\'s message is only a greeting or short opener (e.g. "hey", "hi"), reply in 1-2 sentences: greet them back and ask what they want to work on — never answer a greeting with instructions or step lists.',
-    "Otherwise respond in <= 6 sentences with concrete next steps and one verification check.",
-    "Write plain text: no markdown headings or tables.",
+    ...(inMode
+      ? ["Follow the coaching mode instructions above for this reply."]
+      : [
+          'If the learner\'s message is only a greeting or short opener (e.g. "hey", "hi"), reply in 1-2 sentences: greet them back and ask what they want to work on — never answer a greeting with instructions or step lists.',
+          "Otherwise respond in <= 6 sentences with concrete next steps and one verification check.",
+          "Write plain text: no markdown headings or tables.",
+        ]),
     `Learner message: ${input.message}`,
   ].join("\n");
 }
 
-/** Learner context and recent turns, then the unchanged tutor-session prompt (which ends with the learner's message). */
-export function buildSessionTutorChatPrompt(input: { sessionPrompt: string; contextBlock: string; history: TutorChatTurn[] }): string {
-  return [...contextSection(input.contextBlock), ...historySection(input.history), input.sessionPrompt].join("\n");
+/** Learner context, coaching grounding and recent turns, then the unchanged tutor-session prompt (which ends with the learner's message). */
+export function buildSessionTutorChatPrompt(input: {
+  sessionPrompt: string;
+  contextBlock: string;
+  history: TutorChatTurn[];
+  coach?: TutorCoachContext | null;
+  coachingMode?: CoachingModeId | null;
+}): string {
+  const modeNote = input.coachingMode
+    ? ["The learner picked a coaching mode, so for this reply follow the coaching mode instructions above instead of the lesson checkpoint; offer to return to the lesson when the mode ends.", ""]
+    : [];
+  return [
+    ...contextSection(input.contextBlock),
+    ...coachingSections(input.coach, input.coachingMode),
+    ...modeNote,
+    ...historySection(input.history),
+    input.sessionPrompt,
+  ].join("\n");
 }

@@ -6,15 +6,24 @@ import { resolveOpenAiModel } from "@/lib/openai-responses";
 import type { TutorChatMode } from "@/lib/tutor-chat/events";
 
 /**
- * Bookkeeping for the streaming tutor chat, matching what the non-streaming
- * routes write (runtimeAddProjectChatMessage and tutor-session/message):
- * - the learner's message goes to the project build log as "User message: ..."
- *   (artifact generation and the admin signup audit read these) or
- *   "Tutor session message: ..." in a session;
- * - a project.chat job records how the reply ended;
- * - token usage grows by the same estimate.
+ * Bookkeeping for the streaming tutor chat.
+ *
+ * PRIVACY (Wave 2 P0 fix, 2026-12-09): project build-log rows are rendered on
+ * the learner's PUBLIC project page ("Execution history" on
+ * /u/[handle]/projects/[slug], which is in the sitemap). Private chat text
+ * must therefore never reach the build log. We now:
+ * - write NO build-log row for the learner's message (previously
+ *   "User message: <full text>");
+ * - write a neutral, content-free reply row ("... reply generated for: a
+ *   private tutor chat turn", which the dashboard copy filter already treats
+ *   as noise) or a failure row with only the error code;
+ * - keep the message itself only in the private project.chat job payload
+ *   (jobs are never rendered publicly), so the learner's input is still stored;
+ * - grow token usage by the same estimate.
  * Failure-isolated: bookkeeping never breaks the chat.
  */
+
+export const TUTOR_CHAT_PUBLIC_LOG_REPLY = "reply generated for: a private tutor chat turn";
 
 async function quietly(label: string, run: () => Promise<unknown>) {
   try {
@@ -24,31 +33,19 @@ async function quietly(label: string, run: () => Promise<unknown>) {
   }
 }
 
-export async function recordTutorChatRequest(input: {
+/**
+ * Called when a message arrives. Intentionally writes nothing to the public
+ * build log (see the privacy note above); kept so the route's ordering
+ * (request before reply) stays explicit if a private log is added later.
+ */
+export async function recordTutorChatRequest(_input: {
   mode: TutorChatMode;
   projectId: string;
   userId: string;
   message: string;
   sessionId: string | null;
-}) {
-  await quietly("request log", () =>
-    appendBuildLog(
-      input.mode === "tutor_session"
-        ? {
-            projectId: input.projectId,
-            userId: input.userId,
-            level: "info",
-            message: `Tutor session message: ${input.message.slice(0, 80)}`,
-            metadata: { tutorSessionId: input.sessionId },
-          }
-        : {
-            projectId: input.projectId,
-            userId: input.userId,
-            level: "info",
-            message: `User message: ${input.message}`,
-          },
-    ),
-  );
+}): Promise<void> {
+  return;
 }
 
 export async function recordTutorChatReply(input: {
@@ -60,6 +57,8 @@ export async function recordTutorChatReply(input: {
   reply?: string;
   failureCode?: string;
   reason?: string;
+  /** Active coaching mode, kept in private job payload / neutral log metadata. */
+  coachingMode?: string | null;
 }) {
   if (input.mode === "tutor_session") {
     // The session route keeps no job rows; only usage is counted.
@@ -72,7 +71,7 @@ export async function recordTutorChatReply(input: {
       userId: input.userId,
       projectId: input.projectId,
       type: "project.chat",
-      payload: { message: input.message.slice(0, 500), streamed: true },
+      payload: { message: input.message.slice(0, 500), streamed: true, coachingMode: input.coachingMode ?? null },
       status: input.ok ? "completed" : "failed",
     });
     await insertJobEvent({
@@ -92,15 +91,15 @@ export async function recordTutorChatReply(input: {
             projectId: input.projectId,
             userId: input.userId,
             level: "success",
-            message: `${BRAND_NAME} reply generated for: ${input.message.slice(0, 80)}`,
-            metadata: { model: resolveOpenAiModel(), streamed: true },
+            message: `${BRAND_NAME} ${TUTOR_CHAT_PUBLIC_LOG_REPLY}`,
+            metadata: { model: resolveOpenAiModel(), streamed: true, coachingMode: input.coachingMode ?? null },
           }
         : {
             projectId: input.projectId,
             userId: input.userId,
             level: "error",
             message: `${BRAND_NAME} response failed: ${input.failureCode ?? "UNKNOWN"}`,
-            metadata: { reason: (input.reason ?? "").slice(0, 300) },
+            metadata: { failureCode: input.failureCode ?? null },
           },
     ),
   );

@@ -25,6 +25,7 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
   { key: "how", href: "/#how", label: "How it works" },
   { key: "proof", href: "/#proof", label: "Proof" },
   { key: "remapped", href: "/remapped", label: "Remapped" },
+  { key: "gallery", href: "/gallery", label: "Gallery" },
   { key: "pricing", href: "/#pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
 ];
@@ -54,11 +55,6 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
               {item.label}
             </a>
           ))}
-          {/* The header's Log in button is hidden on phones; this keeps a way in for
-              returning users. Last and unstyled, so it never reads as the current page. */}
-          <a href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"} className="rm-nav__auth" data-testid="nav-auth-mobile">
-            {signedIn ? "Dashboard" : "Log in"}
-          </a>
         </nav>
         <div className="rm-header__actions">
           {signedIn ? (

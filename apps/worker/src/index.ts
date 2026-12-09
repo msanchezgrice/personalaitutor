@@ -2397,12 +2397,12 @@ async function processClaimedJob(job: ClaimedJob) {
   }
 
   if (job.type === "project.chat" && job.project_id && job.learner_profile_id) {
-    const userMessage = typeof job.payload?.message === "string" ? job.payload.message : "(no message)";
+    // PRIVACY (Wave 2 P0-1/P1): never write raw learner chat text into public build_log_entries.
     await appendBuildLog({
       projectId: job.project_id,
       userId: job.learner_profile_id,
       level: "success",
-      message: `AI Tutor reply generated for: ${userMessage.slice(0, 80)}`,
+      message: "AI Tutor reply generated for: a private tutor chat turn",
     });
   }
 

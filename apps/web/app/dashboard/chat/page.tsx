@@ -4,6 +4,9 @@ import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/d
 import { resolveTutorFocusModule } from "@/lib/tutor-chat/learner-context";
 import { loadTutorStarterContext } from "@/lib/tutor-chat/load-context";
 import { buildTutorStarterPrompts } from "@/lib/tutor-chat/starter-prompts";
+import { emptyCoachContext } from "@/lib/tutor/coach-context";
+import { buildCoachingModeChips } from "@/lib/tutor/coaching-modes";
+import { CoachContextStrip } from "@/components/chat/coach-context-strip";
 
 /** `?module=<id>` from a lesson page keeps the tutor on that lesson. */
 function moduleIdFromSearch(value: string | string[] | undefined): string | null {
@@ -23,7 +26,12 @@ export default async function DashboardChatPage({
   const moduleId = moduleIdFromSearch((params as Record<string, string | string[] | undefined>).module);
   const moduleStatus = state.course?.levels.flatMap((level) => level.modules).find((entry) => entry.id === moduleId)?.status ?? null;
   const focusModule = resolveTutorFocusModule(moduleId, moduleStatus);
-  const { targetTitle } = user ? await loadTutorStarterContext(user.id) : { targetTitle: null };
+  // Career Map coaching context (Wave 2): drives the Coach Context strip and the 4 coaching-mode chips.
+  const coachExtra = { activeTrack: state.course?.careerPathName ?? null, activeProjectTitle: activeProject?.title ?? null };
+  const { targetTitle, coach } = user
+    ? await loadTutorStarterContext(user.id, coachExtra)
+    : { targetTitle: null, coach: emptyCoachContext(coachExtra) };
+  const coachChips = buildCoachingModeChips(coach);
   const starters = buildTutorStarterPrompts({
     module: focusModule,
     targetTitle,
@@ -67,6 +75,8 @@ export default async function DashboardChatPage({
         </>
       }
     >
+      <CoachContextStrip coach={coach} chips={coachChips} />
+
       <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 z-10 custom-scrollbar pr-4">
         <div className="flex justify-center">
           <span className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold px-4 py-1 rounded-full bg-black/20 border border-white/5">

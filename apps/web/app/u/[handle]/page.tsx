@@ -16,12 +16,16 @@ import {
 } from "@/lib/public-profile-proof";
 import { getProofSite } from "@/lib/proof/site-store";
 import { isProofSiteLive } from "@/lib/proof/site-publication";
-import { ProofSitePage, type ProofSitePageData } from "@/components/proof/site-page";
+import { ProofSitePage } from "@/components/proof/site-page";
 import { InteractiveProofTool } from "@/components/proof/interactive-proof-tool";
 import { getProofToolConfig } from "@/components/proof/proof-tool-store";
 import { SandboxPreviewFrame } from "@/components/proof/sandbox-preview-frame";
 import { getPublishedSandboxApp } from "@/lib/proof/sandbox-store";
 import { DEMO_SANDBOX_APP } from "@/lib/proof/sandbox-templates";
+import { DEMO_PROOF_WEBSITE_CONFIG, type ProofWebsiteConfig } from "@/lib/proof/website-config";
+import { getProofWebsiteConfig } from "@/lib/proof/website-store";
+import { buildProofPageData, websiteRenderProps } from "@/lib/proof/website-page-data";
+import { ProofTabs } from "@/components/proof/proof-tabs";
 import { VerifiedBadgesStrip } from "@/components/badges/verified-badges-strip";
 import { getDemoBadges } from "@/lib/badges/demo-badges";
 import { listVerifiedBadgesForLearner } from "@/lib/badges/resolve-badge";
@@ -122,7 +126,16 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   // No owner preview for metadata: a draft's title and tagline never reach crawlers.
   const proofSite = await resolveProofSite(view, { allowOwnerPreview: false });
   if (proofSite) {
-    return proofSiteMetadata(profile, proofSite.site);
+    const website = await findWebsiteConfig(view);
+    return proofSiteMetadata(profile, {
+      newTitle: website?.targetTitle || proofSite.site.newTitle,
+      description: proofSite.site.tagline || website?.story || proofSite.site.bio,
+    });
+  }
+  const websiteOnly = await resolveWebsiteOnlyPage(view, { allowOwnerPreview: false });
+  if (websiteOnly) {
+    const data = buildProofPageData({ profile, site: null, projects: [], website: websiteOnly.website });
+    return proofSiteMetadata(profile, { newTitle: data.newTitle, description: websiteOnly.website.heroHeadline || data.bio });
   }
 
   if (view.isExample) {
@@ -217,6 +230,33 @@ async function resolveProofSite(
   return null;
 }
 
+/** The learner's Website Builder design, or null (none saved, example pages, or a failed read). */
+async function findWebsiteConfig(view: { profile: UserProfile | null; isExample: boolean }): Promise<ProofWebsiteConfig | null> {
+  if (!view.profile || view.isExample) return null;
+  try {
+    return await getProofWebsiteConfig(view.profile.id);
+  } catch (error) {
+    console.error("[u/handle] website config read failed", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/**
+ * No proof site, but a saved website design: the published profile renders
+ * the designed page; an unpublished profile only shows it to its owner as a
+ * preview (crawlers and metadata never see a draft).
+ */
+async function resolveWebsiteOnlyPage(
+  view: { profile: UserProfile | null; isExample: boolean },
+  options: { allowOwnerPreview: boolean },
+): Promise<{ website: ProofWebsiteConfig; variant: ProofSiteVariant } | null> {
+  if (!view.profile || view.isExample) return null;
+  if (!view.profile.published && !options.allowOwnerPreview) return null;
+  const website = await findWebsiteConfig(view);
+  if (!website) return null;
+  return { website, variant: view.profile.published ? "public" : "preview" };
+}
+
 /** The learner's own address (https://{handle}.myaiskilltutor.app) once the page is public and indexable; else /u/{handle}. */
 function publicProfileCanonical(profile: UserProfile) {
   return learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published }) ?? `/u/${profile.handle}`;
@@ -226,9 +266,9 @@ function proofSiteTitle(name: string, newTitle: string) {
   return `${name}, ${newTitle} | ${BRAND_NAME}`;
 }
 
-function proofSiteMetadata(profile: UserProfile, site: ProofSite): Metadata {
-  const title = proofSiteTitle(profile.name, site.newTitle);
-  const description = site.tagline || site.bio;
+function proofSiteMetadata(profile: UserProfile, copy: { newTitle: string; description: string }): Metadata {
+  const title = proofSiteTitle(profile.name, copy.newTitle);
+  const description = copy.description;
   return {
     title,
     description,
@@ -332,57 +372,31 @@ function proofSiteExampleMetadata(): Metadata {
   };
 }
 
-/** "Things I built": real projects that have at least one public artifact, artifacts as links. */
-function builtItemsFor(handle: string, projects: Project[]): ProofSitePageData["built"] {
-  const artifacts = collectPublicArtifacts(projects);
-  const items: ProofSitePageData["built"] = [];
-  for (const project of projects) {
-    const links = artifacts.filter((artifact) => artifact.projectSlug === project.slug);
-    if (!links.length) continue;
-    items.push({
-      title: project.title,
-      description: project.description,
-      href: `/u/${handle}/projects/${project.slug}`,
-      steps: links.map((artifact) => ({ label: artifact.label, href: safeArtifactHref(artifact.url) })),
-    });
-  }
-  return items;
-}
-
-function safeArtifactHref(url: string) {
-  if (url.startsWith("/") && !url.startsWith("//")) return url;
-  return safeHttpUrl(url);
-}
-
-async function renderProofSite(profile: UserProfile, site: ProofSite, projects: Project[], variant: ProofSiteVariant) {
-  const data: ProofSitePageData = {
-    handle: profile.handle,
-    name: profile.name,
-    newTitle: site.newTitle,
-    previousRole: site.previousRole,
-    tagline: site.tagline,
-    bio: site.bio,
-    translations: site.translations,
-    contactEmail: site.contactEmail,
-    linkedinUrl: safeHttpUrl(site.linkedinUrl ?? undefined),
-    built: builtItemsFor(profile.handle, projects),
-  };
+async function renderProofSite(
+  profile: UserProfile,
+  site: ProofSite | null,
+  projects: Project[],
+  variant: ProofSiteVariant,
+  website: ProofWebsiteConfig | null,
+) {
+  const data = buildProofPageData({ profile, site, projects, website });
+  const sections = website?.sections ?? { tool: true, sandbox: true, badges: true, translations: true };
   const sectionProps = { learnerProfileId: profile.id, handle: profile.handle, displayName: profile.name };
   const [savedToolConfig, publishedSandboxApp, verifiedBadges] = await Promise.all([
-    getProofToolConfig(profile.id).catch(() => null),
-    getPublishedSandboxApp(profile.id).catch(() => null),
-    listVerifiedBadgesForLearner({ profile, projects, targetRole: site.newTitle }).catch(() => []),
+    sections.tool ? getProofToolConfig(profile.id).catch(() => null) : Promise.resolve(null),
+    sections.sandbox ? getPublishedSandboxApp(profile.id).catch(() => null) : Promise.resolve(null),
+    sections.badges ? listVerifiedBadgesForLearner({ profile, projects, targetRole: data.newTitle }).catch(() => []) : Promise.resolve([]),
   ]);
 
   const personLd = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: profile.name,
-    jobTitle: site.newTitle,
-    description: site.tagline || site.bio,
+    jobTitle: data.newTitle,
+    description: data.tagline || data.bio,
     url: `${getSiteUrl()}/u/${profile.handle}`,
     sameAs: [data.linkedinUrl].filter(Boolean),
-    knowsAbout: site.translations.map((row) => row.now),
+    knowsAbout: data.translations.map((row) => row.now),
   };
 
   return (
@@ -390,6 +404,7 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
       <ProofSitePage
         data={data}
         variant={variant}
+        website={website ? websiteRenderProps(website) : undefined}
         interactiveToolSection={
           savedToolConfig ? (
             <InteractiveProofTool
@@ -398,7 +413,7 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
               scenarioNote={savedToolConfig.scenarioNote}
               customSampleCsv={savedToolConfig.customSampleCsv}
               ownerName={profile.name}
-              ownerRole={site.newTitle}
+              ownerRole={data.newTitle}
               contained={true}
             />
           ) : null
@@ -472,38 +487,76 @@ function renderProofSiteExample() {
 function renderDemoProofSite() {
   const data = demoProofSiteData();
   const demoBadges = getDemoBadges();
+  const website = DEMO_PROOF_WEBSITE_CONFIG;
   return (
     <ProofSitePage
-      data={data}
+      data={{ ...data, newTitle: website.targetTitle || data.newTitle }}
       variant="example"
+      website={websiteRenderProps(website)}
+      themeSwitcher={true}
       interactiveToolSection={
-        <InteractiveProofTool
-          templateId="ops-triage-analyzer"
-          ownerName={data.name}
-          ownerRole={data.newTitle}
-          isDemo={true}
-          allowTemplateSwitch={true}
-          contained={true}
-        />
-      }
-      sandboxSection={
         <section
-          id="sandbox-app"
+          id="live-project"
           className="rm-container rm-container--narrow"
           style={{ paddingBottom: 48, display: "flex", flexDirection: "column", gap: 16 }}
-          aria-labelledby="demo-sandbox-heading"
-          data-testid="proof-sandbox-section"
+          aria-labelledby="demo-showcase-heading"
+          data-testid="proof-showcase"
         >
-          <div>
-            <p className="rm-kicker">Custom Sandbox Mini-App</p>
-            <h2 id="demo-sandbox-heading" className="rm-h3">
-              {DEMO_SANDBOX_APP.title}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <p className="rm-kicker">Try the proof live</p>
+            <h2 id="demo-showcase-heading" className="rm-h2" style={{ margin: 0 }}>
+              Interactive proof showcase
             </h2>
-            <p className="rm-p">
-              Built and published inside the isolated Proof Studio Sandbox — hiring managers can interact directly inside a strict zero-cookie iframe.
+            <p className="rm-p" style={{ margin: 0, maxWidth: "44em" }}>
+              Two kinds of live proof a learner can host on their page. Switch tabs: four ready-made workbench tools, and a custom mini-app built and refined in the Proof Studio sandbox.
             </p>
           </div>
-          <SandboxPreviewFrame app={DEMO_SANDBOX_APP} label="Live AI workflow ROI calculator sandbox demo" />
+          <ProofTabs
+            ariaLabel="Interactive proof showcase"
+            variant="underline"
+            testId="proof-showcase-tabs"
+            tabs={[
+              {
+                id: "workbench",
+                label: "Proof Workbench",
+                caption: "4 live tools",
+                content: (
+                  <InteractiveProofTool
+                    templateId="ops-triage-analyzer"
+                    ownerName={data.name}
+                    ownerRole={website.targetTitle || data.newTitle}
+                    isDemo={true}
+                    allowTemplateSwitch={true}
+                    contained={false}
+                  />
+                ),
+              },
+              {
+                id: "sandbox-app",
+                label: "Published Sandbox App",
+                caption: "Built & refined in the sandbox",
+                content: (
+                  <div
+                    id="sandbox-app"
+                    style={{ display: "flex", flexDirection: "column", gap: 12 }}
+                    aria-labelledby="demo-sandbox-heading"
+                    data-testid="proof-sandbox-section"
+                  >
+                    <div>
+                      <p className="rm-kicker">Custom Sandbox Mini-App</p>
+                      <h3 id="demo-sandbox-heading" className="rm-h3">
+                        {DEMO_SANDBOX_APP.title}
+                      </h3>
+                      <p className="rm-p">
+                        Built from a plain-English prompt, refined in the Proof Studio sandbox, then published with one click. It runs in a locked, zero-cookie iframe: no network, no storage, no access to this page.
+                      </p>
+                    </div>
+                    <SandboxPreviewFrame app={DEMO_SANDBOX_APP} label="Live AI workflow ROI calculator sandbox demo" />
+                  </div>
+                ),
+              },
+            ]}
+          />
         </section>
       }
       verifiedBadgesSection={
@@ -553,7 +606,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const projects = view.projects;
   const proofSite = await resolveProofSite(view, { allowOwnerPreview: true });
   if (proofSite) {
-    return renderProofSite(profile, proofSite.site, projects, proofSite.variant);
+    return renderProofSite(profile, proofSite.site, projects, proofSite.variant, await findWebsiteConfig(view));
+  }
+  // A learner who designed their website in the builder before drafting a
+  // proof site still gets the designed page (built from their profile).
+  const websiteOnly = await resolveWebsiteOnlyPage(view, { allowOwnerPreview: true });
+  if (websiteOnly) {
+    return renderProofSite(profile, null, projects, websiteOnly.variant, websiteOnly.website);
   }
   // Every proof number is assembled from real tables (or, for the labeled
   // example profile, through the same gated assembly) — nothing on this page
@@ -661,11 +720,19 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <div className="flex flex-col gap-8 md:flex-row md:items-start">
                 <div className="relative shrink-0">
                   <img src={avatarUrl} alt={profile.name} className="relative z-10 h-32 w-32 rounded-full border-4 border-white/20 object-cover shadow-[0_0_30px_rgba(79,70,229,0.25)]" />
-                  <div className="absolute -bottom-2 -right-2 z-20 rounded-full bg-black/40 p-1">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-500/20 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.35)]">
-                      <i className="fa-solid fa-check text-sm font-bold"></i>
+                  {/* The check is earned: only shown once at least one skill is verified. */}
+                  {verifiedCount > 0 ? (
+                    <div
+                      className="absolute -bottom-2 -right-2 z-20 rounded-full bg-black/40 p-1"
+                      title={`${verifiedCount} verified skill${verifiedCount === 1 ? "" : "s"}`}
+                      data-testid="profile-verified-check"
+                    >
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-500/20 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.35)]">
+                        <i className="fa-solid fa-check text-sm font-bold" aria-hidden="true"></i>
+                        <span className="sr-only">Has verified skills</span>
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
                 </div>
 
                 <div className="min-w-0 flex-1">

@@ -12,7 +12,8 @@ export async function GET(_req: Request, context: { params: Promise<{ handle: st
     name: profile.name,
     handle: profile.handle,
     headline: profile.headline,
-    status: "Platform Verified",
+    // Neutral label: verification is per skill and shown on the page, never implied for the whole profile.
+    status: "Public proof profile",
   });
 
   return new Response(svg, {

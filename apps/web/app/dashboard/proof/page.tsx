@@ -1,15 +1,25 @@
-import { getCareerMapTitle, resolveLearnerRoleLabel } from "@aitutor/shared";
+import React from "react";
+import { getCareerMapTitle, resolveLearnerRoleLabel, type Project } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { loadLearnerCareerMap, loadProofStatuses } from "@/components/dashboard/route-data";
 import { ProofStudioHub, type ProofStudioLabSummary } from "@/components/dashboard/route-proof-hub";
+import { InteractiveProofTool } from "@/components/proof/interactive-proof-tool";
+import { ProofTabs } from "@/components/proof/proof-tabs";
 import { ProofToolConfigurator } from "@/components/proof/proof-tool-configurator";
 import { getProofToolConfig } from "@/components/proof/proof-tool-store";
 import { selectDefaultProofToolTemplate } from "@/components/proof/proof-tool-templates";
 import { SandboxStudio } from "@/components/proof/sandbox-studio";
+import { WebsiteBuilder } from "@/components/proof/website-builder";
 import { getPublishedSandboxApp } from "@/lib/proof/sandbox-store";
+import { getProofSite } from "@/lib/proof/site-store";
+import { isProofSiteLive } from "@/lib/proof/site-publication";
+import { defaultProofWebsiteConfig } from "@/lib/proof/website-config";
+import { buildProofPageData } from "@/lib/proof/website-page-data";
+import { getProofWebsiteConfig } from "@/lib/proof/website-store";
 import { VerifiedBadgesStrip } from "@/components/badges/verified-badges-strip";
 import { listVerifiedBadgesForLearner } from "@/lib/badges/resolve-badge";
+import { isLearnerSiteHandle, learnerSiteUrl } from "@/lib/learner-sites";
 import { modelLabEnabled } from "@/lib/model-lab/config";
 import { listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { runtimeListProjectsByUser } from "@/lib/runtime";
@@ -43,7 +53,8 @@ export default async function DashboardProofStudioPage() {
   const user = state.user;
   const learnerProfileId = user?.id ?? null;
   const published = Boolean(user?.published);
-  const [mapResult, statuses, lab, savedToolConfig, publishedSandboxApp, verifiedBadges] = await Promise.all([
+  const projectsPromise: Promise<Project[]> = user ? runtimeListProjectsByUser(user.id).catch(() => []) : Promise.resolve([]);
+  const [mapResult, statuses, lab, savedToolConfig, publishedSandboxApp, projects, proofSite, savedWebsite] = await Promise.all([
     loadLearnerCareerMap(learnerProfileId),
     learnerProfileId
       ? loadProofStatuses({ learnerProfileId, published })
@@ -51,12 +62,11 @@ export default async function DashboardProofStudioPage() {
     loadLabSummary(learnerProfileId),
     learnerProfileId ? getProofToolConfig(learnerProfileId).catch(() => null) : Promise.resolve(null),
     learnerProfileId ? getPublishedSandboxApp(learnerProfileId).catch(() => null) : Promise.resolve(null),
-    user
-      ? runtimeListProjectsByUser(user.id)
-          .then((projects) => listVerifiedBadgesForLearner({ profile: user, projects }))
-          .catch(() => [])
-      : Promise.resolve([]),
+    projectsPromise,
+    learnerProfileId ? getProofSite(learnerProfileId).catch(() => null) : Promise.resolve(null),
+    learnerProfileId ? getProofWebsiteConfig(learnerProfileId).catch(() => null) : Promise.resolve(null),
   ]);
+  const verifiedBadges = user ? await listVerifiedBadgesForLearner({ profile: user, projects }).catch(() => []) : [];
   const newTitle = mapResult.status === "ok" ? getCareerMapTitle(mapResult.value.map.primary.titleId)?.title ?? null : null;
   const resolvedRole = newTitle ?? resolveLearnerRoleLabel({ headline: user?.headline, careerPathId: user?.careerPathId });
   const initialToolConfig = savedToolConfig ?? {
@@ -66,6 +76,50 @@ export default async function DashboardProofStudioPage() {
       headline: user?.headline,
     }),
   };
+  const ownerName = user?.name ?? state.seed?.name ?? "Learner";
+
+  const siteLive = user && proofSite ? await isProofSiteLive({ site: proofSite, profilePublished: published }).catch(() => false) : false;
+  const pageLive = published && (proofSite ? siteLive : true);
+  const handle = user?.handle ?? null;
+  const publicPath = handle ? `/u/${handle}` : null;
+  const publicDomainUrl = handle && isLearnerSiteHandle(handle) ? learnerSiteUrl(handle) : null;
+  const websiteConfig = savedWebsite ?? defaultProofWebsiteConfig();
+  const pageData = user
+    ? buildProofPageData({ profile: user, site: proofSite, projects, website: null, fallbackTitle: resolvedRole })
+    : null;
+
+  const toolSection = savedToolConfig ? (
+    <InteractiveProofTool
+      templateId={savedToolConfig.templateId}
+      title={savedToolConfig.title}
+      scenarioNote={savedToolConfig.scenarioNote}
+      customSampleCsv={savedToolConfig.customSampleCsv}
+      ownerName={ownerName}
+      ownerRole={websiteConfig.targetTitle || pageData?.newTitle || resolvedRole}
+      contained={true}
+    />
+  ) : null;
+  const publicBadgesSection = verifiedBadges.length ? (
+    <VerifiedBadgesStrip badges={verifiedBadges} surface="remap" contained={true} showLinkedInAction={false} siteUrl={getSiteUrl()} />
+  ) : null;
+
+  const websiteTab = pageData ? (
+    <WebsiteBuilder
+      initialConfig={websiteConfig}
+      saved={Boolean(savedWebsite)}
+      pageData={pageData}
+      publicPath={publicPath}
+      publicDomainUrl={publicDomainUrl}
+      pageLive={pageLive}
+      sandboxApp={publishedSandboxApp}
+      toolSection={toolSection}
+      badgesSection={publicBadgesSection}
+    />
+  ) : (
+    <p className="rm-alert rm-alert--error" role="alert">
+      Sign in to design your proof website.
+    </p>
+  );
 
   return (
     <DashboardShell
@@ -75,12 +129,12 @@ export default async function DashboardProofStudioPage() {
           <i className="fa-solid fa-award text-emerald-400"></i> Proof Studio
         </span>
       )}
-      headerSubtitle="Your site, voice model and build log, in one place."
+      headerSubtitle="Your website, live mini-apps, proof tools and badges, in one place."
       operatorToolsHref={state.operatorToolsUrl}
       billingPortalEnabled={Boolean(state.billing.subscription)}
       runtimeBootstrap={buildDashboardRuntimeBootstrap(state)}
       initialUser={{
-        name: user?.name ?? state.seed?.name ?? "Learner",
+        name: ownerName,
         headline: resolveLearnerRoleLabel({ headline: user?.headline, careerPathId: user?.careerPathId }),
         avatarUrl: user?.avatarUrl ?? state.seed?.avatarUrl ?? null,
         publicProfileUrl: state.publicProfileUrl,
@@ -99,29 +153,55 @@ export default async function DashboardProofStudioPage() {
           newTitle={newTitle}
           lab={lab}
         />
-        <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 clamp(16px, 4vw, 40px) 48px", display: "flex", flexDirection: "column", gap: 28 }}>
-          <ProofToolConfigurator
-            initialConfig={initialToolConfig}
-            ownerName={user?.name ?? state.seed?.name ?? "Learner"}
-            ownerRole={resolvedRole}
-            publicHandle={user?.handle ?? null}
-            showPreview={true}
-          />
-          <SandboxStudio
-            initialApp={publishedSandboxApp}
-            publicPath={state.publicProfileUrl ?? undefined}
-            targetRole={resolvedRole}
-          />
-          <VerifiedBadgesStrip
-            badges={verifiedBadges}
-            heading="Your verified skill badges"
-            subtitle="Share your public verification links or add verified skills directly to LinkedIn."
-            surface="remap"
-            contained={false}
-            showLinkedInAction={true}
-            showCopyAction={true}
-            showEmptyState={true}
-            siteUrl={getSiteUrl()}
+        <div
+          data-testid="proof-studio-workspace"
+          style={{ maxWidth: 1320, margin: "0 auto", padding: "0 clamp(12px, 3vw, 40px) 48px", display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}
+        >
+          <ProofTabs
+            ariaLabel="Proof Studio builders"
+            syncHash={true}
+            testId="proof-studio-tabs"
+            tabs={[
+              { id: "website", label: "Website Builder", caption: "3 themes · live preview", content: websiteTab },
+              {
+                id: "sandbox",
+                label: "Mini-App Sandbox",
+                caption: "Build · refine · publish",
+                content: <SandboxStudio initialApp={publishedSandboxApp} publicPath={state.publicProfileUrl ?? undefined} targetRole={resolvedRole} />,
+              },
+              {
+                id: "workbench",
+                label: "Proof Workbench",
+                caption: "4 live tools",
+                content: (
+                  <ProofToolConfigurator
+                    initialConfig={initialToolConfig}
+                    ownerName={ownerName}
+                    ownerRole={resolvedRole}
+                    publicHandle={handle}
+                    showPreview={true}
+                  />
+                ),
+              },
+              {
+                id: "badges",
+                label: "Verified Badges",
+                caption: verifiedBadges.length ? `${verifiedBadges.length} earned` : "Share & verify",
+                content: (
+                  <VerifiedBadgesStrip
+                    badges={verifiedBadges}
+                    heading="Your verified skill badges"
+                    subtitle="Share your public verification links or add verified skills directly to LinkedIn."
+                    surface="remap"
+                    contained={false}
+                    showLinkedInAction={true}
+                    showCopyAction={true}
+                    showEmptyState={true}
+                    siteUrl={getSiteUrl()}
+                  />
+                ),
+              },
+            ]}
           />
         </div>
       </div>

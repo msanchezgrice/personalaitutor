@@ -18,6 +18,7 @@ import {
   summarizeProjectsForTutor,
   type TutorFocusModule,
 } from "@/lib/tutor-chat/learner-context";
+import { summarizeCareerMapForCoach, type TutorCoachContext } from "@/lib/tutor/coach-context";
 
 /**
  * Gathers the signed-in learner's own records for the tutor chat and builds
@@ -41,6 +42,8 @@ export type TutorLearnerContext = {
   focusBlock: string;
   targetTitle: string | null;
   nextModuleTitle: string | null;
+  /** Career Map coaching grounding (grounded=false when no completed map is linked). */
+  coach: TutorCoachContext;
 };
 
 export async function loadTutorLearnerContext(input: {
@@ -62,8 +65,13 @@ export async function loadTutorLearnerContext(input: {
   const ownProjects = projects.filter((project) => project.userId === learnerProfileId);
   const course = await safe("course", () => loadCourseForLearner({ user: input.profile, projects: ownProjects }), null);
 
-  const map = summarizeCareerMapForTutor(mapRecord?.status === "completed" ? mapRecord.map : null);
+  const completedMap = mapRecord?.status === "completed" ? mapRecord.map : null;
+  const map = summarizeCareerMapForTutor(completedMap);
   const courseContext = summarizeCourseForTutor(course);
+  const coach = summarizeCareerMapForCoach(completedMap, {
+    activeTrack: courseContext?.trackName ?? null,
+    activeProjectTitle: input.project?.title ?? null,
+  });
 
   const moduleId = input.moduleId || courseModuleIdFromProjectSlug(input.project?.slug) || null;
   const status: CourseModuleStatus | null =
@@ -89,12 +97,17 @@ export async function loadTutorLearnerContext(input: {
     focusBlock: buildFocusModuleBlock(focusModule),
     targetTitle: map?.newTitle ?? null,
     nextModuleTitle: courseContext?.nextModuleTitle ?? null,
+    coach,
   };
 }
 
-/** The career map target title, for the chat page's starter prompts. */
-export async function loadTutorStarterContext(learnerProfileId: string): Promise<{ targetTitle: string | null }> {
+/** The career map target title and coaching context, for the chat page's Coach Context strip and chips. */
+export async function loadTutorStarterContext(
+  learnerProfileId: string,
+  extra: { activeTrack?: string | null; activeProjectTitle?: string | null } = {},
+): Promise<{ targetTitle: string | null; coach: TutorCoachContext }> {
   const record = await safe("career map", () => getLatestCareerMapForProfile(learnerProfileId), null);
-  const map = summarizeCareerMapForTutor(record?.status === "completed" ? record.map : null);
-  return { targetTitle: map?.newTitle ?? null };
+  const completedMap = record?.status === "completed" ? record.map : null;
+  const map = summarizeCareerMapForTutor(completedMap);
+  return { targetTitle: map?.newTitle ?? null, coach: summarizeCareerMapForCoach(completedMap, extra) };
 }

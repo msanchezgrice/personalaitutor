@@ -77,7 +77,7 @@ export function buildStripeCheckoutSessionParams(input: {
     cancel_url: input.cancelUrl,
     line_items: [{ price: input.priceId, quantity: 1 }],
     subscription_data: {
-      trial_period_days: input.trialDays,
+      ...(input.trialDays > 0 ? { trial_period_days: input.trialDays } : {}),
       metadata: {
         userId: input.userId,
       },

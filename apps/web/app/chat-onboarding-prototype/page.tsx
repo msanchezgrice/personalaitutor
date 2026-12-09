@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ChatOnboardingPrototype } from "./chat-onboarding-prototype";
 
 export const metadata: Metadata = {
@@ -11,5 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default function ChatOnboardingPrototypePage() {
+  if (process.env.NODE_ENV === "production" || process.env.ENABLE_CHAT_ONBOARDING_PROTOTYPE !== "true") {
+    notFound();
+  }
   return <ChatOnboardingPrototype />;
 }

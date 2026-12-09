@@ -60,11 +60,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       message: parsed.data.message,
     });
 
+    // PRIVACY (Wave 2 P0-1): build_log_entries are surfaced on public project
+    // pages, so never write raw learner chat text into the build log.
     await appendBuildLog({
       projectId: project.id,
       userId: profile.id,
       level: "info",
-      message: `Tutor session message: ${parsed.data.message.slice(0, 80)}`,
+      message: "Private tutor session turn completed",
       metadata: { tutorSessionId: session.id },
     });
 

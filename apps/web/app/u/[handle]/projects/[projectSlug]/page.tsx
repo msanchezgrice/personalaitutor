@@ -6,6 +6,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { artifactKindLabel, isPublicArtifact } from "@/lib/public-profile-proof";
+import { publicBuildLogEntries } from "@/lib/proof/public-build-log";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import {
   BRAND_NAME,
@@ -132,6 +133,8 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
   const profile = view.profile;
   const project = view.project;
+  // Only shipped-work entries are public; private tutor-chat traffic never renders here.
+  const publicBuildLog = publicBuildLogEntries(project?.buildLog);
   // Trust surface: only artifacts with persisted generated content or
   // user-submitted proof render publicly — placeholder-era rows are dropped.
   const publicArtifacts = project.artifacts.filter(isPublicArtifact);
@@ -212,7 +215,7 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                   </div>
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4">
                     <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Build log</div>
-                    <div className="text-3xl font-[Outfit] text-white">{project.buildLog.length}</div>
+                    <div className="text-3xl font-[Outfit] text-white">{publicBuildLog.length}</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4">
                     <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Public URL</div>
@@ -229,9 +232,9 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                 <i className="fa-solid fa-timeline text-cyan-400"></i>
                 Execution history
               </h2>
-              {project.buildLog.length ? (
+              {publicBuildLog.length ? (
                 <div className="space-y-4">
-                  {project.buildLog.map((entry) => (
+                  {publicBuildLog.map((entry) => (
                     <div key={entry.id} className="rounded-xl border border-white/10 bg-black/30 p-5">
                       <div className="mb-2 flex items-center justify-between gap-3">
                         <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${entry.level === "success" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : entry.level === "warn" ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : entry.level === "error" ? "border-rose-500/30 bg-rose-500/10 text-rose-400" : "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"}`}>

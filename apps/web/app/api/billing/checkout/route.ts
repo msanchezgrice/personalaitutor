@@ -104,8 +104,19 @@ export async function POST(req: NextRequest) {
       url: session.url,
     });
   } catch (error) {
+    const reason = error instanceof Error ? error.message : "UNKNOWN";
+    if (reason === "BILLING_SUBSCRIPTION_ALREADY_ACTIVE") {
+      return jsonError(
+        "BILLING_SUBSCRIPTION_ALREADY_ACTIVE",
+        "An active subscription already exists for this account",
+        409,
+        {
+          recoveryAction: "Open the billing portal to manage or change your subscription",
+        },
+      );
+    }
     return jsonError("BILLING_CHECKOUT_FAILED", "Unable to start billing checkout", 500, {
-      reason: error instanceof Error ? error.message : "UNKNOWN",
+      reason,
     });
   }
 }

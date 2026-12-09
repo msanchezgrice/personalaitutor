@@ -17,6 +17,7 @@
   --pt-green-ink: var(--rm-green-ink, #065f46);
   --pt-green-tint: var(--rm-green-tint, #d1fae5);
   --pt-green-wash: var(--rm-green-wash, #ecfdf5);
+  --pt-on-accent: var(--rm-on-accent, #ffffff);
   --pt-warn-bg: #fffbeb;
   --pt-warn-border: #fde68a;
   --pt-warn-ink: #92400e;
@@ -51,6 +52,16 @@
   --pt-green-ink: #a7f3d0;
   --pt-green-tint: rgba(16, 185, 129, 0.2);
   --pt-green-wash: rgba(16, 185, 129, 0.12);
+  --pt-warn-bg: rgba(245, 158, 11, 0.16);
+  --pt-warn-border: rgba(245, 158, 11, 0.4);
+  --pt-warn-ink: #fcd34d;
+  --pt-danger-bg: rgba(239, 68, 68, 0.16);
+  --pt-danger-border: rgba(239, 68, 68, 0.4);
+  --pt-danger-ink: #fca5a5;
+}
+
+:global([data-proof-theme="studio-dark"]) .shell {
+  --pt-on-accent: #04130c;
   --pt-warn-bg: rgba(245, 158, 11, 0.16);
   --pt-warn-border: rgba(245, 158, 11, 0.4);
   --pt-warn-ink: #fcd34d;
@@ -155,12 +166,12 @@
 .switchTabActive {
   background: var(--pt-green-deep);
   border-color: var(--pt-green-deep);
-  color: #ffffff;
+  color: var(--pt-on-accent);
 }
 
 .switchTabActive:hover {
   background: var(--pt-green-deep);
-  color: #ffffff;
+  color: var(--pt-on-accent);
 }
 
 .kpiGrid {
@@ -339,7 +350,7 @@
 .btnPrimary {
   background: var(--pt-green-deep);
   border-color: var(--pt-green-deep);
-  color: #ffffff;
+  color: var(--pt-on-accent);
 }
 
 .btnPrimary:hover {
@@ -423,6 +434,21 @@
 }
 
 /* Tables with horizontal scroll containment (prevents 360px page overflow) */
+.tableHeaderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.tableSwipeHint {
+  display: none;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--pt-green-deep);
+}
+
 .tableScroll {
   width: 100%;
   max-width: 100%;
@@ -430,6 +456,23 @@
   -webkit-overflow-scrolling: touch;
   border: 1.5px solid var(--pt-hairline);
   border-radius: 12px;
+  background: var(--pt-surface);
+}
+
+@media (max-width: 720px) {
+  .tableSwipeHint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tableScroll {
+    box-shadow: inset -18px 0 14px -14px rgba(15, 23, 42, 0.28);
+  }
+  .table th,
+  .table td {
+    padding: 8px 9px;
+    font-size: 0.8125rem;
+  }
 }
 
 .table {

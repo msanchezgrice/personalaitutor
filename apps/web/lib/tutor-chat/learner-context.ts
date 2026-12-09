@@ -31,7 +31,7 @@ export type TutorMapContext = {
   topSkills: string[];
   /** Gaps the map says to close. */
   gaps: string[];
-  /** The two alternate titles. */
+  /** The alternate titles (up to 3). */
   alternates: string[];
 };
 
@@ -111,7 +111,7 @@ export function summarizeCareerMapForTutor(map: CareerMap | null | undefined): T
     alternates: map.alternates
       .map((entry) => getCareerMapTitle(entry.titleId)?.title ?? "")
       .filter(Boolean)
-      .slice(0, 2),
+      .slice(0, 3),
   };
 }
 
@@ -246,7 +246,7 @@ export function buildLearnerContextBlock(input: LearnerContextInput): string {
     lines.push(`Career map target title: ${clipText(map.newTitle, 80)}${from}${fit}`);
     if (map.topSkills.length) lines.push(`Skills their past work already maps to: ${list(map.topSkills, 4)}`);
     if (map.gaps.length) lines.push(`Gaps to close: ${list(map.gaps, 3, 120)}`);
-    if (map.alternates.length) lines.push(`Alternate titles: ${list(map.alternates, 2)}`);
+    if (map.alternates.length) lines.push(`Alternate titles: ${list(map.alternates, 3)}`);
   } else {
     lines.push("Career map: none linked yet");
   }

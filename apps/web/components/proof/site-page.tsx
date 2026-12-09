@@ -1,7 +1,9 @@
 import React, { type ReactNode } from "react";
 import { RouteStrip, TranslationList } from "@/components/remap/translation-list";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
+import { ProofThemeRoot } from "@/components/proof/proof-theme-root";
 import { BRAND_NAME } from "@/lib/site";
+import type { ProofWebsiteCaseStudy, ProofWebsiteTheme } from "@/lib/proof/website-config";
 import styles from "./site-page.module.css";
 
 /**
@@ -39,6 +41,64 @@ export type ProofSitePageData = {
 };
 
 export type ProofSitePageVariant = "public" | "preview" | "example";
+
+/** Website Builder design layered on top of the page data (see lib/proof/website-config.ts). */
+export type ProofSitePageWebsite = {
+  theme: ProofWebsiteTheme;
+  /** Big positioning line in the hero. Empty = not shown. */
+  heroHeadline?: string;
+  caseStudies?: ProofWebsiteCaseStudy[];
+  /** Hide the before -> now translations card. Default shown. */
+  showTranslations?: boolean;
+};
+
+function CaseStudies({ studies }: { studies: ProofWebsiteCaseStudy[] }) {
+  return (
+    <section
+      id="case-studies"
+      className={`rm-container rm-container--narrow ${styles.section} ${styles.sectionStack}`}
+      aria-labelledby="proof-site-case-studies"
+      data-testid="proof-site-case-studies"
+    >
+      <h2 id="proof-site-case-studies" className={styles.h2}>
+        Case studies
+      </h2>
+      <div className={styles.caseGrid}>
+        {studies.map((study, index) => (
+          <article key={study.id} className={`rm-card ${styles.caseCard}`}>
+            <div className={styles.caseHead}>
+              <span className={styles.caseIndex} aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              {study.metric ? <span className={`rm-chip rm-chip--green ${styles.caseMetric}`}>{study.metric}</span> : null}
+            </div>
+            <h3 className={styles.caseTitle}>{study.title}</h3>
+            <dl className={styles.caseBody}>
+              {study.context ? (
+                <div>
+                  <dt>The situation</dt>
+                  <dd>{study.context}</dd>
+                </div>
+              ) : null}
+              {study.approach ? (
+                <div>
+                  <dt>What I built</dt>
+                  <dd>{study.approach}</dd>
+                </div>
+              ) : null}
+              {study.outcome ? (
+                <div>
+                  <dt>What changed</dt>
+                  <dd>{study.outcome}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function initialsFor(name: string): string {
   const parts = name
@@ -101,9 +161,18 @@ export function ProofSitePage({
   modelLabSection,
   buildLogSection,
   footerNote,
+  website,
+  themeSwitcher = false,
+  hideTopbar = false,
 }: {
   data: ProofSitePageData;
   variant: ProofSitePageVariant;
+  /** Optional Website Builder design: theme, hero headline, case studies. Omit for the classic page. */
+  website?: ProofSitePageWebsite;
+  /** Let visitors flip between the website themes (public demo showcase). Needs `website`. */
+  themeSwitcher?: boolean;
+  /** Builder preview only: skip the brand top bar. */
+  hideTopbar?: boolean;
   /** Interactive hosted live proof mini-tool workbench ("Live Project — Try It Yourself"). */
   interactiveToolSection?: ReactNode;
   /** Sandboxed interactive HTML/JS mini-app / proof website preview frame. */
@@ -119,22 +188,27 @@ export function ProofSitePage({
   const firstName = firstNameOf(data.name);
   const fromTitle = routeFromTitle(data.previousRole);
   const lede = [data.tagline.trim(), data.previousRole ? `Previously ${endWithPeriod(data.previousRole)}` : ""].filter(Boolean).join(" ");
+  const heroHeadline = website?.heroHeadline?.trim() ?? "";
+  const caseStudies = website?.caseStudies ?? [];
+  const showTranslations = website?.showTranslations !== false;
 
-  return (
-    <div className="rm" data-testid="proof-site-page" data-variant={variant}>
-      <header className={styles.topbar}>
-        <div className={`rm-container rm-container--narrow ${styles.topbarInner}`}>
-          <a href="/" className={styles.topbarBrand}>
-            <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
-            <span>
-              A proof page on <strong>{BRAND_NAME}</strong>
-            </span>
-          </a>
-          <a href="/map" className={styles.topbarLink} data-testid="cta-map-career-proof-page" data-agent-action="start-career-map">
-            Map your own career
-          </a>
-        </div>
-      </header>
+  const content = (
+    <>
+      {hideTopbar ? null : (
+        <header className={styles.topbar}>
+          <div className={`rm-container rm-container--narrow ${styles.topbarInner}`}>
+            <a href="/" className={styles.topbarBrand}>
+              <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
+              <span>
+                A proof page on <strong>{BRAND_NAME}</strong>
+              </span>
+            </a>
+            <a href="/map" className={styles.topbarLink} data-testid="cta-map-career-proof-page" data-agent-action="start-career-map">
+              Map your own career
+            </a>
+          </div>
+        </header>
+      )}
 
       {variant === "preview" ? (
         <div className={styles.noticeBarWarn}>
@@ -165,6 +239,11 @@ export function ProofSitePage({
               <p className={styles.newTitle}>{data.newTitle}</p>
             </div>
           </div>
+          {heroHeadline ? (
+            <p className={styles.heroHeadline} data-testid="proof-site-hero-headline">
+              {heroHeadline}
+            </p>
+          ) : null}
           {lede ? <p className="rm-lede">{lede}</p> : null}
           {data.bio.trim() ? <p className={styles.bio}>{data.bio}</p> : null}
           {data.contactEmail || data.linkedinUrl ? (
@@ -183,7 +262,7 @@ export function ProofSitePage({
           ) : null}
         </section>
 
-        {data.translations.length ? (
+        {showTranslations && data.translations.length ? (
           <section className={`rm-container rm-container--narrow ${styles.section}`} aria-label={`What ${firstName} did before, and what it is now`}>
             <div className={`rm-card ${styles.routeCard}`}>
               {fromTitle ? <RouteStrip fromTitle={fromTitle} toTitle={data.newTitle} /> : null}
@@ -191,6 +270,8 @@ export function ProofSitePage({
             </div>
           </section>
         ) : null}
+
+        {caseStudies.length ? <CaseStudies studies={caseStudies} /> : null}
 
         {data.built.length ? (
           <section className={`rm-container rm-container--narrow ${styles.section} ${styles.sectionStack}`} aria-labelledby="proof-site-built">
@@ -242,6 +323,28 @@ export function ProofSitePage({
           </a>
         </div>
       </footer>
+    </>
+  );
+
+  if (!website) {
+    return (
+      <div className="rm" data-testid="proof-site-page" data-variant={variant}>
+        {content}
+      </div>
+    );
+  }
+
+  const themedClassName = `rm ${styles.themed}`;
+  if (themeSwitcher) {
+    return (
+      <ProofThemeRoot initialTheme={website.theme} className={themedClassName} variant={variant}>
+        {content}
+      </ProofThemeRoot>
+    );
+  }
+  return (
+    <div className={themedClassName} data-testid="proof-site-page" data-variant={variant} data-proof-theme={website.theme}>
+      {content}
     </div>
   );
 }

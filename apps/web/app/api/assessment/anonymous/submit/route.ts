@@ -6,6 +6,7 @@ import {
   appendAssessmentReport,
   captureAssessmentEmail,
   findAnonymousAssessmentByToken,
+  getLatestAssessmentReport,
   linkAnonymousAssessmentsToProfile,
   submitAnonymousAssessment,
 } from "@/lib/anonymous-assessment";
@@ -13,6 +14,13 @@ import {
   computeDeterministicAssessmentScore,
   generateAssessmentReport,
 } from "@/lib/assessment-report";
+import {
+  ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+  consumeDurableRateLimit,
+  consumeRateLimit,
+  extractClientIp,
+  rateLimitedResponse,
+} from "../_rate-limit";
 
 const goalEnum = z.enum([
   "build_business",
@@ -43,17 +51,57 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = extractClientIp(req);
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
+      const invalidLimit = consumeRateLimit({
+        scope: "assessment-submit-invalid",
+        keys: [{ label: "ip", value: ip, max: ANONYMOUS_RATE_LIMIT_MAX_PER_IP }],
+      });
+      if (!invalidLimit.ok) {
+        return rateLimitedResponse("Too many requests. Please wait a few minutes and try again.", invalidLimit.retryAfterSeconds);
+      }
       return jsonError("INVALID_BODY", "Invalid assessment submission", 400, { issues: parsed.error.issues });
     }
     const payload = parsed.data;
+
+    const limit = await consumeDurableRateLimit({
+      scope: "assessment-submit",
+      ip,
+      maxPerIpBurst: ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+      extraKeys: [{ label: "session", value: payload.sessionToken, max: 3 }],
+    });
+    if (!limit.ok) {
+      return rateLimitedResponse(
+        "Too many assessment submissions. Please wait a few minutes before retrying.",
+        limit.retryAfterSeconds,
+      );
+    }
 
     const existing = await findAnonymousAssessmentByToken(payload.sessionToken);
     if (!existing) {
       return jsonError("SESSION_NOT_FOUND", "Assessment session not found", 404, {
         recoveryAction: "Restart the assessment",
       });
+    }
+
+    // Prevent LLM replay abuse on an already-scored anonymous assessment session.
+    if (existing.submittedAt) {
+      const cachedReport = await getLatestAssessmentReport(existing.id);
+      if (cachedReport) {
+        return jsonOk({
+          assessment: {
+            id: existing.id,
+            status: existing.status,
+            submittedAt: existing.submittedAt,
+          },
+          score: cachedReport.readinessScore,
+          report: cachedReport.report,
+          reportId: cachedReport.id,
+          reportPath: `/assessment/report/${encodeURIComponent(existing.sessionToken)}`,
+          reused: true,
+        });
+      }
     }
 
     const submitted = await submitAnonymousAssessment({

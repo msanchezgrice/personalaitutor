@@ -9,6 +9,14 @@ import {
 } from "@/lib/anonymous-assessment";
 import { sendAssessmentReportEmail } from "@/lib/assessment-report-email";
 import { getSiteUrl } from "@/lib/site";
+import {
+  ANONYMOUS_RATE_LIMIT_MAX_PER_IDENTITY,
+  ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+  consumeDurableRateLimit,
+  consumeRateLimit,
+  extractClientIp,
+  rateLimitedResponse,
+} from "../_rate-limit";
 
 const schema = z.object({
   sessionToken: z.string().min(20).max(200),
@@ -17,9 +25,33 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = extractClientIp(req);
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
+      const invalidLimit = consumeRateLimit({
+        scope: "assessment-email-invalid",
+        keys: [{ label: "ip", value: ip, max: ANONYMOUS_RATE_LIMIT_MAX_PER_IP }],
+      });
+      if (!invalidLimit.ok) {
+        return rateLimitedResponse("Too many requests. Please wait a few minutes and try again.", invalidLimit.retryAfterSeconds);
+      }
       return jsonError("INVALID_BODY", "Enter a valid email address", 400, { issues: parsed.error.issues });
+    }
+
+    const limit = await consumeDurableRateLimit({
+      scope: "assessment-email",
+      ip,
+      maxPerIpBurst: ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+      extraKeys: [
+        { label: "email", value: parsed.data.email, max: ANONYMOUS_RATE_LIMIT_MAX_PER_IDENTITY },
+        { label: "session", value: parsed.data.sessionToken, max: 3 },
+      ],
+    });
+    if (!limit.ok) {
+      return rateLimitedResponse(
+        "Too many report email requests. Please wait a few minutes before trying again.",
+        limit.retryAfterSeconds,
+      );
     }
 
     const existing = await findAnonymousAssessmentByToken(parsed.data.sessionToken);
@@ -28,6 +60,8 @@ export async function POST(req: NextRequest) {
         recoveryAction: "Restart the assessment",
       });
     }
+
+    const alreadyEmailed = Boolean(existing.reportEmailSentAt);
 
     const captured = await captureAssessmentEmail({
       sessionToken: parsed.data.sessionToken,
@@ -41,9 +75,9 @@ export async function POST(req: NextRequest) {
 
     const reportUrl = `${getSiteUrl()}/assessment/report/${encodeURIComponent(captured.sessionToken)}`;
 
-    // Email delivery is best-effort; capture already succeeded.
+    // Enforce at most one outbound report email per anonymous assessment session.
     let emailed = false;
-    const latestReport = await getLatestAssessmentReport(captured.id);
+    const latestReport = alreadyEmailed ? null : await getLatestAssessmentReport(captured.id);
     if (latestReport) {
       try {
         emailed = await sendAssessmentReportEmail({
@@ -67,6 +101,7 @@ export async function POST(req: NextRequest) {
     return jsonOk({
       captured: true,
       emailed,
+      alreadySent: alreadyEmailed,
       reportPath: `/assessment/report/${encodeURIComponent(captured.sessionToken)}`,
     });
   } catch (error) {

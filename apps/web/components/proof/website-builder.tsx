@@ -1,0 +1,518 @@
+"use client";
+
+import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { ProofSitePage, type ProofSitePageData } from "@/components/proof/site-page";
+import { SandboxPreviewFrame } from "@/components/proof/sandbox-preview-frame";
+import { WebsitePreviewFrame, WEBSITE_PREVIEW_WIDTHS, type WebsitePreviewDevice } from "@/components/proof/website-preview-frame";
+import type { SandboxApp } from "@/lib/proof/sandbox-templates";
+import { BRAND_NAME } from "@/lib/site";
+import {
+  CASE_STUDY_STARTERS,
+  PROOF_WEBSITE_LIMITS,
+  PROOF_WEBSITE_THEMES,
+  normalizeProofWebsiteConfig,
+  type ProofWebsiteCaseStudy,
+  type ProofWebsiteConfig,
+  type ProofWebsiteSections,
+} from "@/lib/proof/website-config";
+import styles from "./website-builder.module.css";
+
+export type WebsiteBuilderProps = {
+  initialConfig: ProofWebsiteConfig;
+  /** True when the learner has saved a design before. */
+  saved: boolean;
+  /** Base page data (proof site copy, or the profile when no site exists yet), before website overrides. */
+  pageData: ProofSitePageData;
+  /** `/u/{handle}`, null when the learner has no handle yet. */
+  publicPath: string | null;
+  /** `https://{handle}.myaiskilltutor.app` when available. */
+  publicDomainUrl: string | null;
+  /** Visitors can see the page right now (profile published, and the proof site live when one exists). */
+  pageLive: boolean;
+  /** The learner's published sandbox app, shown in the preview when the section is on. */
+  sandboxApp?: SandboxApp | null;
+  /** Server-rendered live proof tool section (null when none is saved). */
+  toolSection?: ReactNode;
+  /** Server-rendered verified badges strip (null when none are earned). */
+  badgesSection?: ReactNode;
+  endpoint?: string;
+};
+
+type SectionMeta = { key: keyof ProofWebsiteSections; label: string; hint: string; available: boolean };
+
+function blankCaseStudy(index: number): ProofWebsiteCaseStudy {
+  return { id: `case-${Date.now().toString(36)}-${index}`, title: "", context: "", approach: "", outcome: "", metric: "" };
+}
+
+function sameConfig(a: ProofWebsiteConfig, b: ProofWebsiteConfig) {
+  const strip = (c: ProofWebsiteConfig) => JSON.stringify({ ...normalizeProofWebsiteConfig(c), updatedAt: undefined });
+  return strip(a) === strip(b);
+}
+
+export function WebsiteBuilder({
+  initialConfig,
+  saved: initiallySaved,
+  pageData,
+  publicPath,
+  publicDomainUrl,
+  pageLive,
+  sandboxApp,
+  toolSection,
+  badgesSection,
+  endpoint = "/api/proof/website",
+}: WebsiteBuilderProps) {
+  const formId = useId();
+  const [config, setConfig] = useState<ProofWebsiteConfig>(initialConfig);
+  const [lastSaved, setLastSaved] = useState<ProofWebsiteConfig | null>(initiallySaved ? initialConfig : null);
+  const [device, setDevice] = useState<WebsitePreviewDevice>("desktop");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [starterOpen, setStarterOpen] = useState(false);
+  const caseListRef = useRef<HTMLOListElement | null>(null);
+
+  // Draft autosave in this browser so a refresh never loses edits.
+  const draftKey = `mast-proof-website-draft-v1:${pageData.handle}`;
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (!raw) return;
+      const draft = normalizeProofWebsiteConfig(JSON.parse(raw));
+      if (!sameConfig(draft, initialConfig)) {
+        setConfig(draft);
+        setNotice("Restored your unsaved edits from this browser.");
+      }
+    } catch {
+      // ignore corrupt drafts
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (lastSaved && sameConfig(config, lastSaved)) window.localStorage.removeItem(draftKey);
+        else window.localStorage.setItem(draftKey, JSON.stringify(config));
+      } catch {
+        // storage full / disabled: the builder still works
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [config, lastSaved, draftKey]);
+
+  const dirty = !lastSaved || !sameConfig(config, lastSaved);
+  const normalized = useMemo(() => normalizeProofWebsiteConfig(config), [config]);
+  const droppedCases = config.caseStudies.length - normalized.caseStudies.length;
+
+  const sections: SectionMeta[] = [
+    { key: "translations", label: "Before → now translations", hint: pageData.translations.length ? `${pageData.translations.length} from your career map` : "Add them in the proof site editor", available: pageData.translations.length > 0 },
+    { key: "tool", label: "Live proof workbench", hint: toolSection ? "Your saved tool" : "Save a tool in Proof Workbench first", available: Boolean(toolSection) },
+    { key: "sandbox", label: "Published mini-app", hint: sandboxApp ? sandboxApp.title : "Publish one from the Mini-App Sandbox", available: Boolean(sandboxApp) },
+    { key: "badges", label: "Verified skill badges", hint: badgesSection ? "Checkable badge records" : "Earn badges in Career Builder", available: Boolean(badgesSection) },
+  ];
+
+  function update<K extends keyof ProofWebsiteConfig>(key: K, value: ProofWebsiteConfig[K]) {
+    setNotice(null);
+    setError(null);
+    setConfig((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateCase(id: string, patch: Partial<ProofWebsiteCaseStudy>) {
+    setConfig((current) => ({ ...current, caseStudies: current.caseStudies.map((study) => (study.id === id ? { ...study, ...patch } : study)) }));
+  }
+
+  function moveCase(index: number, delta: -1 | 1) {
+    setConfig((current) => {
+      const next = current.caseStudies.slice();
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return current;
+      const [item] = next.splice(index, 1);
+      if (item) next.splice(target, 0, item);
+      return { ...current, caseStudies: next };
+    });
+  }
+
+  function addCase(starter?: Omit<ProofWebsiteCaseStudy, "id">) {
+    setStarterOpen(false);
+    setConfig((current) => {
+      if (current.caseStudies.length >= PROOF_WEBSITE_LIMITS.caseStudies) return current;
+      const study = { ...blankCaseStudy(current.caseStudies.length), ...(starter ?? {}) };
+      return { ...current, caseStudies: [...current.caseStudies, study] };
+    });
+    window.setTimeout(() => {
+      const inputs = caseListRef.current?.querySelectorAll<HTMLInputElement>("input[data-case-title]");
+      inputs?.[inputs.length - 1]?.focus();
+    }, 30);
+  }
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ config: normalized }),
+      });
+      const payload = (await response.json().catch(() => null)) as { ok?: boolean; config?: ProofWebsiteConfig; error?: { message?: string } } | null;
+      if (!response.ok || !payload || payload.ok === false || !payload.config) {
+        setError(payload?.error?.message ?? "Could not save your website right now. Try again.");
+        return;
+      }
+      const savedConfig = normalizeProofWebsiteConfig(payload.config);
+      setConfig(savedConfig);
+      setLastSaved(savedConfig);
+      setNotice(pageLive ? "Published. Your live page now uses this design." : "Saved. It goes live the moment your page is published.");
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const previewData: ProofSitePageData = {
+    ...pageData,
+    newTitle: normalized.targetTitle || pageData.newTitle,
+    bio: normalized.story || pageData.bio,
+  };
+  const previewUrl = publicDomainUrl ? publicDomainUrl.replace(/^https?:\/\//, "") : publicPath ?? "your-name.myaiskilltutor.app";
+  const caseCount = config.caseStudies.length;
+
+  return (
+    <div className={styles.builder} data-testid="website-builder">
+      <div className={styles.intro}>
+        <p className="rm-kicker">Proof Studio · Website builder</p>
+        <h2 className="rm-h2">Design the site hiring managers land on</h2>
+        <p className="rm-p">
+          Pick a theme, sharpen your positioning and add case studies. The preview on the right is your real page at true desktop and phone widths.
+        </p>
+      </div>
+
+      <div className={styles.layout}>
+        <div className={styles.editor}>
+          <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-theme-h`}>
+            <h3 id={`${formId}-theme-h`} className="rm-h3">
+              Theme
+            </h3>
+            <div className={styles.themeGrid} role="radiogroup" aria-labelledby={`${formId}-theme-h`}>
+              {PROOF_WEBSITE_THEMES.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={config.theme === theme.id}
+                  className={styles.themeCard}
+                  onClick={() => update("theme", theme.id)}
+                  data-testid={`website-theme-${theme.id}`}
+                >
+                  <span className={styles.themeSample} style={{ background: theme.swatches[0], borderColor: theme.swatches[2] + "22" }} aria-hidden="true">
+                    <span style={{ background: theme.swatches[1] }}>
+                      <i style={{ background: theme.swatches[2] }} />
+                      <i style={{ background: theme.swatches[3], width: "45%" }} />
+                    </span>
+                  </span>
+                  <span className={styles.themeName}>{theme.label}</span>
+                  <span className={styles.themeDesc}>{theme.description}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-hero-h`}>
+            <h3 id={`${formId}-hero-h`} className="rm-h3">
+              Hero & positioning
+            </h3>
+            <div className={styles.field}>
+              <label className="rm-label" htmlFor={`${formId}-headline`}>
+                Positioning headline
+              </label>
+              <textarea
+                id={`${formId}-headline`}
+                className="rm-textarea"
+                rows={2}
+                maxLength={PROOF_WEBSITE_LIMITS.heroHeadline}
+                value={config.heroHeadline}
+                onChange={(e) => update("heroHeadline", e.target.value)}
+                placeholder="e.g. Seven years of running clinics, rebuilt as AI workflows you can test on this page."
+                data-testid="website-hero-headline"
+              />
+              <span className={styles.count}>
+                {config.heroHeadline.length}/{PROOF_WEBSITE_LIMITS.heroHeadline}
+              </span>
+            </div>
+            <div className={styles.field}>
+              <label className="rm-label" htmlFor={`${formId}-title`}>
+                Target AI-era title
+              </label>
+              <input
+                id={`${formId}-title`}
+                className="rm-input"
+                maxLength={PROOF_WEBSITE_LIMITS.targetTitle}
+                value={config.targetTitle}
+                onChange={(e) => update("targetTitle", e.target.value)}
+                placeholder={pageData.newTitle}
+                data-testid="website-target-title"
+              />
+              <span className={styles.count}>Leave empty to use “{pageData.newTitle}”.</span>
+            </div>
+            <div className={styles.field}>
+              <label className="rm-label" htmlFor={`${formId}-story`}>
+                Bio / story
+              </label>
+              <textarea
+                id={`${formId}-story`}
+                className="rm-textarea"
+                rows={5}
+                maxLength={PROOF_WEBSITE_LIMITS.story}
+                value={config.story}
+                onChange={(e) => update("story", e.target.value)}
+                placeholder={pageData.bio || "What you did before, what it maps to, and what you are building to prove it."}
+                data-testid="website-story"
+              />
+              <span className={styles.count}>
+                {config.story.length}/{PROOF_WEBSITE_LIMITS.story}
+                {pageData.bio ? " · empty uses your proof site bio" : ""}
+              </span>
+            </div>
+          </section>
+
+          <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-cases-h`}>
+            <div className={styles.panelHead}>
+              <h3 id={`${formId}-cases-h`} className="rm-h3">
+                Case studies
+              </h3>
+              <span className="rm-chip">
+                {caseCount}/{PROOF_WEBSITE_LIMITS.caseStudies}
+              </span>
+            </div>
+            <p className={styles.count}>Situation, what you built, what changed. Only write numbers you can stand behind.</p>
+            {caseCount ? (
+              <ol className={styles.caseList} ref={caseListRef}>
+                {config.caseStudies.map((study, index) => (
+                  <li key={study.id} className={styles.caseItem} data-testid="website-case-study">
+                    <div className={styles.caseToolbar}>
+                      <span className={styles.caseNumber}>Case {index + 1}</span>
+                      <span className={styles.caseActions}>
+                        <button type="button" className={styles.iconBtn} onClick={() => moveCase(index, -1)} disabled={index === 0} aria-label={`Move case ${index + 1} up`}>
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => moveCase(index, 1)}
+                          disabled={index === caseCount - 1}
+                          aria-label={`Move case ${index + 1} down`}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => setConfig((current) => ({ ...current, caseStudies: current.caseStudies.filter((entry) => entry.id !== study.id) }))}
+                          aria-label={`Remove case ${index + 1}`}
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    </div>
+                    <div className={styles.caseFields}>
+                      <input
+                        className="rm-input"
+                        data-case-title
+                        aria-label={`Case ${index + 1} title`}
+                        maxLength={PROOF_WEBSITE_LIMITS.caseTitle}
+                        value={study.title}
+                        onChange={(e) => updateCase(study.id, { title: e.target.value })}
+                        placeholder="Project name"
+                      />
+                      <input
+                        className="rm-input"
+                        aria-label={`Case ${index + 1} headline figure`}
+                        maxLength={PROOF_WEBSITE_LIMITS.caseMetric}
+                        value={study.metric}
+                        onChange={(e) => updateCase(study.id, { metric: e.target.value })}
+                        placeholder="Headline figure (optional)"
+                      />
+                      <textarea
+                        className="rm-textarea"
+                        rows={2}
+                        aria-label={`Case ${index + 1} situation`}
+                        maxLength={PROOF_WEBSITE_LIMITS.caseContext}
+                        value={study.context}
+                        onChange={(e) => updateCase(study.id, { context: e.target.value })}
+                        placeholder="The situation before"
+                      />
+                      <textarea
+                        className="rm-textarea"
+                        rows={2}
+                        aria-label={`Case ${index + 1} what I built`}
+                        maxLength={PROOF_WEBSITE_LIMITS.caseApproach}
+                        value={study.approach}
+                        onChange={(e) => updateCase(study.id, { approach: e.target.value })}
+                        placeholder="What you built, and where a human checks it"
+                      />
+                      <textarea
+                        className="rm-textarea"
+                        rows={2}
+                        aria-label={`Case ${index + 1} what changed`}
+                        maxLength={PROOF_WEBSITE_LIMITS.caseOutcome}
+                        value={study.outcome}
+                        onChange={(e) => updateCase(study.id, { outcome: e.target.value })}
+                        placeholder="What changed"
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className={styles.empty}>No case studies yet. Start blank or from a worked starter you then rewrite in your own words.</p>
+            )}
+            {droppedCases > 0 ? (
+              <p className={styles.count} role="status">
+                {droppedCases === 1 ? "1 case study is" : `${droppedCases} case studies are`} hidden until it has a title and at least one filled-in field.
+              </p>
+            ) : null}
+            <div className={styles.buttonRow}>
+              <button type="button" className="rm-btn rm-btn--secondary rm-btn--sm" onClick={() => addCase()} disabled={caseCount >= PROOF_WEBSITE_LIMITS.caseStudies} data-testid="website-add-case">
+                Add case study
+              </button>
+              <button
+                type="button"
+                className="rm-btn rm-btn--secondary rm-btn--sm"
+                aria-expanded={starterOpen}
+                onClick={() => setStarterOpen((open) => !open)}
+                disabled={caseCount >= PROOF_WEBSITE_LIMITS.caseStudies}
+              >
+                Start from an example
+              </button>
+            </div>
+            {starterOpen ? (
+              <ul className={styles.starterList}>
+                {CASE_STUDY_STARTERS.map((starter) => (
+                  <li key={starter.title}>
+                    <button type="button" className={styles.starter} onClick={() => addCase(starter)}>
+                      <strong>{starter.title}</strong>
+                      <span>{starter.context}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-sections-h`}>
+            <h3 id={`${formId}-sections-h`} className="rm-h3">
+              Sections on the page
+            </h3>
+            <ul className={styles.toggleList}>
+              {sections.map((section) => (
+                <li key={section.key}>
+                  <label className={styles.toggle}>
+                    <input
+                      type="checkbox"
+                      checked={config.sections[section.key]}
+                      onChange={(e) => update("sections", { ...config.sections, [section.key]: e.target.checked })}
+                      data-testid={`website-section-${section.key}`}
+                    />
+                    <span>
+                      <strong>{section.label}</strong>
+                      <span className={section.available ? styles.count : styles.countMuted}>{section.hint}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={`rm-card ${styles.panel} ${styles.publishPanel}`} aria-label="Publish website">
+            <div className={styles.status}>
+              <span className={pageLive ? "rm-chip rm-chip--green" : "rm-chip"}>{pageLive ? "Page is live" : "Page not public yet"}</span>
+              {dirty ? <span className={styles.count}>Unsaved design changes</span> : <span className={styles.count}>All changes saved</span>}
+            </div>
+            <div className={styles.buttonRow}>
+              <button type="button" className="rm-btn rm-btn--primary rm-btn--sm" onClick={save} disabled={busy || !dirty} data-testid="website-publish">
+                {busy ? "Saving…" : pageLive ? "Publish design" : "Save design"}
+              </button>
+              {publicPath ? (
+                <a className="rm-btn rm-btn--secondary rm-btn--sm" href={publicPath} target="_blank" rel="noreferrer">
+                  Open my page
+                </a>
+              ) : null}
+              {!pageLive ? (
+                <a className="rm-btn rm-btn--secondary rm-btn--sm" href="/dashboard/proof/site">
+                  Publish my page
+                </a>
+              ) : null}
+            </div>
+            {publicDomainUrl ? (
+              <p className={styles.count}>
+                Your address: <strong className={styles.address}>{publicDomainUrl.replace(/^https?:\/\//, "")}</strong>
+              </p>
+            ) : null}
+            {notice ? (
+              <p className="rm-alert rm-alert--success" role="status">
+                {notice}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="rm-alert rm-alert--error" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </section>
+        </div>
+
+        <div className={styles.previewCol}>
+          <div className={styles.previewSticky}>
+            <div className={styles.previewBar}>
+              <span className={styles.previewLabel}>Live preview</span>
+              <div className={styles.segmented} role="group" aria-label="Preview width">
+                {(["desktop", "mobile"] as const).map((entry) => (
+                  <button
+                    key={entry}
+                    type="button"
+                    aria-pressed={device === entry}
+                    onClick={() => setDevice(entry)}
+                    data-testid={`website-device-${entry}`}
+                  >
+                    {entry === "desktop" ? "Desktop" : "Mobile"} {WEBSITE_PREVIEW_WIDTHS[entry]}px
+                  </button>
+                ))}
+              </div>
+            </div>
+            <WebsitePreviewFrame device={device} url={previewUrl}>
+              <ProofSitePage
+                data={previewData}
+                variant="public"
+                hideTopbar={false}
+                website={{
+                  theme: normalized.theme,
+                  heroHeadline: normalized.heroHeadline,
+                  caseStudies: normalized.caseStudies,
+                  showTranslations: normalized.sections.translations,
+                }}
+                interactiveToolSection={normalized.sections.tool ? toolSection ?? null : null}
+                sandboxSection={
+                  normalized.sections.sandbox && sandboxApp ? (
+                    <section className="rm-container rm-container--narrow" style={{ paddingBottom: 48, display: "flex", flexDirection: "column", gap: 16 }}>
+                      <div>
+                        <p className="rm-kicker">Interactive Proof Mini-App</p>
+                        <h2 className="rm-h3">{sandboxApp.title}</h2>
+                      </div>
+                      <SandboxPreviewFrame app={sandboxApp} autoHeight={false} height={540} loading="eager" />
+                    </section>
+                  ) : null
+                }
+                verifiedBadgesSection={normalized.sections.badges ? badgesSection ?? null : null}
+                footerNote={`${pageData.name} wrote and published this page with ${BRAND_NAME}.`}
+              />
+            </WebsitePreviewFrame>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default WebsiteBuilder;

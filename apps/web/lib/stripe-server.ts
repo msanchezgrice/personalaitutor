@@ -260,6 +260,10 @@ export async function createStripeCheckoutSession(input: {
     acquisition: input.acquisition,
   });
   const billing = await runtimeGetBillingSubscription(profile.id);
+  if (billing && billingAccessAllowed(billing.status)) {
+    throw new Error("BILLING_SUBSCRIPTION_ALREADY_ACTIVE");
+  }
+  const hasPriorSubscription = Boolean(billing?.stripeSubscriptionId);
   const customerId = profile.stripeCustomerId ?? billing?.stripeCustomerId ?? null;
   const urls = buildCheckoutUrls({
     appUrl: getStripeReturnBaseUrl(),
@@ -275,7 +279,7 @@ export async function createStripeCheckoutSession(input: {
       customerId,
       customerEmail: profile.contactEmail ?? input.email ?? null,
       userId: profile.id,
-      trialDays: 7,
+      trialDays: hasPriorSubscription ? 0 : 7,
     }),
   );
 
@@ -373,6 +377,16 @@ export async function syncBillingFromCheckoutSession(input: {
   }
 
   const subscription = await resolveStripeSubscription(session.subscription);
+  const sessionOwnerId = session.metadata?.userId?.trim() || null;
+  const subscriptionOwnerId = subscriptionUserIdFromMetadata(subscription);
+  const resolvedOwnerId = sessionOwnerId ?? subscriptionOwnerId;
+  if (!resolvedOwnerId || resolvedOwnerId !== input.userId) {
+    throw new Error("STRIPE_SESSION_OWNERSHIP_MISMATCH");
+  }
+  if (sessionOwnerId && subscriptionOwnerId && sessionOwnerId !== subscriptionOwnerId) {
+    throw new Error("STRIPE_SESSION_OWNERSHIP_MISMATCH");
+  }
+
   return syncBillingFromStripeSubscription({
     userId: input.userId,
     subscription,

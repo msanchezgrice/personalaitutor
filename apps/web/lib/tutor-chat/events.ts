@@ -6,7 +6,15 @@
 export type TutorChatMode = "tutor_session" | "generic";
 
 export type TutorChatEvent =
-  | { type: "meta"; mode: TutorChatMode; moduleId: string | null }
+  | {
+      type: "meta";
+      mode: TutorChatMode;
+      moduleId: string | null;
+      /** Active coaching mode (Wave 2), when one is running. */
+      coachingMode?: string | null;
+      /** True when the reply is grounded in a linked Career Map. */
+      grounded?: boolean;
+    }
   | { type: "delta"; text: string }
   | { type: "done" }
   | { type: "error"; code: string; message: string };

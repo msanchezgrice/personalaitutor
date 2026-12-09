@@ -2698,13 +2698,9 @@ export async function runtimeAddProjectChatMessage(input: {
   const profile = await runtimeFindUserById(input.userId);
   if (!project || !profile || project.userId !== profile.id) return null;
 
-  await appendBuildLog({
-    projectId: project.id,
-    userId: profile.id,
-    level: "info",
-    message: `User message: ${input.message}`,
-  });
-
+  // PRIVACY (Wave 2 P0-1/P1): build_log_entries are rendered on public project
+  // pages, so never write raw learner chat text into the build log; the message
+  // stays privately inside the project.chat job payload below.
   const jobId = await createJob({
     userId: profile.id,
     projectId: project.id,
@@ -2770,7 +2766,7 @@ export async function runtimeAddProjectChatMessage(input: {
       projectId: project.id,
       userId: profile.id,
       level: "success",
-      message: `${BRAND_NAME} reply generated for: ${input.message.slice(0, 80)}`,
+      message: `${BRAND_NAME} reply generated for: a private tutor chat turn`,
       metadata: {
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
       },

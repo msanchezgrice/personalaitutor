@@ -2,6 +2,12 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createAnonymousAssessment } from "@/lib/anonymous-assessment";
+import {
+  ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+  consumeDurableRateLimit,
+  extractClientIp,
+  rateLimitedResponse,
+} from "../_rate-limit";
 
 const bodySchema = z
   .object({
@@ -12,6 +18,21 @@ const bodySchema = z
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = extractClientIp(req);
+    const limit = await consumeDurableRateLimit({
+      scope: "assessment-start",
+      ip,
+      maxPerIpBurst: ANONYMOUS_RATE_LIMIT_MAX_PER_IP,
+      maxPerIpDay: 25,
+      maxGlobalDay: 1500,
+    });
+    if (!limit.ok) {
+      return rateLimitedResponse(
+        "Too many assessment sessions started. Please wait a few minutes and try again.",
+        limit.retryAfterSeconds,
+      );
+    }
+
     const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
       return jsonError("INVALID_BODY", "Invalid anonymous assessment start payload", 400, {
