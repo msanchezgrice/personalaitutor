@@ -128,7 +128,7 @@ describe("public article page gating", () => {
     mockFindByHandle.mockResolvedValue(profile(true));
     await seedPosts();
     const metadata = await generateMetadata(pageProps("i-turned-our-launch-checklist-into-one-agent-workflow"));
-    expect(metadata.alternates?.canonical).toBe("/u/casey-builds/log/i-turned-our-launch-checklist-into-one-agent-workflow");
+    expect(metadata.alternates?.canonical).toBe("https://casey-builds.myaiskilltutor.app/log/i-turned-our-launch-checklist-into-one-agent-workflow");
     expect(metadata.description).toBe("The brief, the workflow and what broke.");
     const og = metadata.openGraph as { type?: string; images?: Array<{ url: string; width: number; height: number }> };
     expect(og.type).toBe("article");

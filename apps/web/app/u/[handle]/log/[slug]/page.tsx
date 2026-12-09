@@ -4,6 +4,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
+import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { runtimeFindUserByHandle, runtimeFindUserById } from "@/lib/runtime";
 import { BRAND_NAME, BRAND_X_HANDLE, getSiteUrl } from "@/lib/site";
 import { findBuildLogPostBySlug } from "@/lib/build-log/store";
@@ -69,7 +70,10 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical:
+        learnerSiteCanonical({ handle: profile.handle, isPublic, path: `/log/${encodeURIComponent(post.slug)}` }) ?? path,
+    },
     openGraph: {
       title: post.title,
       description,
