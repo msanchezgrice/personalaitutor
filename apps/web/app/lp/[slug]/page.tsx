@@ -142,16 +142,22 @@ function ExampleCard({ landing }: { landing: AdLanding }) {
   );
 }
 
-function StepsCard() {
+function StepsCard({ threeSteps = false }: { threeSteps?: boolean }) {
   return (
     <div className="rm-card rm-card--raised rm-stack" style={{ gap: 12 }} aria-label="What happens in Model Lab">
       <p className="rm-kicker rm-kicker--muted">What happens in Model Lab</p>
-      {[
-        "Add 5+ samples of your writing (6+ unlocks the held-out test)",
-        "Train a LoRA adapter on a small open model",
-        "Watch the loss curve, then run a held-out test",
-        "Compare your model with the base on any prompt",
-      ].map((line, index) => (
+      {(threeSteps
+        ? [
+            "Add 5+ samples of your writing (6+ unlocks the held-out test)",
+            "Train a LoRA adapter on a small open model and watch the loss curve",
+            "Test it against the base: a held-out test and any prompt side by side",
+          ]
+        : [
+            "Add 5+ samples of your writing (6+ unlocks the held-out test)",
+            "Train a LoRA adapter on a small open model",
+            "Watch the loss curve, then run a held-out test",
+            "Compare your model with the base on any prompt",
+          ]).map((line, index) => (
         <div key={line} className="rm-row" style={{ gap: 12, alignItems: "baseline" }}>
           <span className="rm-h3 rm-accent" aria-hidden="true">{index + 1}</span>
           <p className="rm-p" style={{ margin: 0 }}>{line}</p>
@@ -218,7 +224,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
                   : "No coding. The Career Map is free and needs no account."}
               </p>
             </div>
-            {landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard />}
+            {landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard threeSteps={landing.id === "three_steps"} />}
           </div>
         </section>
 
