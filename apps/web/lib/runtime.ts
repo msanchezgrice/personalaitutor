@@ -3166,8 +3166,10 @@ export async function runtimeGetDashboardSummary(
     return memGetDashboardSummary(userId, activity, planModuleTitles);
   }
 
-  let profile = await runtimeFindUserById(userId);
-  if (!profile || seed?.email?.trim()) {
+  // With an email in the seed the profile is upserted anyway, so the plain
+  // lookup would be a wasted round trip.
+  let profile = seed?.email?.trim() ? null : await runtimeFindUserById(userId);
+  if (!profile) {
     profile = await getOrCreateProfile({
       userId,
       name: seed?.name ?? "New Learner",
@@ -3187,35 +3189,49 @@ export async function runtimeGetDashboardSummary(
     }
   }
 
-  let projects = await runtimeListProjectsByUser(profile.id);
-  if (!projects.length) {
-    const career = CAREER_PATHS.find((path) => path.id === profile.careerPathId);
-    // Seeded from plan week 1 + top gap when a linked report exists;
-    // otherwise the pre-spine generic starter copy (spine phase 2).
-    const starter = await getStarterProjectSeedForProfile({
-      learnerProfileId: profile.id,
-      careerPathName: career?.name ?? null,
-    });
+  const learner = profile;
+  const loadProjects = async () => {
+    let list = await runtimeListProjectsByUser(learner.id);
+    if (!list.length) {
+      const career = CAREER_PATHS.find((path) => path.id === learner.careerPathId);
+      // Seeded from plan week 1 + top gap when a linked report exists;
+      // otherwise the pre-spine generic starter copy (spine phase 2).
+      const starter = await getStarterProjectSeedForProfile({
+        learnerProfileId: learner.id,
+        careerPathName: career?.name ?? null,
+      });
 
-    await runtimeCreateProject({
-      userId: profile.id,
-      title: starter.title,
-      description: starter.description,
-      slug: "starter-build",
-    });
+      await runtimeCreateProject({
+        userId: learner.id,
+        title: starter.title,
+        description: starter.description,
+        slug: "starter-build",
+      });
 
-    projects = await runtimeListProjectsByUser(profile.id);
-  }
+      list = await runtimeListProjectsByUser(learner.id);
+    }
+    return list;
+  };
 
   const supabase = getSupabaseAdmin();
 
+  // Everything below needs only the profile id, so it is read in one round
+  // instead of one query after another.
   const [
+    projects,
+    daily,
+    activity,
+    planModuleTitles,
     { data: jobs },
     { data: events },
     { data: onboarding },
     { data: latestAssessment },
     { data: socialDrafts },
   ] = await Promise.all([
+    loadProjects(),
+    getLatestDailyUpdate(profile.id),
+    collectGamificationActivitySignalsSafe(profile.id),
+    getPlanModuleTitlesForProfile(profile.id),
     supabase
       .from("agent_jobs")
       .select("id,type,status,attempts,max_attempts,payload,created_at,updated_at,lease_until,last_error_code,project_id,learner_profile_id")
@@ -3262,7 +3278,6 @@ export async function runtimeGetDashboardSummary(
     return true;
   });
 
-  const daily = await getLatestDailyUpdate(profile.id);
   const latestEvents = filteredEvents.map((event) => ({
     id: event.id,
     jobId: event.job_id,
@@ -3280,7 +3295,6 @@ export async function runtimeGetDashboardSummary(
   const firstPublishedSocialDraft = socialRows
     .filter((row) => String(row.status || "").toLowerCase() === "published")
     .sort((a, b) => Date.parse(String(a.updated_at || a.created_at)) - Date.parse(String(b.updated_at || b.created_at)))[0];
-  const activity = await collectGamificationActivitySignalsSafe(profile.id);
   const gamification = buildDashboardGamification({
     user: profile,
     projects,
@@ -3316,7 +3330,7 @@ export async function runtimeGetDashboardSummary(
     latestEvents,
     moduleRecommendations: orderModuleTracksByPlan(
       MODULE_TRACKS.filter((track) => track.careerPathId === profile.careerPathId),
-      await getPlanModuleTitlesForProfile(profile.id),
+      planModuleTitles,
     ),
     dailyUpdate: daily,
     gamification,

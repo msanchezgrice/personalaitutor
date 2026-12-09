@@ -10,7 +10,7 @@ import { ReadinessScoreCard } from "@/components/readiness-score-card";
 import { WeeklyFocusCard } from "@/components/weekly-focus-card";
 import { YourRouteCard } from "@/components/dashboard/route-card";
 import { loadYourRouteCard } from "@/components/dashboard/route-data";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { buildOnboardingReportReturnUrl, sanitizeDashboardReturnTo } from "@/lib/billing";
 import { getDailyActionWithStreak } from "@/lib/daily-action";
 import { getWeeklyFocusCard } from "@/lib/plan-progress";
@@ -31,6 +31,72 @@ function readQueryParam(value: string | string[] | undefined) {
   return value ?? "";
 }
 
+type HomeCardsData = {
+  dailyActionView: Awaited<ReturnType<typeof getDailyActionWithStreak>> | null;
+  readinessCard: Awaited<ReturnType<typeof getReadinessScoreCard>> | null;
+  weeklyFocusCard: Awaited<ReturnType<typeof getWeeklyFocusCard>> | null;
+  yourRouteCard: Awaited<ReturnType<typeof loadYourRouteCard>> | null;
+};
+
+/**
+ * The four Home cards need only the learner's profile id, so they load side by
+ * side and alongside the dashboard summary rather than after it. Every loader
+ * keeps its own fallback, so this promise never rejects.
+ */
+async function loadHomeCards(learnerProfileId: string, published: boolean): Promise<HomeCardsData> {
+  const [dailyActionView, readinessCard, weeklyFocusCard, yourRouteCard] = await Promise.all([
+    // Today's action + streak (Phase 3.3/3.5) — read-only here; generation and
+    // completion go through /api/daily-action from the client card.
+    getDailyActionWithStreak({ learnerProfileId }).catch(() => null),
+    // AI-readiness score card (batch item 1) — the score is the product's spine.
+    // Read-only here; history lives in assessment_report_history. Failure
+    // degrades to the CTA state, never a crash.
+    getReadinessScoreCard(learnerProfileId).catch(() => ({ hasReport: false as const })),
+    // "This week's focus" card (spine phase 3): the learner's current 30-day
+    // plan week. Null (card hidden) for users without a linked plan — failure
+    // degrades to hidden, never a crash.
+    getWeeklyFocusCard(learnerProfileId).catch(() => null),
+    // "Your route" card (career map + Proof Studio, 2026-11-25): old title ->
+    // new title and the next proof step, or a prompt to draw a map. Failure
+    // degrades to hidden, never a crash.
+    loadYourRouteCard({ learnerProfileId, published }).catch(() => null),
+  ]);
+  return { dailyActionView, readinessCard, weeklyFocusCard, yourRouteCard };
+}
+
+/** Streams the Home cards in when they are ready; the rest of Home does not wait for them. */
+async function HomeCards({ cards }: { cards: Promise<HomeCardsData> }) {
+  const { dailyActionView, readinessCard, weeklyFocusCard, yourRouteCard } = await cards;
+  return (
+    <>
+      {yourRouteCard ? <YourRouteCard data={yourRouteCard} /> : null}
+
+      {readinessCard ? <ReadinessScoreCard card={readinessCard} /> : null}
+
+      {weeklyFocusCard ? <WeeklyFocusCard card={weeklyFocusCard} /> : null}
+
+      {dailyActionView ? (
+        <DailyActionCard
+          initialAction={
+            dailyActionView.action
+              ? {
+                  title: dailyActionView.action.title,
+                  minutes: dailyActionView.action.minutes,
+                  gapRef: dailyActionView.action.gapRef,
+                  artifactRef: dailyActionView.action.artifactRef,
+                  status: dailyActionView.action.status,
+                  scoreDelta: dailyActionView.action.scoreDelta,
+                  scoreDeltaReason: dailyActionView.action.scoreDeltaReason,
+                }
+              : null
+          }
+          initialStreak={dailyActionView.streak}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -45,10 +111,18 @@ export default async function DashboardPage({
   const autoStartBillingCheckout = readQueryParam(params.billing_resume) === "1";
   const resumeEmailDeliveryId = readQueryParam(params.email_delivery_id) || null;
   const resumeEmailCampaignKey = readQueryParam(params.email_campaign_key) || null;
-  const state = await getDashboardServerState({
+  const stateOptions = {
     checkoutSessionId: billingIntent === "success" ? checkoutSessionId : null,
     onboardingSessionId,
-  });
+  };
+  // Shared with the layout and with getDashboardServerState (React cache), so
+  // this does not add a round trip. It includes the career map link, so the
+  // route card below always reads a linked map.
+  const billingGate = await getDashboardBillingGateState(stateOptions);
+  const cardsProfile = billingGate.accessAllowed ? billingGate.profile : null;
+  // Started before the summary is awaited, so the cards load alongside it.
+  const homeCards = cardsProfile?.id ? loadHomeCards(cardsProfile.id, Boolean(cardsProfile.published)) : null;
+  const state = await getDashboardServerState(stateOptions);
 
   if (billingIntent === "success" && state.billing.accessAllowed && returnTo !== "/dashboard") {
     redirect(returnTo as Parameters<typeof redirect>[0]);
@@ -111,33 +185,6 @@ export default async function DashboardPage({
       })) ?? []);
   const hasAnyStartedStep = Boolean(summary?.projects.some((project) => project.moduleSteps.some((step) => step.status !== "not_started")));
   const shouldShowFtue = readQueryParam(params.welcome) === "1" || !hasAnyStartedStep;
-  // Today's action + streak (Phase 3.3/3.5) — read-only here; generation and
-  // completion go through /api/daily-action from the client card.
-  const dailyActionView =
-    state.billing.accessAllowed && user?.id
-      ? await getDailyActionWithStreak({ learnerProfileId: user.id }).catch(() => null)
-      : null;
-  // AI-readiness score card (batch item 1) — the score is the product's spine.
-  // Read-only here; history lives in assessment_report_history. Failure
-  // degrades to the CTA state, never a crash.
-  const readinessCard =
-    state.billing.accessAllowed && user?.id
-      ? await getReadinessScoreCard(user.id).catch(() => ({ hasReport: false as const }))
-      : null;
-  // "This week's focus" card (spine phase 3): the learner's current 30-day
-  // plan week. Null (card hidden) for users without a linked plan — failure
-  // degrades to hidden, never a crash.
-  const weeklyFocusCard =
-    state.billing.accessAllowed && user?.id
-      ? await getWeeklyFocusCard(user.id).catch(() => null)
-      : null;
-  // "Your route" card (career map + Proof Studio, 2026-11-25): old title ->
-  // new title and the next proof step, or a prompt to draw a map. Failure
-  // degrades to hidden, never a crash.
-  const yourRouteCard =
-    state.billing.accessAllowed && user?.id
-      ? await loadYourRouteCard({ learnerProfileId: user.id, published: Boolean(user.published) }).catch(() => null)
-      : null;
   return (
     <>
       <Suspense fallback={null}>
@@ -216,29 +263,10 @@ export default async function DashboardPage({
             </a>
           </div>
 
-          {yourRouteCard ? <YourRouteCard data={yourRouteCard} /> : null}
-
-          {readinessCard ? <ReadinessScoreCard card={readinessCard} /> : null}
-
-          {weeklyFocusCard ? <WeeklyFocusCard card={weeklyFocusCard} /> : null}
-
-          {dailyActionView ? (
-            <DailyActionCard
-              initialAction={
-                dailyActionView.action
-                  ? {
-                      title: dailyActionView.action.title,
-                      minutes: dailyActionView.action.minutes,
-                      gapRef: dailyActionView.action.gapRef,
-                      artifactRef: dailyActionView.action.artifactRef,
-                      status: dailyActionView.action.status,
-                      scoreDelta: dailyActionView.action.scoreDelta,
-                      scoreDeltaReason: dailyActionView.action.scoreDeltaReason,
-                    }
-                  : null
-              }
-              initialStreak={dailyActionView.streak}
-            />
+          {homeCards ? (
+            <Suspense fallback={null}>
+              <HomeCards cards={homeCards} />
+            </Suspense>
           ) : null}
 
           {shouldShowFtue ? (
