@@ -1,5 +1,5 @@
 import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
-import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
+import { CAREER_MAP_SIGNED_IN_HREF, PRICING_SIGNUP_HREF } from "@/lib/career-map/constants";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { TranslationList } from "@/components/remap/translation-list";
 import { HeroForm } from "./hero-form";
@@ -45,7 +45,7 @@ function ExampleChip() {
 
 export function LandingPage({ signedIn, remappedRoutes, guides }: LandingPageProps) {
   const routes = remappedRoutes.slice(0, 5);
-  const trialHref = signedIn ? CAREER_MAP_SIGNED_IN_HREF : CAREER_MAP_SIGNUP_HREF;
+  const trialHref = signedIn ? CAREER_MAP_SIGNED_IN_HREF : PRICING_SIGNUP_HREF;
 
   return (
     <div className={`rm ${styles.page}`} data-testid="landing-page" data-landing="remap">

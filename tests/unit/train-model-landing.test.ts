@@ -30,9 +30,10 @@ describe("train-your-own-model landing variant", () => {
     expect(page).not.toMatch(/\[(OPEN MODEL|MIN|N\])/);
   });
 
-  test("every call to action goes to the free career map", () => {
+  test("every main call to action goes to the trial, with the free map as the second choice", () => {
     const ctas = [...page.matchAll(/data-testid="(cta-train-model-[a-z]+)"/g)].map((match) => match[1]);
     expect(ctas.sort()).toEqual(["cta-train-model-footer", "cta-train-model-hero", "cta-train-model-pricing"]);
     expect(page).toContain('const MAP_HREF = "/map?from=model_lab"');
+    expect(page).toContain("Or map my career, free");
   });
 });

@@ -47,8 +47,14 @@ describe("train-your-own-model guides", () => {
     }
   });
 
-  test("no guide claims members can train a model in the product or names a vendor", () => {
+  test("no guide names the training vendor", () => {
     const body = JSON.stringify(trainModelGuideArticles);
-    expect(body).not.toMatch(/Model Lab|River|in the lab|our lab/i);
+    expect(body).not.toMatch(/River|in the lab|our lab/i);
+  });
+
+  test("the main guide points readers to Model Lab, which is live", () => {
+    const guide = trainModelGuideArticles[0];
+    expect(guide.resource?.href).toBe("/train-your-own-model");
+    expect(guide.resource?.label).toContain("Model Lab");
   });
 });

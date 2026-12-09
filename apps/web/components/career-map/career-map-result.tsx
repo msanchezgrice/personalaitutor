@@ -12,6 +12,7 @@ import {
 import { RouteMap } from "@/components/remap/route-map";
 import { RemapBrand, RemapSiteFooter } from "@/components/remap/site-chrome";
 import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
+import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import { CareerMapAutoRefresh, CareerMapCtaLink, CareerMapEmailForm, CareerMapViewTracking, CopyLinkButton, type CareerMapViewer } from "./career-map-actions";
 import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords, describeStoredFailure } from "./input-helpers";
 import styles from "./career-map.module.css";
@@ -93,9 +94,11 @@ export type CareerMapResultProps = {
   viewer: CareerMapViewer;
   /** Absolute share URL of this page. */
   shareUrl: string;
+  /** The visitor came in through a Model Lab ad page: lead with Model Lab. */
+  modelLabIntent?: boolean;
 };
 
-export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn, viewer, shareUrl }: CareerMapResultProps) {
+export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn, viewer, shareUrl, modelLabIntent = false }: CareerMapResultProps) {
   const resolved = resolveCareerMap(map);
   if (!resolved) {
     return <CareerMapFailedState reason="CAREER_MAP_INVALID_OUTPUT:UNKNOWN_TITLE_ID" />;
@@ -103,7 +106,9 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
   const { primary, line, alternates } = resolved;
   // Only the person who drew the map can save it by email; a visitor on a shared link cannot.
   const showEmailForm = !hasEmail && !signedIn && viewer === "owner";
-  const ctaHref = signupHref(signedIn);
+  // Visitors from a Model Lab ad came to train a model: their buttons open Model Lab, not the general Proof Studio hub.
+  const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
+  const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
   const evidenceCount = map.translations.length;
   const plan = map.proofPlan;
   const words = careerMapSourceWords(source);
@@ -117,7 +122,7 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
         cta={
           <CareerMapCtaLink
             href={ctaHref}
-            label={signedIn ? "Open Proof Studio" : "Start building"}
+            label={modelLabIntent ? (signedIn ? "Open Model Lab" : "Train it in Model Lab") : signedIn ? "Open Proof Studio" : "Start building"}
             mapId={mapId}
             titleId={primary.id}
             placement="header"
@@ -232,7 +237,11 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
             <h2 id="career-map-proof" className={styles.h2}>
               Your proof plan
             </h2>
-            <p className="rm-p">Three things to build, in this order. Each one closes a gap above.</p>
+            <p className="rm-p">
+              {modelLabIntent
+                ? "Three things to build, in this order, then the model you came to train. Each one closes a gap above."
+                : "Three things to build, in this order. Each one closes a gap above."}
+            </p>
           </div>
           <ol className={styles.proofCards}>
             <li className={styles.proofCard}>
@@ -246,18 +255,38 @@ export function CareerMapResult({ mapId, token, map, source, hasEmail, signedIn,
                 {plan.model.name}, tuned on your {plan.model.sampleType}
               </h3>
               <p className="rm-p">{plan.model.summary}</p>
-              <p className="rm-small">How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}. Nothing is retrained.</p>
+              <p className="rm-small">
+                How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}. To change the model&apos;s weights, train the same samples in Model Lab.
+              </p>
             </li>
             <li className={styles.proofCard}>
               <span className={styles.fieldLabelNew}>3. Build log</span>
               <h3 className={styles.h3}>{`“${plan.buildLog.firstPostTitle}”`}</h3>
               <p className="rm-p">{plan.buildLog.summary}</p>
             </li>
+            {modelLabIntent ? (
+              <li className={styles.proofCard} data-testid="career-map-model-lab-card">
+                <span className={styles.fieldLabelNew}>Then: Model Lab</span>
+                <h3 className={styles.h3}>Fine-tune a real model on your {plan.model.sampleType}</h3>
+                <p className="rm-p">
+                  Use the same samples to train a LoRA adapter on an open model, watch the loss curve, and compare your model with the untuned
+                  base on any prompt. Real fine-tuning: the weights change.
+                </p>
+              </li>
+            ) : null}
           </ol>
           <div className={styles.ctaRow}>
             <CareerMapCtaLink
               href={ctaHref}
-              label={signedIn ? "Start building in Proof Studio" : "Start building, free for 7 days"}
+              label={
+                modelLabIntent
+                  ? signedIn
+                    ? "Open Model Lab"
+                    : "Start the 7-day trial, open Model Lab"
+                  : signedIn
+                    ? "Start building in Proof Studio"
+                    : "Start building, free for 7 days"
+              }
               mapId={mapId}
               titleId={primary.id}
               placement="proof_plan"

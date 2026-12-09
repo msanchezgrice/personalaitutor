@@ -35,7 +35,11 @@ export type AdLanding = {
   chip: string;
   h1: string;
   lede: string;
-  /** "map" starts on the free Career Map; "trial" goes to sign-up, then Model Lab. */
+  /**
+   * "map" starts on the free Career Map; "trial" goes to sign-up, then Model Lab.
+   * Since the Dec 9 QA every ad page leads with the trial (the map stays as the
+   * free second button): map-first pages lost the Model Lab promise on the map.
+   */
   primaryCta: AdLandingCta;
   showExample: boolean;
   /** Optional role focus: changes the "what you build" cards order and copy. */
@@ -61,8 +65,8 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "For the interview question you keep getting",
     h1: "\"Have you ever fine-tuned a model?\" Next time, say yes.",
     lede:
-      "Train a small open model on your own past work, test it against the untuned base, and keep the results to walk an interviewer through. Start with a free Career Map that picks the model worth building for the job you want.",
-    primaryCta: "map",
+      "Train a small open model on your own past work, test it against the untuned base, and keep the results to walk an interviewer through. Not sure what to train? A free Career Map picks the model worth building for the job you want.",
+    primaryCta: "trial",
     showExample: false,
   },
   {
@@ -105,8 +109,8 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "For marketers",
     h1: "Your old campaign briefs can train an AI model.",
     lede:
-      "Turn them into a brief writer that sounds like you, and a résumé line you can explain in any interview. Start with a free Career Map: it reads your résumé and names the AI-era marketing title your work fits.",
-    primaryCta: "map",
+      "Turn them into a brief writer that sounds like you, and a résumé line you can explain in any interview. Want a second opinion first? A free Career Map reads your résumé and names the AI-era marketing title your work fits.",
+    primaryCta: "trial",
     showExample: true,
     role: "marketing",
   },
@@ -127,8 +131,8 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "Unmapped, not obsolete",
     h1: "Your experience isn't obsolete. Train it into a model.",
     lede:
-      "Fine-tune a small open model on your own past work. No code. First, a free Career Map shows which AI-era title your experience already fits, and which model is worth building for it.",
-    primaryCta: "map",
+      "Fine-tune a small open model on your own past work. No code. A free Career Map can show which AI-era title your experience already fits, and which model is worth building for it.",
+    primaryCta: "trial",
     showExample: false,
   },
   {
@@ -148,7 +152,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "Included in Career Builder · 7-day free trial",
     h1: "Fine-tune your first AI model. No code.",
     lede:
-      "Three steps: upload samples of your past work, train an open model on them, and compare it with the untuned base. Model Lab walks you through each one in plain language.",
+      "Three steps: paste in samples of your past work, train an open model on them, and compare it with the untuned base. Model Lab walks you through each one in plain language.",
     primaryCta: "trial",
     showExample: false,
   },
@@ -168,8 +172,7 @@ export function adLandingMapHref(landing: Pick<AdLanding, "id">): string {
 }
 
 /** Trial entry: sign up, then the billing gate, then Model Lab. */
-export const AD_LANDING_TRIAL_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof%2Flab&from=model_lab";
-export const AD_LANDING_SIGNED_IN_HREF = "/dashboard/proof/lab";
+export { MODEL_LAB_TRIAL_HREF as AD_LANDING_TRIAL_HREF, MODEL_LAB_SIGNED_IN_HREF as AD_LANDING_SIGNED_IN_HREF } from "@/lib/model-lab/intent";
 
 /**
  * The URL an ad should point at: the page plus UTM tags that identify the

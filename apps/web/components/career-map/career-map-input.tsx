@@ -8,6 +8,7 @@ import { trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
+import { isModelLabFrom, setModelLabIntentCookie } from "@/lib/model-lab/intent";
 import {
   CAREER_MAP_UPLOAD_ACCEPT,
   careerMapProgressMessage,
@@ -96,6 +97,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
     if (viewTracked.current) return;
     viewTracked.current = true;
     trackAdContentView({ contentName: "career_map_input", source: from ? "home_handoff" : "map_page" });
+    if (isModelLabFrom(from)) setModelLabIntentCookie();
   }, [from]);
 
   const text = texts[mode];

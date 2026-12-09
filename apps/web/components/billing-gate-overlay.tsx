@@ -28,6 +28,8 @@ export function BillingGateOverlay({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const returnToReport = returnToReportProp || "/onboarding?view=report";
+  // Visitors who signed up from a Model Lab ad land here on their way to the lab: lead with it.
+  const forModelLab = typeof returnTo === "string" && returnTo.startsWith("/dashboard/proof/lab");
   const autoStartedRef = useRef(false);
   const viewedRef = useRef(false);
 
@@ -112,20 +114,23 @@ export function BillingGateOverlay({
           <i className="fa-solid fa-credit-card text-xl"></i>
         </div>
         <h2 data-billing-gate-heading="1" className="text-3xl font-[Outfit] leading-tight text-white">
-          Your dashboard is ready. Start your 7-day free trial to unlock the paid experience.
+          {forModelLab
+            ? "Start your 7-day free trial and Model Lab opens next."
+            : "Your dashboard is ready. Start your 7-day free trial to unlock the paid experience."}
         </h2>
         <div data-billing-gate-subcopy="1" className="mt-4 space-y-3 text-left text-base leading-7 text-slate-100">
-          <p className="text-center text-slate-100">Pay to unlock features including:</p>
+          <p className="text-center text-slate-100">{forModelLab ? "What the trial includes:" : "Pay to unlock features including:"}</p>
           <ul className="space-y-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-slate-100 sm:text-base">
-            <li data-billing-gate-proof-studio="1">
-              Get Proof Studio: a public site, a voice model tuned on your own writing, and a build log of what you make
+            <li data-billing-gate-model-lab="1">
+              Model Lab: fine-tune a real open model on your own writing, watch it learn, and compare it with the untuned base
             </li>
-            <li>Get career-related AI news sent to you daily</li>
-            <li>Get suggested tweets that you can post to show your progress and your focus on AI</li>
-            <li>Get dedicated AI skills modules based on your career</li>
-            <li>Get a 24/7 dedicated AI tutor that can help with any questions</li>
+            <li data-billing-gate-proof-studio="1">
+              Proof Studio: a public site, a voice model tuned on your own writing, and a build log of what you make
+            </li>
+            <li>A weekly plan of AI skills modules for your new title, with a tutor to help</li>
+            <li>Daily AI news for your field, with cited sources</li>
           </ul>
-          <p className="text-center text-sm text-slate-200">Cancel anytime. Satisfaction guaranteed.</p>
+          <p className="text-center text-sm text-slate-200">Card required. Cancel before day 7 and you pay nothing.</p>
         </div>
         <div
           className="mt-6 grid gap-3 sm:grid-cols-2"

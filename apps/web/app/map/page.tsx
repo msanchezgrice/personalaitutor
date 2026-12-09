@@ -4,6 +4,7 @@ import { CAREER_MAP_TITLES } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
+import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF, isModelLabFrom } from "@/lib/model-lab/intent";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
 import styles from "@/components/career-map/career-map.module.css";
@@ -31,6 +32,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
   const seed = await getAuthSeed().catch(() => null);
   const from = first(params.from);
   const startWithUpload = first(params.upload) === "1";
+  const fromModelLab = isModelLabFrom(from);
+  const signedIn = Boolean(seed?.userId);
 
   const appLd = buildWebApplicationLd({
     name: `${BRAND_NAME} Career Map`,
@@ -51,7 +54,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
     <div className={`rm ${styles.pageRoot}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
-      <RemapSiteHeader signedIn={Boolean(seed?.userId)} hidePrimaryAction />
+      <RemapSiteHeader signedIn={signedIn} hidePrimaryAction />
       <main>
         <section className={`rm-container ${styles.inputSection}`} aria-labelledby="career-map-input-title">
           <div className={styles.inputIntro}>
@@ -62,6 +65,16 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             <p className="rm-lede">
               We read what you actually did, line by line, and map it to the AI-era job it fits. Your old title doesn&apos;t decide it; your work does.
             </p>
+            {fromModelLab ? (
+              <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
+                Here for Model Lab? The map picks the model worth training for your new title, and your result links straight to it. Already
+                know what to train?{" "}
+                <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
+                  {signedIn ? "Open Model Lab" : "Start the 7-day trial and open Model Lab"}
+                </a>
+                .
+              </p>
+            ) : null}
           </div>
           <div className={styles.inputPanel}>
             <CareerMapInput from={from} startWithUpload={startWithUpload} />

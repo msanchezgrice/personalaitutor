@@ -6,6 +6,13 @@
 /** Where "start building" sends a signed-out visitor. The sign-up page reads `from=map` to adjust its copy. */
 export const CAREER_MAP_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=map";
 
+/**
+ * Where the home page pricing button sends a signed-out visitor. `from=pricing`
+ * gives sign-up a plan panel; `from=map` would claim a map was saved when the
+ * visitor may never have drawn one.
+ */
+export const PRICING_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=pricing";
+
 /** Where the same call to action sends a signed-in visitor. */
 export const CAREER_MAP_SIGNED_IN_HREF = "/dashboard/proof";
 
