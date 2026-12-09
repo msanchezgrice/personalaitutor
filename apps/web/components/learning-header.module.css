@@ -1,0 +1,74 @@
+/*
+ * /learn and /tools header: the site header (RemapSiteHeader) plus one row of
+ * guide collections. Fixed, so the learn pages keep their top padding.
+ */
+.wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  min-height: 0;
+  background: transparent;
+}
+
+.tabs {
+  background: rgba(246, 248, 247, 0.96);
+  border-bottom: 1.5px solid var(--rm-hairline);
+}
+
+.tabsInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabsInner::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: none;
+  border: 1.5px solid var(--rm-border);
+  border-radius: 999px;
+  background: var(--rm-surface);
+  padding: 5px 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.wrap a.tab {
+  color: var(--rm-body);
+}
+
+.wrap a.tab:hover {
+  color: var(--rm-green-ink);
+  border-color: var(--rm-green-deep);
+}
+
+.wrap a.tabActive {
+  color: var(--rm-green-ink);
+  border-color: var(--rm-green);
+  background: var(--rm-green-wash);
+}
+
+.secondary {
+  flex: none;
+  margin-left: auto;
+  padding: 5px 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .secondary {
+    display: none;
+  }
+}
