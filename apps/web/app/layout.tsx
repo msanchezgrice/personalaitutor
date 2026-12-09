@@ -247,6 +247,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="icon" href="/assets/branding/logo-mark.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* The icon font's woff2 files are CORS requests to cdnjs, which need their own
+            connection beside the stylesheet's; open it while the stylesheet loads. */}
+        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap"
