@@ -92,6 +92,7 @@ export default async function DashboardChatPage({
         className="px-4 md:px-8 pb-2 z-10 flex-shrink-0"
         data-chat-starters="1"
         data-chat-module-id={focusModule?.id ?? undefined}
+        data-chat-project-id={activeProject?.id ?? undefined}
         data-chat-module-title={focusModule?.title ?? undefined}
       >
         <div className="max-w-4xl mx-auto">

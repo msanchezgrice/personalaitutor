@@ -74,8 +74,36 @@ function GalleryCard({ entry }: { entry: GalleryEntry }) {
 }
 
 function sparseNote(count: number) {
-  if (count === 0) return "No learner has published a site here yet. New sites show up as soon as their owners publish them.";
+  if (count === 0) return "Learner sites show up here as soon as their owners publish them. Until the first one goes live, here is a finished example.";
   return `The gallery is new. ${count === 1 ? "This is the one site" : `These are the ${count} sites`} learners have published so far.`;
+}
+
+/** The fictional example, shown in the grid's place while no learner site is live. */
+function ExamplePreviewCard({ example }: { example: ReturnType<typeof exampleProofSiteData> }) {
+  return (
+    <li className={`rm-card ${styles.card}`} data-testid="gallery-example-preview">
+      <span className={`rm-chip ${styles.exampleTag}`}>Example · fictional person</span>
+      <div className={styles.cardHead}>
+        <h2 className={`rm-h4 ${styles.name}`}>{example.name}</h2>
+        <p className={styles.title}>{example.newTitle}</p>
+      </div>
+      <p className={`rm-p ${styles.tagline}`}>{example.tagline}</p>
+      {example.translations.length ? (
+        <ul className={styles.highlights} aria-label="What their old work became">
+          {example.translations.slice(0, 2).map((row) => (
+            <li key={row.now} className="rm-chip">
+              {row.now}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className={styles.exampleActions}>
+        <a href={`/u/${EXAMPLE_PROOF_SITE_HANDLE}`} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="gallery-example-link">
+          Open the example site
+        </a>
+      </div>
+    </li>
+  );
 }
 
 export default async function GalleryPage() {
@@ -116,20 +144,32 @@ export default async function GalleryPage() {
         </section>
 
         <section className={`rm-container ${styles.list}`} aria-label="Published learner sites">
-          {entries.length ? (
-            <ul className={styles.grid} data-testid="gallery-sites">
-              {entries.map((entry) => (
-                <GalleryCard key={entry.handle} entry={entry} />
-              ))}
-            </ul>
-          ) : null}
-          {galleryIsSparse(entries.length) ? (
-            <p className={`rm-p ${styles.sparse}`} data-testid="gallery-sparse-note">
-              {sparseNote(entries.length)}
-            </p>
-          ) : null}
+          {entries.length === 0 ? (
+            <>
+              <p className={`rm-p ${styles.sparse}`} data-testid="gallery-sparse-note">
+                {sparseNote(0)}
+              </p>
+              <ul className={styles.grid} data-testid="gallery-sites">
+                <ExamplePreviewCard example={example} />
+              </ul>
+            </>
+          ) : (
+            <>
+              <ul className={styles.grid} data-testid="gallery-sites">
+                {entries.map((entry) => (
+                  <GalleryCard key={entry.handle} entry={entry} />
+                ))}
+              </ul>
+              {galleryIsSparse(entries.length) ? (
+                <p className={`rm-p ${styles.sparse}`} data-testid="gallery-sparse-note">
+                  {sparseNote(entries.length)}
+                </p>
+              ) : null}
+            </>
+          )}
         </section>
 
+        {entries.length ? (
         <section className={`rm-container ${styles.example}`} aria-labelledby="gallery-example-heading">
           <div className={`rm-card ${styles.exampleCard}`} data-testid="gallery-example">
             <span className="rm-chip">Example · fictional person</span>
@@ -144,6 +184,7 @@ export default async function GalleryPage() {
             </a>
           </div>
         </section>
+        ) : null}
 
         <section className={`rm-container ${styles.cta}`}>
           <h2 className="rm-h3">Build yours</h2>

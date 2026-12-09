@@ -155,14 +155,14 @@ describe("listGallerySites (data)", () => {
 });
 
 describe("/gallery page", () => {
-  test("with no real sites: an honest line, the example labelled and kept apart", async () => {
+  test("with no real sites: an honest line and the labelled example in the grid's place", async () => {
     mocks.listGallerySites.mockResolvedValueOnce([]);
     const html = renderToStaticMarkup(await GalleryPage());
     expect(html).toContain("Sites learners built");
     expect(html).toContain('data-testid="gallery-sparse-note"');
-    expect(html).toContain("No learner has published a site here yet.");
+    expect(html).toContain("Learner sites show up here as soon as their owners publish them.");
     expect(html).not.toContain('data-testid="gallery-site"');
-    expect(html).toContain('data-testid="gallery-example"');
+    expect(html).toContain('data-testid="gallery-example-preview"');
     expect(html).toContain("Example · fictional person");
     expect(html).toContain('href="/u/maya-ortiz"');
   });

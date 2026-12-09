@@ -102,7 +102,7 @@ export default async function DashboardProjectsPage() {
       activeTab="projects"
       headerTitle={(
         <span className="flex items-center gap-3">
-          <i className="fa-solid fa-folder-open text-amber-400 drop-shadow-[0_0_5px_rgba(251,191,36,0.5)]"></i>
+          <i className="fa-solid fa-folder-open text-emerald-400 drop-shadow-[0_0_5px_rgba(52,211,153,0.5)]"></i>
           Project Portfolio
         </span>
       )}
@@ -121,7 +121,7 @@ export default async function DashboardProjectsPage() {
         levelProgressText: state.sidebarLevel.progressText,
         levelSource: state.sidebarLevel.source,
       }}
-      decor={<div className="absolute top-0 right-1/4 w-[500px] h-[300px] bg-amber-500/10 blur-[120px] pointer-events-none"></div>}
+      decor={<div className="absolute top-0 right-1/4 w-[500px] h-[300px] bg-emerald-500/10 blur-[120px] pointer-events-none"></div>}
       hideHeaderActionsOnMobile
       headerActions={(
         <a
@@ -155,23 +155,23 @@ export default async function DashboardProjectsPage() {
           </h2>
           <a
             href="#pack-workbench"
-            className="glass-panel p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-amber-500/30 overflow-hidden relative cursor-pointer hover:bg-white/5 transition"
+            className="glass-panel p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-emerald-500/30 overflow-hidden relative cursor-pointer hover:bg-white/5 transition"
             data-analytics-event="projects_cta_clicked"
             data-analytics-cta="open_module_workbench"
             data-analytics-location="active_build"
             data-analytics-destination="#pack-workbench"
           >
-            <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-amber-500/5 to-transparent pointer-events-none"></div>
+            <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-500/5 to-transparent pointer-events-none"></div>
             <div className="flex items-start gap-4 md:gap-6 relative z-10 w-full">
-              <div className="w-16 h-16 rounded-xl border border-amber-500/50 p-1 flex-shrink-0 bg-black/40 shadow-[0_0_15px_rgba(251,191,36,0.2)] flex items-center justify-center">
-                <i className="fa-solid fa-layer-group text-3xl text-amber-400"></i>
+              <div className="w-16 h-16 rounded-xl border border-emerald-500/50 p-1 flex-shrink-0 bg-black/40 shadow-[0_0_15px_rgba(52,211,153,0.2)] flex items-center justify-center">
+                <i className="fa-solid fa-layer-group text-3xl text-emerald-400"></i>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col sm:flex-row gap-2 sm:items-center mb-1">
                   <h3 className="text-xl font-medium text-white">
                     {syncedActiveProject?.title || `Module: ${guide.moduleTitle}`}
                   </h3>
-                  <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold uppercase px-2 py-0.5 rounded border border-amber-500/30">
+                  <span className="text-[10px] bg-emerald-500/20 text-emerald-500 font-bold uppercase px-2 py-0.5 rounded border border-emerald-500/30">
                     {syncedActiveProject ? prettyProjectState(syncedActiveProject.state) : "Planned"}
                   </span>
                   <span className="text-[10px] bg-white/5 text-gray-400 font-bold uppercase px-2 py-0.5 rounded border border-white/10">
@@ -182,13 +182,13 @@ export default async function DashboardProjectsPage() {
                   {summarize(activeProject?.description, guide.whyThisModule)}
                 </p>
                 <div className="mt-4 md:hidden">
-                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-amber-400 mb-2">
+                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-emerald-400 mb-2">
                     <span>Progress</span>
                     <span>{activeProgressPct}%</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500"
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500"
                       style={{ width: `${activeProgressPct}%` }}
                     ></div>
                   </div>
@@ -198,9 +198,9 @@ export default async function DashboardProjectsPage() {
             <div className="relative w-16 h-16 md:mr-4 flex-shrink-0 items-center justify-center self-center md:self-auto hidden md:flex">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="18" cy="18" r="16" fill="none" className="stroke-current text-white/10" strokeWidth="2"></circle>
-                <circle cx="18" cy="18" r="16" fill="none" className="stroke-current text-amber-400" strokeWidth="2" strokeDasharray="100" strokeDashoffset={100 - activeProgressPct}></circle>
+                <circle cx="18" cy="18" r="16" fill="none" className="stroke-current text-emerald-400" strokeWidth="2" strokeDasharray="100" strokeDashoffset={100 - activeProgressPct}></circle>
               </svg>
-              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-amber-400">
+              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-emerald-400">
                 {activeProgressPct}%
               </div>
             </div>

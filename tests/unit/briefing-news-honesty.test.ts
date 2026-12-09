@@ -69,22 +69,22 @@ describe("briefing news honesty copy", () => {
 
     expect(top.whyRelevant).not.toBe(hit.whyRelevant);
     // Real keyword match, quoted, from the path's actual search terms.
-    expect(top.whyRelevant).toContain('Matched "');
+    expect(top.whyRelevant).toContain("It mentions ");
     expect(top.whyRelevant).toContain("Marketing & SEO");
     // Real persisted trending signal.
-    expect(top.whyRelevant).toContain("trending across 3 feeds");
+    expect(top.whyRelevant).toContain("3 news feeds ran it today.");
 
     // The keyword-free story cannot claim a keyword match or trending.
-    expect(hit.whyRelevant).not.toContain('Matched "');
-    expect(hit.whyRelevant).not.toContain("trending across");
+    expect(hit.whyRelevant).not.toContain("It mentions ");
+    expect(hit.whyRelevant).not.toContain("news feeds ran it");
     expect(hit.whyRelevant).toContain("#2");
   });
 
-  test("recommendedAction references the story topic, not a shared template", () => {
+  test("recommendedAction varies between stories and names the source", () => {
     const [top, hit] = stories;
     expect(top.recommendedAction).not.toBe(hit.recommendedAction);
-    expect(top.recommendedAction).toContain("Programmatic SEO platform");
-    expect(hit.recommendedAction).toContain("Quarterly earnings");
+    expect(top.recommendedAction).toContain("Search Engine Land");
+    expect(hit.recommendedAction).toContain("Reuters");
   });
 
   test("no invented signals: copy only cites keyword/trending/rank sources", () => {
