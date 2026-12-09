@@ -590,6 +590,16 @@ export async function listAssessmentReportsForProfile(
  * Idempotent: only unlinked rows are claimed; an already-linked assessment is
  * never reassigned.
  */
+/**
+ * Per-process memo of (profile, email) pairs linked recently. The dashboard
+ * runs the link on every page load; once a pair has been handled, the next
+ * few minutes of tab switches skip the database write. An assessment taken
+ * with that email afterwards is still picked up once the entry expires.
+ */
+const LINK_MEMO_TTL_MS = 10 * 60 * 1000;
+const LINK_MEMO_MAX = 1000;
+const linkedRecently = new Map<string, number>();
+
 export async function linkAnonymousAssessmentsToProfile(input: {
   learnerProfileId: string;
   email: string | null | undefined;
@@ -597,6 +607,17 @@ export async function linkAnonymousAssessmentsToProfile(input: {
   const learnerProfileId = cleanText(input.learnerProfileId, 80);
   const email = normalizeEmailAddress(input.email);
   if (!learnerProfileId || !email) return 0;
+
+  if (mode() !== "memory") {
+    const memoKey = `${learnerProfileId}|${email}`;
+    const at = linkedRecently.get(memoKey);
+    if (at && Date.now() - at < LINK_MEMO_TTL_MS) return 0;
+    if (linkedRecently.size >= LINK_MEMO_MAX) {
+      const oldest = linkedRecently.keys().next().value;
+      if (oldest) linkedRecently.delete(oldest);
+    }
+    linkedRecently.set(memoKey, Date.now());
+  }
 
   const now = new Date().toISOString();
 

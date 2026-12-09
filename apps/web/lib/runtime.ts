@@ -368,6 +368,19 @@ function safeHandle(input: string) {
     .slice(0, 40);
 }
 
+/** JSON with object keys sorted, so a jsonb value read back (Postgres reorders keys) compares equal. */
+function stableJson(value: unknown): string {
+  if (value === null || value === undefined) return "null";
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
 function parseAcquisition(input: unknown): AcquisitionAttribution | undefined {
   if (!input || typeof input !== "object") return undefined;
   const parsed = mergeAttribution(undefined, input as AcquisitionAttribution);
@@ -762,7 +775,9 @@ async function getOrCreateProfile(input: {
         parseAcquisition(existing.acquisition) ?? undefined,
         input.acquisition,
       );
-      if (mergedAcquisition) {
+      // Write only when the merge changed something: the dashboard passes
+      // the attribution cookie on every page load.
+      if (mergedAcquisition && stableJson(mergedAcquisition) !== stableJson(existing.acquisition ?? null)) {
         updates.acquisition = mergedAcquisition;
         existing.acquisition = mergedAcquisition as unknown as Record<string, unknown>;
       }
@@ -3157,6 +3172,13 @@ export async function runtimeGetDashboardSummary(
     avatarUrl?: string | null;
     email?: string | null;
   },
+  options?: {
+    /**
+     * The profile this request already loaded (the dashboard's billing check
+     * upserts it first). Skips a second upsert of the same row.
+     */
+    profile?: UserProfile | null;
+  },
 ): Promise<DashboardSummary | null> {
   if (mode() === "memory") {
     const [activity, planModuleTitles] = await Promise.all([
@@ -3168,7 +3190,12 @@ export async function runtimeGetDashboardSummary(
 
   // With an email in the seed the profile is upserted anyway, so the plain
   // lookup would be a wasted round trip.
-  let profile = seed?.email?.trim() ? null : await runtimeFindUserById(userId);
+  let profile =
+    options?.profile && options.profile.id
+      ? options.profile
+      : seed?.email?.trim()
+        ? null
+        : await runtimeFindUserById(userId);
   if (!profile) {
     profile = await getOrCreateProfile({
       userId,

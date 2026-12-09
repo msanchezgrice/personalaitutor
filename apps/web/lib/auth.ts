@@ -34,9 +34,25 @@ export async function getAuthUserId(req?: NextRequest) {
   return userIdFromProxyHeader(req);
 }
 
+/**
+ * Clerk profile details (name, email, avatar) for a user, kept per process for
+ * a few minutes. `currentUser()` is a network call to Clerk's API, and every
+ * dashboard tab needs these details, so without this each tab switch waited on
+ * Clerk. The user id itself always comes from the live session above; only the
+ * display details can be up to SEED_DETAILS_TTL_MS old.
+ */
+const SEED_DETAILS_TTL_MS = 5 * 60 * 1000;
+const SEED_DETAILS_MAX = 500;
+const seedDetailsCache = new Map<string, { at: number; seed: AuthSeed }>();
+
 export async function getAuthSeed(req?: NextRequest): Promise<AuthSeed | null> {
   const userId = await getAuthUserId(req);
   if (!userId) return null;
+
+  const cached = seedDetailsCache.get(userId);
+  if (cached && Date.now() - cached.at < SEED_DETAILS_TTL_MS) {
+    return { ...cached.seed };
+  }
 
   let name: string | undefined;
   let email: string | null | undefined;
@@ -61,11 +77,21 @@ export async function getAuthSeed(req?: NextRequest): Promise<AuthSeed | null> {
     // Use identity-only fallback.
   }
 
-  return {
+  const seed: AuthSeed = {
     userId,
     name,
     handleBase: handleBase || safeHandle(userId.slice(0, 16)),
     avatarUrl: avatarUrl ?? null,
     email: email ?? null,
   };
+  // Only a successful Clerk lookup is kept; the identity-only fallback is
+  // retried on the next request.
+  if (email || name) {
+    if (seedDetailsCache.size >= SEED_DETAILS_MAX) {
+      const oldest = seedDetailsCache.keys().next().value;
+      if (oldest) seedDetailsCache.delete(oldest);
+    }
+    seedDetailsCache.set(userId, { at: Date.now(), seed });
+  }
+  return { ...seed };
 }
