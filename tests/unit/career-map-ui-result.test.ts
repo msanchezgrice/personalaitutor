@@ -85,37 +85,39 @@ describe("career map result view", () => {
       expect(html).toContain(row.explanation);
     }
 
-    // Alternates from the catalog
-    expect(html).toContain("Your 3 matched roles");
+    // Alternates from the catalog (strictly 3 roles total)
+    expect(html).toContain("Your 3 matched AI-era roles");
     expect(html).toContain("Lifecycle Automation Lead");
     expect(html).toContain("AI Content Strategist");
+    expect(html).toContain("What counted from what you wrote");
     expect(html).toContain(EXAMPLE_CAREER_MAP.alternates[0].reason.replace(/'/g, "&#x27;"));
 
     // Gaps
     expect(html).toContain("What you wrote doesn&#x27;t show yet");
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(html).toContain(gap.gap);
 
-    // Proof plan + CTA
-    expect(html).toContain("Your live proof project &amp; studio plan");
-    expect(html).toContain("1. Live proof site");
+    // Proof plan + CTA (truthful profile & build plan, no fake live tools/badges/pay ranges)
+    expect(html).toContain("Your profile &amp; build plan");
+    expect(html).toContain("1. Proof site");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.site.headline);
     expect(html).toContain("2. Voice model");
     expect(html).toContain("maya-voice, tuned on your launch emails");
     expect(html).toContain(VOICE_MODEL_METHOD_LABEL.toLowerCase());
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
-    expect(html).toContain("Start building for Go-to-Market Engineer, free for 7 days");
-    expect(html).toContain("Free for 7 days, then $49.99/month (or $299/year). Card required. Cancel any time before day 7 and you pay nothing.");
+    expect(html).toContain("Start 7-day free trial");
+    expect(html).toContain("7-day free trial, then $49.99/mo (cancel anytime).");
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
+    expect(html).not.toContain("Includes verified skill badge");
+    expect(html).not.toContain("BLS OEWS");
+    expect(html).not.toContain("LinkedIn / Indeed search strings");
 
-    // Save + share + disclaimer (non-creepy Section A4 #save + Proof Plan capture)
-    expect(html).toContain("Keep this map — and start on Go-to-Market Engineer.");
-    expect(html).toContain("Email my map + start my free 7 days →");
-    expect(html).toContain("Just want the map? Email it to me without the trial");
-    expect(html).toContain("What your 7 days cover");
-    expect(html).toContain("Just want the map? Email me a copy");
+    // Save + share + disclaimer (strict two-step #save: email alone first, no combined card button)
+    expect(html).toContain("Keep this map for Go-to-Market Engineer");
+    expect(html).toContain("Send my Career Map");
+    expect(html).not.toContain("Email my map + start my free 7 days");
+    expect(html).toContain("Not ready for the trial? Email me my map");
     expect(html).toContain('data-testid="career-map-email-form-proof"');
-    expect(html).toContain("Email me my map");
     expect(html).toContain('href="#save"');
     expect(html).toContain("Copy link");
     expect(html).toContain(CAREER_MAP_DISCLAIMER);
@@ -125,7 +127,7 @@ describe("career map result view", () => {
 
   test("hides the email form when the map already has an email", () => {
     const html = render({ hasEmail: true });
-    expect(html).not.toContain("Email me my map");
+    expect(html).not.toContain("Send my Career Map");
     expect(html).not.toContain('href="#save"');
     expect(html).toContain(CAREER_MAP_DISCLAIMER);
     expect(html).toContain('data-testid="career-map-cta-header"');
@@ -133,7 +135,7 @@ describe("career map result view", () => {
 
   test("signed-in viewers get the Proof Studio href and no email form", () => {
     const html = render({ signedIn: true });
-    expect(html).not.toContain("Email me my map");
+    expect(html).not.toContain("Send my Career Map");
     expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
     expect(html).not.toContain(escapeHref(CAREER_MAP_SIGNUP_HREF));
     expect(html).toContain("Start building in Proof Studio");

@@ -45,7 +45,7 @@ describe("home page", () => {
   test("metadata uses the new title and the hero description", () => {
     expect(metadata.title).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
     expect(metadata.description).toBe(
-      "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, we translate your experience into AI-era roles you already qualify to grow into, rewrite how you talk about it, and show you the one live project that proves it.",
+      "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, get 3 matched AI-era roles grounded in your work, guided skill modules for the gaps, and a plan for a shareable profile page.",
     );
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);

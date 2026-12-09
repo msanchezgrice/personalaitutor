@@ -17,8 +17,6 @@ export * from "./streaks";
 export * from "./weekly-report-email";
 export * from "./winback-email";
 export * from "./career-map";
-export * from "./career-map-catalog";
-export * from "./career-map-compare";
 export * from "./proof-studio";
 export * from "./curriculum-types";
 export * from "./curriculum";

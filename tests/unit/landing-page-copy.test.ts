@@ -41,12 +41,16 @@ describe("landing page copy", () => {
     expect(body).toContain("For experienced professionals moving into AI-era work");
     expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
     expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
+    expect(body).toContain("get 3 matched AI-era roles grounded in your work");
     expect(body).toContain("What did you do before?");
     expect(body).toContain("Remap my résumé — free");
     expect(body).toContain("Upload résumé (PDF or Word)");
     expect(body).toContain("See a sample Career Map →");
     expect(body).toContain("PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.");
     expect(body).toContain("Built for people who have run the real thing: plants, fleets, city programs, fraud queues, case files, front offices.");
+    expect(body).not.toContain("four matching AI-era roles");
+    expect(body).not.toContain("search strings");
+    expect(body).not.toContain("verified skill badge");
     expect(html.match(/<h1\b/g)).toHaveLength(1);
   });
 
@@ -56,7 +60,7 @@ describe("landing page copy", () => {
       "You don't have an experience problem",
       "The short version",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
-      "Remap. Polish. Show live proof.",
+      "Remap. Practice. Share your profile.",
       "Maya's translation",
       "Then we help you prove it",
       "A site of your own",

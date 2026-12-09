@@ -65,7 +65,7 @@ export function CareerMapCtaLink({
   label: string;
   mapId: string;
   titleId: string;
-  placement: "proof_plan" | "header";
+  placement: "proof_plan" | "header" | "save_card_step2";
   className?: string;
   testId?: string;
 }) {
@@ -150,40 +150,12 @@ export function CopyLinkButton({ url, className }: { url: string; className?: st
   );
 }
 
-export function CopyTextButton({ value, label = "Copy", testId }: { value: string; label?: string; testId?: string }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2000);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(value);
-        setCopied(true);
-        return;
-      }
-    } catch {
-      // Fallback below
-    }
-    if (legacyCopy(value)) setCopied(true);
-  }
-
-  return (
-    <button type="button" className={styles.copyInlineBtn} onClick={copy} data-testid={testId}>
-      {copied ? "Copied" : label}
-    </button>
-  );
-}
-
 type EmailResponse = { ok?: boolean; emailed?: boolean; error?: { code?: string } };
 
 export type CareerMapEmailFormProps = {
   token: string;
   mapId: string;
+  topRoleId?: string;
   topRoleTitle?: string;
   signupHref?: string;
   placement?: "top" | "proof_plan";
@@ -194,10 +166,17 @@ export type CareerMapEmailFormProps = {
   buttonVariant?: "primary" | "ink";
 };
 
+/**
+ * Strict two-step save block:
+ *  Step 1: Email alone first ("Send my Career Map" — zero card, zero contact lookups).
+ *  Step 2: After email is saved, show confirmation plus a separate, transparent
+ *          7-day trial offer ("7-day free trial, then $49.99/mo (cancel anytime)").
+ */
 export function CareerMapEmailForm({
   token,
   mapId,
-  topRoleTitle = "your top match",
+  topRoleId = "",
+  topRoleTitle = "your target role",
   signupHref = CAREER_MAP_SIGNUP_HREF,
   placement = "top",
   inputId = "save-email",
@@ -207,9 +186,9 @@ export function CareerMapEmailForm({
   buttonVariant = "primary",
 }: CareerMapEmailFormProps) {
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState<"trial" | "map_only" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ emailed: boolean; intent: "trial" | "map_only" } | null>(null);
+  const [result, setResult] = useState<{ emailed: boolean; savedEmail: string } | null>(null);
   const syncEventName = `aitutor:career-map-email:${mapId}`;
   const errorId = `${inputId}-error`;
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -217,85 +196,52 @@ export function CareerMapEmailForm({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onSynced = (event: Event) => {
-      const detail = (event as CustomEvent<{ emailed?: boolean; intent?: "trial" | "map_only" }>).detail;
+      const detail = (event as CustomEvent<{ emailed?: boolean; savedEmail?: string }>).detail;
       if (detail) {
-        setResult({ emailed: Boolean(detail.emailed), intent: detail.intent === "trial" ? "trial" : "map_only" });
+        setResult({
+          emailed: Boolean(detail.emailed),
+          savedEmail: typeof detail.savedEmail === "string" ? detail.savedEmail : "",
+        });
       }
     };
     window.addEventListener(syncEventName, onSynced);
     return () => window.removeEventListener(syncEventName, onSynced);
   }, [syncEventName]);
 
-  async function saveEmailRequest(intent: "trial" | "map_only"): Promise<{ ok: boolean; emailed: boolean }> {
-    const res = await fetch(`/api/career-map/${encodeURIComponent(token)}/email`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ email: email.trim(), intent }),
-    });
-    const data = (await res.json().catch(() => ({}))) as EmailResponse;
-    if (!res.ok || !data.ok) {
-      if (intent === "trial" && data.error?.code === "CAREER_MAP_EMAIL_LOCKED") {
-        return { ok: true, emailed: false };
-      }
-      setError(describeCareerMapEmailError({ code: data.error?.code ?? null, status: res.status }));
-      return { ok: false, emailed: false };
-    }
-    const emailed = Boolean(data.emailed);
-    captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement, intent });
-    trackAdCareerMapEmailSaved({ emailed });
-    return { ok: true, emailed };
-  }
-
-  async function submitTrial(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (placement === "proof_plan") {
-      await submitMapOnly();
-      return;
-    }
-    if (!isLikelyEmail(email)) {
+    const trimmed = email.trim();
+    if (!isLikelyEmail(trimmed)) {
       setError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
       emailInputRef.current?.focus();
       return;
     }
-    setBusy("trial");
+    setBusy(true);
     setError(null);
     try {
-      const saved = await saveEmailRequest("trial");
-      if (!saved.ok) return;
-      captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, placement: "save_card_trial", href: signupHref });
-      trackAdCareerMapSignupClicked({ placement: "save_card_trial" });
-      if (typeof window !== "undefined") {
-        window.location.assign(signupHref);
+      const res = await fetch(`/api/career-map/${encodeURIComponent(token)}/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email: trimmed, intent: "map_only" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as EmailResponse;
+      if (!res.ok || !data.ok) {
+        setError(describeCareerMapEmailError({ code: data.error?.code ?? null, status: res.status }));
+        return;
       }
+      const emailed = Boolean(data.emailed);
+      setResult({ emailed, savedEmail: trimmed });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed, savedEmail: trimmed } }));
+      }
+      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement, intent: "map_only" });
+      trackAdCareerMapEmailSaved({ emailed });
     } catch {
       setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
     } finally {
-      setBusy(null);
-    }
-  }
-
-  async function submitMapOnly() {
-    if (busy) return;
-    if (!isLikelyEmail(email)) {
-      setError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
-      emailInputRef.current?.focus();
-      return;
-    }
-    setBusy("map_only");
-    setError(null);
-    try {
-      const saved = await saveEmailRequest("map_only");
-      if (!saved.ok) return;
-      setResult({ emailed: saved.emailed, intent: "map_only" });
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed: saved.emailed, intent: "map_only" } }));
-      }
-    } catch {
-      setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
-    } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
@@ -307,41 +253,62 @@ export function CareerMapEmailForm({
   const resolvedHeading =
     heading ??
     (placement === "proof_plan"
-      ? "Not ready for the trial? Email me my map"
-      : `Keep this map — and start on ${topRoleTitle}.`);
+      ? "Want a copy of your map in your inbox?"
+      : `Keep this map for ${topRoleTitle}`);
   const resolvedDescription =
     description ??
-    (placement === "proof_plan"
-      ? "Keep your free map link in your inbox so you can revisit your route, gaps and proof plan anytime."
-      : "Save your results, unlock the two-week skill checklist, and build the live project from this map with tailored AI feedback. Or just email yourself a copy.");
+    "We'll email you the link to your 3-role Career Map so you never lose it. No card required.";
 
   if (result) {
     return (
       <div className={cardClassName} role="status" data-testid="career-map-email-confirmed">
         <div className={styles.saveCopy}>
-          <h2 className={styles.h3}>{result.emailed ? "Check your inbox" : "Saved"}</h2>
+          <h2 className={styles.h3}>
+            {result.emailed ? "Check your inbox — Career Map sent" : "Career Map saved"}
+          </h2>
           <p className="rm-p">
             {result.emailed
-              ? "We sent the link to this map — no external lookups, no spam."
-              : "We saved your email with this map, but the email did not go out just now. Bookmark this page so you have the link."}
+              ? `We emailed your Career Map link${result.savedEmail ? ` to ${result.savedEmail}` : ""}. No outside contact lookups, no spam.`
+              : "We saved your email with this map, though the email could not go out just now. Bookmark this page so you keep the link."}
           </p>
         </div>
         {placement === "top" ? (
-          <a href={signupHref} className="rm-btn rm-btn--primary rm-btn--sm">
-            Start my free 7 days →
-          </a>
+          <div className={styles.trialStep2Box} data-testid="career-map-trial-offer">
+            <div className={styles.trialStep2Copy}>
+              <h3 className={styles.trialStep2Heading}>
+                Optional next step: start building toward {topRoleTitle}
+              </h3>
+              <p className="rm-small">
+                Unlock Career Builder: guided skill modules for the gaps on your map, an AI tutor that knows your background, and your shareable profile page.
+              </p>
+            </div>
+            <div className={styles.trialStep2Actions}>
+              <CareerMapCtaLink
+                href={signupHref}
+                label="Start 7-day free trial →"
+                mapId={mapId}
+                titleId={topRoleId}
+                placement="save_card_step2"
+                className="rm-btn rm-btn--primary"
+                testId="career-map-trial-step2-cta"
+              />
+              <p className="rm-small" data-testid="career-map-save-trial-terms">
+                7-day free trial, then $49.99/mo (cancel anytime). Card required to start; annual option ($299/yr) available at checkout.
+              </p>
+            </div>
+          </div>
         ) : null}
       </div>
     );
   }
 
   return (
-    <form className={cardClassName} onSubmit={submitTrial} noValidate data-testid={testId} data-email-placement={placement}>
+    <form className={cardClassName} onSubmit={submit} noValidate data-testid={testId} data-email-placement={placement}>
       <div className={styles.saveCopy}>
         <h2 className={styles.h3}>{resolvedHeading}</h2>
         <p className="rm-p">{resolvedDescription}</p>
         <p className="rm-small" data-testid={placement === "top" ? "career-map-email-note" : "career-map-email-note-proof"}>
-          We use your email to send your map and your login. That&apos;s it. We don&apos;t sell or share it, no outside contact lookups run, and you can unsubscribe in one click.{" "}
+          We use your email only to send your Career Map link. No card required, no outside contact lookups run, and we don&apos;t sell or share your email.{" "}
           <a href="/privacy#career-map">Privacy Policy</a>
         </p>
       </div>
@@ -370,43 +337,12 @@ export function CareerMapEmailForm({
         <button
           type="submit"
           className={`${btnClassName} ${styles.saveButton}`}
-          disabled={Boolean(busy)}
-          data-testid={placement === "top" ? "career-map-email-trial-submit" : "career-map-email-submit-proof"}
+          disabled={busy}
+          data-testid={placement === "top" ? "career-map-email-submit" : "career-map-email-submit-proof"}
         >
-          {placement === "proof_plan"
-            ? busy
-              ? "Sending"
-              : "Email me my map"
-            : busy === "trial"
-              ? "Saving & continuing…"
-              : "Email my map + start my free 7 days →"}
+          {busy ? "Sending…" : "Send my Career Map"}
         </button>
       </div>
-
-      {placement === "top" ? (
-        <div className={styles.saveExtras}>
-          <p className="rm-small" data-testid="career-map-save-trial-terms">
-            Free for 7 days, then $49.99/month (or $299/year). Card required. Cancel any time before day 7 and you pay nothing. We&apos;ll send a reminder before your trial ends (around day 5).
-          </p>
-          <div className={styles.saveBenefitBox}>
-            <span className={styles.saveBenefitTitle}>What your 7 days cover</span>
-            <ul className={styles.saveBenefitList}>
-              <li>Build one real proof project in your field (live mini-tool, audit, or case study + verified skill badge)</li>
-              <li>Work through your targeted two-week checklist (only what you&apos;re missing — about 30 min each)</li>
-              <li>Get tailored feedback on your résumé rewrites, voice model, and interview answers</li>
-            </ul>
-          </div>
-          <button
-            type="button"
-            className={styles.saveMapOnlyBtn}
-            onClick={submitMapOnly}
-            disabled={Boolean(busy)}
-            data-testid="career-map-email-submit"
-          >
-            {busy === "map_only" ? "Emailing your map…" : "Just want the map? Email it to me without the trial"}
-          </button>
-        </div>
-      ) : null}
 
       {error ? (
         <p id={errorId} className={`rm-alert rm-alert--error ${styles.saveStatus}`} role="alert">

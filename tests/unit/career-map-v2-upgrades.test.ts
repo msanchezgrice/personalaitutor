@@ -1,13 +1,15 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
+import React, { createElement } from "react";
+import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
 import { NextRequest } from "../../apps/web/node_modules/next/server.js";
 import {
-  CAREER_MAP_TITLES,
-  compareCareerMaps,
-  computeResumeOverlap,
   EXAMPLE_CAREER_MAP_INPUT,
-  formatBlsBenchmark,
+  isShortOneLineCareerMapInput,
+  type CareerMap,
 } from "@aitutor/shared";
 import { HONEST_EXAMPLE_MAP } from "./career-map-fixtures";
+
+(globalThis as { React?: typeof React }).React = React;
 
 const mockGetAuthSeed = vi.fn();
 
@@ -15,130 +17,141 @@ vi.mock("@/lib/auth", () => ({
   getAuthSeed: () => mockGetAuthSeed(),
 }));
 
-import { evaluateCareerMapOutput } from "@/lib/career-map/generate";
+vi.mock("@/lib/analytics", () => ({
+  captureAnalyticsEvent: vi.fn(),
+  getOrCreateFunnelVisitorId: vi.fn(() => "visitor_test"),
+}));
+
+vi.mock("../../apps/web/node_modules/next/navigation.js", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+import { buildCareerMapPrompt, evaluateCareerMapOutput } from "@/lib/career-map/generate";
 import { resetCareerMapStateForTests } from "@/lib/career-map/store";
 import { POST as createMapPost } from "../../apps/web/app/api/career-map/route";
 import { DELETE as deleteMapRoute, GET as getMapRoute } from "../../apps/web/app/api/career-map/[token]/route";
 import { getStripeServerClient, sendTrialEndingReminderEmail } from "@/lib/stripe-server";
+import { CareerMapResult } from "../../apps/web/components/career-map/career-map-result";
 
-describe("career map v2 upgrades", () => {
-  test("every catalog title maps to a verified May 2025 BLS OEWS benchmark", () => {
-    for (const entry of CAREER_MAP_TITLES) {
-      const bench = formatBlsBenchmark(entry.id);
-      expect(bench, entry.id).not.toBeNull();
-      expect(bench!.citationText).toContain("BLS OEWS");
-      expect(bench!.citationText).toContain("May 2025");
-      expect(bench!.rangeText).toMatch(/^\$[\d,]+–\$[\d,]+$/);
-    }
-  });
+describe("lean truthful career map upgrades", () => {
+  test("short 1-line inputs like Detection & Investigative Analyst Sr., currently Security Professional succeed with grounded quotes", () => {
+    const shortInput = "Detection & Investigative Analyst Sr., currently Security Professional";
+    expect(isShortOneLineCareerMapInput(shortInput)).toBe(true);
+    expect(isShortOneLineCareerMapInput(EXAMPLE_CAREER_MAP_INPUT)).toBe(false);
 
-  test("evaluateCareerMapOutput validates deep fields, grounds quotes with spans, and blocks invented bullet metrics", () => {
-    const richAnswer = {
-      ...structuredClone(HONEST_EXAMPLE_MAP),
+    const prompt = buildCareerMapPrompt({ inputText: shortInput });
+    expect(prompt).toContain("THREE AI-era job titles");
+    expect(prompt).toContain("give 1 to 3 translations");
+
+    const oneLineAnswer = {
       inputKind: "work",
-      evidenceLedger: [
-        {
-          id: "f1",
-          type: "quantified_result",
-          quote: "Planned 4 global game launches",
-          signals: ["campaign orchestration", "cross-functional delivery"],
-        },
-        {
-          id: "f2",
-          type: "responsibility",
-          quote: "Wrote player emails to 12M players",
-          signals: ["editorial review", "stakeholder alignment"],
-        },
-      ],
+      person: {
+        displayName: null,
+        previousTitle: "Detection & Investigative Analyst Sr.",
+        previousField: "Investigations",
+        yearsExperience: null,
+      },
       primary: {
-        ...HONEST_EXAMPLE_MAP.primary,
-        whatCounted: ["Planned 4 global game launches", "Ran paid campaigns on 6 ad networks"],
-        titleVariants: ["Go-to-Market Automation Lead", "Growth Systems Manager"],
-        searchStrings: ['"GTM engineer" OR "growth automation"', '"marketing operations" AI workflows'],
-        bulletRewrites: [
-          {
-            before: "Planned 4 global game launches and coordinated asset handoffs.",
-            after: "Structured 4 multi-team launch checklists and approval flows to support automated GTM workflows [add time saved].",
-            evidence: "Planned 4 global game launches",
-          },
-          {
-            before: "Invented fake metric bullet.",
-            after: "Cut launch prep time by 94% across 18 departments.",
-            evidence: "Planned 4 global game launches",
-          },
-        ],
-        polishChecklist: [
-          { skill: "Map one launch brief into an n8n workflow", durationLabel: "About 30 min", stepHint: "Draft steps only" },
-          { skill: "Write 10 test prompts for brand tone QA", durationLabel: "About 30 min" },
-        ],
-        liveProofProject: {
-          title: "Launch Readiness Checklist & QA Router",
-          artifactType: "Interactive workflow audit",
-          whatItDoes: "Checks campaign launch briefs against studio tone rules before approvals.",
-          whatItProves: "Shows structured launch rigor translated into repeatable quality checks.",
-          buildSteps: [
-            "List the 4 global game launches approval gates",
-            "Write pass/fail rubric checks for player messaging",
-          ],
-          interviewTalkTrack: "Running 4 launches is groundwork for designing repeatable automated review gates.",
-        },
-        honestNote: "Fewer roles use the exact title Go-to-Market Engineer outside software teams, so filter by Growth Systems as well.",
+        titleId: "ai-policy-analyst",
+        fit: "good",
+        summary: "Your investigative analyst and security experience is strong groundwork for policy and risk escalation review.",
+        whatCounted: ["Detection & Investigative Analyst Sr.", "made up hallucinated quote"],
       },
       alternates: [
-        HONEST_EXAMPLE_MAP.alternates[0],
-        HONEST_EXAMPLE_MAP.alternates[1],
         {
-          titleId: "creative-ops-engineer",
+          titleId: "ai-quality-lead",
           fit: "good",
-          reason: "Fits if you lean toward ad-network testing and creative production workflows.",
-          whatCounted: ["Ran paid campaigns on 6 ad networks"],
+          reason: "Fits if you want to run review queues and quality gates, leaning on your analyst background.",
+          whatCounted: ["Detection & Investigative Analyst Sr"],
+        },
+        {
+          titleId: "ai-operations-lead",
+          fit: "stretch",
+          reason: "Fits if you lean toward physical and operational security workflows.",
+          whatCounted: ["Security Professional"],
         },
       ],
+      translations: [
+        {
+          before: "Worked as a Detection & Investigative Analyst Sr.",
+          evidence: "Detection & Investigative Analyst Sr.",
+          now: "Evaluating risk and safety rules",
+          explanation: "Investigative review work is direct groundwork for auditing flagged outputs.",
+        },
+        {
+          before: "Currently working as a Security Professional",
+          evidence: "currently Security Professional",
+          now: "Monitoring operational escalation queues",
+          explanation: "Frontline security work carries over to incident triage and escalation rules.",
+        },
+      ],
+      gaps: [
+        { gap: "No day-to-day task examples beyond your job titles yet", closeWith: "Add 2 to 3 specific workflows you handled to sharpen this map." },
+        { gap: "No public write-up showing your review rubric", closeWith: "Write one short case review check in Proof Studio." },
+      ],
+      proofPlan: {
+        site: { headline: "Risk and quality reviewer for operational AI", summary: "A page that shows your investigative background and review work." },
+        model: { name: "analyst-voice", sampleType: "incident summaries", summary: "Paste 10 or more short incident summaries or handoff notes you wrote." },
+        buildLog: { firstPostTitle: "How I audit flagged cases with a repeatable checklist", summary: "Your first post: the checklist and what human review catches." },
+      },
     };
 
-    const evaluation = evaluateCareerMapOutput(JSON.stringify(richAnswer), EXAMPLE_CAREER_MAP_INPUT);
+    const evaluation = evaluateCareerMapOutput(JSON.stringify(oneLineAnswer), shortInput);
     expect(evaluation.ok).toBe(true);
     if (!evaluation.ok) return;
 
-    expect(evaluation.map.alternates).toHaveLength(3);
-    expect(evaluation.map.evidenceLedger?.[0].span).toBeTruthy();
-    // Bullet #1 keeps [add time saved] without invented numbers; bullet #2 with 94% & 18 was stripped.
-    expect(evaluation.map.primary.bulletRewrites).toHaveLength(1);
-    expect(evaluation.map.primary.bulletRewrites?.[0].after).toContain("[add time saved]");
-    expect(evaluation.map.primary.liveProofProject?.title).toBe("Launch Readiness Checklist & QA Router");
+    expect(evaluation.map.alternates).toHaveLength(2);
+    expect(evaluation.map.translations).toHaveLength(2);
+    // Ungrounded quote inside primary.whatCounted was dropped cleanly while the grounded quote stayed.
+    expect(evaluation.map.primary.whatCounted).toEqual(["Detection & Investigative Analyst Sr"]);
+    expect(evaluation.map.alternates[0].whatCounted).toEqual(["Detection & Investigative Analyst Sr"]);
+    expect(evaluation.map.alternates[1].whatCounted).toEqual(["Security Professional"]);
+
+    // Renders all 3 matched roles + "What counted" quotes + non-blocking 1-line hint cleanly.
+    const html = renderToStaticMarkup(
+      createElement(CareerMapResult, {
+        mapId: "map-short",
+        token: "tok_shortinput123456",
+        map: evaluation.map as CareerMap,
+        source: "describe",
+        hasEmail: false,
+        signedIn: false,
+        viewer: "owner",
+        isShortInput: true,
+        shareUrl: "https://www.myaiskilltutor.com/map/tok_shortinput123456",
+      }),
+    );
+    expect(html).toContain("Your 3 matched AI-era roles");
+    expect(html).toContain("What counted from what you wrote");
+    expect(html).toContain("Security Professional");
+    expect(html).toContain("Send my Career Map");
+    expect(html).toContain("add 2–3 specific tasks to sharpen your matches");
+    expect(html).not.toContain("made up hallucinated quote");
   });
 
-  test("compareCareerMaps detects high overlap, flags numerical disagreements, and merges strongest lines", () => {
-    const textA = [
-      "Maintenance Engineer at regional power plant",
-      "Led root-cause investigations across turbines and control loops.",
-      "Authored compliance SOPs and operator checklists for 10 technicians.",
-      "Coordinated vendor contractor repairs across 3 facilities.",
-    ].join("\n");
+  test("caps alternates at 2 (3 roles total) even if model outputs 3 alternates", () => {
+    const fourRoleRaw = {
+      ...structuredClone(HONEST_EXAMPLE_MAP),
+      inputKind: "work",
+      primary: {
+        ...HONEST_EXAMPLE_MAP.primary,
+        whatCounted: ["Planned 4 global game launches", "Wrote player emails to 12M players"],
+      },
+      alternates: [
+        { ...HONEST_EXAMPLE_MAP.alternates[0], whatCounted: ["Wrote player emails to 12M players"] },
+        { ...HONEST_EXAMPLE_MAP.alternates[1], whatCounted: ["Grew a 90k-member Discord community"] },
+        { titleId: "ai-engineer", reason: "Extra fourth role that should be trimmed." },
+      ],
+    };
 
-    const textB = [
-      "Operations & Reliability Lead — power generation",
-      "Led root-cause investigations across turbines and control loops reducing downtime by 22%.",
-      "Authored compliance SOPs and operator checklists for 14 technicians.",
-      "Coordinated vendor contractor repairs across 3 facilities.",
-    ].join("\n");
-
-    const overlap = computeResumeOverlap(textA, textB);
-    expect(overlap).toBeGreaterThanOrEqual(0.6);
-
-    const mapA = structuredClone(HONEST_EXAMPLE_MAP);
-    const mapB = structuredClone(HONEST_EXAMPLE_MAP);
-    mapB.primary.titleId = "ai-operations-lead";
-
-    const comparison = compareCareerMaps(
-      { token: "map_a", inputText: textA, map: mapA },
-      { token: "map_b", inputText: textB, map: mapB },
-    );
-
-    expect(comparison.overlapScore).toBeGreaterThanOrEqual(0.6);
-    expect(comparison.disagreements.length).toBeGreaterThan(0);
-    expect(comparison.bestOfMerge.some((row) => row.source === "B" && row.text.includes("22%"))).toBe(true);
-    expect(comparison.scoreCaveat).toContain("not a prediction of callbacks");
+    const evaluation = evaluateCareerMapOutput(JSON.stringify(fourRoleRaw), EXAMPLE_CAREER_MAP_INPUT);
+    expect(evaluation.ok).toBe(true);
+    if (!evaluation.ok) return;
+    expect(evaluation.map.alternates).toHaveLength(2);
+    expect(evaluation.map.primary.whatCounted).toEqual(["Planned 4 global game launches", "Wrote player emails to 12M players"]);
   });
 });
 

@@ -85,7 +85,7 @@ const sections: LegalSection[] = [
           "The text you submit is stored in our database with the map. We send it to OpenAI to generate the map.",
           "If you upload a file, we read it in memory on our server to pull out the text, and send the text back to your browser so you can check it. We do not store the file itself. Only the text you then submit is stored.",
           "The map is stored with a private link. Anyone who has the link can open the map, so share it only with people you choose. Map links are not listed in our sitemap and we ask search engines not to index them.",
-          "Cookies named mast_cm and mast_cm_recent remember which maps belong to your browser for 30 days so you can save an email, compare versions, or delete a map.",
+          "A cookie named mast_cm remembers your latest career map for 30 days so you can save an email or delete the map.",
           "You can delete your career map and stored résumé text at any time from your map page.",
           "To stop abuse, we limit how many maps can be drawn from one network address. We do not store your IP address for this. We store a salted hash of it (a scrambled value that cannot easily be turned back into the address). File uploads are limited the same way, in memory only.",
           "We also store a random visitor id from your browser with the map, so we can count how people move through the site.",
@@ -322,7 +322,7 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
-          "mast_cm and mast_cm_recent: remember your recent career maps for 30 days so you can save, compare or delete them.",
+          "mast_cm: remembers your latest career map for 30 days so you can save or delete it.",
           "ai_tutor_attribution_v1: how you found us, for 30 days (also kept in local storage).",
           "A random visitor id in local storage, for our own step counts.",
           "Clerk's cookies: keep you signed in.",

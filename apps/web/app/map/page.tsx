@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const TITLE = `Map your career: find your new job title for the AI era | ${BRAND_NAME}`;
 const DESCRIPTION =
-  "Paste your résumé, upload it, or describe your last job. We map what you did to the AI-era title it fits, with every skill backed by a line you wrote. Free, no account needed.";
+  "Paste your résumé, upload it, or describe your last job. We map what you did to 3 AI-era roles, with every skill backed by a line you wrote. Free, no account needed.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -32,7 +32,6 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
   const seed = await getAuthSeed().catch(() => null);
   const from = first(params.from);
   const startWithUpload = first(params.upload) === "1";
-  const compareToken = first(params.compare);
   const fromModelLab = isModelLabFrom(from);
   const signedIn = Boolean(seed?.userId);
 
@@ -41,9 +40,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
     description: DESCRIPTION,
     path: "/map",
     featureList: [
-      "Resume and experience mapping to AI-era job titles",
+      "Resume and experience mapping to 3 AI-era job titles",
       "Line-by-line transferable skill citations",
-      "3-part proof plan with shareable career map link",
+      "3-part profile and build plan with shareable career map link",
     ],
   });
   const breadcrumbLd = buildBreadcrumbLd([
@@ -64,7 +63,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
               What did you do before?
             </h1>
             <p className="rm-lede">
-              We read what you actually did, line by line, and map it to the AI-era job it fits. Your old title doesn&apos;t decide it; your work does.
+              We read what you actually did, line by line, and map it to the AI-era roles it fits. Your old title doesn&apos;t decide it; your work does.
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
@@ -78,12 +77,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             ) : null}
           </div>
           <div className={styles.inputPanel}>
-            <CareerMapInput from={from} startWithUpload={startWithUpload} compareToken={compareToken} />
+            <CareerMapInput from={from} startWithUpload={startWithUpload} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
-              {compareToken
-                ? "Comparing against your previous Career Map. We'll highlight which framing gives stronger roles."
-                : "What we store and who sees it: "}
-              {compareToken ? null : <a href="/privacy#career-map">Privacy Policy</a>}
+              What we store and who sees it: <a href="/privacy#career-map">Privacy Policy</a>
             </p>
           </div>
           <div className={styles.inputSteps}>
@@ -93,8 +89,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   1
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>Four matching AI-era roles</span>
-                  One strongest match from {CAREER_MAP_TITLES.length} roles plus three alternates, pay benchmarks, and search strings.
+                  <span className={styles.stepTitle}>3 matched AI-era roles</span>
+                  One strongest match from {CAREER_MAP_TITLES.length} roles and two alternate paths on the same map.
                 </span>
               </li>
               <li className={styles.step}>
@@ -103,7 +99,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                 </span>
                 <span>
                   <span className={styles.stepTitle}>Every skill, with the line behind it</span>
-                  What counted from your résumé, before/after bullets, and honest trade-offs to weigh.
+                  Quoted lines from your résumé showing what counted behind each match and each skill.
                 </span>
               </li>
               <li className={styles.step}>
@@ -111,8 +107,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   3
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>What to polish and build first</span>
-                  A two-week checklist and one live proof project in your own field.
+                  <span className={styles.stepTitle}>What to build first</span>
+                  The gaps to close and a three-piece plan for your shareable profile page.
                 </span>
               </li>
             </ol>

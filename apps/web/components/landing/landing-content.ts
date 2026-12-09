@@ -14,7 +14,7 @@ export const LANDING_HERO = {
   kicker: "For experienced professionals moving into AI-era work",
   titleLead: "You don't have an experience problem. You have a",
   titleAccent: "positioning problem.",
-  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, we translate your experience into AI-era roles you already qualify to grow into, rewrite how you talk about it, and show you the one live project that proves it.",
+  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, get 3 matched AI-era roles grounded in your work, guided skill modules for the gaps, and a plan for a shareable profile page.",
   formLabel: "What did you do before?",
   placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
   submitLabel: "Remap my résumé — free",
@@ -45,23 +45,23 @@ export const LANDING_STATS: readonly LandingStat[] = [
 
 export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
 
-export const LANDING_HOW_HEADING = "Remap. Polish. Show live proof.";
-export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into evidence a hiring manager can open and check.";
+export const LANDING_HOW_HEADING = "Remap. Practice. Share your profile.";
+export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into a clear AI-era path you can back up.";
 
 export const LANDING_STEPS = [
   {
     title: "1. Remap",
-    body: "Extract what you actually ran — investigations, field systems, audits, budgets, teams — and translate it into four matching AI-era roles, what counted from your résumé, before-and-after bullets, and exact LinkedIn and Indeed search strings.",
+    body: "We read what you actually ran — investigations, field systems, audits, budgets, teams — and match it to 3 AI-era roles, quoting the exact résumé lines behind each one.",
     dot: "old",
   },
   {
-    title: "2. Polish",
-    body: "A short, targeted two-week checklist of the exact skills between you and the job (about 30 minutes each). We don't waste your time teaching basics you already know.",
+    title: "2. Practice",
+    body: "Work through guided skill modules for the gaps your map names, with an AI tutor that knows your background and what you are building.",
     dot: "new",
   },
   {
-    title: "3. Show live proof",
-    body: "Leave with one real, working project in your own field plus a verified skill badge and live proof page — not another generic chatbot or weekend tutorial.",
+    title: "3. Share your profile",
+    body: "Put your new title, translated skills, voice model, and build log on a shareable profile page you control — drafted from your map, edited and published by you.",
     dot: "arrived",
   },
 ] as const;
@@ -131,9 +131,9 @@ export const LANDING_PRICING = {
     title: "Career map",
     price: "Free",
     features: [
-      "Your best-fit role and three alternate paths",
-      "What counted from your résumé, before/after bullets, and job search strings",
-      "A targeted two-week polish plan and concrete live project blueprint",
+      "Your best-fit AI-era role and two alternate paths (3 roles total)",
+      "Quoted lines from your résumé showing what counted behind each match",
+      "The gaps to close and a three-piece plan for your profile page",
       "A private link to your map you can keep, share, or delete any time",
     ],
     cta: "Remap my résumé",

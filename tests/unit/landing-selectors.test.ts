@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from "vitest";
 import { LandingPage, type LandingPageProps } from "@/components/landing/landing-page";
 import { HERO_MAP_FROM_HOME_PATH, HERO_MAP_PATH, submitHeroDraft } from "@/components/landing/hero-form";
 import { LANDING_CTA_SELECTOR } from "@/components/home-page-tracking";
-import { CAREER_MAP_DRAFT_STORAGE_KEY, CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF, LAUNCH_FILM_POSTER, LAUNCH_FILM_SRC } from "@/lib/career-map/constants";
+import { CAREER_MAP_DRAFT_STORAGE_KEY, CAREER_MAP_SIGNED_IN_HREF, LAUNCH_FILM_POSTER, LAUNCH_FILM_SRC, PRICING_SIGNUP_HREF } from "@/lib/career-map/constants";
 
 vi.stubGlobal("React", React);
 
@@ -36,7 +36,7 @@ describe("landing page selectors", () => {
       ["cta-upload-resume-hero", "a", "/map?upload=1"],
       ["cta-play-film", "button", null],
       ["cta-map-career-pricing", "a", "/map"],
-      ["cta-start-trial-pricing", "a", CAREER_MAP_SIGNUP_HREF.replace(/&/g, "&amp;")],
+      ["cta-start-trial-pricing", "a", PRICING_SIGNUP_HREF.replace(/&/g, "&amp;")],
       ["cta-map-career-bottom", "a", "/map"],
     ];
     for (const [testId, element, href] of expected) {
@@ -64,7 +64,7 @@ describe("landing page selectors", () => {
 
   test("pricing trial CTA goes to sign-up when signed out and to Proof Studio when signed in", () => {
     const signedOut = tagFor(render({ signedIn: false }), "cta-start-trial-pricing")!;
-    expect(attr(signedOut, "href")).toBe(CAREER_MAP_SIGNUP_HREF.replace(/&/g, "&amp;"));
+    expect(attr(signedOut, "href")).toBe(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
 
     const signedInHtml = render({ signedIn: true });
     const signedIn = tagFor(signedInHtml, "cta-start-trial-pricing")!;

@@ -4,15 +4,12 @@ import {
   CAREER_MAP_FITS,
   CAREER_MAP_LINES,
   CAREER_MAP_TITLES,
-  TRANSFERABLE_CAPABILITIES,
   careerMapSchema,
   careerMapTranslationSchema,
-  getCareerMapRoleProfile,
   isEvidenceGrounded,
+  isShortOneLineCareerMapInput,
   normalizeForGrounding,
   type CareerMap,
-  type CareerMapBulletRewrite,
-  type CareerMapEvidenceFact,
   type CareerMapTranslation,
 } from "@aitutor/shared";
 import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
@@ -27,7 +24,8 @@ import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses"
  * names what went wrong. Still failing:
  *   - the model says the text is not about work, or returns no translations
  *     -> `CAREER_MAP_INVALID_OUTPUT:NOT_WORK` (immediately, no retry)
- *   - fewer than 3 grounded translations -> `CAREER_MAP_INVALID_OUTPUT:UNGROUNDED`
+ *   - fewer grounded translations than required for the input length
+ *     -> `CAREER_MAP_INVALID_OUTPUT:UNGROUNDED`
  *   - anything else -> `CAREER_MAP_INVALID_OUTPUT:<path>`
  * A missing API key maps to `OPENAI_CONFIG_MISSING`. Upstream HTTP errors
  * (`OPENAI_RESPONSE_FAILED:*`, `OPENAI_EMPTY_RESPONSE`) are not retried.
@@ -37,6 +35,7 @@ import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses"
 /** Only this much of the input goes into the prompt (and is used for grounding). */
 export const CAREER_MAP_PROMPT_INPUT_CHARS = 12000;
 export const CAREER_MAP_MIN_GROUNDED_TRANSLATIONS = 3;
+export const CAREER_MAP_SHORT_INPUT_MIN_GROUNDED_TRANSLATIONS = 1;
 const MAX_TRANSLATIONS = 6;
 
 export const CAREER_MAP_UNGROUNDED_ERROR = "CAREER_MAP_INVALID_OUTPUT:UNGROUNDED";
@@ -68,49 +67,21 @@ const JSON_SHAPE = `{
     "previousField": string,           // 1-3 word label for the old line of work, e.g. "Game Studio", "Agency", "Newsroom", "Hospital" (2-28 chars)
     "yearsExperience": string | null   // only a duration the text itself states, e.g. "7 years" when the text says "7 years"; null otherwise, and never worked out from dates (max 24 chars)
   },
-  "evidenceLedger": [                  // 4 to 8 atomic facts extracted from the text
-    {
-      "id": string,                    // e.g. "f1", "f2"
-      "type": "responsibility" | "quantified_result" | "credential" | "constraint",
-      "quote": string,                 // exact verbatim quote from one line of the text (4-240 chars)
-      "signals": [string]              // 1 to 3 transferable capabilities from the vocabulary below
-    }
-  ],
   "primary": {
     "titleId": string,                 // an id from the catalog
     "fit": "strong" | "good" | "stretch",
     "summary": string,                 // 1-2 sentences on why their work points to this title, written as direction (20-320 chars)
-    "titleVariants": [string],         // 2 to 4 close job-board title variants employers hire under
-    "whatCounted": [string],           // 2 to 4 exact verbatim quotes from the text that drove this match
-    "searchStrings": [string],         // 3 copy-paste LinkedIn / Indeed search queries tailored to their background
-    "bulletRewrites": [                // 2 to 3 before/after résumé bullet rewrites (NEVER invent numbers; use [add your number] / [team size] when missing)
-      { "before": string, "after": string, "evidence": string }
-    ],
-    "polishChecklist": [               // 3 to 4 skills to polish over 2 weeks (~30 min modules)
-      { "skill": string, "durationLabel": string, "stepHint": string }
-    ],
-    "liveProofProject": {              // 1 concrete public proof project in the user's own field using synthetic or public data
-      "title": string,
-      "artifactType": string,          // e.g. "Interactive web tool", "Workflow audit", "Case study"
-      "whatItDoes": string,
-      "whatItProves": string,
-      "buildSteps": [string],          // 3 to 5 build steps
-      "interviewTalkTrack": string     // 1-paragraph "how to talk about this in an interview"
-    },
-    "honestNote": string               // the 1 real obstacle for this user and role (clearance vs remote, pension step-down, bridge job, fewer AI titles in sector)
+    "whatCounted": [string]            // 1 to 4 exact verbatim quotes from the text that drove this role match
   },
-  "alternates": [                      // exactly 3, different from primary and from each other (total 4 roles across primary + alternates)
+  "alternates": [                      // exactly 2, different from primary and from each other (3 roles total)
     {
       "titleId": string,
       "fit": "strong" | "good" | "stretch",
       "reason": string,                // when this one is the better pick for them (12-260 chars)
-      "titleVariants": [string],       // 2 to 3 job-board variants
-      "whatCounted": [string],         // 1 to 3 exact verbatim quotes from the text
-      "searchStrings": [string],       // 2 to 3 search queries
-      "honestNote": string             // 1 honest obstacle or trade-off for this path
+      "whatCounted": [string]          // 1 to 3 exact verbatim quotes from the text that drove this alternate match
     }
   ],
-  "translations": [                    // 3 to 6 items; empty when inputKind is "not_work"
+  "translations": [                    // 3 to 6 items (or 1 to 3 for a short one-line input); empty when inputKind is "not_work"
     {
       "before": string,                // what they did, in plain words (4-110 chars)
       "evidence": string,              // an exact quote from one line of the text (4-240 chars)
@@ -133,25 +104,35 @@ export const CAREER_MAP_SITE_SUMMARY_PREFIX = "A page that shows";
 
 export function buildCareerMapPrompt(input: { inputText: string; problems?: string[] }): string {
   const resume = prepareCareerMapInput(input.inputText);
+  const shortOneLine = isShortOneLineCareerMapInput(resume);
   const retryBlock = input.problems?.length
     ? [
         "",
         "YOUR PREVIOUS ANSWER WAS REJECTED for these reasons:",
         ...input.problems.slice(0, 8).map((problem) => `- ${problem}`),
         "Fix every one of them. Be stricter this time:",
-        "- Copy each evidence string exactly as it appears in the text: same words, same order, same spelling. Pick a short span (3 to 12 words) inside a single line. Never paraphrase, merge lines or use an ellipsis.",
+        shortOneLine
+          ? "- Copy each evidence and whatCounted string verbatim from the text (exact words in the text, even short 2-4 word role or title phrases). Never invent words, employers or tasks that are not in the text."
+          : "- Copy each evidence and whatCounted string exactly as it appears in the text: same words, same order, same spelling. Pick a short span (3 to 12 words) inside a single line. Never paraphrase, merge lines or use an ellipsis.",
         "- Before you answer, check every evidence string against the text. Drop any translation you cannot back with an exact quote.",
         "- Use only numbers that appear in the text. Do not compute durations, totals or percentages.",
-        "- Use only titleId values from the catalog, and four different ones across primary and the three alternates (never all from the same line when diverse fits exist, and at most one stretch).",
-        "- Never invent numbers, metrics, team sizes or durations in bulletRewrites or prose. Where a bullet needs a metric missing from the text, write a visible slot like [add your number] or [team size].",
-        "- Write primary.summary, alternates[].reason, every explanation, every honestNote, every liveProofProject field and every proofPlan field as direction (\"Your X is the groundwork for Y\", \"This carries over to ...\"). Never say or imply that the person already uses AI, already holds the new title or already does the new work.",
+        "- Use only titleId values from the catalog, and three different ones across primary and the two alternates.",
+        "- Write primary.summary, alternates[].reason, every explanation and every proofPlan field as direction (\"Your X is the groundwork for Y\", \"This carries over to ...\"). Never say or imply that the person already uses AI, already holds the new title or already does the new work.",
         `- proofPlan.site.summary starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}".`,
         "",
       ].join("\n")
     : "";
 
+  const rule1 = shortOneLine
+    ? "1. translations[].evidence and whatCounted[] are copied character for character from the text: one contiguous span from the line, 2 to 20 words (short 2-word role or domain phrases from the input are fine when the input is one brief line). Do not paraphrase, invent tasks or change capitalisation."
+    : "1. translations[].evidence and whatCounted[] are copied character for character from the text: one contiguous span from a single line, 3 to 20 words. Do not paraphrase, fix typos, change capitalisation, join two lines or use \"...\". A short fragment of a sentence is fine.";
+
+  const rule2 = shortOneLine
+    ? "2. Because the text is one short line, give 1 to 3 translations (for example 2 translations if the line names two roles or focus areas) so each translation quotes a different phrase in the text without inventing extra history. Also populate whatCounted on primary and both alternates using verbatim phrases from the text."
+    : "2. Each translation quotes a different part of the text and names a different skill. Give 3 to 6; prefer the strongest 4. If the text is short, quote short fragments of it (for example three separate tasks from one sentence). Also include whatCounted (1 to 4 exact quotes) on primary and each alternate showing which lines drove each match.";
+
   return [
-    "You are the career analyst behind a free career map. A person tells you what they did before (a résumé, or a description of their last job). You map that work to FOUR AI-era job titles from a fixed catalog (1 primary + 3 alternates), and you back every claim with their own words. The new titles are directions they can grow into, not jobs they already do.",
+    "You are the career analyst behind a free career map. A person tells you what they did before (a résumé, or a description of their last job). You map that work to THREE AI-era job titles from a fixed catalog (1 primary + 2 alternates), and you back every claim with their own words. The new titles are directions they can grow into, not jobs they already do.",
     "",
     "Return STRICT JSON only: one object, no markdown fences, no commentary. Use exactly this shape (the // notes are guidance, do not include them):",
     JSON_SHAPE,
@@ -160,17 +141,14 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     "id | title | line | what the job is",
     catalogTable(),
     "",
-    "TRANSFERABLE CAPABILITIES VOCABULARY (for evidenceLedger[].signals):",
-    TRANSFERABLE_CAPABILITIES.join(", "),
-    "",
     "In these rules, \"the text\" means the RESUME block at the end of this prompt.",
     "",
     "WHAT THE TEXT IS:",
-    "0. inputKind is \"not_work\" only when the text does not describe a person's job, tasks or work history at all: a recipe, song lyrics, a story, code, a question or request to you, or random text. A short or casual description of a job is \"work\". Hobbies or volunteer work described as tasks are \"work\". When inputKind is \"not_work\", return an empty translations array and do not make any work up.",
+    "0. inputKind is \"not_work\" only when the text does not describe a person's job, tasks or work history at all: a recipe, song lyrics, a story, code, a question or request to you, or random text. A short or casual description of a job is \"work\". Even a single line naming roles or titles is \"work\". Hobbies or volunteer work described as tasks are \"work\". When inputKind is \"not_work\", return an empty translations array and do not make any work up.",
     "",
     "GROUNDING RULES (most important):",
-    "1. translations[].evidence is copied character for character from the text: one contiguous span from a single line, 3 to 20 words. Do not paraphrase, fix typos, change capitalisation, join two lines or use \"...\". A short fragment of a sentence is fine.",
-    "2. Each translation quotes a different part of the text and names a different skill. Give 3 to 6; prefer the strongest 4. If the text is short, quote short fragments of it (for example three separate tasks from one sentence).",
+    rule1,
+    rule2,
     "3. translations[].before restates the quoted work in plain words, using only facts in that quote. Do not promote the person's role beyond the quote: write \"owns\", \"leads\", \"heads\" or \"manages\" only if the quote says so.",
     "4. translations[].now names the destination skill as a gerund phrase of 3 to 7 words, e.g. \"Building AI launch workflows\" or \"Writing model test cases\". It is where the work can go, never a present-tense statement about the person (not \"Runs ...\", \"Owns ...\", \"Leads ...\"). No numbers.",
     "5. translations[].explanation says, specifically for this person, why that old work is groundwork for the new skill: what part of the old job carries over. No generic praise.",
@@ -181,13 +159,11 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     "8. person.displayName: only a name the text clearly gives (usually the first line of a résumé). Otherwise null. person.yearsExperience: only when the text itself states the duration in years (for example \"7 years\" or \"seven years of experience\"); copy that duration. Never add up dates or date ranges. Otherwise null.",
     "9. Direction, not achievement: primary.summary, alternates[].reason, translations[].explanation and every proofPlan field must never say or imply that the person already uses AI, already holds the new title or already does the new work, unless the text itself says so. Write them as direction: \"Your X is the groundwork for Y\", \"This carries over to ...\". Never \"You run AI ...\", \"You use AI to ...\", \"your work is now ...\" or \"now enhanced with AI\".",
     "",
-    "CHOOSING & DEEP REMAPPING:",
-    "10. primary.titleId is the catalog title the quoted work supports best. fit is \"strong\" when most of their work carries over directly, \"good\" when it carries over with one or two clear gaps, \"stretch\" when only part of it does. Never fabricate salary figures anywhere in JSON.",
-    "11. alternates are the next THREE best catalog titles (4 roles total with primary). Pick across different title families where supported, keep at least two strong/good fits if warranted, and at most one \"stretch\". Each alternate lists its fit, titleVariants, whatCounted quotes, searchStrings and honestNote.",
-    "12. primary.bulletRewrites: rewrite 2 to 3 of their existing résumé lines to highlight transferable AI-era positioning WITHOUT inventing any numbers, tools, credentials, employers or durations. If a stronger bullet would use a metric the text lacks, insert a visible bracketed slot like [add your number] or [team size].",
-    "13. primary.polishChecklist: 3 to 4 concrete ~30-minute skills to close over two weeks. primary.liveProofProject: a concrete public mini-tool, workflow audit or case study in the user's own field using synthetic or public data (never confidential or classified employer data), plus buildSteps and a 1-paragraph interviewTalkTrack. primary.honestNote: name the single most real obstacle or trade-off for this user and role (e.g. clearance vs 100% remote, public pension trade-off, bridge job framing, fewer 'AI' titles in sector so searchStrings matter).",
-    "14. gaps are what the new title needs that the text does not show yet, usually missing proof (something public, something built, a way to check AI output). closeWith is one concrete thing they can do in a week or two.",
-    `15. proofPlan: site.headline is their new title plus who they would do it for, based on their old field. site.summary describes what the page WILL show and starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}". model.name is a short lowercase slug ending in -voice, from their first name when given, else from their old role (e.g. "maya-voice", "qa-voice"). The model is a voice model tuned on the person's own WRITING, so model.sampleType is always a kind of written text their old job produced, per the text (e.g. "launch emails", "bug reports", "art feedback notes", "product specs"); never images, designs, audio or code. model.summary starts with "Paste" and tells them what to paste: 10 or more samples of that writing. The model is tuned in context from those samples; never say it is trained, retrained or fine-tuned. buildLog.firstPostTitle is a first-person title for a first project that closes their biggest gap.`,
+    "CHOOSING:",
+    "10. primary.titleId is the catalog title the quoted work supports best. fit is \"strong\" when most of their work carries over directly, \"good\" when it carries over with one or two clear gaps, \"stretch\" when only part of it does. primary.whatCounted lists the exact lines or phrases from the text that drove this top match.",
+    "11. alternates are the next two best catalog titles (3 roles total with primary). Each reason starts with when it is the better pick, e.g. \"Fits if you would rather ...\", and names which part of their work it leans on. Each alternate includes its own fit and whatCounted array quoting the input lines behind that match.",
+    "12. gaps are what the new title needs that the text does not show yet, usually missing proof (something public, something built, a way to check AI output). If the input was a brief one-liner without day-to-day duties, one gap can ask for specific tasks or examples from their work. closeWith is one concrete thing they can do.",
+    `13. proofPlan: site.headline is their new title plus who they would do it for, based on their old field. site.summary describes what the page WILL show and starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}". model.name is a short lowercase slug ending in -voice, from their first name when given, else from their old role (e.g. "maya-voice", "qa-voice"). The model is a voice model tuned on the person's own WRITING, so model.sampleType is always a kind of written text their old job produced, per the text (e.g. "launch emails", "bug reports", "incident reports", "shift handoff notes"); never images, designs, audio or code. model.summary starts with "Paste" and tells them what to paste: 10 or more samples of that writing. The model is tuned in context from those samples; never say it is trained, retrained or fine-tuned. buildLog.firstPostTitle is a first-person title for a first project that closes their biggest gap.`,
     "",
     "VOICE: plain, short sentences. Speak to the person as \"you\" in summary, reasons, gaps and the proof plan. No hype words (unlock, seamless, supercharge, game-changer, leverage, synergy). No emoji.",
     "LANGUAGE: quotes (evidence) stay exactly as written, in the original language of the text. Everything else is written in English, even when the text is in another language.",
@@ -452,17 +428,11 @@ function tokenizeWithOffsets(text: string): InputToken[] {
   return tokens;
 }
 
-export type LocatedEvidenceSpan = {
-  text: string;
-  start: number;
-  end: number;
-};
-
 /**
  * Finds the span of the input that a model-written quote points at and returns
- * that span with its character offsets, or null when there is none.
+ * that span exactly as the person wrote it, or null when there is none.
  */
-export function locateEvidenceWithSpan(evidence: string, inputText: string): LocatedEvidenceSpan | null {
+export function locateEvidence(evidence: string, inputText: string): string | null {
   const quote = Array.from(evidence.matchAll(WORD_PATTERN), (match) => match[0].toLowerCase());
   if (!quote.length) return null;
   const tokens = tokenizeWithOffsets(inputText);
@@ -500,20 +470,8 @@ export function locateEvidenceWithSpan(evidence: string, inputText: string): Loc
   // Keep symbols that belong to a number: "$40k", "30%", "3,000+".
   while (start > 0 && "$#~".includes(inputText[start - 1])) start -= 1;
   while (end < inputText.length && "%+".includes(inputText[end])) end += 1;
-  const rawSlice = inputText.slice(start, end);
-  const leadingTrim = rawSlice.length - rawSlice.trimStart().length;
-  const trimmed = rawSlice.trim();
-  const adjustedStart = start + leadingTrim;
-  const adjustedEnd = adjustedStart + trimmed.length;
-  return trimmed.length >= 4 ? { text: trimmed, start: adjustedStart, end: adjustedEnd } : null;
-}
-
-/**
- * Finds the span of the input that a model-written quote points at and returns
- * that span exactly as the person wrote it, or null when there is none.
- */
-export function locateEvidence(evidence: string, inputText: string): string | null {
-  return locateEvidenceWithSpan(evidence, inputText)?.text ?? null;
+  const span = inputText.slice(start, end).trim();
+  return span.length >= 4 ? span : null;
 }
 
 /** Cuts over-long prose at the last sentence end that fits; leaves it alone when there is none. */
@@ -536,18 +494,6 @@ function clampFields<T extends Record<string, unknown>>(value: unknown, limits: 
   return next as T;
 }
 
-const EVIDENCE_FACT_TYPES = new Set(["responsibility", "quantified_result", "credential", "constraint"]);
-
-function normalizeStringList(value: unknown, maxItems: number, maxLength: number): string[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const items = value
-    .filter((entry): entry is string => typeof entry === "string")
-    .map((entry) => entry.trim().slice(0, maxLength))
-    .filter((entry) => entry.length >= 2);
-  if (!items.length) return undefined;
-  return Array.from(new Set(items)).slice(0, maxItems);
-}
-
 function groundQuoteList(value: unknown, groundingText: string, maxItems: number): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const grounded: string[] = [];
@@ -565,112 +511,6 @@ function groundQuoteList(value: unknown, groundingText: string, maxItems: number
   return grounded.length ? grounded : undefined;
 }
 
-function normalizeEvidenceLedger(value: unknown, groundingText: string): CareerMapEvidenceFact[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const items: CareerMapEvidenceFact[] = [];
-  const seenQuotes = new Set<string>();
-  for (let i = 0; i < value.length; i += 1) {
-    const entry = value[i];
-    if (!isRecord(entry) || typeof entry.quote !== "string") continue;
-    const span = locateEvidenceWithSpan(entry.quote, groundingText);
-    if (!span || !isEvidenceGrounded(span.text, groundingText)) continue;
-    const key = normalizeForGrounding(span.text);
-    if (seenQuotes.has(key)) continue;
-    seenQuotes.add(key);
-    const type = typeof entry.type === "string" && EVIDENCE_FACT_TYPES.has(entry.type)
-      ? (entry.type as CareerMapEvidenceFact["type"])
-      : "responsibility";
-    const signals = normalizeStringList(entry.signals, 4, 64) ?? ["Workflow & documentation"];
-    const id = typeof entry.id === "string" && entry.id.trim() ? entry.id.trim().slice(0, 24) : `f${items.length + 1}`;
-    items.push({ id, type, quote: span.text, signals, span: [span.start, span.end] });
-    if (items.length >= 12) break;
-  }
-  return items.length ? items : undefined;
-}
-
-function normalizeBulletRewrites(
-  value: unknown,
-  groundingText: string,
-  inputNumbers: Set<string>,
-  problems: string[],
-): CareerMapBulletRewrite[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const items: CareerMapBulletRewrite[] = [];
-  for (const entry of value) {
-    if (!isRecord(entry)) continue;
-    if (typeof entry.before !== "string" || typeof entry.after !== "string" || typeof entry.evidence !== "string") continue;
-    const located = locateEvidence(entry.evidence, groundingText);
-    if (!located || !isEvidenceGrounded(located, groundingText)) {
-      problems.push(`bulletRewrite evidence "${shorten(entry.evidence)}" is not an exact quote from the text.`);
-      continue;
-    }
-    const before = String(clampProse(entry.before, 220)).trim();
-    const after = String(clampProse(entry.after, 320)).trim();
-    const invented = inventedNumbers(`${before} ${after}`, inputNumbers);
-    if (invented.length) {
-      problems.push(`bulletRewrite used the number ${invented[0]}, which is not in the text; use [add your number] instead.`);
-      continue;
-    }
-    const years = inventedYears(`${before} ${after}`, groundingText);
-    if (years.length) {
-      problems.push(`bulletRewrite said "${years[0]}", which the text does not state.`);
-      continue;
-    }
-    if (before.length >= 6 && after.length >= 10) {
-      items.push({ before, after, evidence: located });
-    }
-    if (items.length >= 4) break;
-  }
-  return items.length ? items : undefined;
-}
-
-function normalizePolishChecklist(value: unknown) {
-  if (!Array.isArray(value)) return undefined;
-  const items: Array<{ skill: string; durationLabel: string; stepHint?: string }> = [];
-  for (const entry of value) {
-    if (!isRecord(entry) || typeof entry.skill !== "string") continue;
-    const skill = String(clampProse(entry.skill, 180)).trim();
-    if (skill.length < 6) continue;
-    const durationLabel =
-      typeof entry.durationLabel === "string" && entry.durationLabel.trim().length >= 3
-        ? entry.durationLabel.trim().slice(0, 40)
-        : "About 30 min";
-    const stepHint =
-      typeof entry.stepHint === "string" && entry.stepHint.trim().length >= 6
-        ? String(clampProse(entry.stepHint, 240)).trim()
-        : undefined;
-    items.push({ skill, durationLabel, ...(stepHint ? { stepHint } : {}) });
-    if (items.length >= 4) break;
-  }
-  return items.length >= 2 ? items : undefined;
-}
-
-function normalizeLiveProofProject(value: unknown) {
-  if (!isRecord(value)) return undefined;
-  const clamped = clampFields(value, {
-    title: 100,
-    artifactType: 80,
-    whatItDoes: 320,
-    whatItProves: 260,
-    interviewTalkTrack: 400,
-  });
-  if (!isRecord(clamped)) return undefined;
-  const buildSteps = normalizeStringList(clamped.buildSteps, 5, 220);
-  if (!buildSteps || buildSteps.length < 2) return undefined;
-  const interviewTalkTrack =
-    typeof clamped.interviewTalkTrack === "string" && clamped.interviewTalkTrack.trim().length >= 12
-      ? clamped.interviewTalkTrack.trim()
-      : undefined;
-  return {
-    title: clamped.title,
-    artifactType: clamped.artifactType,
-    whatItDoes: clamped.whatItDoes,
-    whatItProves: clamped.whatItProves,
-    buildSteps,
-    ...(interviewTalkTrack ? { interviewTalkTrack } : {}),
-  };
-}
-
 export type CareerMapEvaluation =
   | { ok: true; map: CareerMap; droppedTranslations: number }
   | { ok: false; code: string; problems: string[] };
@@ -682,6 +522,8 @@ export type CareerMapEvaluation =
 export function evaluateCareerMapOutput(raw: string, inputText: string): CareerMapEvaluation {
   const groundingText = prepareCareerMapInput(inputText);
   const inputNumbers = numberSet(groundingText);
+  const shortOneLine = isShortOneLineCareerMapInput(groundingText);
+  const minTranslations = shortOneLine ? CAREER_MAP_SHORT_INPUT_MIN_GROUNDED_TRANSLATIONS : CAREER_MAP_MIN_GROUNDED_TRANSLATIONS;
 
   const parsed = unwrap(parseJsonLoose(raw));
   if (!isRecord(parsed)) {
@@ -706,7 +548,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
   const primaryTitleId = resolveCareerMapTitleId(primary.titleId);
   const fit = typeof primary.fit === "string" ? primary.fit.trim().toLowerCase() : primary.fit;
 
-  // Alternates: normalise ids, drop exact repeats of the primary or each other, keep up to three.
+  // Alternates: normalise ids, drop exact repeats of the primary or each other, keep two.
   const rawAlternates = Array.isArray(parsed.alternates) ? parsed.alternates : [];
   const seenTitleIds = new Set<unknown>([primaryTitleId]);
   const alternates: Array<Record<string, unknown>> = [];
@@ -714,29 +556,20 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     if (!isRecord(entry)) continue;
     const titleId = resolveCareerMapTitleId(entry.titleId);
     if (seenTitleIds.has(titleId)) {
-      problems.push(`alternates repeated the title "${String(titleId)}"; primary and the alternates must be different catalog ids.`);
+      problems.push(`alternates repeated the title "${String(titleId)}"; primary and the two alternates must be three different catalog ids.`);
       continue;
     }
     seenTitleIds.add(titleId);
     const altFitRaw = typeof entry.fit === "string" ? entry.fit.trim().toLowerCase() : undefined;
     const altFit = altFitRaw && CAREER_MAP_FITS.includes(altFitRaw as never) ? altFitRaw : undefined;
-    const altVariants = normalizeStringList(entry.titleVariants, 5, 80);
-    const altWhatCounted = groundQuoteList(entry.whatCounted, groundingText, 5);
-    const altSearchStrings = normalizeStringList(entry.searchStrings, 4, 140);
-    const altHonestNote =
-      typeof entry.honestNote === "string" && entry.honestNote.trim().length >= 12
-        ? String(clampProse(entry.honestNote, 360)).trim()
-        : undefined;
+    const altWhatCounted = groundQuoteList(entry.whatCounted, groundingText, 4);
     alternates.push({
       titleId,
       reason: entry.reason,
       ...(altFit ? { fit: altFit } : {}),
-      ...(altVariants ? { titleVariants: altVariants } : {}),
       ...(altWhatCounted ? { whatCounted: altWhatCounted } : {}),
-      ...(altSearchStrings ? { searchStrings: altSearchStrings } : {}),
-      ...(altHonestNote ? { honestNote: altHonestNote } : {}),
     });
-    if (alternates.length === 3) break;
+    if (alternates.length === 2) break;
   }
 
   // Translations: validate each, keep only grounded ones without invented numbers, no repeats.
@@ -787,25 +620,15 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     translations.push(translation);
   }
 
-  if (translations.length < CAREER_MAP_MIN_GROUNDED_TRANSLATIONS) {
+  if (translations.length < minTranslations) {
     problems.unshift(
-      `only ${translations.length} translation(s) were backed by an exact quote from the text; at least ${CAREER_MAP_MIN_GROUNDED_TRANSLATIONS} are needed.`,
+      `only ${translations.length} translation(s) were backed by an exact quote from the text; at least ${minTranslations} ${minTranslations === 1 ? "is" : "are"} needed.`,
     );
     return { ok: false, code: "UNGROUNDED", problems: dedupe(problems) };
   }
 
   const previousTitle = typeof person.previousTitle === "string" ? tidyTitle(person.previousTitle) : person.previousTitle;
-  const evidenceLedger = normalizeEvidenceLedger(parsed.evidenceLedger, groundingText);
-  const primaryTitleVariants = normalizeStringList(primary.titleVariants, 5, 80);
   const primaryWhatCounted = groundQuoteList(primary.whatCounted, groundingText, 6);
-  const primarySearchStrings = normalizeStringList(primary.searchStrings, 4, 140);
-  const primaryBulletRewrites = normalizeBulletRewrites(primary.bulletRewrites, groundingText, inputNumbers, problems);
-  const primaryPolishChecklist = normalizePolishChecklist(primary.polishChecklist);
-  const primaryLiveProof = normalizeLiveProofProject(primary.liveProofProject);
-  const primaryHonestNote =
-    typeof primary.honestNote === "string" && primary.honestNote.trim().length >= 12
-      ? String(clampProse(primary.honestNote, 420)).trim()
-      : undefined;
 
   const candidate = {
     person: {
@@ -815,18 +638,11 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
       // Kept only when the text itself states it; never worked out from dates.
       yearsExperience: groundYearsExperience(nullableText(person.yearsExperience), groundingText),
     },
-    ...(evidenceLedger ? { evidenceLedger } : {}),
     primary: {
       titleId: primaryTitleId,
       fit: CAREER_MAP_FITS.includes(fit as never) ? fit : primary.fit,
       summary: clampProse(primary.summary, 480),
-      ...(primaryTitleVariants ? { titleVariants: primaryTitleVariants } : {}),
       ...(primaryWhatCounted ? { whatCounted: primaryWhatCounted } : {}),
-      ...(primarySearchStrings ? { searchStrings: primarySearchStrings } : {}),
-      ...(primaryBulletRewrites ? { bulletRewrites: primaryBulletRewrites } : {}),
-      ...(primaryPolishChecklist ? { polishChecklist: primaryPolishChecklist } : {}),
-      ...(primaryLiveProof ? { liveProofProject: primaryLiveProof } : {}),
-      ...(primaryHonestNote ? { honestNote: primaryHonestNote } : {}),
     },
     alternates: alternates.map((entry) => clampFields(entry, { reason: 400 })),
     translations: translations.slice(0, MAX_TRANSLATIONS),
@@ -873,27 +689,10 @@ function checkClaims(map: CareerMap, inputText: string, inputNumbers: Set<string
   const summaryFields: Array<[string, string]> = [
     ["primary.summary", map.primary.summary],
     ...map.alternates.map((entry, index) => [`alternates.${index}.reason`, entry.reason] as [string, string]),
-    ...(map.primary.bulletRewrites ?? []).flatMap((entry, index): Array<[string, string]> => [
-      [`primary.bulletRewrites.${index}.before`, entry.before],
-      [`primary.bulletRewrites.${index}.after`, entry.after],
-    ]),
   ];
   const proseFields: Array<[string, string]> = [
     ...summaryFields,
     ...map.translations.map((entry, index) => [`translations.${index}.explanation`, entry.explanation] as [string, string]),
-    ...(map.primary.honestNote ? ([["primary.honestNote", map.primary.honestNote]] as Array<[string, string]>) : []),
-    ...map.alternates.flatMap((entry, index): Array<[string, string]> =>
-      entry.honestNote ? [[`alternates.${index}.honestNote`, entry.honestNote]] : [],
-    ),
-    ...(map.primary.liveProofProject
-      ? ([
-          ["primary.liveProofProject.whatItDoes", map.primary.liveProofProject.whatItDoes],
-          ["primary.liveProofProject.whatItProves", map.primary.liveProofProject.whatItProves],
-          ...(map.primary.liveProofProject.interviewTalkTrack
-            ? [["primary.liveProofProject.interviewTalkTrack", map.primary.liveProofProject.interviewTalkTrack] as [string, string]]
-            : []),
-        ] as Array<[string, string]>)
-      : []),
     ["proofPlan.site.headline", map.proofPlan.site.headline],
     ["proofPlan.site.summary", map.proofPlan.site.summary],
     ["proofPlan.model.summary", map.proofPlan.model.summary],
@@ -956,7 +755,7 @@ async function callModel(prompt: string, model: string, temperature: number): Pr
       model,
       temperature,
       textFormat: { type: "json_object" },
-      maxOutputTokens: 4200,
+      maxOutputTokens: 2800,
     });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {

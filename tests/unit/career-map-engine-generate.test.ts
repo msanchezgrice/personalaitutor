@@ -234,15 +234,14 @@ describe("career map generation", () => {
     answer.gaps = [...answer.gaps, ...answer.gaps];
     answer.alternates = [
       ...answer.alternates,
-      { titleId: "ai-engineer", reason: "A third alternate the model added." },
-      { titleId: "ai-product-manager", reason: "A fourth alternate trimmed past three." },
+      { titleId: "ai-engineer", reason: "A third alternate trimmed past two." },
     ];
     answer.neighbors = ["Senior Marketing Manager", "Community Manager", "Producer", "QA Tester", "Brand Manager"];
     answer.person.displayName = "";
     answer.person.yearsExperience = "unknown";
     const map = parseCareerMapOutput(JSON.stringify(answer), EXAMPLE_CAREER_MAP_INPUT);
     expect(map.gaps).toHaveLength(4);
-    expect(map.alternates).toHaveLength(3);
+    expect(map.alternates).toHaveLength(2);
     expect(map.neighbors).toEqual([]);
     expect(map.person.displayName).toBeNull();
     expect(map.person.yearsExperience).toBeNull();

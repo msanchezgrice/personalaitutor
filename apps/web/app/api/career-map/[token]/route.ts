@@ -1,13 +1,14 @@
-import { toCareerMapView } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, toCareerMapView } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
-import {
-  clearCareerMapCookie,
-  parseRecentCareerMapsCookie,
-  serializeRecentCareerMapsCookie,
-} from "@/lib/career-map/recent";
 import { deleteCareerMapRecord, findCareerMapByToken } from "@/lib/career-map/store";
+
+function clearCareerMapCookie(): string {
+  const parts = [`${CAREER_MAP_COOKIE_NAME}=`, "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"];
+  if (process.env.NODE_ENV === "production") parts.push("Secure");
+  return parts.join("; ");
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,8 +61,8 @@ export async function GET(_req: Request, context: { params: Promise<{ token: str
 
 /**
  * DELETE -> `{ ok, deleted: true }`. Removes the stored career map and raw
- * résumé text for its browser owner (`mast_cm` / `mast_cm_recent` cookie) or
- * the signed-in account linked to that map.
+ * résumé text for its browser owner (`mast_cm` cookie) or the signed-in account
+ * linked to that map.
  */
 export async function DELETE(req: Request, context: { params: Promise<{ token: string }> }) {
   try {
@@ -74,8 +75,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ token: s
     }
 
     const cookieToken = readCareerMapCookieFromRequest(req);
-    const recentEntries = parseRecentCareerMapsCookie(req.headers.get("cookie"));
-    const ownedByCookie = cookieToken === record.token || recentEntries.some((entry) => entry.token === record.token);
+    const ownedByCookie = cookieToken === record.token;
     const signedInProfileId = ownedByCookie ? null : await resolveSignedInProfileId();
     const ownedByProfile = Boolean(signedInProfileId && record.learnerProfileId && signedInProfileId === record.learnerProfileId);
 
@@ -89,11 +89,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ token: s
 
     const response = jsonOk({ deleted: true });
     if (cookieToken === record.token) {
-      response.headers.append("set-cookie", clearCareerMapCookie());
-    }
-    const remainingRecent = recentEntries.filter((entry) => entry.token !== record.token);
-    if (remainingRecent.length !== recentEntries.length) {
-      response.headers.append("set-cookie", serializeRecentCareerMapsCookie(remainingRecent));
+      response.headers.set("set-cookie", clearCareerMapCookie());
     }
     return response;
   } catch (error) {

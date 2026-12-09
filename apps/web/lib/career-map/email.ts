@@ -1,12 +1,13 @@
 import "server-only";
 
-import { CAREER_MAP_FIT_LABELS, formatBlsBenchmark, getCareerMapTitle, type CareerMap } from "@aitutor/shared";
+import { CAREER_MAP_FIT_LABELS, getCareerMapTitle, type CareerMap } from "@aitutor/shared";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
- * Sends the "keep this map" email: the visitor's primary role, alternates,
- * search strings, and link back to their map. Best-effort: missing RESEND_API_KEY
- * or a Resend error returns false without breaking map saving.
+ * Sends the "keep this map" email: the visitor's 3 matched roles (primary +
+ * 2 alternates), grounded translations, and link back to their map.
+ * Best-effort: missing RESEND_API_KEY or a Resend error returns false without
+ * breaking map saving.
  */
 
 function fromAddress() {
@@ -29,7 +30,6 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   const newTitle = getCareerMapTitle(map.primary.titleId)?.title ?? map.primary.titleId;
   const oldTitle = map.person.previousTitle;
   const fitLabel = CAREER_MAP_FIT_LABELS[map.primary.fit];
-  const payRange = formatBlsBenchmark(map.primary.titleId)?.rangeText;
   const firstName = map.person.displayName?.split(/\s+/)[0] ?? null;
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
   const translations = map.translations.slice(0, 4);
@@ -64,7 +64,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
         <p style="margin:0 0 8px;color:#475569;">${escapeHtml(greeting)} here is the career map built from your experience.</p>
         <p style="margin:0 0 4px;font-size:13px;color:#64748b;">${escapeHtml(oldTitle)} &rarr;</p>
         <h1 style="margin:0 0 6px;font-size:26px;line-height:1.2;">${escapeHtml(newTitle)}</h1>
-        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#047857;">${escapeHtml(fitLabel)}${payRange ? ` &middot; ${escapeHtml(payRange)}` : ""}</p>
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#047857;">${escapeHtml(fitLabel)}</p>
         <p style="margin:0 0 18px;line-height:1.6;color:#334155;">${escapeHtml(map.primary.summary)}</p>
         <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px;">
           <tr>
@@ -72,7 +72,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
             <th align="left" style="padding:0 0 6px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">What it becomes</th>
           </tr>${translationRows}
         </table>
-        <p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700;">Other strong directions</p>
+        <p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700;">Other matched roles</p>
         <ul style="margin:0 0 20px;padding-left:18px;">${alternateListHtml}</ul>
         <a href="${url}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open your Career Map</a>
         <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Or open this link: <a href="${url}" style="color:#047857;">${url}</a></p>
@@ -84,7 +84,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   const text = [
     `${greeting} here is the career map built from your experience.`,
     "",
-    `${oldTitle} -> ${newTitle} (${fitLabel}${payRange ? `, ${payRange}` : ""})`,
+    `${oldTitle} -> ${newTitle} (${fitLabel})`,
     map.primary.summary,
     "",
     ...translations.map((entry) => `- ${entry.before} -> ${entry.now}`),

@@ -85,7 +85,7 @@ export default function RemappedIndexPage() {
         <section className="rm-container" style={{ paddingBottom: "clamp(56px, 8vw, 88px)" }}>
           <RemappedMapCta
             title="Don't see your job? Map your own."
-            body="Paste your résumé or describe your last job. We draw your route: four matching roles, what counted from your background, before/after bullets, and what to build first. Free, 10 to 30 seconds."
+            body="Paste your résumé or describe your last job. We draw your route: 3 matching AI-era roles, the résumé lines behind every skill, and what to build first. Free, 10 to 30 seconds."
             testId="cta-map-career-remapped"
           />
         </section>

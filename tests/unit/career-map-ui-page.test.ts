@@ -93,7 +93,7 @@ describe("/map/[token] page", () => {
     mockCookieValue.current = TOKEN;
     const html = await renderPage(TOKEN);
     expect(html).toContain("Go-to-Market Engineer");
-    expect(html).toContain("Email me my map");
+    expect(html).toContain("Send my Career Map");
     expect(html).toContain("/sign-up?redirect_url=%2Fdashboard%2Fproof&amp;from=map");
     expect(html).not.toContain(EXAMPLE_CAREER_MAP_INPUT.split("\n")[2]); // never leaks raw input beyond quotes
   });
@@ -103,21 +103,21 @@ describe("/map/[token] page", () => {
     mockCookieValue.current = null;
     const html = await renderPage(TOKEN);
     expect(html).toContain("Go-to-Market Engineer");
-    expect(html).not.toContain("Email me my map");
+    expect(html).not.toContain("Send my Career Map");
   });
 
   test("signed-in viewer gets the dashboard CTA and no email form", async () => {
     mockFind.mockResolvedValue(record());
     mockGetAuthSeed.mockResolvedValue({ userId: "user_1" });
     const html = await renderPage(TOKEN);
-    expect(html).not.toContain("Email me my map");
+    expect(html).not.toContain("Send my Career Map");
     expect(html).toContain('href="/dashboard/proof"');
   });
 
   test("hides the email form when the map already has an email", async () => {
     mockFind.mockResolvedValue(record({ email: "person@example.com" }));
     const html = await renderPage(TOKEN);
-    expect(html).not.toContain("Email me my map");
+    expect(html).not.toContain("Send my Career Map");
     expect(html).not.toContain("person@example.com");
   });
 
