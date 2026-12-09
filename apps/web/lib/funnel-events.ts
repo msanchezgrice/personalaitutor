@@ -23,8 +23,9 @@ export const CAREER_MAP_FUNNEL_EVENTS = [
 ] as const;
 
 /**
- * Model Lab funnel (2026-12-08). `model_lab_viewed` is sent by the lab page;
- * the run and compare events are recorded server-side by /api/model-lab/*.
+ * Model Lab funnel (2026-12-08). `model_lab_viewed`, `model_lab_resume_kit_copied`
+ * and `model_lab_sensitive_warning_shown` are sent by the lab page; the run,
+ * compare and public-card events are recorded server-side by /api/model-lab/*.
  */
 export const MODEL_LAB_FUNNEL_EVENTS = [
   "model_lab_viewed",
@@ -32,6 +33,9 @@ export const MODEL_LAB_FUNNEL_EVENTS = [
   "model_lab_run_completed",
   "model_lab_run_failed",
   "model_lab_compare_run",
+  "model_lab_public_card_changed",
+  "model_lab_resume_kit_copied",
+  "model_lab_sensitive_warning_shown",
 ] as const;
 
 export type ModelLabFunnelEventKey = (typeof MODEL_LAB_FUNNEL_EVENTS)[number];
@@ -72,6 +76,8 @@ export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   "build_log_published",
   "remapped_route_viewed",
   "model_lab_viewed",
+  "model_lab_resume_kit_copied",
+  "model_lab_sensitive_warning_shown",
 ] as const);
 
 export type PersistedFunnelEventKey =

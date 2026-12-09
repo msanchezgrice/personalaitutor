@@ -10,7 +10,10 @@ import {
   nextModelLabModule,
   type ModelLabProgressInput,
 } from "@/lib/model-lab/modules";
-import type { ModelLabCompare, ModelLabRunView } from "@/lib/model-lab/types";
+import { buildModelLabResumeKit, modelLabResumeKitText } from "@/lib/model-lab/resume-kit";
+import { describeSensitiveFinding, type SensitiveSampleFinding } from "@/lib/model-lab/sensitive";
+import { MODEL_LAB_MAX_PINNED_COMPARES, type ModelLabCompare, type ModelLabRunView } from "@/lib/model-lab/types";
+import { SiteCopyButton } from "./site-copy-button";
 import styles from "./model-lab.module.css";
 
 /**
@@ -19,7 +22,14 @@ import styles from "./model-lab.module.css";
  * a held-out test and a side-by-side comparison with the base model.
  */
 
-export type ModelLabVoiceModelOption = { id: string; name: string; sampleCount: number };
+export type ModelLabVoiceModelOption = {
+  id: string;
+  name: string;
+  sampleCount: number;
+  sampleType?: string | null;
+  /** Sensitive-text findings from when the page rendered; the server checks again on start. */
+  sensitive?: SensitiveSampleFinding[];
+};
 
 export type ModelLabPlan = {
   baseModel: string;
@@ -35,9 +45,15 @@ export type ModelLabProps = {
   initialRuns: ModelLabRunView[];
   initialRunsLeft: number;
   plan: ModelLabPlan;
+  /** The learner's public page, for the "Show on my public page" panel; null without a handle. */
+  publicPage?: { href: string; published: boolean } | null;
 };
 
-type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string | null; message: string | null };
+type LabCompare = ModelLabCompare & { copiedSpan?: string | null };
+
+type ApiResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; code: string | null; message: string | null; details?: Record<string, unknown> | null };
 
 async function callApi<T>(path: string, init?: { method?: string; body?: unknown }): Promise<ApiResult<T>> {
   try {
@@ -49,11 +65,17 @@ async function callApi<T>(path: string, init?: { method?: string; body?: unknown
     });
     const json = (await response.json().catch(() => null)) as
       | ({ ok: true } & T)
-      | { ok: false; error?: { code?: string; message?: string } }
+      | { ok: false; error?: { code?: string; message?: string } & Record<string, unknown> }
       | null;
     if (!response.ok || !json || !json.ok) {
       const failure = json && !json.ok ? json.error : undefined;
-      return { ok: false, status: response.status, code: failure?.code ?? null, message: failure?.message ?? null };
+      return {
+        ok: false,
+        status: response.status,
+        code: failure?.code ?? null,
+        message: failure?.message ?? null,
+        details: failure ?? null,
+      };
     }
     return { ok: true, data: json as T };
   } catch {
@@ -160,6 +182,194 @@ function ModuleTrack({ progress }: { progress: ModelLabProgressInput }) {
   );
 }
 
+/**
+ * Résumé line and three interview talking points for a finished run, built
+ * from the run's own numbers (lib/model-lab/resume-kit.ts, no LLM call).
+ */
+function ResumeKitPanel(props: { run: ModelLabRunView; sampleType: string | null; compareCount: number }) {
+  const { run } = props;
+  const kit = useMemo(
+    () =>
+      buildModelLabResumeKit({
+        baseModel: run.baseModel,
+        loraRank: run.loraRank,
+        sampleType: props.sampleType,
+        trainingExamples: run.exampleCount,
+        heldOutSample: run.holdout !== null,
+        steps: run.steps,
+        losses: run.losses,
+        hasEval: run.eval !== null,
+        compareCount: props.compareCount,
+      }),
+    [run, props.sampleType, props.compareCount],
+  );
+  return (
+    <div className={styles.evalBlock} data-testid="model-lab-resume-kit">
+      <h3 className="rm-h4">Résumé line and talking points</h3>
+      <p className="rm-small">Built from this run&apos;s own numbers. Edit the wording to fit your résumé; keep the numbers as they are.</p>
+      <p className={styles.resumeLine}>{kit.resumeLine}</p>
+      <ol className={styles.points}>
+        {kit.talkingPoints.map((point) => (
+          <li key={point.slice(0, 40)}>{point}</li>
+        ))}
+      </ol>
+      <div>
+        <SiteCopyButton
+          value={modelLabResumeKitText(kit)}
+          label="Copy résumé line and talking points"
+          testId="model-lab-resume-kit-copy"
+          onCopied={() =>
+            captureAnalyticsEvent("model_lab_resume_kit_copied", { funnel: "model_lab", run_id: run.id, has_eval: run.eval !== null })
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Show on my public page": opt-in per finished run (off by default), with
+ * separate opt-ins for the held-out test answers and up to two pinned
+ * compares. The learner sees exactly what will be public before saving.
+ */
+function PublicCardPanel(props: {
+  run: ModelLabRunView;
+  compares: LabCompare[];
+  publicPage: { href: string; published: boolean } | null;
+  onSaved: (run: ModelLabRunView, compares: ModelLabCompare[]) => void;
+}) {
+  const { run } = props;
+  const savedPinnedKey = props.compares
+    .filter((c) => c.pinnedAt)
+    .map((c) => c.id)
+    .join(",");
+  const savedPinned = useMemo(() => (savedPinnedKey ? savedPinnedKey.split(",") : []), [savedPinnedKey]);
+  const [shown, setShown] = useState(Boolean(run.publicAt));
+  const [showEval, setShowEval] = useState(run.publicShowEval);
+  const [pinned, setPinned] = useState<string[]>(savedPinned);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setShown(Boolean(run.publicAt));
+    setShowEval(run.publicShowEval);
+  }, [run.id, run.publicAt, run.publicShowEval]);
+  useEffect(() => {
+    setPinned(savedPinned);
+  }, [savedPinned]);
+
+  const pinnable = props.compares.filter((c) => c.baseOutput && c.tunedOutput);
+  const dirty =
+    shown !== Boolean(run.publicAt) ||
+    (shown && showEval !== run.publicShowEval) ||
+    pinned.length !== savedPinned.length ||
+    pinned.some((id) => !savedPinned.includes(id));
+
+  function togglePin(id: string) {
+    setNotice(null);
+    setPinned((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : current.length >= MODEL_LAB_MAX_PINNED_COMPARES
+          ? current
+          : [...current, id],
+    );
+  }
+
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await callApi<{ run: ModelLabRunView; compares: ModelLabCompare[] }>(`/api/model-lab/runs/${run.id}/public`, {
+      method: "PUT",
+      body: { shown, showEval: shown && showEval, pinnedCompareIds: pinned },
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(errorText(result, "Your public page settings were not saved. Try again."));
+      return;
+    }
+    props.onSaved(result.data.run, result.data.compares);
+    setNotice(result.data.run.publicAt ? "Saved. This run is on your public page." : "Saved. This run is not on your public page.");
+  }
+
+  return (
+    <div className={styles.evalBlock} data-testid="model-lab-public-panel">
+      <h3 className="rm-h4">Show on my public page</h3>
+      <p className="rm-small">
+        Off unless you turn it on. The card shows the base model, how many examples it trained on, the steps and the first and
+        last training loss. Your samples, the training pairs and the model file are never shown.
+        {props.publicPage ? (
+          <>
+            {" "}
+            It appears on <a href={props.publicPage.href}>your proof site</a>
+            {props.publicPage.published ? "." : " once you publish it."}
+          </>
+        ) : null}
+      </p>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={shown}
+          onChange={(event) => {
+            setShown(event.target.checked);
+            setNotice(null);
+          }}
+        />
+        <span>Show this run on my public page</span>
+      </label>
+      {shown && run.eval ? (
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={showEval}
+            onChange={(event) => {
+              setShowEval(event.target.checked);
+              setNotice(null);
+            }}
+          />
+          <span>Include the held-out test: the request and both models&apos; answers (your real text stays private)</span>
+        </label>
+      ) : null}
+      {shown ? (
+        pinnable.length > 0 ? (
+          <fieldset className={styles.pinList}>
+            <legend className="rm-small">
+              Pin up to {MODEL_LAB_MAX_PINNED_COMPARES} side-by-side comparisons ({pinned.length} pinned)
+            </legend>
+            {pinnable.map((compare) => (
+              <label key={compare.id} className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={pinned.includes(compare.id)}
+                  disabled={!pinned.includes(compare.id) && pinned.length >= MODEL_LAB_MAX_PINNED_COMPARES}
+                  onChange={() => togglePin(compare.id)}
+                />
+                <span>{compare.prompt}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <p className="rm-small">Run a side-by-side comparison below to pin one to the card.</p>
+        )
+      ) : null}
+      <div>
+        <button type="button" className="rm-btn rm-btn--secondary" onClick={() => void save()} disabled={busy || !dirty}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {error ? <p className="rm-alert rm-alert--error">{error}</p> : null}
+      {notice ? (
+        <p className="rm-alert rm-alert--success" role="status">
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ModelLab(props: ModelLabProps) {
   const [runs, setRuns] = useState<ModelLabRunView[]>(props.initialRuns);
   const [runsLeft, setRunsLeft] = useState(props.initialRunsLeft);
@@ -167,16 +377,34 @@ export function ModelLab(props: ModelLabProps) {
   const [voiceModelId, setVoiceModelId] = useState(trainable[0]?.id ?? "");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sensitive, setSensitive] = useState<{ voiceModelId: string; findings: SensitiveSampleFinding[] } | null>(null);
+  const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(props.initialRuns[0]?.id ?? null);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [comparing, setComparing] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
-  const [compares, setCompares] = useState<Array<ModelLabCompare & { copiedSpan: string | null }>>([]);
+  const [comparesByRun, setComparesByRun] = useState<Record<string, LabCompare[]>>({});
 
   const run = runs.find((item) => item.id === selectedRunId) ?? runs[0] ?? null;
   const active = runs.some((item) => item.status === "preparing" || item.status === "training");
+  const runCompares = run ? (comparesByRun[run.id] ?? []) : [];
+  const compareCount = Object.values(comparesByRun).reduce((total, list) => total + list.length, 0);
+  const readyRunId = run && run.status === "ready" ? run.id : null;
+
+  // Saved compares for the selected finished run (they survive a reload and can be pinned).
+  useEffect(() => {
+    if (!readyRunId || comparesByRun[readyRunId]) return;
+    let cancelled = false;
+    void callApi<{ compares: ModelLabCompare[] }>(`/api/model-lab/runs/${readyRunId}/compare`).then((result) => {
+      if (cancelled || !result.ok) return;
+      setComparesByRun((current) => (current[readyRunId] ? current : { ...current, [readyRunId]: result.data.compares }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readyRunId, comparesByRun]);
 
   const refresh = useCallback(async () => {
     const result = await callApi<{ runs: ModelLabRunView[]; runsLeft: number }>("/api/model-lab/runs");
@@ -209,28 +437,55 @@ export function ModelLab(props: ModelLabProps) {
       hasTrainingPairs: runs.some((item) => item.trainingPairs.length > 0),
       hasReadyRun: runs.some((item) => item.status === "ready"),
       hasEval: runs.some((item) => item.eval !== null),
-      hasCompare: compares.length > 0,
+      hasCompare: compareCount > 0,
     }),
-    [props.voiceModels, runs, compares.length],
+    [props.voiceModels, runs, compareCount],
   );
 
-  async function startRun(event: FormEvent) {
-    event.preventDefault();
+  function showSensitiveWarning(findings: SensitiveSampleFinding[], source: "page" | "server") {
+    setSensitive({ voiceModelId, findings });
+    setSensitiveConfirmed(false);
+    captureAnalyticsEvent("model_lab_sensitive_warning_shown", {
+      funnel: "model_lab",
+      source,
+      samples: findings.length,
+    });
+  }
+
+  async function submitRun(acknowledgedSensitive: boolean) {
     if (!voiceModelId || starting) return;
     setStarting(true);
     setError(null);
     const result = await callApi<{ run: ModelLabRunView; runsLeft: number }>("/api/model-lab/runs", {
       method: "POST",
-      body: { voiceModelId },
+      body: acknowledgedSensitive ? { voiceModelId, acknowledgedSensitive: true } : { voiceModelId },
     });
     setStarting(false);
     if (!result.ok) {
+      const findings = result.details?.findings;
+      if (result.code === "MODEL_LAB_SENSITIVE_FOUND" && Array.isArray(findings) && findings.length > 0) {
+        showSensitiveWarning(findings as SensitiveSampleFinding[], "server");
+        return;
+      }
       setError(errorText(result, "The training run did not start. Try again."));
       return;
     }
+    setSensitive(null);
     setRuns((current) => [result.data.run, ...current]);
     setRunsLeft(result.data.runsLeft);
     setSelectedRunId(result.data.run.id);
+  }
+
+  async function startRun(event: FormEvent) {
+    event.preventDefault();
+    if (!voiceModelId || starting) return;
+    // Checked when the page rendered: warn before asking the server.
+    const found = props.voiceModels.find((model) => model.id === voiceModelId)?.sensitive ?? [];
+    if (found.length > 0) {
+      showSensitiveWarning(found, "page");
+      return;
+    }
+    await submitRun(false);
   }
 
   async function runEval() {
@@ -260,7 +515,8 @@ export function ModelLab(props: ModelLabProps) {
       setCompareError(errorText(result, "The comparison did not run. Try again in a minute."));
       return;
     }
-    setCompares((current) => [{ ...result.data.compare, copiedSpan: result.data.copiedSpan }, ...current]);
+    const added: LabCompare = { ...result.data.compare, copiedSpan: result.data.copiedSpan };
+    setComparesByRun((current) => ({ ...current, [added.runId]: [added, ...(current[added.runId] ?? [])] }));
   }
 
   const modelName = (id: string) => props.voiceModels.find((model) => model.id === id)?.name ?? "Voice model";
@@ -297,7 +553,10 @@ export function ModelLab(props: ModelLabProps) {
               id="lab-voice-model"
               className="rm-select"
               value={voiceModelId}
-              onChange={(event) => setVoiceModelId(event.target.value)}
+              onChange={(event) => {
+                setVoiceModelId(event.target.value);
+                setSensitive(null);
+              }}
             >
               {trainable.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -332,6 +591,52 @@ export function ModelLab(props: ModelLabProps) {
               </button>
             </div>
             {error ? <p className="rm-alert rm-alert--error">{error}</p> : null}
+            {sensitive && sensitive.voiceModelId === voiceModelId ? (
+              <div className="rm-alert" role="alert" data-testid="model-lab-sensitive-warning">
+                <p className="rm-p">
+                  <strong>Check these samples before you train.</strong> They look like they hold private or confidential
+                  details. A fine-tuned model can repeat what it was trained on, and you may show this model publicly.
+                </p>
+                <ul className={styles.findings}>
+                  {sensitive.findings.map((finding) => (
+                    <li key={finding.sampleNumber}>
+                      {describeSensitiveFinding(finding)}
+                      {finding.samplePreview ? <span className="rm-small"> · “{finding.samplePreview}”</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="rm-small">
+                  This check looks for email addresses, phone numbers, long numbers and words like “confidential” or “NDA”. It
+                  does not catch names or client details, so read your samples too.
+                </p>
+                <div className={styles.warnActions}>
+                  <a className="rm-btn rm-btn--primary rm-btn--sm" href="/dashboard/proof/model">
+                    Edit samples
+                  </a>
+                  <button type="button" className="rm-btn rm-btn--secondary rm-btn--sm" onClick={() => setSensitive(null)}>
+                    Cancel
+                  </button>
+                </div>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={sensitiveConfirmed}
+                    onChange={(event) => setSensitiveConfirmed(event.target.checked)}
+                  />
+                  <span>I checked these samples and they are mine to train on as they are.</span>
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    className="rm-btn rm-btn--secondary rm-btn--sm"
+                    disabled={!sensitiveConfirmed || starting || active || runsLeft <= 0}
+                    onClick={() => void submitRun(true)}
+                  >
+                    {starting ? "Starting…" : "Train anyway"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </form>
         )}
       </section>
@@ -487,32 +792,57 @@ export function ModelLab(props: ModelLabProps) {
                     </button>
                   </div>
                   {compareError ? <p className="rm-alert rm-alert--error">{compareError}</p> : null}
-                  {compares
-                    .filter((item) => item.runId === run.id)
-                    .map((item) => (
-                      <div key={item.id} className={styles.compare}>
-                        <p className="rm-small">
-                          <strong>Request:</strong> {item.prompt}
-                        </p>
-                        <div className={styles.columns2}>
-                          <div>
-                            <p className="rm-label">Base model</p>
-                            <p className={styles.sampleText}>{item.baseOutput ?? "No answer."}</p>
-                          </div>
-                          <div>
-                            <p className="rm-label">Your fine-tuned model</p>
-                            <p className={styles.sampleText}>{item.tunedOutput ?? "No answer."}</p>
-                          </div>
+                  {runCompares.map((item) => (
+                    <div key={item.id} className={styles.compare}>
+                      <p className="rm-small">
+                        <strong>Request:</strong> {item.prompt}
+                      </p>
+                      <div className={styles.columns2}>
+                        <div>
+                          <p className="rm-label">Base model</p>
+                          <p className={styles.sampleText}>{item.baseOutput ?? "No answer."}</p>
                         </div>
-                        {item.copiedSpan ? (
-                          <p className="rm-alert">
-                            The fine-tuned answer repeats a passage from your samples word for word: “{item.copiedSpan}”. That is
-                            overfitting (module 4): with few samples the model memorised some of them.
-                          </p>
-                        ) : null}
+                        <div>
+                          <p className="rm-label">Your fine-tuned model</p>
+                          <p className={styles.sampleText}>{item.tunedOutput ?? "No answer."}</p>
+                        </div>
                       </div>
-                    ))}
+                      {item.copiedSpan ? (
+                        <p className="rm-alert">
+                          The fine-tuned answer repeats a passage from your samples word for word: “{item.copiedSpan}”. That is
+                          overfitting (module 4): with few samples the model memorised some of them.
+                        </p>
+                      ) : null}
+                    </div>
+                  ))}
                 </form>
+              ) : null}
+
+              {run.status === "ready" ? (
+                <ResumeKitPanel
+                  run={run}
+                  sampleType={props.voiceModels.find((model) => model.id === run.voiceModelId)?.sampleType ?? null}
+                  compareCount={runCompares.length}
+                />
+              ) : null}
+
+              {run.status === "ready" ? (
+                <PublicCardPanel
+                  key={run.id}
+                  run={run}
+                  compares={runCompares}
+                  publicPage={props.publicPage ?? null}
+                  onSaved={(saved, savedCompares) => {
+                    setRuns((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+                    setComparesByRun((current) => {
+                      const previous = new Map((current[saved.id] ?? []).map((item) => [item.id, item.copiedSpan ?? null]));
+                      return {
+                        ...current,
+                        [saved.id]: savedCompares.map((item) => ({ ...item, copiedSpan: previous.get(item.id) ?? null })),
+                      };
+                    });
+                  }}
+                />
               ) : null}
             </article>
           ) : null}

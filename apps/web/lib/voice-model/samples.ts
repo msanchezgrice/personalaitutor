@@ -87,3 +87,137 @@ export function voiceSamplePreview(content: string, max = 90): string {
   const firstLine = content.split("\n").find((line) => line.trim().length > 0)?.trim() ?? "";
   return firstLine.length > max ? `${firstLine.slice(0, max - 1).trimEnd()}…` : firstLine;
 }
+
+// --- samples from an uploaded file -------------------------------------------
+
+/** Extensions the sample upload accepts (text is extracted server-side). */
+export const VOICE_SAMPLE_FILE_EXTENSIONS = [".txt", ".md", ".docx", ".pdf"] as const;
+/** Same cap as the career map's résumé upload, under the platform's request limit. */
+export const VOICE_SAMPLE_FILE_MAX_BYTES = 4 * 1024 * 1024;
+
+type Unit = { text: string; startsParagraph: boolean };
+
+function hardSplit(text: string, max: number): string[] {
+  const out: string[] = [];
+  let current = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (word.length > max) {
+      if (current) out.push(current);
+      current = "";
+      for (let index = 0; index < word.length; index += max) out.push(word.slice(index, index + max));
+      continue;
+    }
+    if (!current) current = word;
+    else if (current.length + 1 + word.length <= max) current = `${current} ${word}`;
+    else {
+      out.push(current);
+      current = word;
+    }
+  }
+  if (current) out.push(current);
+  return out;
+}
+
+/**
+ * Splits text longer than `max` into pieces of at most `max` characters,
+ * breaking between paragraphs where it can, then between sentences, then
+ * between words. Text that fits is returned as one piece. Nothing is dropped
+ * or reworded: joining the pieces gives the same words in the same order.
+ * When `min` is set, a last piece shorter than that borrows words from the
+ * piece before it, so a split never leaves a scrap that is too short to use.
+ */
+export function chunkSampleText(text: string, max: number, min = 0): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= max) return [trimmed];
+
+  const units: Unit[] = [];
+  for (const paragraph of trimmed.split(/\n[ \t]*\n+/).map((part) => part.trim()).filter(Boolean)) {
+    if (paragraph.length <= max) {
+      units.push({ text: paragraph, startsParagraph: true });
+      continue;
+    }
+    let first = true;
+    for (const sentence of paragraph.split(/(?<=[.!?])\s+/).filter(Boolean)) {
+      for (const piece of sentence.length <= max ? [sentence] : hardSplit(sentence, max)) {
+        units.push({ text: piece, startsParagraph: first });
+        first = false;
+      }
+    }
+  }
+
+  const chunks: Array<{ text: string; joiner: string }> = [];
+  for (const unit of units) {
+    const joiner = unit.startsParagraph ? "\n\n" : " ";
+    const current = chunks[chunks.length - 1];
+    if (current && current.text.length + joiner.length + unit.text.length <= max) current.text = `${current.text}${joiner}${unit.text}`;
+    else chunks.push({ text: unit.text, joiner });
+  }
+
+  const last = chunks[chunks.length - 1];
+  const previous = chunks[chunks.length - 2];
+  if (min > 0 && last && previous && last.text.length < min) {
+    const combined = `${previous.text}${last.joiner}${last.text}`;
+    if (combined.length <= max) {
+      chunks.splice(chunks.length - 2, 2, { text: combined, joiner: previous.joiner });
+    } else {
+      // Move the cut back to a space so the last piece keeps at least `min`
+      // characters once the space at the cut is dropped.
+      const latest = combined.length - min - 1;
+      const earliest = combined.length - max;
+      const space = combined.lastIndexOf(" ", latest);
+      const cut = space >= earliest && space > 0 ? space : latest;
+      previous.text = combined.slice(0, cut).trimEnd();
+      last.text = combined.slice(cut).trimStart();
+    }
+  }
+  return chunks.map((chunk) => chunk.text);
+}
+
+/**
+ * Turns the text extracted from an uploaded file into samples, with the same
+ * limits as a paste: a line of `---` separates samples, a piece over
+ * VOICE_MODEL_SAMPLE_MAX_CHARS is split (between paragraphs, then sentences),
+ * every piece needs VOICE_MODEL_SAMPLE_MIN_CHARS, and the batch must fit the
+ * room left on the model. All or nothing, with a sentence that says why.
+ */
+export function prepareVoiceSampleFile(input: { text: string; fileName: string; existingCount: number }): VoiceSampleBatchResult {
+  const pieces = splitVoiceSamples(input.text).flatMap((piece) =>
+    chunkSampleText(piece, VOICE_MODEL_SAMPLE_MAX_CHARS, VOICE_MODEL_SAMPLE_MIN_CHARS),
+  );
+  if (pieces.length === 0) {
+    return { ok: false, code: "VOICE_MODEL_SAMPLES_EMPTY", message: "We could not find any text in this file." };
+  }
+  const room = Math.max(0, VOICE_MODEL_MAX_SAMPLES - input.existingCount);
+  if (pieces.length > room) {
+    return {
+      ok: false,
+      code: "VOICE_MODEL_SAMPLE_LIMIT",
+      message:
+        room === 0
+          ? `This model already has the maximum of ${VOICE_MODEL_MAX_SAMPLES} samples. Remove one to add another.`
+          : `This file makes ${pieces.length} samples (each holds up to ${VOICE_MODEL_SAMPLE_MAX_CHARS.toLocaleString("en-US")} characters), but there is room for ${room}. Upload a shorter file, or remove some samples first.`,
+    };
+  }
+  for (const [index, piece] of pieces.entries()) {
+    if (piece.length < VOICE_MODEL_SAMPLE_MIN_CHARS) {
+      return {
+        ok: false,
+        code: "VOICE_MODEL_SAMPLE_TOO_SHORT",
+        message:
+          pieces.length === 1
+            ? `This file has too little text to show your voice. Use at least ${VOICE_MODEL_SAMPLE_MIN_CHARS} characters.`
+            : `Part ${index + 1} of this file (between lines of ---) is under ${VOICE_MODEL_SAMPLE_MIN_CHARS} characters. Remove that line of --- or add to the part, then upload it again.`,
+        sampleNumber: index + 1,
+      };
+    }
+  }
+  const base = input.fileName.trim().replace(/^.*[\\/]/, "").slice(0, 100) || "Uploaded file";
+  return {
+    ok: true,
+    samples: pieces.map((content, index) => ({
+      title: pieces.length === 1 ? base : `${base} (part ${index + 1} of ${pieces.length})`.slice(0, 120),
+      content,
+    })),
+  };
+}

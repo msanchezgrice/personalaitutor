@@ -1,0 +1,91 @@
+/* Model lab card on the public proof page (/u/{handle}). Builds on the rm- system in app/remap.css. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: clamp(48px, 7vw, 64px);
+}
+.title {
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--rm-ink);
+}
+.intro {
+  margin: 0;
+  color: var(--rm-body);
+  max-width: 42em;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 20px;
+}
+.facts dt {
+  font-size: 0.8125rem;
+  color: var(--rm-body);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+}
+.chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+}
+.axis {
+  stroke: var(--rm-hairline);
+  stroke-width: 1.5;
+}
+.curve {
+  fill: none;
+  stroke: var(--rm-green);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1.5px solid var(--rm-hairline);
+  padding-top: 16px;
+}
+.columns {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 760px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.output {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  color: var(--rm-body);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--rm-muted);
+}

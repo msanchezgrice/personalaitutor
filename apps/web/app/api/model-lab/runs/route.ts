@@ -9,13 +9,18 @@ import { canTrainOn } from "@/lib/model-lab/pairs";
 import { modelLabCallContext } from "@/lib/model-lab/river";
 import { createModelLabRun, failStaleModelLabRuns, listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { recordModelLabFunnelEvent } from "@/lib/model-lab/funnel";
+import { scanSamplesForSensitive } from "@/lib/model-lab/sensitive";
 import { executeModelLabRun } from "@/lib/model-lab/train";
 import { toModelLabRunView } from "@/lib/model-lab/types";
 
 // Training runs inside after(): pairs, the River run and saving the result.
 export const maxDuration = 300;
 
-const startBodySchema = z.object({ voiceModelId: z.string().min(1).max(80) });
+const startBodySchema = z.object({
+  voiceModelId: z.string().min(1).max(80),
+  /** The learner saw the sensitive-text warning for these samples and chose to train anyway. */
+  acknowledgedSensitive: z.boolean().optional(),
+});
 
 function labOff() {
   return jsonError("MODEL_LAB_OFF", "The model lab is not switched on yet.", 503);
@@ -48,7 +53,8 @@ export async function POST(req: NextRequest) {
     if (!access.ok) return access.response;
     const { owner, model } = access;
 
-    const samples = (await listVoiceModelSamples(model.id)).map((sample) => sample.content.trim()).filter(Boolean);
+    const sampleRows = await listVoiceModelSamples(model.id);
+    const samples = sampleRows.map((sample) => sample.content.trim()).filter(Boolean);
     if (!canTrainOn(samples.length)) {
       return jsonError("MODEL_LAB_TOO_FEW_SAMPLES", "Add at least 5 writing samples to this voice model first.", 409);
     }
@@ -56,6 +62,18 @@ export async function POST(req: NextRequest) {
     const recentRuns = await failStaleModelLabRuns(await listModelLabRunsForProfile(owner.learnerProfileId));
     const caps = await checkTrainingCaps({ learnerProfileId: owner.learnerProfileId, recentRuns, config });
     if (!caps.ok) return jsonError(caps.code, caps.message, 429, { runsLeft: caps.runsLeft });
+
+    // Pre-training check for obviously sensitive text. Findings carry masked
+    // examples only; the learner edits the samples or confirms explicitly.
+    const sensitive = scanSamplesForSensitive(sampleRows.map((sample) => ({ content: sample.content, title: sample.title })));
+    if (sensitive.length > 0 && parsed.data.acknowledgedSensitive !== true) {
+      return jsonError(
+        "MODEL_LAB_SENSITIVE_FOUND",
+        "Some samples look like they hold private or confidential details. Check them before you train.",
+        409,
+        { findings: sensitive },
+      );
+    }
 
     const run = await createModelLabRun({
       learnerProfileId: owner.learnerProfileId,
@@ -71,7 +89,13 @@ export async function POST(req: NextRequest) {
         eventKey: "model_lab_run_started",
         learnerProfileId: owner.learnerProfileId,
         eventId: `${run.id}:started`,
-        properties: { run_id: run.id, samples: samples.length, base_model: run.baseModel },
+        properties: {
+          run_id: run.id,
+          samples: samples.length,
+          base_model: run.baseModel,
+          sensitive_samples: sensitive.length,
+          acknowledged_sensitive: sensitive.length > 0,
+        },
       });
       const finished = await executeModelLabRun({ run, model, samples, config, context });
       await recordModelLabFunnelEvent({

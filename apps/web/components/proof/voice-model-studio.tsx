@@ -13,7 +13,13 @@ import {
 } from "@aitutor/shared";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { formatVoiceModelDate, formatVoiceModelSamples, voiceModelRunErrorMessage } from "@/lib/voice-model/format";
-import { splitVoiceSamples, voiceSamplePreview, VOICE_MODEL_SAMPLE_MIN_CHARS } from "@/lib/voice-model/samples";
+import {
+  splitVoiceSamples,
+  voiceSamplePreview,
+  VOICE_MODEL_SAMPLE_MIN_CHARS,
+  VOICE_SAMPLE_FILE_EXTENSIONS,
+  VOICE_SAMPLE_FILE_MAX_BYTES,
+} from "@/lib/voice-model/samples";
 import { VOICE_MODEL_NAME_MAX, VOICE_MODEL_PURPOSE_MAX, VOICE_MODEL_SAMPLE_TYPE_MAX } from "@/lib/voice-model/schemas";
 import { slugifyVoiceModelName } from "@/lib/voice-model/slug";
 import styles from "./voice-model.module.css";
@@ -64,6 +70,10 @@ export function errorSentence(result: { status: number; code: string | null; mes
     "VOICE_MODEL_NOT_ENOUGH_SAMPLES",
     "VOICE_MODEL_DEMO_UNVERIFIED",
     "VOICE_MODEL_LIMIT_REACHED",
+    "VOICE_MODEL_FILE_TOO_LARGE",
+    "VOICE_MODEL_FILE_UNSUPPORTED",
+    "VOICE_MODEL_FILE_NO_TEXT",
+    "VOICE_MODEL_FILE_RATE_LIMITED",
     "SUBSCRIPTION_REQUIRED",
   ]);
   if (result.code && humanCodes.has(result.code) && result.message) return result.message;
@@ -435,8 +445,10 @@ function SamplesCard(props: {
   const { model, samples } = props;
   const textareaId = useId();
   const hintId = useId();
+  const fileInputId = useId();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -477,6 +489,46 @@ function SamplesCard(props: {
     props.onSamples([...samples, ...result.data.samples]);
     setText("");
     setNotice(`Added ${result.data.samples.length} ${result.data.samples.length === 1 ? "sample" : "samples"}.`);
+  }
+
+  async function upload(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || uploading) return;
+    setError(null);
+    setNotice(null);
+    if (file.size > VOICE_SAMPLE_FILE_MAX_BYTES) {
+      setError("That file is over 4 MB. Upload a smaller file, or paste the text.");
+      return;
+    }
+    setUploading(true);
+    let result: ApiResult<{ model: VoiceModel; samples: VoiceModelSample[] }>;
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch(`/api/voice-models/${model.id}/samples/upload`, { method: "POST", body: form });
+      const json = (await response.json().catch(() => null)) as
+        | ({ ok: true } & { model: VoiceModel; samples: VoiceModelSample[] })
+        | { ok: false; error?: { code?: string; message?: string } }
+        | null;
+      if (!response.ok || !json || !json.ok) {
+        const failure = json && !json.ok ? json.error : undefined;
+        result = { ok: false, status: response.status, code: failure?.code ?? null, message: failure?.message ?? null };
+      } else {
+        result = { ok: true, data: json };
+      }
+    } catch {
+      result = { ok: false, status: 0, code: null, message: null };
+    }
+    setUploading(false);
+    if (!result.ok) {
+      setError(errorSentence(result, "The file was not added. Try again, or paste the text."));
+      return;
+    }
+    props.onModel(result.data.model);
+    props.onSamples([...samples, ...result.data.samples]);
+    const added = result.data.samples.length;
+    setNotice(`Added ${added} ${added === 1 ? "sample" : "samples"} from ${file.name}. Check ${added === 1 ? "it" : "them"} below.`);
   }
 
   async function remove(sampleId: string) {
@@ -530,9 +582,34 @@ function SamplesCard(props: {
             </p>
           </div>
           <div className={styles.actions}>
-            <button type="submit" className="rm-btn rm-btn--primary rm-btn--sm" disabled={busy || pieces.length === 0}>
+            <button type="submit" className="rm-btn rm-btn--primary rm-btn--sm" disabled={busy || uploading || pieces.length === 0}>
               {busy ? "Saving…" : pieces.length > 1 ? `Add ${pieces.length} samples` : "Add sample"}
             </button>
+          </div>
+          <div>
+            <label className="rm-label" htmlFor={fileInputId}>
+              Or upload a file
+            </label>
+            <input
+              id={fileInputId}
+              type="file"
+              className="rm-small"
+              data-testid="voice-model-sample-upload"
+              accept={[
+                ...VOICE_SAMPLE_FILE_EXTENSIONS,
+                "text/plain",
+                "text/markdown",
+                "application/pdf",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              ].join(",")}
+              disabled={uploading || busy}
+              onChange={(event) => void upload(event.currentTarget)}
+            />
+            <p className="rm-field-hint" aria-live="polite">
+              {uploading
+                ? "Reading the file…"
+                : `.txt, .md, .docx or .pdf, up to 4 MB. The text becomes one sample, or several if it is long or has lines of ---.`}
+            </p>
           </div>
         </form>
       ) : (
