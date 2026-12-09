@@ -94,7 +94,7 @@ export type ProgressStepState = "done" | "active" | "pending";
 export type CareerMapProgressStep = { afterSeconds: number; label: string };
 
 export const CAREER_MAP_PROGRESS_STEPS: ReadonlyArray<CareerMapProgressStep> = [
-  { afterSeconds: 0, label: "Reading your résumé lines…" },
+  { afterSeconds: 0, label: "Reading what you did, line by line…" },
   { afterSeconds: 4, label: "Mapping AI-era titles…" },
   { afterSeconds: 10, label: "Drafting your proof plan…" },
 ];
@@ -119,7 +119,7 @@ export function careerMapProgressStepStates(
 }
 
 export const CAREER_MAP_PROGRESS_STAGES: ReadonlyArray<{ afterSeconds: number; message: string }> = [
-  { afterSeconds: 0, message: "Reading your résumé lines…" },
+  { afterSeconds: 0, message: "Reading what you did, line by line…" },
   { afterSeconds: 4, message: `Mapping ${CAREER_MAP_TITLES.length} AI-era titles…` },
   { afterSeconds: 10, message: "Drafting your proof plan…" },
   { afterSeconds: 18, message: "Checking every translation against your own words…" },
