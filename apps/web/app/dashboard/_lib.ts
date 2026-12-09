@@ -215,6 +215,25 @@ async function getDashboardBillingState(
  * of the layout and the page each doing the whole chain. Keys are primitives
  * so equal options hit the same entry.
  */
+/**
+ * The dashboard prefetches every tab at once, so one learner can start about
+ * nine summary reads in the same moment (live 2026-12-09: each ~2s). Calls for
+ * the same learner that overlap share one read. Nothing is kept once it
+ * settles, so the next request always reads fresh data.
+ */
+const summaryInFlight = new Map<string, ReturnType<typeof runtimeGetDashboardSummary>>();
+
+function getSharedDashboardSummary(...args: Parameters<typeof runtimeGetDashboardSummary>) {
+  const userId = args[0];
+  const pending = summaryInFlight.get(userId);
+  if (pending) return pending;
+  const read = runtimeGetDashboardSummary(...args).finally(() => {
+    if (summaryInFlight.get(userId) === read) summaryInFlight.delete(userId);
+  });
+  summaryInFlight.set(userId, read);
+  return read;
+}
+
 const getRequestAuthSeed = cache(async () => {
   const startedAt = Date.now();
   const seed = await getAuthSeed();
@@ -322,7 +341,7 @@ export async function getDashboardServerState(options?: {
   }
 
   const tSummary = Date.now();
-  const summary = await runtimeGetDashboardSummary(
+  const summary = await getSharedDashboardSummary(
     seed.userId,
     {
       name: seed.name,
