@@ -13,12 +13,15 @@ export function SiteCopyButton({
   copiedLabel = "Copied",
   className = "rm-btn rm-btn--secondary rm-btn--sm",
   testId,
+  onCopied,
 }: {
   value: string;
   label?: string;
   copiedLabel?: string;
   className?: string;
   testId?: string;
+  /** Called after a successful copy (analytics). */
+  onCopied?: () => void;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,6 +34,7 @@ export function SiteCopyButton({
     try {
       await navigator.clipboard.writeText(value);
       setState("copied");
+      onCopied?.();
     } catch {
       setState("failed");
     }

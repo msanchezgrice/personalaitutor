@@ -7,7 +7,7 @@ import { findCopiedSpan } from "@/lib/voice-model/text";
 import { checkCompareCap } from "@/lib/model-lab/caps";
 import { getModelLabConfig, MODEL_LAB_COMPARE_PROMPT_MAX } from "@/lib/model-lab/config";
 import { modelLabCallContext, riverSample } from "@/lib/model-lab/river";
-import { getModelLabRunForOwner, recordModelLabCompare } from "@/lib/model-lab/store";
+import { getModelLabRunForOwner, listModelLabCompares, recordModelLabCompare } from "@/lib/model-lab/store";
 import { recordModelLabFunnelEvent } from "@/lib/model-lab/funnel";
 import { modelLabErrorResponseFields } from "@/lib/model-lab/train";
 
@@ -19,6 +19,23 @@ const bodySchema = z.object({ prompt: z.string().trim().min(3).max(MODEL_LAB_COM
 
 /** Words in a row copied from a training sample that count as memorised. */
 const COPY_SPAN_WORDS = 12;
+
+/** The run's saved compares, newest first (so they survive a reload and can be pinned to the public card). */
+export async function GET(req: NextRequest, context: Context) {
+  try {
+    const resolved = await resolveVoiceModelOwner(req);
+    if (!resolved.ok) return resolved.response;
+    const { id } = await context.params;
+    const run = await getModelLabRunForOwner({ id, learnerProfileId: resolved.owner.learnerProfileId });
+    if (!run) return jsonError("MODEL_LAB_RUN_NOT_FOUND", "That training run was not found.", 404);
+    const compares = await listModelLabCompares({ runId: run.id, learnerProfileId: resolved.owner.learnerProfileId, limit: 20 });
+    return jsonOk({ compares });
+  } catch (error) {
+    return jsonError("MODEL_LAB_FAILED", "The comparisons could not load.", 500, {
+      reason: error instanceof Error ? error.message.slice(0, 300) : "UNKNOWN",
+    });
+  }
+}
 
 /** One prompt, answered by the base model and the learner's fine-tuned model. */
 export async function POST(req: NextRequest, context: Context) {

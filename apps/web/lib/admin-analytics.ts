@@ -147,6 +147,9 @@ const TRACKED_STEP_KEYS = [
   "model_lab_run_completed",
   "model_lab_run_failed",
   "model_lab_compare_run",
+  "model_lab_public_card_changed",
+  "model_lab_resume_kit_copied",
+  "model_lab_sensitive_warning_shown",
   "billing_first_paid_invoice",
 ] as const;
 
