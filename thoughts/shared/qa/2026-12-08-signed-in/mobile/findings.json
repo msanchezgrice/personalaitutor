@@ -1,0 +1,152 @@
+[
+  {
+    "id": "MP-01",
+    "severity": "major",
+    "page": "multiple (signed-in: /dashboard, /dashboard/proof, /dashboard/proof/model, /dashboard/chat, /dashboard/ai-news, /dashboard/profile; signed-out: /sign-up)",
+    "pass": 1,
+    "screenshot": "shots/815947-dashboard_ai-news.png; shots/797683-dashboard_chat.png; shots/761430-dashboard_proof.png; shots/892024-signedout_sign-up_from_map.png",
+    "what": "The fixed purple \"Feedback\" button sits on top of content on most screens and hides text.",
+    "expected": "Floating button does not cover readable text or controls; it sits clear of content or can be dismissed.",
+    "evidence": "Covers \"Draft your site from your career map.\" (Proof Studio step 1); \"Consider verifying critica...\" (chat disclaimer); \"Relevance\" chip on AI News card 2; \"Use 6 support writing samples yourself...\" (voice model, pass 2); \"Continue with Google\" edge (sign-up)."
+  },
+  {
+    "id": "MP-02",
+    "severity": "major",
+    "page": "/u/qa-tester (public profile, signed out)",
+    "pass": 3,
+    "screenshot": "shots/821847-signedout-qa-tester-recheck.png",
+    "what": "Build log section has no left/right gutter; headings and text sit flush against the left edge of the phone screen.",
+    "expected": "16px side gutter on all content, as in the rest of the page.",
+    "evidence": "\"Build log\" heading and \"Week 1 · Dec 8\" start at x=0 at 390px width."
+  },
+  {
+    "id": "MP-03",
+    "severity": "major",
+    "page": "/u/qa-tester (public profile)",
+    "pass": 3,
+    "screenshot": "shots/821847-signedout-qa-tester-recheck.png",
+    "what": "Public page reads as broken copy and mixed identity: tagline has a stray \"QA\" fragment and the bio is about a different person.",
+    "expected": "Tagline is one clean sentence; the bio matches the page owner name, or the page is clearly marked as an example.",
+    "evidence": "Tagline: \"...repeatable systems. QA Previously Customer Support Team Lead.\"; page name \"QA Tester\" but bio: \"Jordan Vale has led customer support at Tidewater Booking...\""
+  },
+  {
+    "id": "MP-04",
+    "severity": "minor",
+    "page": "all signed-in and signed-out pages",
+    "pass": 1,
+    "screenshot": "shots/732534-dashboard-initial.png",
+    "what": "Console shows a CORS error and net::ERR_FAILED for a widget-config call to selfimprove-iota.vercel.app on every page; a 404 also shows on some pages.",
+    "expected": "No failing third-party or widget requests on page load.",
+    "evidence": "\"Access to fetch at https://selfimprove-iota.vercel.app/api/projects/4d3357e8-.../widget-config ... blocked by CORS policy\"; \"Failed to load resource: 404\" on /dashboard/proof/model, /proof/log, /dashboard/updates, /dashboard/social."
+  },
+  {
+    "id": "MP-05",
+    "severity": "minor",
+    "page": "/dashboard/proof/site (site page, signed-in)",
+    "pass": 1,
+    "screenshot": "shots/769029-dashboard_proof_site.png",
+    "what": "The \"Unpublish\" button sits right next to \"View page\" with the same visual weight; a single tap can take the public page down.",
+    "expected": "Destructive action is visually separate or needs confirmation.",
+    "evidence": "Pass 2 site page: \"View page\" and \"Unpublish\" side by side as outlined buttons, both about 36px tall."
+  },
+  {
+    "id": "MP-06",
+    "severity": "minor",
+    "page": "/dashboard/proof/model (pass 2)",
+    "pass": 2,
+    "screenshot": "shots/782678-dashboard_proof_model-pass2.png",
+    "what": "Sample list box clips the last item; \"412 characters\" is cut off at the bottom edge.",
+    "expected": "List scrolls clearly or fits; last item fully visible.",
+    "evidence": "\"6. Escalation note: calendar...\" with \"412 characters\" partly cut at the box edge."
+  },
+  {
+    "id": "MP-07",
+    "severity": "minor",
+    "page": "/dashboard/profile",
+    "pass": 1,
+    "screenshot": "shots/834431-dashboard_profile.png",
+    "what": "Profile settings shows the full account email in plain text and a raw Clerk image URL in an editable field.",
+    "expected": "Email is not shown in the profile card header, and internal avatar URLs are hidden behind the avatar picker.",
+    "evidence": "Email \"the QA account email\" under the name; \"AVATAR URL\" field shows \"https://img.clerk.com/eyJ0eXBlIjoiZGVmYXVsdCIs...\""
+  },
+  {
+    "id": "MP-08",
+    "severity": "minor",
+    "page": "/dashboard/proof/* (Proof Studio header)",
+    "pass": 1,
+    "screenshot": "shots/761430-dashboard_proof.png",
+    "what": "Header has an unlabeled icon button at top right that looks like sign out, sitting beside the menu button on every page; easy to hit by mistake.",
+    "expected": "Sign out is only in the menu, or the icon is labeled.",
+    "evidence": "Icon button at about x=332-376, y=12-56 on every dashboard page; Sign Out is also a link in the menu (href /sign-out)."
+  },
+  {
+    "id": "MP-09",
+    "severity": "minor",
+    "page": "/dashboard, /dashboard/ai-news, /dashboard/projects, /dashboard/chat",
+    "pass": 1,
+    "screenshot": "shots/806658-dashboard_projects.png",
+    "what": "Many tap targets are shorter than the 40px recommended size.",
+    "expected": "Primary touch targets at least 40px tall.",
+    "evidence": "\"Open Story\" 16px; \"View All\" 16px; \"Click to Start\" 32px; \"Open workbench\" 16px; \"Back to Proof Studio\" 17px; \"Preview Private Page\" 34px; \"Save Changes\" 36px; \"Change Avatar\" 30px."
+  },
+  {
+    "id": "MP-10",
+    "severity": "minor",
+    "page": "/dashboard (home)",
+    "pass": 1,
+    "screenshot": "shots/732534-dashboard-initial.png",
+    "what": "Social Drafts card shows a loading-style placeholder as if it were a real draft, and its intro text is very faint.",
+    "expected": "Placeholder is clearly labelled as loading or hidden until a draft exists; intro text has readable contrast.",
+    "evidence": "\"Generating today's tweet draft from your latest project context.\" shown under TODAY'S DRAFT; intro line in very light grey."
+  },
+  {
+    "id": "MP-11",
+    "severity": "minor",
+    "page": "/dashboard/social",
+    "pass": 1,
+    "screenshot": "shots/842036-dashboard_social.png",
+    "what": "Page header text is long; the Tweet button is low contrast and its label is hard to read.",
+    "expected": "Short header; buttons with clear label contrast.",
+    "evidence": "Header: \"This tab gives you ready-to-edit first-person LinkedIn and X drafts from your latest work.\" (three lines); \"Tweet\" button label light on white."
+  },
+  {
+    "id": "MP-12",
+    "severity": "minor",
+    "page": "/dashboard/proof (hub)",
+    "pass": 2,
+    "screenshot": "shots/766995-dashboard_proof-pass2.png",
+    "what": "Public status wording differs between cards: the site says \"Live\" while the public page card says \"Published\".",
+    "expected": "One status word for the same state.",
+    "evidence": "Step 1 chip \"Live\"; \"Your public page\" chip \"Published\"."
+  },
+  {
+    "id": "MP-13",
+    "severity": "minor",
+    "page": "/u/maya-ortiz and /sign-in",
+    "pass": 3,
+    "screenshot": "shots/881136-signedout_u_maya-ortiz.png",
+    "what": "Email link and small links are below the 40px target size; \"Clerk logo\" and \"Sign up\" links are 14-18px tall.",
+    "expected": "Links and logo tap targets at least 40px.",
+    "evidence": "\"maya@example.com\" 26px; \"Sign up\" 18px; \"Clerk logo\" 14px on /sign-in."
+  },
+  {
+    "id": "MP-14",
+    "severity": "polish",
+    "page": "/u/qa-tester (signed out, 404 before publish)",
+    "pass": 3,
+    "screenshot": "shots/875646-signedout_u_qa-tester.png",
+    "what": "The 404 page is unstyled: no page header or spacing, a bare \"Go Home\" link.",
+    "expected": "404 page uses the site layout and button styling.",
+    "evidence": "\"Error 404 / Page not found\" with \"Go Home\" as a plain highlighted link at the top of the page."
+  },
+  {
+    "id": "MP-15",
+    "severity": "polish",
+    "page": "/dashboard (home)",
+    "pass": 1,
+    "screenshot": "shots/732534-dashboard-initial.png",
+    "what": "Greeting repeats \"Welcome to your dashboard\" in two places.",
+    "expected": "One welcome line.",
+    "evidence": "Header: \"Welcome to your dashboard. Let's start with one focused win.\" and the card: \"Welcome to your dashboard: Project Product Management Starter Build created\"."
+  }
+]

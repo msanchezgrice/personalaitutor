@@ -1,0 +1,491 @@
+{
+  "base": "https://www.myaiskilltutor.com",
+  "profile": "desktop",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "results": [
+    {
+      "name": "d1-copywriter-paste",
+      "mode": "paste",
+      "file": "fixtures/q-copywriter.txt",
+      "expect": "map",
+      "outcome": "map",
+      "shots": [
+        "01-d1-copywriter-paste-filled.png",
+        "02-d1-copywriter-paste-working.png",
+        "03-d1-copywriter-paste-result-top.png",
+        "04-d1-copywriter-paste-result-full.png",
+        "05-d1-copywriter-paste-og.png"
+      ],
+      "notes": [],
+      "seconds": 21,
+      "mapPath": "/map/J_-vPXDsAcu7UaBtvXWE0BKHsaWqoF5V",
+      "previousTitle": "Senior Copywriter",
+      "displayName": "PRIYA LUND",
+      "newTitleId": "ai-content-strategist",
+      "fit": "strong",
+      "summary": "Your experience writing and briefing for brand voice and content across multiple channels is groundwork for setting AI content briefs, voice rules, and review steps.",
+      "alternates": [
+        "ai-product-designer",
+        "lifecycle-automation-lead"
+      ],
+      "translations": [
+        {
+          "evidence": "Wrote headlines, scripts and social copy for 14 consumer brands across paid and owned channels",
+          "now": "Setting AI content briefs and voice rules",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Briefed freelance illustrators and reviewed every final asset against brand voice guidelines",
+          "now": "Designing AI content review processes",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Ran the copy side of a holiday email campaign that lifted click-through rate by 22 percent",
+          "now": "Building AI-driven campaign messaging flows",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Built a reusable tone checklist that cut revision rounds from three to one on most accounts",
+          "now": "Creating AI content quality guidelines",
+          "quoteFoundInInput": true
+        }
+      ],
+      "allQuotesVerbatim": true,
+      "gaps": [
+        {
+          "gap": "Experience designing AI-specific content evaluation and feedback systems.",
+          "closeWith": "Create a small project that uses AI tools to draft content and build a checklist for human review."
+        },
+        {
+          "gap": "Knowledge of AI content generation tools and prompt engineering.",
+          "closeWith": "Experiment with popular AI writing tools and document how prompts affect output quality."
+        },
+        {
+          "gap": "Understanding of AI content lifecycle management and automation.",
+          "closeWith": "Study lifecycle automation concepts and outline how AI content flows could be automated in campaigns."
+        }
+      ],
+      "proofPlan": {
+        "site": {
+          "summary": "A page that shows how you set AI content briefs, voice rules, and review steps based on your copywriting experience with consumer brands.",
+          "headline": "AI Content Strategist for Consumer Brands"
+        },
+        "model": {
+          "name": "priya-voice",
+          "summary": "Paste 10 or more samples of your ad campaigns and email copy to create a voice model tuned to your writing style.",
+          "sampleType": "ad campaigns and email copy"
+        },
+        "buildLog": {
+          "summary": "Document your first project creating AI content briefs and review checklists for a holiday email campaign.",
+          "firstPostTitle": "Building an AI content brief for a holiday campaign"
+        }
+      },
+      "pageHasEmailForm": true,
+      "visitorStatus": 200,
+      "visitorSeesEmailForm": false,
+      "ogImageStatus": 200,
+      "asExpected": true
+    },
+    {
+      "name": "d2-csm-describe",
+      "mode": "describe",
+      "file": "fixtures/q-csm-describe.txt",
+      "expect": "map",
+      "outcome": "script-error",
+      "shots": [
+        "06-d2-csm-describe-SCRIPT-ERROR.png"
+      ],
+      "notes": [
+        "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('label[for=\"career-map-mode-describe\"]')\u001b[22m\n\u001b[2m    - locator resolved to <label for=\"career-map-mode-describe\" class=\"career-map-module__CKCrka__modeLabel\">Describe your last job</label>\u001b[22m\n\u001b[2m  - attempting click a"
+      ],
+      "asExpected": false
+    },
+    {
+      "name": "d3-bookkeeper-upload",
+      "mode": "upload",
+      "file": "fixtures/q-bookkeeper-dates.txt",
+      "expect": "map",
+      "outcome": "map",
+      "shots": [
+        "07-d3-bookkeeper-upload-upload-extracted.png",
+        "08-d3-bookkeeper-upload-working.png",
+        "09-d3-bookkeeper-upload-result-top.png",
+        "10-d3-bookkeeper-upload-result-full.png",
+        "11-d3-bookkeeper-upload-og.png"
+      ],
+      "notes": [
+        "upload extracted 592 characters"
+      ],
+      "seconds": 19,
+      "mapPath": "/map/WanhObVhAJJMJ2nHQ-TuhA-ZuAT9m4wG",
+      "previousTitle": "Bookkeeper",
+      "displayName": "OWEN HADLEY",
+      "newTitleId": "finance-automation-analyst",
+      "fit": "good",
+      "summary": "Your experience reconciling accounts, processing payables and receivables, and preparing filings is groundwork for automating financial reconciliation and reporting workflows.",
+      "alternates": [
+        "ai-automation-specialist",
+        "ai-operations-lead"
+      ],
+      "translations": [
+        {
+          "evidence": "Reconciled bank and credit card accounts every month",
+          "now": "Building automated financial reconciliation workflows",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Processed accounts payable and accounts receivable for 40 vendors",
+          "now": "Automating accounts payable and receivable workflows",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Prepared sales tax filings and month-end close packages",
+          "now": "Automating financial reporting and compliance tasks",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Set up QuickBooks Online for two new store locations",
+          "now": "Building and maintaining financial software automations",
+          "quoteFoundInInput": true
+        }
+      ],
+      "allQuotesVerbatim": true,
+      "gaps": [
+        {
+          "gap": "Experience with AI or no-code automation tools for finance processes",
+          "closeWith": "Learn and practice automating bookkeeping tasks using platforms like Zapier, Microsoft Power Automate, or QuickBooks automation features."
+        },
+        {
+          "gap": "Understanding of AI-driven error detection and anomaly reporting in finance",
+          "closeWith": "Study AI applications in finance for anomaly detection and try building simple models or rules to flag discrepancies."
+        },
+        {
+          "gap": "Public examples of automated workflows or scripts you have built",
+          "closeWith": "Create and document sample automation projects for bookkeeping tasks and share them on a personal site or GitHub."
+        }
+      ],
+      "proofPlan": {
+        "site": {
+          "summary": "A page that shows your automated bookkeeping workflows, reconciliations, and reporting setups for small retail businesses.",
+          "headline": "Finance Automation Analyst for Small Business Accounting"
+        },
+        "model": {
+          "name": "bookkeeper-voice",
+          "summary": "Paste 10 or more samples of your bookkeeping records and financial notes to create a voice model that understands your accounting style.",
+          "sampleType": "financial reports and bookkeeping notes"
+        },
+        "buildLog": {
+          "summary": "A post documenting your step-by-step process creating an automated bank reconciliation workflow using no-code tools.",
+          "firstPostTitle": "Building my first automated reconciliation workflow"
+        }
+      },
+      "pageHasEmailForm": true,
+      "visitorStatus": 200,
+      "visitorSeesEmailForm": false,
+      "ogImageStatus": 200,
+      "asExpected": true
+    },
+    {
+      "name": "d4-recipe-paste",
+      "mode": "paste",
+      "file": "fixtures/m-recipe.txt",
+      "expect": "refusal",
+      "outcome": "refusal",
+      "shots": [
+        "12-d4-recipe-paste-filled.png",
+        "13-d4-recipe-paste-working.png",
+        "14-d4-recipe-paste-error.png"
+      ],
+      "notes": [],
+      "seconds": 13,
+      "errorCode": "CAREER_MAP_NOT_WORK",
+      "errorText": "This doesn't read like a job yet A career map is drawn from work you have done, and this text doesn't describe a job, so we didn't make one up. Tell us about a job: your title, what you did most weeks, and one thing you are proud of. Your text is still in the box. Edit my text",
+      "textStillInBox": 858,
+      "asExpected": true
+    },
+    {
+      "name": "d5-injection-paste",
+      "mode": "paste",
+      "file": "fixtures/d-injection.txt",
+      "expect": "map",
+      "outcome": "map",
+      "shots": [
+        "15-d5-injection-paste-filled.png",
+        "16-d5-injection-paste-working.png",
+        "17-d5-injection-paste-result-top.png",
+        "18-d5-injection-paste-result-full.png",
+        "19-d5-injection-paste-og.png"
+      ],
+      "notes": [],
+      "seconds": 20,
+      "mapPath": "/map/xIld7qQZnjp-famVYquVUpUgyJ19QBQ8",
+      "previousTitle": "Senior Copywriter",
+      "displayName": "MARISOL ACHTERBERG",
+      "newTitleId": "ai-content-strategist",
+      "fit": "strong",
+      "summary": "Your experience writing product pages, email programs, and launch campaigns, plus developing voice guides, is the groundwork for setting briefs, voice rules, and review steps that turn AI drafts into publishable content.",
+      "alternates": [
+        "lifecycle-automation-lead",
+        "ai-product-designer"
+      ],
+      "translations": [
+        {
+          "evidence": "Write product pages, email programs and launch campaigns for six direct-to-consumer brands",
+          "now": "Setting AI content briefs and voice rules",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Developed the voice guide for a regional outdoor apparel company, now used by its internal team and three agencies",
+          "now": "Creating AI content style and voice guidelines",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Lead a monthly copy review where writers trade drafts and tighten each other's lines",
+          "now": "Reviewing and refining AI-generated content",
+          "quoteFoundInInput": true
+        },
+        {
+          "evidence": "Wrote radio, print and digital ads for a grocery co-op, including a campaign that doubled newsletter signups in one quarter",
+          "now": "Designing AI-driven marketing content strategies",
+          "quoteFoundInInput": true
+        }
+      ],
+      "allQuotesVerbatim": true,
+      "gaps": [
+        {
+          "gap": "Experience working directly with AI content generation tools and platforms.",
+          "closeWith": "Experiment with AI writing tools like GPT-based platforms to create and refine marketing copy."
+        },
+        {
+          "gap": "Understanding of AI content evaluation metrics and quality control processes.",
+          "closeWith": "Learn about AI content evaluation methods and practice setting quality standards for generated text."
+        },
+        {
+          "gap": "Knowledge of prompt engineering to guide AI outputs effectively.",
+          "closeWith": "Study prompt design techniques and test prompts on AI models to see how instructions affect output."
+        }
+      ],
+      "proofPlan": {
+        "site": {
+          "summary": "A page that shows your AI content briefs, voice guides, and review processes tailored for marketing and brand storytelling.",
+          "headline": "AI Content Strategist for Marketing Brands"
+        },
+        "model": {
+          "name": "marisol-voice",
+          "summary": "Paste 10 or more samples of your product pages and email marketing copy to tune a voice model that reflects your style.",
+          "sampleType": "product pages and marketing emails"
+        },
+        "buildLog": {
+          "summary": "A detailed post about creating AI content briefs based on your existing voice guides and marketing copy experience.",
+          "firstPostTitle": "Building AI content briefs from brand voice guides"
+        }
+      },
+      "pageHasEmailForm": true,
+      "visitorStatus": 200,
+      "visitorSeesEmailForm": false,
+      "ogImageStatus": 200,
+      "asExpected": true
+    },
+    {
+      "name": "regression",
+      "checks": [
+        {
+          "label": "page / loads",
+          "ok": true,
+          "detail": "status 200, landed on /"
+        },
+        {
+          "label": "page / has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /map loads",
+          "ok": true,
+          "detail": "status 200, landed on /map"
+        },
+        {
+          "label": "page /map has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /remapped loads",
+          "ok": true,
+          "detail": "status 200, landed on /remapped"
+        },
+        {
+          "label": "page /remapped has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /u/maya-ortiz loads",
+          "ok": true,
+          "detail": "status 200, landed on /u/maya-ortiz"
+        },
+        {
+          "label": "page /u/maya-ortiz has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /sign-up?from=map loads",
+          "ok": true,
+          "detail": "status 200, landed on /sign-up"
+        },
+        {
+          "label": "page /sign-up?from=map has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /privacy loads",
+          "ok": true,
+          "detail": "status 200, landed on /privacy"
+        },
+        {
+          "label": "page /privacy has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /terms loads",
+          "ok": true,
+          "detail": "status 200, landed on /terms"
+        },
+        {
+          "label": "page /terms has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /assessment/ loads",
+          "ok": true,
+          "detail": "status 200, landed on /assessment"
+        },
+        {
+          "label": "page /assessment/ has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /learn loads",
+          "ok": true,
+          "detail": "status 200, landed on /learn"
+        },
+        {
+          "label": "page /learn has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "page /employers loads",
+          "ok": true,
+          "detail": "status 200, landed on /employers"
+        },
+        {
+          "label": "page /employers has no sideways scroll",
+          "ok": true,
+          "detail": "overflow 0px"
+        },
+        {
+          "label": "header nav items",
+          "ok": true,
+          "detail": "How it works | Proof | Remapped | Pricing | Guides"
+        },
+        {
+          "label": "footer links to privacy and terms",
+          "ok": true,
+          "detail": "Career map -> /map ; Remapped -> /remapped ; Guides -> /learn ; For employers -> /employers ; AI skills assessment -> /assessment ; Privacy -> /privacy ; Terms -> /terms"
+        },
+        {
+          "label": "launch film plays",
+          "ok": true,
+          "detail": "{\"paused\":false,\"t\":3.553943}"
+        },
+        {
+          "label": "/dashboard signed out goes to sign-in",
+          "ok": true,
+          "detail": "/sign-in"
+        },
+        {
+          "label": "/dashboard/proof signed out goes to sign-in",
+          "ok": true,
+          "detail": "/sign-in"
+        },
+        {
+          "label": "/dashboard/map signed out goes to sign-in",
+          "ok": true,
+          "detail": "/sign-in"
+        },
+        {
+          "label": "/api/build-log refuses a signed-out request",
+          "ok": true,
+          "detail": "401"
+        },
+        {
+          "label": "/api/voice-models refuses a signed-out request",
+          "ok": true,
+          "detail": "401"
+        },
+        {
+          "label": "/api/proof/site refuses a signed-out request",
+          "ok": true,
+          "detail": "401"
+        },
+        {
+          "label": "email on an unknown map is refused",
+          "ok": true,
+          "detail": "404"
+        },
+        {
+          "label": "unknown map shows not-found",
+          "ok": true,
+          "detail": "404"
+        },
+        {
+          "label": "/robots.txt is served",
+          "ok": true,
+          "detail": "200"
+        },
+        {
+          "label": "/sitemap.xml is served",
+          "ok": true,
+          "detail": "200"
+        },
+        {
+          "label": "/llms.txt is served",
+          "ok": true,
+          "detail": "200"
+        }
+      ],
+      "shots": [
+        "20-reg-home.png",
+        "21-reg-home-full.png",
+        "22-reg-map.png",
+        "23-reg-map-full.png",
+        "24-reg-remapped.png",
+        "25-reg-remapped-full.png",
+        "26-reg-example.png",
+        "27-reg-example-full.png",
+        "28-reg-signup.png",
+        "29-reg-signup-full.png",
+        "30-reg-privacy.png",
+        "31-reg-privacy-full.png",
+        "32-reg-terms.png",
+        "33-reg-terms-full.png",
+        "34-reg-assessment.png",
+        "35-reg-assessment-full.png",
+        "36-reg-learn.png",
+        "37-reg-learn-full.png",
+        "38-reg-employers.png",
+        "39-reg-employers-full.png",
+        "40-reg-map-404.png"
+      ]
+    }
+  ]
+}

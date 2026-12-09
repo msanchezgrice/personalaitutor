@@ -1,0 +1,31 @@
+MATEO RUIZ-ALVAREZ
+Freelance Translator and Localization Specialist
+
+SUMMARY
+Translator with 9 years of experience in Spanish and English for software, legal and marketing content. Detail-oriented, comfortable with deadlines and with working in shared translation tools.
+
+EXPERIENCE
+
+Localization Lead, Ferncrest Software (2021 - 2026)
+- Managed translation of the mobile app into six languages, working with three external vendors.
+- Wrote the glossary and style rules that kept product terms consistent across releases.
+- Reviewed machine translation output and corrected it before each release went out.
+- Trained two junior translators on the company's translation memory tool.
+- Set up a quarterly review with product managers to decide which strings needed new context.
+
+Translator, Paloma Legal Services (2017 - 2021)
+- Translated contracts, court filings and client letters from English into Spanish.
+- Checked every document against the source text for accuracy before delivery.
+- Kept a deadline calendar for a team of four translators and flagged conflicts early.
+- Maintained a termbase of legal phrases that the whole team used for consistency.
+
+Freelance Translator (2015 - 2017)
+- Translated website copy and product descriptions for small e-commerce shops.
+- Delivered projects through a shared CAT tool and kept client feedback in one place.
+- Ran a small proofreading service for two local bloggers.
+
+SKILLS
+Translation, localization, post-editing, glossary management, CAT tools, copy review, style guide writing.
+
+EDUCATION
+BA, Modern Languages, Northgate University (2015)

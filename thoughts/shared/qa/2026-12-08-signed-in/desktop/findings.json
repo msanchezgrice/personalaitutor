@@ -1,0 +1,192 @@
+[
+  {
+    "id": "P-01",
+    "severity": "blocker",
+    "area": "site",
+    "page": "/dashboard/proof/site",
+    "screenshot": "shots/166539-C-site-drafted.png",
+    "what": "\"Draft it from my map\" never produces a draft. The AI draft fails every time (reproduced twice) and the page sits for about two minutes before showing an error.",
+    "expected": "A draft from the career map appears within about a minute, or the page says why it failed in plain words and offers a working way forward.",
+    "evidence": "POST /api/proof/site/draft -> 502 {\"ok\":false,\"error\":{\"code\":\"PROOF_SITE_DRAFT_FAILED\",\"message\":\"Unable to draft your site right now\",\"reason\":\"PROOF_SITE_DRAFT_INVALID_OUTPUT:translations.2.before\",\"recoveryAction\":\"Try the draft again in a minute, or write the fields yourself\"}}. Page text: \"The draft did not come out right, so nothing was filled in. Try again, or write the fields yourself.\" Attempt 1: 124 s, attempt 2: 124 s."
+  },
+  {
+    "id": "P-02",
+    "severity": "blocker",
+    "area": "site",
+    "page": "/dashboard/proof/site",
+    "screenshot": "shots/208411-C-site-manual.png",
+    "what": "The site cannot be saved or published while one translation line from the map is too long. The map writes that line, and the site rejects it. The page does not name the field.",
+    "expected": "Map output that the site accepts, or a limit shown next to the field, or the field highlighted when the save fails.",
+    "evidence": "translations[2].before is 119 characters: \"Owned the escalation process with templates and triage guides that reduced handoff time from 2 days to 6 hours.\" Server maximum is 110. PUT /api/proof/site -> 400 {\"error\":{\"code\":\"INVALID_BODY\",\"message\":\"Some fields are missing or too long\",\"issues\":[{\"code\":\"too_big\",\"maximum\":110,\"path\":[\"translations\",2,\"before\"]}]}}. Shortening that one line to 88 characters let the save return 200. Same field causes P-01."
+  },
+  {
+    "id": "P-03",
+    "severity": "major",
+    "area": "site",
+    "page": "/dashboard/proof/site",
+    "screenshot": "shots/208411-C-site-manual.png",
+    "what": "The save error does not say which field is wrong. A customer sees only a generic message and has to check every line.",
+    "expected": "The message names the field and the limit, e.g. \"Translation 3 (before) is 119 characters; the limit is 110.\"",
+    "evidence": "Page text after save: \"Some fields are missing or too long\" (status element). The server issue path was translations.2.before, which the page does not display."
+  },
+  {
+    "id": "P-04",
+    "severity": "major",
+    "area": "map-link",
+    "page": "/map/43izM__6onbn9pv2Z0GJiRWXdkfFGE0S",
+    "screenshot": "shots/817396-B-map-result.png",
+    "what": "The map states that Jordan already works with AI, but the résumé contains no AI work (it lists Zendesk, Intercom, Notion, Google Sheets, Looker Studio, Jira).",
+    "expected": "Claims limited to what the résumé shows, e.g. \"Leads support operations that could adopt AI tools\".",
+    "evidence": "Map title \"AI Support Operations Lead\". Summary: \"...all showing you can run AI-powered customer support operations.\" \"Now\" column: \"Runs AI-powered customer support teams\". The page says \"Now\" is not a claim that you have done it yet, which only partly softens this."
+  },
+  {
+    "id": "P-05",
+    "severity": "major",
+    "area": "public-page",
+    "page": "/u/qa-tester",
+    "screenshot": "shots/468436-C-public-site-signedout.png",
+    "what": "The public page, which employers can open without an account, shows the same unsupported AI claims in the \"Now\" column and the bio.",
+    "expected": "Public \"Now\" lines that the person can stand behind, or a clear label that these are suggestions to edit before publishing.",
+    "evidence": "Signed out, HTTP 200: \"Runs AI-powered customer support teams\", \"Builds and maintains AI support reply libraries\", \"Manages AI-human escalation workflows\", \"Monitors AI support performance metrics\". The résumé has no AI work."
+  },
+  {
+    "id": "P-06",
+    "severity": "major",
+    "area": "build-log",
+    "page": "/dashboard/proof/log",
+    "screenshot": "shots/523224-D-draft-review.png",
+    "what": "The build-log draft adds a claim that is not in the notes: that the library includes an AI assistant. It is published as a public post after the person clicks through the review step.",
+    "expected": "Only facts from the notes. The notes said an AI assistant drafted 22 replies, not that the library contains one.",
+    "evidence": "Draft body: \"It includes an AI assistant to help find replies faster and assign an owner to each one.\" Notes: \"The assistant drafted first versions of 22 replies...\". Draft also dropped the 40 s to 8 s result (not invented). The review banner \"Read it first. If anything is not true, fix it before you publish.\" is shown. Draft call: POST /api/build-log/draft 200, 6 s."
+  },
+  {
+    "id": "P-07",
+    "severity": "major",
+    "area": "build-log",
+    "page": "/u/qa-tester/log/i-built-an-ai-assisted-saved-reply-library-for-support",
+    "screenshot": "shots/D-og-image.png",
+    "what": "The public post page has two sets of Open Graph and Twitter tags. The first og:image is the site default and the first og:url is the homepage, so link previews may show the generic image and the wrong URL. The post-specific image is second.",
+    "expected": "One set of tags, pointing at this post: og:url = post URL, og:image = /api/og/log/... image.",
+    "evidence": "Head order: og:url=https://www.myaiskilltutor.com, og:image=https://www.myaiskilltutor.com/assets/og_default_1200x630.png, ... later og:url=.../u/qa-tester/log/i-built-..., og:image=https://www.myaiskilltutor.com/api/og/log/qa-tester/i-built-an-ai-assisted-saved-reply-library-for-support. Post image fetched: 200 image/png, 54,897 bytes, renders correctly. Real crawler behaviour not tested."
+  },
+  {
+    "id": "P-08",
+    "severity": "major",
+    "area": "voice-model",
+    "page": "/dashboard/proof/model",
+    "screenshot": "shots/E-demo-area.png",
+    "what": "The person cannot choose the public demo. There is no control to pick a test result. After a new test run, \"What visitors see first\" still shows an older payment-method example that was already saved, and that is what publishing puts on the page.",
+    "expected": "A \"Use as demo\" action on a test result, and the chosen demo shown on the public page.",
+    "evidence": "My calendar-sync test run (POST /run 200, 6 s) did not change the demo. The DOM has no demo button (checked all controls and card clicks). Published public page shows \"Task: Write a clear, friendly help-center article explaining how to update a user's payment method...\". Origin of that saved demo is unknown; it was there before my first run."
+  },
+  {
+    "id": "P-09",
+    "severity": "major",
+    "area": "voice-model",
+    "page": "/dashboard/proof/model",
+    "screenshot": "shots/799954-E-tuned.png",
+    "what": "The tuned model invents a status claim for the customer: \"This is a known issue we're working to fix.\" The task did not say this, and the samples only mention a fix for a different customer.",
+    "expected": "No invented status claims. The reply should match the task and the samples.",
+    "evidence": "Test run tunedOutput (desktop/E-testrun-full.json): \"I'm sorry your calendar hasn't synced for the past two days. This is a known issue we're working to fix.\" Task: \"Write a short reply to a customer whose calendar sync has been broken for two days.\""
+  },
+  {
+    "id": "P-10",
+    "severity": "minor",
+    "area": "voice-model",
+    "page": "/dashboard/proof/model",
+    "screenshot": "shots/799954-E-tuned.png",
+    "what": "The tuned output repeats steps from the samples almost word for word, and the profile lists sample fragments under \"Phrases you reuse\". The page says tuning \"never copies your sentences\".",
+    "expected": "Style is learned without copying steps or sentences, or the copy line is accurate.",
+    "evidence": "Sample 1: \"Open Settings, choose Connections, and select Reconnect next to your calendar. Sign in again and allow access.\" Tuned: \"going to Settings, then Connections, and selecting Reconnect next to your calendar. Sign in again and allow access.\" Profile phrases: \"If you do not see\", \"Reply to this message\", \"Thanks for your patience\", \"Next step\", \"We will check\", \"I will email you\"."
+  },
+  {
+    "id": "P-11",
+    "severity": "minor",
+    "area": "voice-model",
+    "page": "/u/qa-tester",
+    "screenshot": "shots/123714-F-public-model-section.png",
+    "what": "The public comparison box is prefilled with the old payment-method prompt, so a visitor sees a long task they did not write.",
+    "expected": "An empty box with a placeholder example, or the demo task only when the owner set it.",
+    "evidence": "Public input value on load: \"Write a clear, friendly help-center article explaining how to update a user's payment method in thei...\" with counter 191/400 before I replaced it."
+  },
+  {
+    "id": "P-12",
+    "severity": "minor",
+    "area": "voice-model",
+    "page": "/dashboard/proof/model",
+    "screenshot": "shots/112798-E-published.png",
+    "what": "The sample count is printed twice: \"6 6 support writing samples\". It appears on the publish step and on the hub.",
+    "expected": "Samples count shown once, e.g. \"6 support writing samples\".",
+    "evidence": "Publish copy: \"...gpt-4.1-mini, voice profile + examples in context, 6 6 support writing samples.\" Hub /dashboard/proof: \"jordan-voice is live, tuned on 6 6 support writing samples.\" Also the editor hint reads \"Use 6 support writing samples you wrote yourself\" (literal number)."
+  },
+  {
+    "id": "P-13",
+    "severity": "polish",
+    "area": "voice-model",
+    "page": "/dashboard/proof/model",
+    "screenshot": "shots/E-demo-area.png",
+    "what": "In the side-by-side comparison, the tuned text is bold and larger than the base text, which makes the tuned side look stronger before anyone reads it.",
+    "expected": "Both panes use the same type size and weight.",
+    "evidence": "Screenshot: base pane regular weight; jordan-voice pane bold, about 1.5x size."
+  },
+  {
+    "id": "P-14",
+    "severity": "minor",
+    "area": "public-page",
+    "page": "/u/qa-tester",
+    "screenshot": "shots/468436-C-public-site-signedout.png",
+    "what": "The tagline and the previous-role line run together with no separator on the public page.",
+    "expected": "Previous role on its own line or set apart from the tagline.",
+    "evidence": "Rendered: \"Support team lead who turns help-center work into clear, repeatable systems. QA Previously Customer Support Team Lead.\""
+  },
+  {
+    "id": "P-15",
+    "severity": "polish",
+    "area": "hub",
+    "page": "/dashboard/proof",
+    "screenshot": "shots/168370-F_dashboard_proof.png",
+    "what": "The hub shows the public URL with a trailing slash, while the real page address has none.",
+    "expected": "https://www.myaiskilltutor.com/u/qa-tester (the link the copy button copies).",
+    "evidence": "Hub text: \"https://www.myaiskilltutor.com/u/qa-tester/\". Preview and public URL elsewhere: https://www.myaiskilltutor.com/u/qa-tester."
+  },
+  {
+    "id": "P-16",
+    "severity": "polish",
+    "area": "public-page",
+    "page": "/u/qa-tester",
+    "screenshot": "shots/277362-G-signedout-profile.png",
+    "what": "A signed-out visitor on a missing page sees \"not available from this account\", which is confusing for someone who has never had an account.",
+    "expected": "Plain wording such as \"This page is not published or does not exist.\"",
+    "evidence": "After unpublish, /u/qa-tester: HTTP 404, \"Error 404 | Page not found | The page you requested does not exist, moved, or is not available from this account.\""
+  },
+  {
+    "id": "P-17",
+    "severity": "minor",
+    "area": "build-log",
+    "page": "/u/qa-tester/log/i-built-an-ai-assisted-saved-reply-library-for-support",
+    "screenshot": "shots/570520-D-public-post-signedout.png",
+    "what": "The byline has stray \"/\" separators between the name, the title and the date.",
+    "expected": "A clean byline such as \"QA Tester · AI Support Operations Lead · December 8, 2026\".",
+    "evidence": "Signed-out page text: \"QA Tester | / | AI Support Operations Lead | / | December 8, 2026\"."
+  },
+  {
+    "id": "P-18",
+    "severity": "minor",
+    "area": "site",
+    "page": "/dashboard/proof/site",
+    "screenshot": "shots/457607-C-site-published.png",
+    "what": "Publishing the site also sets the whole public profile to published, and the screen does not say so.",
+    "expected": "Either a clear note that the profile goes public too, or a separate choice.",
+    "evidence": "POST /api/proof/site/publish 200 returned {\"profile\":{\"handle\":\"qa-tester\",\"published\":true},\"siteLive\":true}. Unpublish returned profile published:false."
+  },
+  {
+    "id": "P-19",
+    "severity": "minor",
+    "area": "other",
+    "page": "/dashboard",
+    "screenshot": "shots/708712-A_dashboard.png",
+    "what": "Every dashboard page logs repeated CORS failures for a third-party widget, and one 404 resource load.",
+    "expected": "No console errors on normal pages, or the widget loads without errors.",
+    "evidence": "Console: \"Access to fetch at https://selfimprove-iota.vercel.app/api/projects/4d3357e8-.../widget-config from origin https://www.myaiskilltutor.com has been blocked by CORS policy\", repeated on /dashboard, /dashboard/map, /dashboard/proof, /dashboard/proof/site, /dashboard/proof/model, /dashboard/proof/log. Visible effect not seen."
+  }
+]
