@@ -1,6 +1,16 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { parseLearnerSiteHost } from "@/lib/learner-sites";
+import { getSiteUrl } from "@/lib/site";
 
-export default function NotFoundPage() {
+export default async function NotFoundPage() {
+  // On a learner subdomain ({handle}.myaiskilltutor.app) "/" is that learner's
+  // site, so a missing handle would send "Go Home" back to this page. Point the
+  // links at the main site there instead.
+  const requestHeaders = await headers();
+  const onLearnerSite = parseLearnerSiteHost(requestHeaders.get("host")) !== null;
+  const base = onLearnerSite ? getSiteUrl() : "";
+
   return (
     <main
       className="min-h-screen flex items-center justify-center px-6 py-12"
@@ -28,7 +38,7 @@ export default function NotFoundPage() {
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Link
-            href="/"
+            href={`${base}/`}
             className="inline-flex items-center justify-center rounded-2xl px-6 py-3 font-semibold text-white no-underline"
             style={{
               background: "linear-gradient(135deg, #10b981 0%, #06b6d4 100%)",
@@ -38,7 +48,7 @@ export default function NotFoundPage() {
             Go Home
           </Link>
           <Link
-            href="/map"
+            href={`${base}/map`}
             className="inline-flex items-center justify-center rounded-2xl border border-slate-300 px-6 py-3 font-semibold text-slate-900 no-underline"
           >
             Map your career

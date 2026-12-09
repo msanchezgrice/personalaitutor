@@ -216,7 +216,7 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                   </div>
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4">
                     <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Public URL</div>
-                    <div className="break-all text-sm text-gray-300">{`${getSiteUrl()}/u/${profile.handle}/projects/${project.slug}`}</div>
+                    <div className="break-all text-sm text-gray-300">{learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published, path: `/projects/${project.slug}` }) ?? `${getSiteUrl()}/u/${profile.handle}/projects/${project.slug}`}</div>
                   </div>
                 </div>
               </div>
