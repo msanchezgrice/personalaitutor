@@ -29,6 +29,8 @@ There is one plan ("Career Builder", $49.99/month or $299/year) with a 7-day fre
 - `/learn`, `/learn/{slug}` — public AI upskilling guides.
 - `/employers`, `/employers/talent` — employer info and public talent directory.
 - `/u/{handle}`, `/u/{handle}/projects/{slug}`, `/u/{handle}/log/{slug}` — public proof pages (site, voice model, build log posts).
+- `https://{handle}.myaiskilltutor.app` (`LEARNER_SITES_DOMAIN`) — the same public proof pages at the learner's own address: `/` is `/u/{handle}`, `/projects/{slug}` and `/log/{slug}` the sub-pages. `proxy.ts` rewrites these before Clerk; every other path on a learner subdomain (dashboard, sign-in, other `/api`, `/map`) redirects to the main site. Rules and tests: `lib/learner-sites.ts`, `tests/unit/learner-sites.test.ts`. Public pages use the subdomain as canonical once published.
+- `/gallery` — "Sites learners built": published, non-test learners whose proof site is live (`lib/gallery.ts`), linked at their subdomain; the fictional example is shown apart and labelled.
 - `/sign-in`, `/sign-up` — Clerk authentication. `/sign-up?from=map` explains what happens to a saved map.
 - `/dashboard/*`, `/onboarding/*` — authenticated and billing-gated; disallowed in robots.txt. Includes `/dashboard/map` (the learner's career map) and `/dashboard/proof` (Proof Studio hub) with `/dashboard/proof/site`, `/dashboard/proof/model` and `/dashboard/proof/log`.
 - `/api/career-map/*` — anonymous career map API (rate limited per hashed IP); `/api/voice-models/public/*` — public voice model runs (rate limited). Every other `/api/*` route needs a signed-in user.

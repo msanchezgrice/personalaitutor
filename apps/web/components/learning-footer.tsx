@@ -86,6 +86,7 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
               <a href="/assessment" className="block hover:text-slate-900 transition">AI Readiness Assessment</a>
               <a href="/tools/career-remapping" className="block hover:text-slate-900 transition">Free Career Tools</a>
               <a href="/u/maya-ortiz" className="block hover:text-slate-900 transition">Example Proof Profile</a>
+              <a href="/gallery" className="block hover:text-slate-900 transition">Sites Learners Built</a>
               <a href="/" className="block hover:text-slate-900 transition">Home</a>
               <a href="/employers" className="block hover:text-slate-900 transition">For Employers</a>
               <a href="/privacy" className="block hover:text-slate-900 transition">Privacy Policy</a>

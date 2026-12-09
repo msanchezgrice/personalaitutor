@@ -193,7 +193,8 @@ describe("learner with a proof site", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ handle: "jordan-lee" }) });
     expect(metadata.title).toBe("Jordan Lee, Model Evaluator | My AI Skill Tutor");
     expect(metadata.description).toBe("I write the tests that show where an AI system fails.");
-    expect(metadata.alternates?.canonical).toBe("/u/jordan-lee");
+    // A public site's canonical is the learner's own address (lib/learner-sites.ts).
+    expect(metadata.alternates?.canonical).toBe("https://jordan-lee.myaiskilltutor.app");
     expect(JSON.stringify(metadata.openGraph)).toContain("/api/og/profile/jordan-lee");
   });
 });

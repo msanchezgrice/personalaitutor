@@ -4,6 +4,7 @@ import React, { useId, useMemo, useState, type FormEvent } from "react";
 import { getCareerMapTitle, type CareerMapView, type ProofSite } from "@aitutor/shared";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
+import { isLearnerSiteHandle, learnerSiteUrl } from "@/lib/learner-sites";
 import styles from "./site-editor.module.css";
 
 /**
@@ -23,6 +24,8 @@ export type SiteEditorInitial = {
   /** Visitors see this site. False while it is a draft, even when the profile itself is public. */
   siteLive: boolean;
   siteUrl: string;
+  /** Base domain for the learner's own address (`{handle}.{domain}`, lib/learner-sites.ts). Omitted: not shown. */
+  learnerSitesDomain?: string;
 };
 
 type Translation = { before: string; now: string };
@@ -155,6 +158,8 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
   const dirty = form ? JSON.stringify(form) !== savedSnapshot : false;
   const publicPath = `/u/${savedHandle}`;
   const publicUrl = `${initial.siteUrl}${publicPath}`;
+  const ownSiteUrl =
+    initial.learnerSitesDomain && isLearnerSiteHandle(savedHandle) ? learnerSiteUrl(savedHandle, initial.learnerSitesDomain) : null;
   const mapTitle = useMemo(() => (initial.map?.map ? getCareerMapTitle(initial.map.map.primary.titleId)?.title ?? null : null), [initial.map]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -325,6 +330,15 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
                 {publicUrl}
               </span>
               <SiteCopyButton value={publicUrl} label="Copy link" testId="proof-site-copy-link" />
+            </div>
+          ) : null}
+          {status === "live" && ownSiteUrl ? (
+            <div className={styles.urlRow} data-testid="proof-site-own-address">
+              <span className={styles.urlLabel}>Your own address</span>
+              <span className={styles.url} data-testid="proof-site-subdomain-url">
+                {ownSiteUrl}
+              </span>
+              <SiteCopyButton value={ownSiteUrl} label="Copy address" testId="proof-site-copy-subdomain" />
             </div>
           ) : null}
           <div className={styles.buttonRow}>

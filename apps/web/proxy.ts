@@ -1,5 +1,12 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  LEARNER_SITE_HEADER,
+  parseLearnerSiteHost,
+  resolveLearnerSitePath,
+  type LearnerSiteHost,
+} from "@/lib/learner-sites";
+import { getSiteUrl } from "@/lib/site";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -12,6 +19,7 @@ const isPublicRoute = createRouteMatcher([
   "/architecture(.*)",
   "/chat-onboarding-prototype(.*)",
   "/employers(.*)",
+  "/gallery",
   "/learn(.*)",
   "/privacy",
   "/terms",
@@ -78,7 +86,58 @@ const isPrivateRoute = createRouteMatcher([
   "/trpc(.*)",
 ]);
 
+/**
+ * {handle}.myaiskilltutor.app (LEARNER_SITES_DOMAIN, lib/learner-sites.ts):
+ * the learner's proof site at its own address. Only the public proof pages
+ * are served there: "/" and "/projects|log/..." are rewritten to
+ * /u/{handle}/..., the few public endpoints those pages call pass through,
+ * and everything else (dashboard, sign-in, other /api routes, /map, ...) is
+ * redirected to the same path on the main site. No session is read or passed
+ * on: the subdomain never sets x-user-id, so owner previews stay on the main
+ * site and an unpublished or unknown handle 404s like it does at /u/{handle}.
+ */
+function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete("x-user-id");
+  requestHeaders.delete(LEARNER_SITE_HEADER);
+
+  if (site.kind === "invalid") {
+    // No such learner can exist: a path no route serves, so app/not-found.tsx answers with a 404.
+    const notFoundUrl = new URL(req.nextUrl.href);
+    notFoundUrl.pathname = "/_learner-site-not-found";
+    notFoundUrl.search = "";
+    requestHeaders.set("x-pathname", notFoundUrl.pathname);
+    return NextResponse.rewrite(notFoundUrl, { request: { headers: requestHeaders } });
+  }
+
+  const route = resolveLearnerSitePath(site.handle, req.nextUrl.pathname);
+  if (route.action === "redirect-main") {
+    const target = new URL(`${req.nextUrl.pathname}${req.nextUrl.search}`, getSiteUrl());
+    return NextResponse.redirect(target, 307);
+  }
+  if (route.action === "redirect-site") {
+    const target = new URL(req.nextUrl.href);
+    target.pathname = route.pathname;
+    return NextResponse.redirect(target, 308);
+  }
+
+  requestHeaders.set(LEARNER_SITE_HEADER, site.handle);
+  if (route.action === "pass") {
+    requestHeaders.set("x-pathname", req.nextUrl.pathname);
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  const rewriteUrl = new URL(req.nextUrl.href);
+  rewriteUrl.pathname = route.pathname;
+  requestHeaders.set("x-pathname", route.pathname);
+  return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
+}
+
 export default clerkMiddleware(async (auth, req) => {
+  // Learner subdomains first, before any session or private-route handling.
+  const learnerSite = parseLearnerSiteHost(req.headers.get("host") ?? req.nextUrl.host);
+  if (learnerSite) return learnerSiteResponse(req, learnerSite);
+
   const { userId } = await auth();
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", req.nextUrl.pathname);
@@ -86,6 +145,8 @@ export default clerkMiddleware(async (auth, req) => {
   // signed-out caller on a public route cannot impersonate another user
   // (route handlers fall back to this header via getUserId/getAuthUserId).
   requestHeaders.delete("x-user-id");
+  // Likewise the learner-site marker: only set on requests rewritten above.
+  requestHeaders.delete(LEARNER_SITE_HEADER);
 
   if (isPrivateRoute(req) && !isPublicRoute(req) && !userId) {
     if (isApiRoute(req)) {

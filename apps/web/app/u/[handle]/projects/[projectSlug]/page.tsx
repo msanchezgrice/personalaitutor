@@ -4,6 +4,7 @@ import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { notFound, redirect } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
+import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { artifactKindLabel, isPublicArtifact } from "@/lib/public-profile-proof";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import {
@@ -80,10 +81,14 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     };
   }
 
+  const projectPath = `/projects/${view.project.slug}`;
+  const canonical =
+    learnerSiteCanonical({ handle: view.profile.handle, isPublic: view.profile.published, path: projectPath }) ??
+    `/u/${view.profile.handle}${projectPath}`;
   return {
     title: `${view.project.title} | ${view.profile.name}`,
     description: view.project.description,
-    alternates: { canonical: `/u/${view.profile.handle}/projects/${view.project.slug}` },
+    alternates: { canonical },
     openGraph: {
       title: `${view.project.title} | project proof`,
       description: `System-verified project proof for ${view.project.title}`,
