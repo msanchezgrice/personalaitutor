@@ -117,7 +117,7 @@ export default function LearnHubPage() {
         <LearningHeader
           active="learning"
           activeTab="start-here"
-          secondaryAction={{ href: "/u/alex-chen-ai", label: "See Example Profile" }}
+          secondaryAction={{ href: "/u/maya-ortiz", label: "See Example Profile" }}
         />
 
         <div className="container max-w-6xl py-12">

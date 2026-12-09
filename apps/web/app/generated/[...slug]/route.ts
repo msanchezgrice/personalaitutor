@@ -1,5 +1,6 @@
 import { runtimeFindProjectBySlug } from "@/lib/runtime";
 import { getArtifactContentByUrl } from "@/lib/artifact-content-store";
+import { exampleArtifactRecord } from "@/lib/example-artifacts";
 import type {
   ArtifactContentRecord,
   BriefContent,
@@ -181,8 +182,8 @@ async function resolveDescriptor(parts: string[], fileName: string): Promise<Art
   if (projectSlug === "demo") {
     return {
       projectSlug,
-      title: "Demo Artifact",
-      description: "Demo artifact rendered by the generated artifact route.",
+      title: "Example artifact",
+      description: "An example file from a fictional profile. Real learners' files show the work they generated.",
       kindLabel: kindLabelFromName(fileName),
       generatedAtIso,
     };
@@ -664,6 +665,15 @@ export async function GET(_req: Request, context: { params: Promise<{ slug?: str
     }
   }
 
+  // The fictional example profile's outputs render their labelled example content.
+  if (descriptor.projectSlug === "demo") {
+    const example = exampleArtifactRecord(artifactUrl);
+    const payload = example ? renderStoredContent(example, descriptor, ext) : null;
+    if (payload) {
+      return artifactResponse(payload, fileName, ext, "example-artifact");
+    }
+  }
+
   // No persisted content: only the demo slug may render the descriptor shell.
   // Real artifact URLs without content 404 — placeholders are never emitted.
   if (descriptor.projectSlug !== "demo") {
@@ -676,7 +686,7 @@ export async function GET(_req: Request, context: { params: Promise<{ slug?: str
     : ext === "pdf"
       ? buildPdfBuffer(lines)
       : ext === "pptx"
-        ? buildPptxBuffer([{ title: lines[0] ?? "Demo Artifact", bullets: lines.slice(1, 8) }])
+        ? buildPptxBuffer([{ title: lines[0] ?? "Example artifact", bullets: lines.slice(1, 8) }])
       : ext === "docx"
         ? buildDocxBuffer(lines)
         : Buffer.from(lines.join("\n"), "utf8");

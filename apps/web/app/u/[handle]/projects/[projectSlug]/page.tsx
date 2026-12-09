@@ -29,10 +29,11 @@ export const revalidate = 300;
 
 async function resolveProjectView(handle: string, projectSlug: string) {
   const profile = await runtimeFindUserByHandle(handle);
-  if (handle === EXAMPLE_PROFILE_HANDLE && projectSlug === EXAMPLE_PROJECT_SLUG && (!profile || !profile.published)) {
-    const sampleProfile = exampleProfile();
-    const sampleProject = exampleProjects().find((entry) => entry.slug === projectSlug) ?? exampleProjects()[0];
-    return { profile: sampleProfile, project: sampleProject, canView: true, isExample: true };
+  if (handle === EXAMPLE_PROFILE_HANDLE && (!profile || !profile.published)) {
+    // Every project on the example profile has its own page; unknown slugs 404.
+    const sampleProject = exampleProjects().find((entry) => entry.slug === projectSlug) ?? null;
+    if (!sampleProject) return { profile: null, project: null, canView: false, isExample: false };
+    return { profile: exampleProfile(), project: sampleProject, canView: true, isExample: true };
   }
 
   let canView = false;
@@ -67,6 +68,14 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
         index: false,
         follow: false,
       },
+    };
+  }
+
+  if (view.isExample) {
+    return {
+      title: `Example project: ${view.project.title} | ${BRAND_NAME}`,
+      description: view.project.description,
+      robots: { index: false, follow: true },
     };
   }
 
@@ -164,6 +173,11 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
             <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr,0.85fr]">
               <div>
+                {view.isExample ? (
+                  <span data-testid="example-project-label" className="mb-4 mr-2 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">
+                    Example project · fictional person
+                  </span>
+                ) : null}
                 <span className={`mb-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] ${stateTone(project.state)}`}>
                   {prettyProjectState(project.state)}
                 </span>

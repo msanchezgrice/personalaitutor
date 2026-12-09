@@ -136,6 +136,36 @@ describe("generated artifact route", () => {
     expect(response.status).toBe(404);
   });
 
+  test("the example profile's outputs render labelled example content", async () => {
+    const site = await generatedGet(
+      request("/generated/demo/website-copilot.html"),
+      contextFor("demo", "website-copilot.html"),
+    );
+    expect(site.status).toBe(200);
+    expect(site.headers.get("x-artifact-renderer")).toBe("example-artifact");
+    const html = await site.text();
+    expect(html).toContain("Example: Customer Support Copilot");
+    expect(html).toContain("fictional profile");
+    expect(html).not.toContain("Demo artifact rendered by the generated artifact route.");
+
+    const brief = await generatedGet(
+      request("/generated/demo/pdf-support-brief.pdf"),
+      contextFor("demo", "pdf-support-brief.pdf"),
+    );
+    expect(brief.status).toBe(200);
+    const briefBytes = Buffer.from(await brief.arrayBuffer());
+    expect(briefBytes.includes(Buffer.from("Example project brief"))).toBe(true);
+
+    const deck = await generatedGet(
+      request("/generated/demo/pptx-lead-scraper.pptx"),
+      contextFor("demo", "pptx-lead-scraper.pptx"),
+    );
+    expect(deck.status).toBe(200);
+    const deckBytes = Buffer.from(await deck.arrayBuffer());
+    expect(deckBytes.includes(Buffer.from("Example: Lead Scraper Pro"))).toBe(true);
+    expect(deckBytes.includes(Buffer.from("slides/slide5.xml"))).toBe(true);
+  });
+
   test("demo slug keeps rendering without stored content", async () => {
     const response = await generatedGet(request("/generated/demo/website-1.html"), contextFor("demo", "website-1.html"));
     expect(response.status).toBe(200);

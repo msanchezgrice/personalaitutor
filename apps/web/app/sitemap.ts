@@ -4,10 +4,6 @@ import {
   runtimeListProjectsByUser,
   runtimeListTalent,
 } from "@/lib/runtime";
-import {
-  EXAMPLE_PROFILE_HANDLE,
-  exampleProjects,
-} from "@/app/u/public-profile-utils";
 import { getLearnArticles } from "@/lib/learn-content";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { listRemappedRoutes } from "@/lib/remapped/routes";
@@ -38,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/tools/career-remapping`,
     `${appBaseUrl}/privacy`,
     `${appBaseUrl}/terms`,
-    `${appBaseUrl}/u/${EXAMPLE_PROFILE_HANDLE}`,
     // The worked example of a finished proof page (fictional person, labelled as an example).
     `${appBaseUrl}/u/maya-ortiz`,
   ]);
@@ -51,9 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     urls.add(`${appBaseUrl}/learn/${article.slug}`);
   }
 
-  for (const project of exampleProjects()) {
-    urls.add(`${appBaseUrl}/u/${EXAMPLE_PROFILE_HANDLE}/projects/${project.slug}`);
-  }
+  // The older example (/u/alex-chen-ai) is noindexed and left out; Maya is the promoted example.
 
   try {
     const talentRows = await runtimeListTalent({ realOnly: true });

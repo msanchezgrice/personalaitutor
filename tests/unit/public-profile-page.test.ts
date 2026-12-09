@@ -251,5 +251,25 @@ describe("public profile page (memory mode, real data assembly)", () => {
     expect(html).toContain("/generated/demo/pdf-support-brief.pdf");
     expect(html).toContain("Project Brief");
     expect(html).toContain("Proof artifacts");
+    expect(html).toContain('data-testid="example-project-label"');
+  });
+
+  test("every project card on the example profile opens a page", async () => {
+    const element = await PublicProjectPage({
+      params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "lead-scraper-pro" }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain("Lead Scraper Pro");
+    expect(html).toContain("/generated/demo/pptx-lead-scraper.pptx");
+    expect(html).toContain("Example project");
+    await expect(
+      PublicProjectPage({ params: Promise.resolve({ handle: "alex-chen-ai", projectSlug: "not-a-project" }) }),
+    ).rejects.toThrow();
+  });
+
+  test("the fictional example has no social links", async () => {
+    const html = await renderProfile("alex-chen-ai");
+    expect(html).not.toContain("linkedin.com/in/");
+    expect(html).toContain("fictional person");
   });
 });

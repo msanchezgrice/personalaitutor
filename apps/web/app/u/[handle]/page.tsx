@@ -106,6 +106,15 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     return proofSiteMetadata(profile, proofSite.site);
   }
 
+  if (view.isExample) {
+    // The older fictional example: labelled in the title and kept out of search.
+    return {
+      title: `Example profile: ${profile.name} | ${BRAND_NAME}`,
+      description: `An example profile of a fictional learner on ${BRAND_NAME}.`,
+      robots: { index: false, follow: true },
+    };
+  }
+
   return {
     title: `${profile.name} | ${BRAND_NAME} Profile`,
     description: profile.bio,
@@ -420,7 +429,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   };
 
   const previewLabel = view.isExample
-    ? "Example profile"
+    ? "Example profile · fictional person"
     : profile.published
       ? "Public proof profile"
       : "Private owner preview";
