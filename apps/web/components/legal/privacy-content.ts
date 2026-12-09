@@ -31,7 +31,7 @@ import {
 export const PRIVACY_AD_PARTNERS = ["Meta", "Google"] as const;
 
 /**
- * Historical contact-enrichment disclosure (background EnformionGO triggers are disabled).
+ * Contact-lookup disclosure (third-party email lookups are disabled).
  */
 export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
   id: "contact-enrichment",
@@ -43,12 +43,12 @@ export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
     },
     {
       kind: "p",
-      text: "Your email is used only to send you your map link, your trial reminder, and your account updates, and to sign you in. We do not sell your email or résumé text.",
+      text: "When you save a career map without an account, we use your email to send your map link. If you create an account, we also use your email to sign you in and to send the product emails described in the Emails we send section below (such as weekly progress emails, trial reminders, and checkout reminders). We do not sell your email or résumé text.",
     },
     {
       kind: "p",
       text: [
-        "If your email was looked up before December 9, 2026, you can ask us to delete any stored records by emailing ",
+        "If you want us to delete your email address or any career map records we hold, email ",
         contactLink,
         " from that address. We respond and delete those details within 30 days.",
       ],
@@ -85,7 +85,7 @@ const sections: LegalSection[] = [
           "The text you submit is stored in our database with the map. We send it to OpenAI to generate the map.",
           "If you upload a file, we read it in memory on our server to pull out the text, and send the text back to your browser so you can check it. We do not store the file itself. Only the text you then submit is stored.",
           "The map is stored with a private link. Anyone who has the link can open the map, so share it only with people you choose. Map links are not listed in our sitemap and we ask search engines not to index them.",
-          "A cookie named mast_cm remembers your latest career map for 30 days so you can save an email or delete the map.",
+          "Cookies named mast_cm and mast_cm_owner remember your latest career map and ownership key for 30 days so only the browser that created it can save an email or delete the map.",
           "You can delete your career map and stored résumé text at any time from your map page.",
           "To stop abuse, we limit how many maps can be drawn from one network address. We do not store your IP address for this. We store a salted hash of it (a scrambled value that cannot easily be turned back into the address). File uploads are limited the same way, in memory only.",
           "We also store a random visitor id from your browser with the map, so we can count how people move through the site.",
@@ -322,7 +322,7 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
-          "mast_cm: remembers your latest career map for 30 days so you can save or delete it.",
+          "mast_cm and mast_cm_owner: remember your latest career map and ownership key for 30 days so only the browser that created it can save or delete it.",
           "ai_tutor_attribution_v1: how you found us, for 30 days (also kept in local storage).",
           "A random visitor id in local storage, for our own step counts.",
           "Clerk's cookies: keep you signed in.",
@@ -432,7 +432,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",
     "What you publish in Proof Studio is public. Everything else stays private, except that anyone with a map link can open that map.",
     "We use Meta and Google ad tools, which can count as \"sharing\" under some laws. We do not sell your information for money. Turn on Global Privacy Control in your browser to opt out of the ad tags.",
-    "We use your email only to send your career map, trial reminders and account updates, without third-party contact lookups. You can delete your map or ask us to delete your information any time.",
+    "We use your email to send your career map link without third-party contact lookups; account holders also receive product emails (which you can stop any time). You can delete your map or ask us to delete your information any time.",
   ],
   sections,
 };

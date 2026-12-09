@@ -1,5 +1,5 @@
 import "server-only";
-import { CAREER_MAP_COOKIE_NAME } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME } from "@aitutor/shared";
 import { linkCareerMapByToken, linkCareerMapsByEmail } from "@/lib/career-map/store";
 
 /**
@@ -91,6 +91,7 @@ export async function linkCareerMapsForLearner(input: {
   learnerProfileId: string | null | undefined;
   email?: string | null;
   cookieToken?: string | null;
+  ownerKey?: string | null;
 }): Promise<CareerMapLinkResult> {
   const result: CareerMapLinkResult = { skipped: true, linkedByToken: false, linkedByEmail: 0, failures: [] };
   try {
@@ -98,15 +99,20 @@ export async function linkCareerMapsForLearner(input: {
     if (!learnerProfileId) return result;
 
     const token = normalizeToken(input.cookieToken);
+    const ownerKey = normalizeToken(input.ownerKey);
     const email = normalizeEmail(input.email);
     const now = Date.now();
-    const tokenKey = token ? `${learnerProfileId}|${token}` : null;
+    const tokenKey = token ? `${learnerProfileId}|${token}|${ownerKey ? "owned" : "anon"}` : null;
     const emailKey = email ? `${learnerProfileId}|${email}` : null;
 
     if (tokenKey && !isFresh(handledTokens, tokenKey, now)) {
       result.skipped = false;
       try {
-        const record = await linkCareerMapByToken({ token: token as string, learnerProfileId });
+        const linkArgs =
+          ownerKey !== null
+            ? { token: token as string, learnerProfileId, ownerKey }
+            : { token: token as string, learnerProfileId };
+        const record = await linkCareerMapByToken(linkArgs);
         result.linkedByToken = Boolean(record && record.learnerProfileId === learnerProfileId);
         // Remember the token even when it was unknown or belongs to someone
         // else: retrying it on every load would not change the answer.
@@ -145,15 +151,18 @@ export async function readCareerMapCookieToken(): Promise<string | null> {
   }
 }
 
-/** Reads the career map cookie from a request's Cookie header (route handlers; works with plain Request in tests). */
-export function readCareerMapCookieFromRequest(req: { headers?: { get(name: string): string | null } } | null | undefined): string | null {
+/** Reads a named cookie from a request's Cookie header (route handlers; works with plain Request in tests). */
+function readNamedCookieFromRequest(
+  req: { headers?: { get(name: string): string | null } } | null | undefined,
+  cookieName: string,
+): string | null {
   try {
     const header = req?.headers?.get("cookie");
     if (!header) return null;
     for (const part of header.split(";")) {
       const index = part.indexOf("=");
       if (index === -1) continue;
-      if (part.slice(0, index).trim() !== CAREER_MAP_COOKIE_NAME) continue;
+      if (part.slice(0, index).trim() !== cookieName) continue;
       const raw = part.slice(index + 1).trim();
       let value = raw;
       try {
@@ -164,6 +173,27 @@ export function readCareerMapCookieFromRequest(req: { headers?: { get(name: stri
       return normalizeToken(value);
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the career map token cookie (`mast_cm`) from a request's Cookie header. */
+export function readCareerMapCookieFromRequest(req: { headers?: { get(name: string): string | null } } | null | undefined): string | null {
+  return readNamedCookieFromRequest(req, CAREER_MAP_COOKIE_NAME);
+}
+
+/** Reads the career map owner key cookie (`mast_cm_owner`) from a request's Cookie header. */
+export function readCareerMapOwnerCookieFromRequest(req: { headers?: { get(name: string): string | null } } | null | undefined): string | null {
+  return readNamedCookieFromRequest(req, CAREER_MAP_OWNER_COOKIE_NAME);
+}
+
+/** Reads the career map owner key cookie (`mast_cm_owner`) in a server component or route handler. */
+export async function readCareerMapOwnerCookie(): Promise<string | null> {
+  try {
+    const { cookies } = await import("next/headers");
+    const store = await cookies();
+    return normalizeToken(store.get(CAREER_MAP_OWNER_COOKIE_NAME)?.value ?? null);
   } catch {
     return null;
   }

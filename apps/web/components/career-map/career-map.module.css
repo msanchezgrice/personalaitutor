@@ -834,10 +834,11 @@
 }
 .roleCards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
   gap: 18px;
 }
 .roleCard {
+  min-width: 0;
   background: var(--rm-surface);
   border: 1.5px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
@@ -875,6 +876,112 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.whatCountedList li {
+  overflow-wrap: anywhere;
+}
+.searchQueriesBlock {
+  border-top: 1px solid var(--rm-hairline);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.searchQueriesLabel {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+}
+.searchQueriesHint {
+  font-weight: 400;
+  color: var(--rm-muted);
+}
+.searchQueriesList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.searchQueryRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rm-ground);
+  border: 1px solid var(--rm-hairline);
+  min-width: 0;
+}
+.searchQueryText {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.searchQueryLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+.searchQueryLink {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--rm-border);
+  background: var(--rm-surface);
+}
+.searchQueryLink:hover {
+  border-color: var(--rm-green-deep);
+  background: var(--rm-green-wash);
+}
+.liveDemoBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 6px;
+}
+.followUpBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: var(--rm-radius-sm);
+  border: 1.5px solid var(--rm-green);
+  background: var(--rm-green-wash);
+  color: var(--rm-ink);
+}
+.followUpTitle {
+  margin: 0;
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  color: var(--rm-ink);
+}
+.followUpList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--rm-body);
+  font-size: 0.9375rem;
+}
+.followUpActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 .footerManageRow {
   display: flex;

@@ -2,8 +2,12 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import {
   CAREER_MAP_COOKIE_NAME,
+  CAREER_MAP_FOLLOW_UP_QUESTIONS,
   CAREER_MAP_INPUT_MAX_CHARS,
   CAREER_MAP_INPUT_MIN_CHARS,
+  CAREER_MAP_ONE_LINE_MAX_WORDS,
+  CAREER_MAP_OWNER_COOKIE_NAME,
+  isShortOneLineCareerMapInput,
   toCareerMapView,
 } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
@@ -11,7 +15,14 @@ import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
-import { completeCareerMapRecord, createCareerMapRecord, deleteCareerMapRecord, failCareerMapRecord } from "@/lib/career-map/store";
+import {
+  completeCareerMapRecord,
+  createCareerMapRecord,
+  deleteCareerMapRecord,
+  failCareerMapRecord,
+  generateCareerMapOwnerKey,
+  hashCareerMapOwnerKey,
+} from "@/lib/career-map/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,9 +36,9 @@ const schema = z.object({
   visitorId: z.string().max(160).optional().nullable(),
 });
 
-function careerMapCookie(token: string) {
+function buildHttpOnlyCookie(name: string, value: string) {
   const parts = [
-    `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    `${name}=${encodeURIComponent(value)}`,
     "Path=/",
     `Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
     "HttpOnly",
@@ -35,6 +46,14 @@ function careerMapCookie(token: string) {
   ];
   if (process.env.NODE_ENV === "production") parts.push("Secure");
   return parts.join("; ");
+}
+
+function careerMapCookie(token: string) {
+  return buildHttpOnlyCookie(CAREER_MAP_COOKIE_NAME, token);
+}
+
+function careerMapOwnerCookie(ownerKey: string) {
+  return buildHttpOnlyCookie(CAREER_MAP_OWNER_COOKIE_NAME, ownerKey);
 }
 
 /**
@@ -107,14 +126,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isShortOneLineCareerMapInput(text)) {
+      const wordCount = text.split(/\s+/).filter(Boolean).length;
+      return jsonError(
+        "CAREER_MAP_NEEDS_MORE_DETAIL",
+        "Add a couple of sentences about what you actually did so we can map your work without guessing.",
+        422,
+        {
+          followUpPrompt: "Tell us a little more about your day-to-day work so every role match is backed by your real experience.",
+          followUpQuestions: [...CAREER_MAP_FOLLOW_UP_QUESTIONS],
+          maxOneLineWords: CAREER_MAP_ONE_LINE_MAX_WORDS,
+          wordCount,
+          recoveryAction: "Answer 2–3 of the questions below in a couple of sentences, then generate your Career Map.",
+        },
+      );
+    }
+
     const ipHash = hashRequestIp(req);
     const learnerProfileId = await resolveSignedInProfileId();
+    const ownerKey = generateCareerMapOwnerKey();
+    const ownerKeyHash = hashCareerMapOwnerKey(ownerKey);
 
     // Record first, then count including this record. Counting first would let
     // a burst of parallel requests all pass before any of them is recorded.
     const record = await createCareerMapRecord({
       source: parsed.data.source,
       inputText: text,
+      ownerKeyHash,
       visitorId: parsed.data.visitorId ?? null,
       ipHash,
       learnerProfileId,
@@ -193,7 +231,8 @@ export async function POST(req: NextRequest) {
       mapPath: `/map/${encodeURIComponent(completed.token)}`,
       view: toCareerMapView(completed),
     });
-    response.headers.set("set-cookie", careerMapCookie(completed.token));
+    response.headers.append("set-cookie", careerMapCookie(completed.token));
+    response.headers.append("set-cookie", careerMapOwnerCookie(ownerKey));
     return response;
   } catch (error) {
     return jsonError("CAREER_MAP_FAILED", "We could not build your map right now", 500, {

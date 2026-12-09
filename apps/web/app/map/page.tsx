@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { CAREER_MAP_TITLES } from "@aitutor/shared";
+import { ALL_CAREER_MAP_TITLES } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const TITLE = `Map your career: find your new job title for the AI era | ${BRAND_NAME}`;
 const DESCRIPTION =
-  "Paste your résumé, upload it, or describe your last job. We map what you did to 3 AI-era roles, with every skill backed by a line you wrote. Free, no account needed.";
+  "Paste your résumé, upload it, or describe your last job. We map what you did to 4 AI-era roles with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -40,9 +40,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
     description: DESCRIPTION,
     path: "/map",
     featureList: [
-      "Resume and experience mapping to 3 AI-era job titles",
-      "Line-by-line transferable skill citations",
-      "3-part profile and build plan with shareable career map link",
+      "Resume and experience mapping to 4 AI-era job titles",
+      "Quoted résumé lines on every role card and suggested LinkedIn and Indeed search strings",
+      "Skill gaps, live interactive proof tool plan, and shareable career map link",
     ],
   });
   const breadcrumbLd = buildBreadcrumbLd([
@@ -89,8 +89,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   1
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>3 matched AI-era roles</span>
-                  One strongest match from {CAREER_MAP_TITLES.length} roles and two alternate paths on the same map.
+                  <span className={styles.stepTitle}>4 matched AI-era roles</span>
+                  One strongest match from {ALL_CAREER_MAP_TITLES.length} AI-era roles across 12 industries and three alternate paths, each with suggested LinkedIn and Indeed search strings.
                 </span>
               </li>
               <li className={styles.step}>
@@ -98,8 +98,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   2
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>Every skill, with the line behind it</span>
-                  Quoted lines from your résumé showing what counted behind each match and each skill.
+                  <span className={styles.stepTitle}>Every role card quotes what counted</span>
+                  Quoted lines from your résumé behind every matched role and translated skill.
                 </span>
               </li>
               <li className={styles.step}>
@@ -107,8 +107,10 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   3
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>What to build first</span>
-                  The gaps to close and a three-piece plan for your shareable profile page.
+                  <span className={styles.stepTitle}>Live proof &amp; checkable badge path</span>
+                  See the gaps to close first, try a{" "}
+                  <a href="/u/demo">live interactive proof tool</a>, or inspect a{" "}
+                  <a href="/verify/demo-ai-workflow-ops">verified skill badge</a>.
                 </span>
               </li>
             </ol>

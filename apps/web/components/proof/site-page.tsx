@@ -94,6 +94,9 @@ function BuiltSteps({ item }: { item: ProofSiteBuiltItem }) {
 export function ProofSitePage({
   data,
   variant,
+  interactiveToolSection,
+  sandboxSection,
+  verifiedBadgesSection,
   voiceSection,
   modelLabSection,
   buildLogSection,
@@ -101,6 +104,12 @@ export function ProofSitePage({
 }: {
   data: ProofSitePageData;
   variant: ProofSitePageVariant;
+  /** Interactive hosted live proof mini-tool workbench ("Live Project — Try It Yourself"). */
+  interactiveToolSection?: ReactNode;
+  /** Sandboxed interactive HTML/JS mini-app / proof website preview frame. */
+  sandboxSection?: ReactNode;
+  /** Publicly checkable verified skill badges strip (<VerifiedBadgesStrip />). */
+  verifiedBadgesSection?: ReactNode;
   voiceSection?: ReactNode;
   /** Opt-in Model Lab card(s); rendered after the voice model. */
   modelLabSection?: ReactNode;
@@ -208,6 +217,9 @@ export function ProofSitePage({
           </section>
         ) : null}
 
+        {interactiveToolSection}
+        {sandboxSection}
+        {verifiedBadgesSection}
         {voiceSection}
         {modelLabSection}
         {buildLogSection}

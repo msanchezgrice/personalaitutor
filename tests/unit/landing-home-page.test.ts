@@ -13,7 +13,7 @@ vi.mock("@/lib/remapped/routes", () => ({ listRemappedRoutes: mockListRemappedRo
 
 import HomePage, { metadata } from "@/app/page";
 import { landingGuides, landingRemappedRoutes } from "@/components/landing/landing-data";
-import { LANDING_FAQS } from "@/components/landing/landing-content";
+import { LANDING_FAQS, LANDING_META_DESCRIPTION } from "@/components/landing/landing-content";
 
 vi.stubGlobal("React", React);
 
@@ -44,9 +44,9 @@ afterEach(() => {
 describe("home page", () => {
   test("metadata uses the new title and the hero description", () => {
     expect(metadata.title).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
-    expect(metadata.description).toBe(
-      "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, get 3 matched AI-era roles grounded in your work, guided skill modules for the gaps, and a plan for a shareable profile page.",
-    );
+    expect(metadata.description).toBe(LANDING_META_DESCRIPTION);
+    expect(metadata.description).toContain("free Career Map: 4 matched AI-era roles");
+    expect(metadata.description).toContain("build proof in Career Builder");
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);
   });

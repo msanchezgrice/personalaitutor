@@ -426,11 +426,64 @@ function reminderFromAddress() {
   return `${BRAND_NAME} <onboarding@resend.dev>`;
 }
 
+function escapeHtml(input: string): string {
+  return input
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatSubscriptionPriceLabel(subscription: Stripe.Subscription): string | null {
+  const item = subscription.items?.data?.[0];
+  const price = item?.price;
+  if (typeof price?.unit_amount !== "number" || !Number.isFinite(price.unit_amount)) {
+    return null;
+  }
+  const currency = (price.currency || "usd").toUpperCase();
+  const major = price.unit_amount / 100;
+  let formattedAmount: string;
+  try {
+    formattedAmount = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(major);
+  } catch {
+    formattedAmount = `$${major.toFixed(2)}`;
+  }
+  const interval = price.recurring?.interval;
+  const intervalCount = price.recurring?.interval_count ?? 1;
+  if (!interval) return formattedAmount;
+  if (intervalCount > 1) return `${formattedAmount} every ${intervalCount} ${interval}s`;
+  return `${formattedAmount}/${interval}`;
+}
+
+function computeTrialDaysFromSubscription(subscription: Stripe.Subscription): number | null {
+  const trialStart = typeof subscription.trial_start === "number" ? subscription.trial_start : null;
+  const trialEnd = typeof subscription.trial_end === "number" ? subscription.trial_end : null;
+  if (trialStart === null || trialEnd === null || trialEnd <= trialStart) {
+    return null;
+  }
+  return Math.max(1, Math.round((trialEnd - trialStart) / (24 * 60 * 60)));
+}
+
 export async function sendTrialEndingReminderEmail(input: {
   userId: string;
   subscription: Stripe.Subscription;
 }): Promise<boolean> {
   try {
+    if (
+      input.subscription.cancel_at_period_end ||
+      input.subscription.status === "canceled" ||
+      input.subscription.cancel_at != null ||
+      input.subscription.pause_collection != null
+    ) {
+      return false;
+    }
+
     const apiKey = process.env.RESEND_API_KEY?.trim();
     if (!apiKey) return false;
 
@@ -453,6 +506,9 @@ export async function sendTrialEndingReminderEmail(input: {
         if (!customer.deleted && customer.email) {
           recipientEmail = customer.email.trim();
         }
+        if (!learnerName && !customer.deleted && customer.name) {
+          learnerName = customer.name.trim();
+        }
       } catch {
         // Best effort only.
       }
@@ -460,11 +516,12 @@ export async function sendTrialEndingReminderEmail(input: {
 
     if (!recipientEmail) return false;
 
-    const item = input.subscription.items?.data?.[0];
-    const interval = item?.price?.recurring?.interval === "year" ? "year" : "month";
-    const unitAmount =
-      typeof item?.price?.unit_amount === "number" ? (item.price.unit_amount / 100).toFixed(2) : interval === "year" ? "299.00" : "49.99";
-    const trialEndMs = typeof input.subscription.trial_end === "number" ? input.subscription.trial_end * 1000 : Date.now() + 2 * 24 * 60 * 60 * 1000;
+    const priceLabel = formatSubscriptionPriceLabel(input.subscription);
+    const trialDays = computeTrialDaysFromSubscription(input.subscription);
+    const trialEndMs =
+      typeof input.subscription.trial_end === "number"
+        ? input.subscription.trial_end * 1000
+        : Date.now() + 3 * 24 * 60 * 60 * 1000;
     const trialEndLabel = new Date(trialEndMs).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -472,28 +529,38 @@ export async function sendTrialEndingReminderEmail(input: {
       timeZone: "UTC",
     });
     const dashboardUrl = `${getStripeReturnBaseUrl()}/dashboard`;
-    const greeting = learnerName ? `Hi ${learnerName.split(/\s+/)[0]},` : "Hi,";
-    const subject = `Reminder: your 7-day ${BRAND_NAME} trial ends on ${trialEndLabel}`;
+    const firstName = learnerName ? learnerName.split(/\s+/)[0] : null;
+    const greeting = firstName ? `Hi ${firstName},` : "Hi,";
+    const subjectTrialPhrase = trialDays ? `${trialDays}-day ${BRAND_NAME} trial` : `${BRAND_NAME} trial`;
+    const bodyTrialPhrase = trialDays ? `${trialDays}-day free trial` : "free trial";
+    const subject = `Reminder: your ${subjectTrialPhrase} ends on ${trialEndLabel}`;
+
+    const renewalHtml = priceLabel
+      ? `If you stay subscribed, your plan renews at <strong>${escapeHtml(priceLabel)}</strong>. If you cancel before ${escapeHtml(trialEndLabel)}, you pay nothing.`
+      : `If you stay subscribed, paid billing begins on <strong>${escapeHtml(trialEndLabel)}</strong>. If you cancel before ${escapeHtml(trialEndLabel)}, you pay nothing.`;
+    const renewalText = priceLabel
+      ? `If you keep your plan, it renews at ${priceLabel}. Cancel before ${trialEndLabel} and you pay nothing.`
+      : `If you keep your plan, paid billing begins on ${trialEndLabel}. Cancel before ${trialEndLabel} and you pay nothing.`;
+
     const html = `
       <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
         <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-          <p style="margin:0 0 10px;color:#475569;">${greeting}</p>
+          <p style="margin:0 0 10px;color:#475569;">${escapeHtml(greeting)}</p>
           <p style="margin:0 0 12px;line-height:1.6;">
-            Your 7-day free trial of <strong>${BRAND_NAME}</strong> ends on <strong>${trialEndLabel}</strong>.
+            Your ${escapeHtml(bodyTrialPhrase)} of <strong>${escapeHtml(BRAND_NAME)}</strong> ends on <strong>${escapeHtml(trialEndLabel)}</strong>.
           </p>
           <p style="margin:0 0 16px;line-height:1.6;color:#334155;">
-            If you stay subscribed, your plan renews at <strong>$${unitAmount}/${interval}</strong>.
-            If you cancel before ${trialEndLabel}, you pay nothing.
+            ${renewalHtml}
           </p>
-          <a href="${dashboardUrl}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Manage or cancel subscription</a>
+          <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Manage or cancel subscription</a>
         </div>
       </div>
     `.trim();
     const text = [
       greeting,
       "",
-      `Your 7-day free trial of ${BRAND_NAME} ends on ${trialEndLabel}.`,
-      `If you keep your plan, it renews at $${unitAmount}/${interval}. Cancel before ${trialEndLabel} and you pay nothing.`,
+      `Your ${bodyTrialPhrase} of ${BRAND_NAME} ends on ${trialEndLabel}.`,
+      renewalText,
       "",
       `Manage or cancel subscription: ${dashboardUrl}`,
     ].join("\n");

@@ -157,6 +157,7 @@ export type CareerMapEmailFormProps = {
   mapId: string;
   topRoleId?: string;
   topRoleTitle?: string;
+  totalRolesCount?: number;
   signupHref?: string;
   placement?: "top" | "proof_plan";
   inputId?: string;
@@ -170,13 +171,14 @@ export type CareerMapEmailFormProps = {
  * Strict two-step save block:
  *  Step 1: Email alone first ("Send my Career Map" — zero card, zero contact lookups).
  *  Step 2: After email is saved, show confirmation plus a separate, transparent
- *          7-day trial offer ("7-day free trial, then $49.99/mo (cancel anytime)").
+ *          7-day trial offer ("Free for 7 days, then $49.99/mo (card required, cancel anytime)").
  */
 export function CareerMapEmailForm({
   token,
   mapId,
   topRoleId = "",
   topRoleTitle = "your target role",
+  totalRolesCount = 4,
   signupHref = CAREER_MAP_SIGNUP_HREF,
   placement = "top",
   inputId = "save-email",
@@ -257,7 +259,7 @@ export function CareerMapEmailForm({
       : `Keep this map for ${topRoleTitle}`);
   const resolvedDescription =
     description ??
-    "We'll email you the link to your 3-role Career Map so you never lose it. No card required.";
+    `We'll email you the link to your ${totalRolesCount}-role Career Map (with quoted lines and search strings) so you never lose it. No card required.`;
 
   if (result) {
     return (
@@ -276,10 +278,10 @@ export function CareerMapEmailForm({
           <div className={styles.trialStep2Box} data-testid="career-map-trial-offer">
             <div className={styles.trialStep2Copy}>
               <h3 className={styles.trialStep2Heading}>
-                Optional next step: start building toward {topRoleTitle}
+                Optional next step: build live proof for {topRoleTitle}
               </h3>
               <p className="rm-small">
-                Unlock Career Builder: guided skill modules for the gaps on your map, an AI tutor that knows your background, and your shareable profile page.
+                Start Career Builder for guided skill modules for your target title, an AI tutor, a working interactive live proof tool on /u/[handle], and publicly checkable verified skill badges at /verify/[id].
               </p>
             </div>
             <div className={styles.trialStep2Actions}>
@@ -293,7 +295,7 @@ export function CareerMapEmailForm({
                 testId="career-map-trial-step2-cta"
               />
               <p className="rm-small" data-testid="career-map-save-trial-terms">
-                7-day free trial, then $49.99/mo (cancel anytime). Card required to start; annual option ($299/yr) available at checkout.
+                Free for 7 days, then $49.99/mo (card required, cancel anytime). Annual option ($299/yr) available at checkout.
               </p>
             </div>
           </div>

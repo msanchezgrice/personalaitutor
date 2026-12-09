@@ -1,6 +1,7 @@
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { SiteEditor, type SiteEditorInitial } from "@/components/proof/site-editor";
+import { getProofToolConfig } from "@/components/proof/proof-tool-store";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { buildProofSiteState } from "@/lib/proof/site-api";
 import { getSiteUrl } from "@/lib/site";
@@ -19,8 +20,16 @@ export default async function DashboardProofSitePage() {
   let loadError: string | null = null;
   if (user) {
     try {
-      const siteState = await buildProofSiteState(user);
-      initial = { ...siteState, siteUrl: getSiteUrl(), learnerSitesDomain: getLearnerSitesDomain() };
+      const [siteState, toolConfig] = await Promise.all([
+        buildProofSiteState(user),
+        getProofToolConfig(user.id).catch(() => null),
+      ]);
+      initial = {
+        ...siteState,
+        toolConfig,
+        siteUrl: getSiteUrl(),
+        learnerSitesDomain: getLearnerSitesDomain(),
+      };
     } catch (error) {
       console.error("[dashboard/proof/site] load failed", error instanceof Error ? error.message : error);
       loadError = "We could not load your proof site. Refresh the page to try again.";

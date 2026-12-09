@@ -85,32 +85,37 @@ describe("career map result view", () => {
       expect(html).toContain(row.explanation);
     }
 
-    // Alternates from the catalog (strictly 3 roles total)
-    expect(html).toContain("Your 3 matched AI-era roles");
+    // Alternates from the catalog (4 matched AI-era roles total: 1 primary + 3 alternates)
+    expect(html).toContain("Your 4 matched AI-era roles");
     expect(html).toContain("Lifecycle Automation Lead");
     expect(html).toContain("AI Content Strategist");
+    expect(html).toContain("Conversation Designer");
     expect(html).toContain("What counted from what you wrote");
+    expect(html).toContain("Suggested job searches");
+    expect(html).toContain("https://www.linkedin.com/jobs/search/?keywords=");
+    expect(html).toContain("https://www.indeed.com/jobs?q=");
     expect(html).toContain(EXAMPLE_CAREER_MAP.alternates[0].reason.replace(/'/g, "&#x27;"));
 
     // Gaps
     expect(html).toContain("What you wrote doesn&#x27;t show yet");
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(html).toContain(gap.gap);
 
-    // Proof plan + CTA (truthful profile & build plan, no fake live tools/badges/pay ranges)
-    expect(html).toContain("Your profile &amp; build plan");
-    expect(html).toContain("1. Proof site");
+    // Proof plan + live demos + CTA (truthful live proof tools & verified skill badge, zero unsourced pay ranges)
+    expect(html).toContain("Your live proof &amp; badge plan");
+    expect(html).toContain('href="/u/demo"');
+    expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
+    expect(html).toContain("1. Proof site &amp; interactive live tool");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.site.headline);
     expect(html).toContain("2. Voice model");
     expect(html).toContain("maya-voice, tuned on your launch emails");
     expect(html).toContain(VOICE_MODEL_METHOD_LABEL.toLowerCase());
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
+    expect(html).toContain("4. Verified skill badge");
     expect(html).toContain("Start 7-day free trial");
-    expect(html).toContain("7-day free trial, then $49.99/mo (cancel anytime).");
+    expect(html).toContain("Free for 7 days, then $49.99/mo (card required, cancel anytime).");
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
-    expect(html).not.toContain("Includes verified skill badge");
     expect(html).not.toContain("BLS OEWS");
-    expect(html).not.toContain("LinkedIn / Indeed search strings");
 
     // Save + share + disclaimer (strict two-step #save: email alone first, no combined card button)
     expect(html).toContain("Keep this map for Go-to-Market Engineer");
@@ -185,11 +190,18 @@ describe("career map catalog lookups", () => {
     const resolved = resolveCareerMap(EXAMPLE_CAREER_MAP);
     expect(resolved?.primary).toEqual(getCareerMapTitle("gtm-engineer"));
     expect(resolved?.line.label).toBe("Growth");
-    expect(resolved?.alternates.map((entry) => entry.title.title)).toEqual(["Lifecycle Automation Lead", "AI Content Strategist"]);
+    expect(resolved?.alternates.map((entry) => entry.title.title)).toEqual([
+      "Lifecycle Automation Lead",
+      "AI Content Strategist",
+      "Conversation Designer",
+    ]);
   });
 
   test("unknown alternates are dropped, unknown primary returns null", () => {
-    const map: CareerMap = { ...EXAMPLE_CAREER_MAP, alternates: [{ titleId: "nope", reason: "x".repeat(20) }, EXAMPLE_CAREER_MAP.alternates[1]] };
+    const map: CareerMap = {
+      ...EXAMPLE_CAREER_MAP,
+      alternates: [{ titleId: "nope", reason: "x".repeat(20) }, EXAMPLE_CAREER_MAP.alternates[1]],
+    };
     expect(resolveCareerMap(map)?.alternates).toHaveLength(1);
     expect(resolveCareerMap({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, titleId: "nope" } })).toBeNull();
   });

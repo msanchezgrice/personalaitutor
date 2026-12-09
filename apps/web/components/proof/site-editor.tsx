@@ -4,6 +4,11 @@ import React, { useId, useMemo, useState, type FormEvent } from "react";
 import { getCareerMapTitle, type CareerMapView, type ProofSite } from "@aitutor/shared";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
+import { ProofToolConfigurator } from "@/components/proof/proof-tool-configurator";
+import {
+  selectDefaultProofToolTemplate,
+  type ProofToolConfig,
+} from "@/components/proof/proof-tool-templates";
 import { isLearnerSiteHandle, learnerSiteUrl } from "@/lib/learner-sites";
 import styles from "./site-editor.module.css";
 
@@ -26,6 +31,8 @@ export type SiteEditorInitial = {
   siteUrl: string;
   /** Base domain for the learner's own address (`{handle}.{domain}`, lib/learner-sites.ts). Omitted: not shown. */
   learnerSitesDomain?: string;
+  /** Saved live interactive proof tool configuration for this learner, if any. */
+  toolConfig?: ProofToolConfig | null;
 };
 
 type Translation = { before: string; now: string };
@@ -558,6 +565,21 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
           </div>
         </form>
       ) : null}
+
+      <ProofToolConfigurator
+        initialConfig={
+          initial.toolConfig ?? {
+            templateId: selectDefaultProofToolTemplate({
+              title: form?.newTitle ?? mapTitle ?? site?.newTitle ?? null,
+              previousRole: form?.previousRole ?? site?.previousRole ?? null,
+            }),
+          }
+        }
+        ownerName={initial.profile.name}
+        ownerRole={form?.newTitle ?? mapTitle ?? site?.newTitle ?? undefined}
+        publicHandle={savedHandle}
+        showPreview={false}
+      />
     </div>
   );
 }

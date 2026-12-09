@@ -2,11 +2,17 @@ import React, { cache } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { CAREER_MAP_COOKIE_NAME, getCareerMapTitle, isShortOneLineCareerMapInput, type CareerMapRecord } from "@aitutor/shared";
+import {
+  CAREER_MAP_COOKIE_NAME,
+  CAREER_MAP_OWNER_COOKIE_NAME,
+  getCareerMapTitle,
+  isShortOneLineCareerMapInput,
+  type CareerMapRecord,
+} from "@aitutor/shared";
 import { CareerMapFailedState, CareerMapGeneratingState, CareerMapResult } from "@/components/career-map/career-map-result";
 import { getAuthSeed } from "@/lib/auth";
 import { MODEL_LAB_INTENT_COOKIE, MODEL_LAB_INTENT_VALUE } from "@/lib/model-lab/intent";
-import { findCareerMapByToken } from "@/lib/career-map/store";
+import { findCareerMapByToken, verifyCareerMapOwnerKey } from "@/lib/career-map/store";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -59,15 +65,17 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 
 async function readSessionCookies(): Promise<{
   ownerToken: string | null;
+  ownerKey: string | null;
   modelLabIntent: boolean;
 }> {
   try {
     const jar = await cookies();
     const ownerToken = jar.get(CAREER_MAP_COOKIE_NAME)?.value ?? null;
+    const ownerKey = jar.get(CAREER_MAP_OWNER_COOKIE_NAME)?.value ?? null;
     const modelLabIntent = jar.get(MODEL_LAB_INTENT_COOKIE)?.value === MODEL_LAB_INTENT_VALUE;
-    return { ownerToken, modelLabIntent };
+    return { ownerToken, ownerKey, modelLabIntent };
   } catch {
-    return { ownerToken: null, modelLabIntent: false };
+    return { ownerToken: null, ownerKey: null, modelLabIntent: false };
   }
 }
 
@@ -81,7 +89,10 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
 
   const [seed, sessionCookies] = await Promise.all([getAuthSeed().catch(() => null), readSessionCookies()]);
   const signedIn = Boolean(seed?.userId);
-  const viewer = sessionCookies.ownerToken === record.token ? "owner" : "visitor";
+  const isOwner = record.ownerKeyHash
+    ? verifyCareerMapOwnerKey(sessionCookies.ownerKey, record.ownerKeyHash)
+    : sessionCookies.ownerToken === record.token;
+  const viewer = isOwner ? "owner" : "visitor";
 
   return (
     <CareerMapResult

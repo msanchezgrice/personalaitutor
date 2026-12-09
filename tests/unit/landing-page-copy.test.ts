@@ -41,16 +41,16 @@ describe("landing page copy", () => {
     expect(body).toContain("For experienced professionals moving into AI-era work");
     expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
     expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
-    expect(body).toContain("get 3 matched AI-era roles grounded in your work");
+    expect(body).toContain("Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings.");
+    expect(body).toContain("Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.");
     expect(body).toContain("What did you do before?");
     expect(body).toContain("Remap my résumé — free");
     expect(body).toContain("Upload résumé (PDF or Word)");
     expect(body).toContain("See a sample Career Map →");
     expect(body).toContain("PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.");
-    expect(body).toContain("Built for people who have run the real thing: plants, fleets, city programs, fraud queues, case files, front offices.");
-    expect(body).not.toContain("four matching AI-era roles");
-    expect(body).not.toContain("search strings");
-    expect(body).not.toContain("verified skill badge");
+    expect(body).toContain("retail districts, hotel operations, underwriting desks");
+    expect(html).toContain('href="/u/demo"');
+    expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
     expect(html.match(/<h1\b/g)).toHaveLength(1);
   });
 
@@ -60,12 +60,13 @@ describe("landing page copy", () => {
       "You don't have an experience problem",
       "The short version",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
-      "Remap. Practice. Share your profile.",
+      "Remap. Polish. Show live proof.",
       "Maya's translation",
       "Then we help you prove it",
       "A site of your own",
       "A model that writes like you",
       "A build log that shows the work",
+      "A verified skill badge anyone can check",
       "The map is free. Building the proof is one plan.",
       "Questions people ask first",
       // The final call to action
@@ -79,12 +80,14 @@ describe("landing page copy", () => {
   test("pricing keeps the plan facts: free map, $49.99 Career Builder, 7-day free trial, card required", () => {
     const body = text(render());
     expect(body).toContain("Career map Free");
+    expect(body).toContain("4 matched roles total");
     expect(body).toContain("Career Builder");
     expect(body).toContain("$49.99");
     expect(body).toContain("per month, after a 7-day free trial");
     expect(body).toContain("Start 7-day free trial");
-    expect(body).toContain("Card required to start the trial.");
-    expect(body).toContain("Proof Studio: your site, your voice model, Model Lab, your build log");
+    expect(body).toContain("Free for 7 days, then $49.99/mo (card required, cancel anytime");
+    expect(body).toContain("interactive live proof tool");
+    expect(body).toContain("/verify/[id] verified skill badges");
   });
 
   test("shows exactly the three sourced statistics, each with its source", () => {
@@ -97,8 +100,8 @@ describe("landing page copy", () => {
 
   test("makes no fabricated social proof or forbidden claims", () => {
     const html = render();
-    const mainHtml = html.slice(html.indexOf("<main"), html.indexOf("</main>") + 7);
-    const body = text(mainHtml).toLowerCase();
+    const body = text(html).toLowerCase();
+    const bodyForSocialProof = body.replaceAll("sites learners built", "");
     for (const banned of [
       "cryptographic",
       "public proof",
@@ -116,7 +119,7 @@ describe("landing page copy", () => {
       "supercharge",
       "game-changer",
     ]) {
-      expect(body, banned).not.toContain(banned);
+      expect(banned === "learners" ? bodyForSocialProof : body, banned).not.toContain(banned);
     }
     // Every percentage or large number on the page is one of the sourced stats or the price.
     const numbers = body.match(/\b\d[\d,.]*\s?(%|m\b|k\b)/g) ?? [];

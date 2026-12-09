@@ -425,6 +425,12 @@
 }
 
 /* Proof */
+.proofDemoLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 6px;
+}
 .proofRow {
   display: flex;
   flex-wrap: wrap;

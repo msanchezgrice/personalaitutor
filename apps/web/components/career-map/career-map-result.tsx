@@ -6,6 +6,7 @@ import {
   getCareerMapTitle,
   type CareerMap,
   type CareerMapLineId,
+  type CareerMapSearchQuery,
   type CareerMapSource,
   type CareerMapTitle,
   VOICE_MODEL_METHOD_LABEL,
@@ -27,9 +28,10 @@ import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords, describeStoredFailu
 import styles from "./career-map.module.css";
 
 /**
- * The career map result: 3 matched AI-era roles (primary + 2 alternates)
- * with quoted lines ("What counted"), grounded skill translations, gaps,
- * profile build plan, two-step save + transparent trial offer, and delete.
+ * The career map result: 4 matched AI-era roles (primary + 3 alternates)
+ * with quoted lines ("What counted") and suggested LinkedIn/Indeed search strings
+ * on every role card, grounded skill translations, gaps, live proof & badge plan,
+ * two-step save + transparent trial offer, and delete.
  */
 
 export const CAREER_MAP_DISCLAIMER =
@@ -46,11 +48,53 @@ export type ResolvedCareerMap = {
 export function resolveCareerMap(map: CareerMap): ResolvedCareerMap | null {
   const primary = getCareerMapTitle(map.primary.titleId);
   if (!primary) return null;
-  const alternates = map.alternates.slice(0, 2).flatMap((entry) => {
+  const alternates = map.alternates.slice(0, 3).flatMap((entry) => {
     const title = getCareerMapTitle(entry.titleId);
     return title ? [{ title, reason: entry.reason }] : [];
   });
   return { map, primary, line: getCareerMapLine(primary.line), alternates };
+}
+
+function RoleSearchQueries({
+  queries,
+  testId,
+}: {
+  queries?: CareerMapSearchQuery[];
+  testId: string;
+}) {
+  if (!queries?.length) return null;
+  return (
+    <div className={styles.searchQueriesBlock} data-testid={testId}>
+      <p className={styles.searchQueriesLabel}>
+        Suggested job searches <span className={styles.searchQueriesHint}>(search live boards yourself)</span>
+      </p>
+      <ul className={styles.searchQueriesList}>
+        {queries.map((item) => (
+          <li key={item.query} className={styles.searchQueryRow}>
+            <span className={styles.searchQueryText}>&ldquo;{item.query}&rdquo;</span>
+            <span className={styles.searchQueryLinks}>
+              <a
+                href={item.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.searchQueryLink}
+              >
+                LinkedIn →
+              </a>
+              <a
+                href={item.indeedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.searchQueryLink}
+              >
+                Indeed →
+              </a>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** "Senior Marketing Manager → Go-to-Market Engineer" */
@@ -136,7 +180,7 @@ export function CareerMapResult({
   const primaryWhatCounted = map.primary.whatCounted?.length
     ? map.primary.whatCounted
     : map.translations.map((row) => row.evidence);
-  const displayedAlternates = map.alternates.slice(0, 2);
+  const displayedAlternates = map.alternates.slice(0, 3);
   const totalRolesCount = 1 + alternates.length;
 
   return (
@@ -199,17 +243,24 @@ export function CareerMapResult({
 
         {showEmailForm ? (
           <section id="save" className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="Keep this map">
-            <CareerMapEmailForm token={token} mapId={mapId} topRoleId={primary.id} topRoleTitle={primary.title} signupHref={ctaHref} />
+            <CareerMapEmailForm
+              token={token}
+              mapId={mapId}
+              topRoleId={primary.id}
+              topRoleTitle={primary.title}
+              totalRolesCount={totalRolesCount}
+              signupHref={ctaHref}
+            />
           </section>
         ) : null}
 
-        {/* 3 Matched Role Cards */}
+        {/* 4 Matched Role Cards */}
         <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-roles">
           <h2 id="career-map-roles" className={styles.h2}>
             Your {totalRolesCount} matched AI-era roles
           </h2>
           <p className={styles.intro}>
-            Ranked by how closely what you have done carries over. Each card quotes what counted from {words.noun}.
+            Ranked by how closely what you have done carries over. Each card quotes what counted from {words.noun} and gives suggested LinkedIn and Indeed search strings.
           </p>
 
           <div className={styles.roleCards} data-testid="career-map-role-cards">
@@ -232,6 +283,7 @@ export function CareerMapResult({
                   ))}
                 </ul>
               </details>
+              <RoleSearchQueries queries={map.primary.searchQueries} testId="career-map-search-queries-primary" />
             </article>
 
             {displayedAlternates.map((altEntry, altIndex) => {
@@ -265,6 +317,7 @@ export function CareerMapResult({
                       </ul>
                     </details>
                   ) : null}
+                  <RoleSearchQueries queries={altEntry.searchQueries} testId={`career-map-search-queries-alt-${altIndex}`} />
                 </article>
               );
             })}
@@ -318,20 +371,32 @@ export function CareerMapResult({
         <section className={`rm-container ${styles.wrap} ${styles.proofSection}`} aria-labelledby="career-map-proof">
           <div className={styles.proofHead}>
             <h2 id="career-map-proof" className={styles.h2}>
-              Your profile &amp; build plan
+              Your live proof &amp; badge plan
             </h2>
             <p className="rm-p">
               {modelLabIntent
-                ? "Work the guided modules, publish your shareable profile page and build log, then train your model in Model Lab."
-                : "Don't just claim you fit the title — work through guided skill modules and publish a shareable profile page you control."}
+                ? "Work through guided modules, publish your interactive live proof tool and build log on /u/[handle], earn a checkable /verify/[id] badge, then train your model in Model Lab."
+                : "Don't just claim you fit the title — work through guided skill modules, publish a working interactive live proof tool employers can test on /u/[handle], and earn a publicly checkable /verify/[id] verified skill badge."}
             </p>
+            <div className={styles.liveDemoBar} data-testid="career-map-live-demos">
+              <a href="/u/demo" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-live-tool-demo">
+                Try live interactive proof tool (/u/demo) →
+              </a>
+              <a href="/verify/demo-ai-workflow-ops" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-verified-badge-demo">
+                Inspect checkable verified badge →
+              </a>
+            </div>
           </div>
 
           <ol className={styles.proofCards}>
             <li className={styles.proofCard}>
-              <span className={styles.fieldLabelNew}>1. Proof site</span>
+              <span className={styles.fieldLabelNew}>1. Proof site &amp; interactive live tool</span>
               <h3 className={styles.h3}>{plan.site.headline}</h3>
               <p className="rm-p">{plan.site.summary}</p>
+              <p className="rm-small">
+                Includes an interactive proof mini-tool hiring managers can run right on your /u/[handle] page.{" "}
+                <a href="/u/demo">See live demo</a>.
+              </p>
             </li>
             <li className={styles.proofCard}>
               <span className={styles.fieldLabelNew}>2. Voice model</span>
@@ -347,6 +412,17 @@ export function CareerMapResult({
               <span className={styles.fieldLabelNew}>3. Build log</span>
               <h3 className={styles.h3}>{`“${plan.buildLog.firstPostTitle}”`}</h3>
               <p className="rm-p">{plan.buildLog.summary}</p>
+            </li>
+            <li className={styles.proofCard} data-testid="career-map-verified-badge-card">
+              <span className={styles.fieldLabelNew}>4. Verified skill badge</span>
+              <h3 className={styles.h3}>Publicly checkable /verify/[id] badge</h3>
+              <p className="rm-p">
+                Complete a guided skill module and linked artifact to earn a Verified Skill Badge with its own verification code, embeddable SVG, and Add to LinkedIn link.
+              </p>
+              <p className="rm-small">
+                No sign-in required for employers to check.{" "}
+                <a href="/verify/demo-ai-workflow-ops">Inspect example badge</a>.
+              </p>
             </li>
             {modelLabIntent ? (
               <li className={styles.proofCard} data-testid="career-map-model-lab-card">
@@ -380,8 +456,8 @@ export function CareerMapResult({
             />
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
-                ? "Proof Studio and guided skill modules are part of the Career Builder plan."
-                : "7-day free trial, then $49.99/mo (cancel anytime). Card required; annual option ($299/yr) available at checkout."}
+                ? "Proof Studio, live proof tools, verified skill badges, and guided skill modules are part of the Career Builder plan."
+                : "Free for 7 days, then $49.99/mo (card required, cancel anytime). Annual option ($299/yr) available at checkout."}
             </span>
           </div>
           {showEmailForm ? (
@@ -391,12 +467,13 @@ export function CareerMapResult({
                 mapId={mapId}
                 topRoleId={primary.id}
                 topRoleTitle={primary.title}
+                totalRolesCount={totalRolesCount}
                 signupHref={ctaHref}
                 placement="proof_plan"
                 inputId="save-email-proof"
                 testId="career-map-email-form-proof"
                 heading="Not ready for the trial? Email me my map"
-                description="Keep your free map link in your inbox so you can revisit your 3 roles, translations and build plan anytime."
+                description={`Keep your free map link in your inbox so you can revisit your ${totalRolesCount} roles, search strings, translations, and build plan anytime.`}
                 buttonVariant="ink"
               />
             </div>

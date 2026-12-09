@@ -17,11 +17,22 @@ import {
 import { getProofSite } from "@/lib/proof/site-store";
 import { isProofSiteLive } from "@/lib/proof/site-publication";
 import { ProofSitePage, type ProofSitePageData } from "@/components/proof/site-page";
+import { InteractiveProofTool } from "@/components/proof/interactive-proof-tool";
+import { getProofToolConfig } from "@/components/proof/proof-tool-store";
+import { SandboxPreviewFrame } from "@/components/proof/sandbox-preview-frame";
+import { getPublishedSandboxApp } from "@/lib/proof/sandbox-store";
+import { DEMO_SANDBOX_APP } from "@/lib/proof/sandbox-templates";
+import { VerifiedBadgesStrip } from "@/components/badges/verified-badges-strip";
+import { getDemoBadges } from "@/lib/badges/demo-badges";
+import { listVerifiedBadgesForLearner } from "@/lib/badges/resolve-badge";
 import {
+  DEMO_PROOF_SITE_FOOTER,
+  DEMO_PROOF_SITE_HANDLE,
   EXAMPLE_PROOF_SITE_FOOTER,
   EXAMPLE_PROOF_SITE_HANDLE,
   ExampleBuildLogSection,
   ExampleVoiceModelSection,
+  demoProofSiteData,
   exampleProofSiteData,
 } from "@/components/proof/example-profile";
 import { ProfileVoiceModelSection } from "@/components/proof/profile-voice-model-section";
@@ -63,6 +74,9 @@ async function resolveProfileView(handle: string) {
   if (handle === EXAMPLE_PROOF_SITE_HANDLE && (!profile || !profile.published)) {
     return { profile: null, projects: [], canView: true, isExample: true, isProofSiteExample: true };
   }
+  if (handle === DEMO_PROOF_SITE_HANDLE && (!profile || !profile.published)) {
+    return { profile: null, projects: [], canView: true, isExample: true, isDemoProofSite: true };
+  }
 
   let canView = false;
   if (profile && !profile.published) {
@@ -90,6 +104,9 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const view = await resolveProfileView(handle);
   if ("isProofSiteExample" in view && view.isProofSiteExample) {
     return proofSiteExampleMetadata();
+  }
+  if ("isDemoProofSite" in view && view.isDemoProofSite) {
+    return demoProofSiteMetadata();
   }
   const profile = view.profile;
   if (!profile) {
@@ -249,6 +266,39 @@ function proofSiteMetadata(profile: UserProfile, site: ProofSite): Metadata {
   };
 }
 
+function demoProofSiteMetadata(): Metadata {
+  const data = demoProofSiteData();
+  const title = `Live Proof Demo: ${proofSiteTitle(data.name, data.newTitle)}`;
+  const description = `Try interactive AI-era proof tools and checkable skill badges live on ${BRAND_NAME}. ${data.tagline}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/u/${DEMO_PROOF_SITE_HANDLE}` },
+    openGraph: {
+      title,
+      description,
+      url: `/u/${DEMO_PROOF_SITE_HANDLE}`,
+      type: "profile",
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE_PATH,
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          alt: DEFAULT_OG_IMAGE_ALT,
+          type: "image/png",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: BRAND_X_HANDLE,
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE_PATH],
+    },
+  };
+}
+
 function proofSiteExampleMetadata(): Metadata {
   const data = exampleProofSiteData();
   const title = `Example profile: ${proofSiteTitle(data.name, data.newTitle)}`;
@@ -318,6 +368,12 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
     built: builtItemsFor(profile.handle, projects),
   };
   const sectionProps = { learnerProfileId: profile.id, handle: profile.handle, displayName: profile.name };
+  const [savedToolConfig, publishedSandboxApp, verifiedBadges] = await Promise.all([
+    getProofToolConfig(profile.id).catch(() => null),
+    getPublishedSandboxApp(profile.id).catch(() => null),
+    listVerifiedBadgesForLearner({ profile, projects, targetRole: site.newTitle }).catch(() => []),
+  ]);
+
   const personLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -334,6 +390,49 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
       <ProofSitePage
         data={data}
         variant={variant}
+        interactiveToolSection={
+          savedToolConfig ? (
+            <InteractiveProofTool
+              templateId={savedToolConfig.templateId}
+              title={savedToolConfig.title}
+              scenarioNote={savedToolConfig.scenarioNote}
+              customSampleCsv={savedToolConfig.customSampleCsv}
+              ownerName={profile.name}
+              ownerRole={site.newTitle}
+              contained={true}
+            />
+          ) : null
+        }
+        sandboxSection={
+          publishedSandboxApp ? (
+            <section
+              id="sandbox-app"
+              className="rm-container rm-container--narrow"
+              style={{ paddingBottom: 48, display: "flex", flexDirection: "column", gap: 16 }}
+              aria-labelledby="proof-sandbox-heading"
+              data-testid="proof-sandbox-section"
+            >
+              <div>
+                <p className="rm-kicker">Interactive Proof Mini-App</p>
+                <h2 id="proof-sandbox-heading" className="rm-h3">
+                  {publishedSandboxApp.title}
+                </h2>
+              </div>
+              <SandboxPreviewFrame app={publishedSandboxApp} label={`${profile.name}'s interactive proof mini-app`} />
+            </section>
+          ) : null
+        }
+        verifiedBadgesSection={
+          verifiedBadges.length > 0 ? (
+            <VerifiedBadgesStrip
+              badges={verifiedBadges}
+              surface="remap"
+              contained={true}
+              showLinkedInAction={false}
+              siteUrl={getSiteUrl()}
+            />
+          ) : null
+        }
         voiceSection={<ProfileVoiceModelSection {...sectionProps} />}
         modelLabSection={<ProfileModelLabSection {...sectionProps} />}
         buildLogSection={<ProfileBuildLogSection {...sectionProps} />}
@@ -347,13 +446,78 @@ async function renderProofSite(profile: UserProfile, site: ProofSite, projects: 
 }
 
 function renderProofSiteExample() {
+  const data = exampleProofSiteData();
   return (
     <ProofSitePage
-      data={exampleProofSiteData()}
+      data={data}
       variant="example"
+      interactiveToolSection={
+        <InteractiveProofTool
+          templateId="ops-triage-analyzer"
+          title="Launch Incident & Ops Triage Analyzer"
+          scenarioNote="Interactive sample tool showing how launch-day incidents and support logs get grouped by Pareto cost impact. Load sample data or paste your own CSV."
+          ownerName={data.name}
+          ownerRole={data.newTitle}
+          isDemo={true}
+          contained={true}
+        />
+      }
       voiceSection={<ExampleVoiceModelSection />}
       buildLogSection={<ExampleBuildLogSection />}
       footerNote={EXAMPLE_PROOF_SITE_FOOTER}
+    />
+  );
+}
+
+function renderDemoProofSite() {
+  const data = demoProofSiteData();
+  const demoBadges = getDemoBadges();
+  return (
+    <ProofSitePage
+      data={data}
+      variant="example"
+      interactiveToolSection={
+        <InteractiveProofTool
+          templateId="ops-triage-analyzer"
+          ownerName={data.name}
+          ownerRole={data.newTitle}
+          isDemo={true}
+          allowTemplateSwitch={true}
+          contained={true}
+        />
+      }
+      sandboxSection={
+        <section
+          id="sandbox-app"
+          className="rm-container rm-container--narrow"
+          style={{ paddingBottom: 48, display: "flex", flexDirection: "column", gap: 16 }}
+          aria-labelledby="demo-sandbox-heading"
+          data-testid="proof-sandbox-section"
+        >
+          <div>
+            <p className="rm-kicker">Custom Sandbox Mini-App</p>
+            <h2 id="demo-sandbox-heading" className="rm-h3">
+              {DEMO_SANDBOX_APP.title}
+            </h2>
+            <p className="rm-p">
+              Built and published inside the isolated Proof Studio Sandbox — hiring managers can interact directly inside a strict zero-cookie iframe.
+            </p>
+          </div>
+          <SandboxPreviewFrame app={DEMO_SANDBOX_APP} label="Live AI workflow ROI calculator sandbox demo" />
+        </section>
+      }
+      verifiedBadgesSection={
+        <VerifiedBadgesStrip
+          badges={demoBadges}
+          heading="Checkable verified skill badges"
+          subtitle="Click any badge below to inspect its public verification record, verification code, and embeddable SVG — no sign-in required."
+          surface="remap"
+          contained={true}
+          showLinkedInAction={false}
+          siteUrl={getSiteUrl()}
+        />
+      }
+      footerNote={DEMO_PROOF_SITE_FOOTER}
     />
   );
 }
@@ -378,6 +542,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   if ("isProofSiteExample" in view && view.isProofSiteExample) {
     return renderProofSiteExample();
   }
+  if ("isDemoProofSite" in view && view.isDemoProofSite) {
+    return renderDemoProofSite();
+  }
   const profile = view.profile;
   if (!profile || !view.canView) {
     notFound();
@@ -394,6 +561,15 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const proof: PublicProfileProof = view.isExample
     ? exampleProfileProof()
     : await getPublicProfileProof(profile, projects);
+
+  const [savedToolConfig, legacySandboxApp, legacyVerifiedBadges] = view.isExample
+    ? [null, null, []]
+    : await Promise.all([
+        getProofToolConfig(profile.id).catch(() => null),
+        getPublishedSandboxApp(profile.id).catch(() => null),
+        listVerifiedBadgesForLearner({ profile, projects, proof }).catch(() => []),
+      ]);
+  const legacyRoleLabel = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId });
 
   // Module chip per project card (naming clarity, external QA finding A):
   // the module a project ran comes from its tutor-session snapshot. Missing
@@ -754,6 +930,37 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </div>
 
             <div className="space-y-8 lg:col-span-2">
+              {!isWarmupPreview && savedToolConfig ? (
+                <section id="live-project" aria-label="Live interactive proof project">
+                  <InteractiveProofTool
+                    templateId={savedToolConfig.templateId}
+                    title={savedToolConfig.title}
+                    scenarioNote={savedToolConfig.scenarioNote}
+                    customSampleCsv={savedToolConfig.customSampleCsv}
+                    ownerName={profile.name}
+                    ownerRole={legacyRoleLabel}
+                    theme="dark"
+                  />
+                </section>
+              ) : null}
+
+              {!isWarmupPreview && legacySandboxApp ? (
+                <section id="sandbox-app" className="space-y-3" aria-label="Interactive proof mini-app" data-testid="proof-sandbox-section">
+                  <h2 className="text-2xl font-[Outfit] text-white">{legacySandboxApp.title}</h2>
+                  <SandboxPreviewFrame app={legacySandboxApp} label={`${profile.name}'s interactive proof mini-app`} />
+                </section>
+              ) : null}
+
+              {!isWarmupPreview && legacyVerifiedBadges.length > 0 ? (
+                <VerifiedBadgesStrip
+                  badges={legacyVerifiedBadges}
+                  surface="dark"
+                  contained={false}
+                  showLinkedInAction={false}
+                  siteUrl={getSiteUrl()}
+                />
+              ) : null}
+
               {!isWarmupPreview && proof.artifacts.length ? (
                 <section className="space-y-4">
                   <h2 className="flex items-center gap-3 text-2xl font-[Outfit] text-white">
@@ -852,7 +1059,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           </div>
         </div>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd).replace(/</g, "\\u003c") }} />
     </>
   );
 }

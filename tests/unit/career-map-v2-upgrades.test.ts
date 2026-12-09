@@ -1,15 +1,12 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
-import React, { createElement } from "react";
-import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
 import { NextRequest } from "../../apps/web/node_modules/next/server.js";
 import {
+  CAREER_MAP_COOKIE_NAME,
+  CAREER_MAP_OWNER_COOKIE_NAME,
   EXAMPLE_CAREER_MAP_INPUT,
   isShortOneLineCareerMapInput,
-  type CareerMap,
 } from "@aitutor/shared";
 import { HONEST_EXAMPLE_MAP } from "./career-map-fixtures";
-
-(globalThis as { React?: typeof React }).React = React;
 
 const mockGetAuthSeed = vi.fn();
 
@@ -17,147 +14,30 @@ vi.mock("@/lib/auth", () => ({
   getAuthSeed: () => mockGetAuthSeed(),
 }));
 
-vi.mock("@/lib/analytics", () => ({
-  captureAnalyticsEvent: vi.fn(),
-  getOrCreateFunnelVisitorId: vi.fn(() => "visitor_test"),
-}));
-
-vi.mock("../../apps/web/node_modules/next/navigation.js", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  notFound: () => {
-    throw new Error("NEXT_NOT_FOUND");
-  },
-}));
-
-import { buildCareerMapPrompt, evaluateCareerMapOutput } from "@/lib/career-map/generate";
-import { resetCareerMapStateForTests } from "@/lib/career-map/store";
+import { buildCareerMapPrompt, evaluateCareerMapOutput, groundQuoteList } from "@/lib/career-map/generate";
+import {
+  completeCareerMapRecord,
+  createCareerMapRecord,
+  findCareerMapByToken,
+  linkCareerMapByToken,
+  resetCareerMapStateForTests,
+} from "@/lib/career-map/store";
+import { linkCareerMapsForLearner, resetCareerMapLinkMemoForTests } from "@/lib/career-map-linking";
 import { POST as createMapPost } from "../../apps/web/app/api/career-map/route";
 import { DELETE as deleteMapRoute, GET as getMapRoute } from "../../apps/web/app/api/career-map/[token]/route";
+import { POST as emailMapRoute } from "../../apps/web/app/api/career-map/[token]/email/route";
 import { getStripeServerClient, sendTrialEndingReminderEmail } from "@/lib/stripe-server";
-import { CareerMapResult } from "../../apps/web/components/career-map/career-map-result";
 
-describe("lean truthful career map upgrades", () => {
-  test("short 1-line inputs like Detection & Investigative Analyst Sr., currently Security Professional succeed with grounded quotes", () => {
-    const shortInput = "Detection & Investigative Analyst Sr., currently Security Professional";
-    expect(isShortOneLineCareerMapInput(shortInput)).toBe(true);
-    expect(isShortOneLineCareerMapInput(EXAMPLE_CAREER_MAP_INPUT)).toBe(false);
+function extractCookie(res: Response, name: string): string | null {
+  const raw = res.headers.get("set-cookie") ?? "";
+  const match = raw.match(new RegExp(`${name}=([^;,\\s]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
-    const prompt = buildCareerMapPrompt({ inputText: shortInput });
-    expect(prompt).toContain("THREE AI-era job titles");
-    expect(prompt).toContain("give 1 to 3 translations");
-
-    const oneLineAnswer = {
-      inputKind: "work",
-      person: {
-        displayName: null,
-        previousTitle: "Detection & Investigative Analyst Sr.",
-        previousField: "Investigations",
-        yearsExperience: null,
-      },
-      primary: {
-        titleId: "ai-policy-analyst",
-        fit: "good",
-        summary: "Your investigative analyst and security experience is strong groundwork for policy and risk escalation review.",
-        whatCounted: ["Detection & Investigative Analyst Sr.", "made up hallucinated quote"],
-      },
-      alternates: [
-        {
-          titleId: "ai-quality-lead",
-          fit: "good",
-          reason: "Fits if you want to run review queues and quality gates, leaning on your analyst background.",
-          whatCounted: ["Detection & Investigative Analyst Sr"],
-        },
-        {
-          titleId: "ai-operations-lead",
-          fit: "stretch",
-          reason: "Fits if you lean toward physical and operational security workflows.",
-          whatCounted: ["Security Professional"],
-        },
-      ],
-      translations: [
-        {
-          before: "Worked as a Detection & Investigative Analyst Sr.",
-          evidence: "Detection & Investigative Analyst Sr.",
-          now: "Evaluating risk and safety rules",
-          explanation: "Investigative review work is direct groundwork for auditing flagged outputs.",
-        },
-        {
-          before: "Currently working as a Security Professional",
-          evidence: "currently Security Professional",
-          now: "Monitoring operational escalation queues",
-          explanation: "Frontline security work carries over to incident triage and escalation rules.",
-        },
-      ],
-      gaps: [
-        { gap: "No day-to-day task examples beyond your job titles yet", closeWith: "Add 2 to 3 specific workflows you handled to sharpen this map." },
-        { gap: "No public write-up showing your review rubric", closeWith: "Write one short case review check in Proof Studio." },
-      ],
-      proofPlan: {
-        site: { headline: "Risk and quality reviewer for operational AI", summary: "A page that shows your investigative background and review work." },
-        model: { name: "analyst-voice", sampleType: "incident summaries", summary: "Paste 10 or more short incident summaries or handoff notes you wrote." },
-        buildLog: { firstPostTitle: "How I audit flagged cases with a repeatable checklist", summary: "Your first post: the checklist and what human review catches." },
-      },
-    };
-
-    const evaluation = evaluateCareerMapOutput(JSON.stringify(oneLineAnswer), shortInput);
-    expect(evaluation.ok).toBe(true);
-    if (!evaluation.ok) return;
-
-    expect(evaluation.map.alternates).toHaveLength(2);
-    expect(evaluation.map.translations).toHaveLength(2);
-    // Ungrounded quote inside primary.whatCounted was dropped cleanly while the grounded quote stayed.
-    expect(evaluation.map.primary.whatCounted).toEqual(["Detection & Investigative Analyst Sr"]);
-    expect(evaluation.map.alternates[0].whatCounted).toEqual(["Detection & Investigative Analyst Sr"]);
-    expect(evaluation.map.alternates[1].whatCounted).toEqual(["Security Professional"]);
-
-    // Renders all 3 matched roles + "What counted" quotes + non-blocking 1-line hint cleanly.
-    const html = renderToStaticMarkup(
-      createElement(CareerMapResult, {
-        mapId: "map-short",
-        token: "tok_shortinput123456",
-        map: evaluation.map as CareerMap,
-        source: "describe",
-        hasEmail: false,
-        signedIn: false,
-        viewer: "owner",
-        isShortInput: true,
-        shareUrl: "https://www.myaiskilltutor.com/map/tok_shortinput123456",
-      }),
-    );
-    expect(html).toContain("Your 3 matched AI-era roles");
-    expect(html).toContain("What counted from what you wrote");
-    expect(html).toContain("Security Professional");
-    expect(html).toContain("Send my Career Map");
-    expect(html).toContain("add 2–3 specific tasks to sharpen your matches");
-    expect(html).not.toContain("made up hallucinated quote");
-  });
-
-  test("caps alternates at 2 (3 roles total) even if model outputs 3 alternates", () => {
-    const fourRoleRaw = {
-      ...structuredClone(HONEST_EXAMPLE_MAP),
-      inputKind: "work",
-      primary: {
-        ...HONEST_EXAMPLE_MAP.primary,
-        whatCounted: ["Planned 4 global game launches", "Wrote player emails to 12M players"],
-      },
-      alternates: [
-        { ...HONEST_EXAMPLE_MAP.alternates[0], whatCounted: ["Wrote player emails to 12M players"] },
-        { ...HONEST_EXAMPLE_MAP.alternates[1], whatCounted: ["Grew a 90k-member Discord community"] },
-        { titleId: "ai-engineer", reason: "Extra fourth role that should be trimmed." },
-      ],
-    };
-
-    const evaluation = evaluateCareerMapOutput(JSON.stringify(fourRoleRaw), EXAMPLE_CAREER_MAP_INPUT);
-    expect(evaluation.ok).toBe(true);
-    if (!evaluation.ok) return;
-    expect(evaluation.map.alternates).toHaveLength(2);
-    expect(evaluation.map.primary.whatCounted).toEqual(["Planned 4 global game launches", "Wrote player emails to 12M players"]);
-  });
-});
-
-describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
+describe("4-role Career Map engine, C3 422 follow-up, and C4 grounding hardening", () => {
   beforeEach(() => {
     resetCareerMapStateForTests();
+    resetCareerMapLinkMemoForTests();
     vi.unstubAllEnvs();
     vi.stubEnv("OPENAI_API_KEY", "test-key");
     mockGetAuthSeed.mockReset();
@@ -170,7 +50,95 @@ describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
     vi.restoreAllMocks();
   });
 
-  test("owner cookie can permanently delete a map while non-owners receive 403", async () => {
+  test("C3: short 1-line inputs (<= 25 words) return 422 structured follow-up questions without calling OpenAI", async () => {
+    const shortInput = "Detection & Investigative Analyst Sr., currently Security Professional";
+    expect(isShortOneLineCareerMapInput(shortInput)).toBe(true);
+    expect(isShortOneLineCareerMapInput(EXAMPLE_CAREER_MAP_INPUT)).toBe(false);
+
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const req = new NextRequest("http://localhost:3000/api/career-map", {
+      method: "POST",
+      headers: { "content-type": "application/json", host: "localhost:3000" },
+      body: JSON.stringify({ text: shortInput, source: "describe" }),
+    });
+    const res = await createMapPost(req);
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as {
+      ok: boolean;
+      error: { code: string; followUpPrompt: string; followUpQuestions: string[]; wordCount: number; maxOneLineWords: number };
+    };
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("CAREER_MAP_NEEDS_MORE_DETAIL");
+    expect(body.error.followUpQuestions.length).toBeGreaterThanOrEqual(2);
+    expect(body.error.followUpQuestions[0]).toContain("week-to-week");
+    expect(body.error.wordCount).toBe(8);
+    expect(body.error.maxOneLineWords).toBe(25);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("C4 & 4-role engine: prompt asks for 4 distinct roles, groundQuoteList skips >240 chars & <3 words", () => {
+    const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
+    expect(prompt).toContain("FOUR distinct AI-era job titles");
+    expect(prompt).toContain("ANTI-GENERIC-COLLAPSE");
+    expect(prompt).toContain("searchQueries");
+
+    const overLong = `Managed ${"multi-site regional maintenance and predictive reliability inspection workflows ".repeat(5)}daily.`;
+    expect(overLong.length).toBeGreaterThan(240);
+    const resume = `${EXAMPLE_CAREER_MAP_INPUT}\n- ${overLong}`;
+
+    expect(groundQuoteList([overLong, "team", "Planned 4 global game launches"], resume, 4)).toEqual([
+      "Planned 4 global game launches",
+    ]);
+
+    const fiveRoleRaw = {
+      ...structuredClone(HONEST_EXAMPLE_MAP),
+      inputKind: "work",
+      primary: {
+        ...HONEST_EXAMPLE_MAP.primary,
+        whatCounted: [overLong, "Planned 4 global game launches", "Wrote player emails to 12M players"],
+      },
+      alternates: [
+        ...HONEST_EXAMPLE_MAP.alternates,
+        {
+          titleId: "ai-engineer",
+          reason: "Extra fifth role trimmed past three alternates.",
+          whatCounted: ["Planned 4 global game launches"],
+        },
+      ],
+    };
+
+    const evaluation = evaluateCareerMapOutput(JSON.stringify(fiveRoleRaw), resume);
+    expect(evaluation.ok).toBe(true);
+    if (!evaluation.ok) return;
+    expect(evaluation.map.alternates).toHaveLength(3);
+    expect(evaluation.map.primary.whatCounted).toEqual(["Planned 4 global game launches", "Wrote player emails to 12M players"]);
+    expect(evaluation.map.primary.searchQueries.length).toBeGreaterThanOrEqual(2);
+    for (const alt of evaluation.map.alternates) {
+      expect(alt.whatCounted.length).toBeGreaterThanOrEqual(1);
+      expect(alt.searchQueries.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe("C2 owner key security (DELETE & email) and C6 trial_will_end reminder hardening", () => {
+  beforeEach(() => {
+    resetCareerMapStateForTests();
+    resetCareerMapLinkMemoForTests();
+    vi.unstubAllEnvs();
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    mockGetAuthSeed.mockReset();
+    mockGetAuthSeed.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  test("C2: request carrying only share token (mast_cm) gets 403 on DELETE and POST /email; mast_cm_owner succeeds", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ output_text: JSON.stringify(HONEST_EXAMPLE_MAP) }), { status: 200 })),
@@ -185,24 +153,65 @@ describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
     expect(createdRes.status).toBe(200);
     const createdJson = (await createdRes.json()) as { token: string };
     const token = createdJson.token;
+    const ownerKey = extractCookie(createdRes, CAREER_MAP_OWNER_COOKIE_NAME);
+    expect(ownerKey).toBeTruthy();
+    expect(ownerKey).not.toBe(token);
 
-    // Unauthorized caller cannot delete
-    const deniedRes = await deleteMapRoute(
+    // 1. No cookie -> 403
+    const noCookieDelete = await deleteMapRoute(
       new Request(`http://localhost:3000/api/career-map/${token}`, { method: "DELETE" }),
       { params: Promise.resolve({ token }) },
     );
-    expect(deniedRes.status).toBe(403);
+    expect(noCookieDelete.status).toBe(403);
 
-    // Owner cookie deletes cleanly and removes the map
-    const okRes = await deleteMapRoute(
+    // 2. Carrying ONLY the share token (mast_cm=<token>) -> MUST get 403 on BOTH DELETE and email save!
+    const shareTokenDelete = await deleteMapRoute(
       new Request(`http://localhost:3000/api/career-map/${token}`, {
         method: "DELETE",
-        headers: { cookie: `mast_cm=${encodeURIComponent(token)}` },
+        headers: { cookie: `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}` },
       }),
       { params: Promise.resolve({ token }) },
     );
-    expect(okRes.status).toBe(200);
-    expect(await okRes.json()).toEqual({ ok: true, deleted: true });
+    expect(shareTokenDelete.status).toBe(403);
+
+    const shareTokenEmail = await emailMapRoute(
+      new Request(`http://localhost:3000/api/career-map/${token}/email`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}`,
+        },
+        body: JSON.stringify({ email: "attacker@example.com" }),
+      }),
+      { params: Promise.resolve({ token }) },
+    );
+    expect(shareTokenEmail.status).toBe(403);
+
+    // 3. Valid mast_cm_owner cookie saves email and deletes cleanly
+    const ownerEmail = await emailMapRoute(
+      new Request(`http://localhost:3000/api/career-map/${token}/email`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerKey!)}`,
+        },
+        body: JSON.stringify({ email: "owner@example.com" }),
+      }),
+      { params: Promise.resolve({ token }) },
+    );
+    expect(ownerEmail.status).toBe(200);
+
+    const okDelete = await deleteMapRoute(
+      new Request(`http://localhost:3000/api/career-map/${token}`, {
+        method: "DELETE",
+        headers: {
+          cookie: `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}; ${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerKey!)}`,
+        },
+      }),
+      { params: Promise.resolve({ token }) },
+    );
+    expect(okDelete.status).toBe(200);
+    expect(await okDelete.json()).toEqual({ ok: true, deleted: true });
 
     const afterGet = await getMapRoute(new Request(`http://localhost:3000/api/career-map/${token}`), {
       params: Promise.resolve({ token }),
@@ -210,15 +219,114 @@ describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
     expect(afterGet.status).toBe(404);
   });
 
-  test("sendTrialEndingReminderEmail dispatches Resend reminder using Stripe customer email", async () => {
+  test("C2 account-linking protection: share token alone cannot link a map to another account to hijack/delete it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ output_text: JSON.stringify(HONEST_EXAMPLE_MAP) }), { status: 200 })),
+    );
+
+    const createdRes = await createMapPost(
+      new NextRequest("http://localhost:3000/api/career-map", {
+        method: "POST",
+        headers: { "content-type": "application/json", host: "localhost:3000" },
+        body: JSON.stringify({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste" }),
+      }),
+    );
+    expect(createdRes.status).toBe(200);
+    const { token } = (await createdRes.json()) as { token: string };
+    const ownerKey = extractCookie(createdRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+
+    // Attacker holding only the share token tries to link the map to their account -> BLOCKED
+    const hijackAttempt = await linkCareerMapsForLearner({
+      learnerProfileId: "attacker_profile",
+      cookieToken: token,
+      ownerKey: null,
+    });
+    expect(hijackAttempt.linkedByToken).toBe(false);
+    expect((await findCareerMapByToken(token))?.learnerProfileId).toBeNull();
+
+    // Attacker with wrong ownerKey -> ALSO BLOCKED
+    expect(await linkCareerMapByToken({ token, learnerProfileId: "attacker_profile", ownerKey: "wrong-key" })).toBeNull();
+    expect((await findCareerMapByToken(token))?.learnerProfileId).toBeNull();
+
+    // Real owner with verified mast_cm_owner links cleanly
+    const ownerLink = await linkCareerMapsForLearner({
+      learnerProfileId: "owner_profile",
+      cookieToken: token,
+      ownerKey,
+    });
+    expect(ownerLink.linkedByToken).toBe(true);
+    expect((await findCareerMapByToken(token))?.learnerProfileId).toBe("owner_profile");
+  });
+
+  test("C2 legacy compatibility: pre-deploy maps without ownerKeyHash accept mast_cm token and reject non-owners", async () => {
+    const legacy = await createCareerMapRecord({
+      source: "paste",
+      inputText: EXAMPLE_CAREER_MAP_INPUT,
+      ownerKeyHash: null,
+    });
+    await completeCareerMapRecord({ id: legacy.id, map: HONEST_EXAMPLE_MAP, model: "test-model" });
+
+    // Non-owner (no cookie or wrong cookie) still gets 403
+    expect(
+      (
+        await emailMapRoute(
+          new Request(`http://localhost:3000/api/career-map/${legacy.token}/email`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email: "stranger@example.com" }),
+          }),
+          { params: Promise.resolve({ token: legacy.token }) },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await deleteMapRoute(
+          new Request(`http://localhost:3000/api/career-map/${legacy.token}`, {
+            method: "DELETE",
+            headers: { cookie: `${CAREER_MAP_COOKIE_NAME}=wrong_token` },
+          }),
+          { params: Promise.resolve({ token: legacy.token }) },
+        )
+      ).status,
+    ).toBe(403);
+
+    // Matching mast_cm cookie works for legacy rows on BOTH email save and DELETE
+    const legacyEmail = await emailMapRoute(
+      new Request(`http://localhost:3000/api/career-map/${legacy.token}/email`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(legacy.token)}`,
+        },
+        body: JSON.stringify({ email: "legacy@example.com" }),
+      }),
+      { params: Promise.resolve({ token: legacy.token }) },
+    );
+    expect(legacyEmail.status).toBe(200);
+
+    const legacyDelete = await deleteMapRoute(
+      new Request(`http://localhost:3000/api/career-map/${legacy.token}`, {
+        method: "DELETE",
+        headers: { cookie: `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(legacy.token)}` },
+      }),
+      { params: Promise.resolve({ token: legacy.token }) },
+    );
+    expect(legacyDelete.status).toBe(200);
+    expect(await findCareerMapByToken(legacy.token)).toBeNull();
+  });
+
+  test("C6: sendTrialEndingReminderEmail escapes HTML name, reads real trial length & price, and skips when cancel_at_period_end is true", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
-    const sentEmails: Array<{ to: string[]; subject: string; text: string }> = [];
+    const sentEmails: Array<{ to: string[]; subject: string; html: string; text: string }> = [];
 
     const stripe = getStripeServerClient();
     vi.spyOn(stripe.customers, "retrieve").mockResolvedValue({
       id: "cus_test",
       email: "user@example.com",
+      name: "<script>alert(1)</script> Rivera",
       deleted: false,
     } as never);
 
@@ -232,14 +340,41 @@ describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
       throw new Error(`Unexpected fetch: ${target}`);
     });
 
+    // 1. Returns early when cancel_at_period_end, cancel_at, or pause_collection is set (zero Resend calls)
+    const nowSec = Math.floor(Date.now() / 1000);
+    for (const extra of [
+      { cancel_at_period_end: true },
+      { cancel_at_period_end: false, cancel_at: nowSec + 3 * 86400 },
+      { cancel_at_period_end: false, pause_collection: { behavior: "void" } },
+    ]) {
+      const skipped = await sendTrialEndingReminderEmail({
+        userId: "user_trial_cancel",
+        subscription: {
+          id: "sub_cancel",
+          customer: "cus_test",
+          status: "trialing",
+          trial_start: nowSec - 4 * 86400,
+          trial_end: nowSec + 3 * 86400,
+          items: { data: [{ price: { unit_amount: 4999, currency: "usd", recurring: { interval: "month" } } }] },
+          ...extra,
+        } as never,
+      });
+      expect(skipped).toBe(false);
+    }
+    expect(sentEmails).toHaveLength(0);
+
+    // 2. Reads real 14-day trial length + $39.00/month price & escapes learner name in HTML
     const ok = await sendTrialEndingReminderEmail({
       userId: "user_trial_1",
       subscription: {
         id: "sub_1",
         customer: "cus_test",
-        trial_end: Math.floor(Date.now() / 1000) + 172800,
+        status: "trialing",
+        cancel_at_period_end: false,
+        trial_start: nowSec - 11 * 86400,
+        trial_end: nowSec + 3 * 86400,
         items: {
-          data: [{ price: { unit_amount: 4999, recurring: { interval: "month" } } }],
+          data: [{ price: { unit_amount: 3900, currency: "usd", recurring: { interval: "month" } } }],
         },
       } as never,
     });
@@ -247,7 +382,29 @@ describe("DELETE /api/career-map/[token] and trial_will_end reminder", () => {
     expect(ok).toBe(true);
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0].to).toEqual(["user@example.com"]);
-    expect(sentEmails[0].text).toContain("$49.99/month");
+    expect(sentEmails[0].subject).toContain("14-day");
+    expect(sentEmails[0].subject).not.toContain("7-day");
+    expect(sentEmails[0].html).not.toContain("<script>");
+    expect(sentEmails[0].html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(sentEmails[0].text).toContain("$39.00/month");
     expect(sentEmails[0].text).toContain("Cancel before");
+
+    // 3. When price & trial_start are missing, never hardcodes "7-day" or "49.99"
+    const okNoPrice = await sendTrialEndingReminderEmail({
+      userId: "user_trial_2",
+      subscription: {
+        id: "sub_2",
+        customer: "cus_test",
+        status: "trialing",
+        cancel_at_period_end: false,
+        trial_end: nowSec + 3 * 86400,
+        items: { data: [] },
+      } as never,
+    });
+    expect(okNoPrice).toBe(true);
+    expect(sentEmails).toHaveLength(2);
+    expect(sentEmails[1].subject).not.toContain("7-day");
+    expect(sentEmails[1].html).not.toContain("49.99");
+    expect(sentEmails[1].text).not.toContain("49.99");
   });
 });

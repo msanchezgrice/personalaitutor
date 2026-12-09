@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CAREER_MAP_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT } from "@aitutor/shared";
 // A model answer that passes the honesty checks (EXAMPLE_CAREER_MAP is the finished showcase).
 import { HONEST_EXAMPLE_MAP as EXAMPLE_CAREER_MAP } from "./career-map-fixtures";
 
@@ -71,12 +71,18 @@ function getMap(token: string) {
   return tokenGet(new Request(`http://localhost/api/career-map/${token}`), { params: Promise.resolve({ token }) });
 }
 
-/** By default the request carries the owner cookie for that map, as the browser that drew it would. */
-function postEmail(token: string, email: unknown, cookieToken: string | null = token) {
+function extractCookieValue(res: Response, name: string): string | null {
+  const raw = res.headers.get("set-cookie") ?? "";
+  const match = raw.match(new RegExp(`${name}=([^;,\\s]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** By default the request carries the separate owner key cookie (`mast_cm_owner`) for that map. */
+function postEmail(token: string, email: unknown, cookieHeader: string | null = null) {
   return emailPost(
     new Request(`http://localhost/api/career-map/${token}/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(cookieToken ? { cookie: `mast_cm=${encodeURIComponent(cookieToken)}` } : {}) },
+      headers: { "content-type": "application/json", ...(cookieHeader ? { cookie: cookieHeader } : {}) },
       body: JSON.stringify({ email }),
     }),
     { params: Promise.resolve({ token }) },
@@ -117,6 +123,10 @@ describe("POST /api/career-map", () => {
 
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toContain(`${CAREER_MAP_COOKIE_NAME}=${json.token}`);
+    expect(cookie).toContain(`${CAREER_MAP_OWNER_COOKIE_NAME}=`);
+    const ownerKey = extractCookieValue(res, CAREER_MAP_OWNER_COOKIE_NAME);
+    expect(ownerKey).toBeTruthy();
+    expect(ownerKey).not.toBe(json.token);
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("SameSite=Lax");
     expect(cookie).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
@@ -125,6 +135,10 @@ describe("POST /api/career-map", () => {
 
     const stored = await findCareerMapByToken(json.token);
     expect(stored).toMatchObject({ status: "completed", source: "paste", visitorId: "visitor_abc", model: "test-model" });
+    expect(stored?.ownerKeyHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(stored?.ownerKeyHash).not.toBe(ownerKey);
+    expect(JSON.stringify(json)).not.toContain(ownerKey!);
+    expect(JSON.stringify(json)).not.toContain(stored?.ownerKeyHash ?? "never");
     expect(stored?.ipHash).toMatch(/^[a-f0-9]{64}$/);
     expect(stored?.ipHash).not.toContain("203.0.113.10");
     expect(stored?.inputText).toBe(EXAMPLE_CAREER_MAP_INPUT);
@@ -159,6 +173,25 @@ describe("POST /api/career-map", () => {
     expect(json.error.code).toBe("CAREER_MAP_INPUT_TOO_SHORT");
     expect(json.error.minChars).toBe(60);
     expect(openAiCalls).toHaveLength(0);
+  });
+
+  test("422 CAREER_MAP_NEEDS_MORE_DETAIL with follow-up questions for short 1-line inputs (<= 25 words)", async () => {
+    const { openAiCalls } = mockFetch([]);
+    const res = await postMap({
+      text: "Detection & Investigative Analyst Sr., currently Security Professional",
+      source: "describe",
+    });
+    expect(res.status).toBe(422);
+    const json = (await res.json()) as Json;
+    expect(json.ok).toBe(false);
+    expect(json.error.code).toBe("CAREER_MAP_NEEDS_MORE_DETAIL");
+    expect(Array.isArray(json.error.followUpQuestions)).toBe(true);
+    expect(json.error.followUpQuestions.length).toBeGreaterThanOrEqual(2);
+    expect(json.error.followUpQuestions.length).toBeLessThanOrEqual(3);
+    expect(json.error.maxOneLineWords).toBe(25);
+    expect(json.error.wordCount).toBeLessThanOrEqual(25);
+    expect(openAiCalls).toHaveLength(0);
+    expect(res.headers.get("set-cookie")).toBeNull();
   });
 
   test("429 CAREER_MAP_RATE_LIMITED with retryAfterSeconds once the hourly limit is hit", async () => {
@@ -298,6 +331,8 @@ describe("GET /api/career-map/[token]", () => {
 
 describe("POST /api/career-map/[token]/email", () => {
   let token = "";
+  let ownerKey = "";
+  let ownerCookieHeader = "";
 
   beforeEach(async () => {
     resetCareerMapStateForTests();
@@ -307,7 +342,11 @@ describe("POST /api/career-map/[token]/email", () => {
     mockGetAuthSeed.mockReset();
     mockGetAuthSeed.mockResolvedValue(null);
     mockFetch([EXAMPLE_CAREER_MAP]);
-    token = ((await (await postMap(VALID_BODY)).json()) as Json).token;
+    const createdRes = await postMap(VALID_BODY);
+    const createdJson = (await createdRes.json()) as Json;
+    token = createdJson.token;
+    ownerKey = extractCookieValue(createdRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+    ownerCookieHeader = `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}; ${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerKey)}`;
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -315,7 +354,7 @@ describe("POST /api/career-map/[token]/email", () => {
   });
 
   test("captures the email even when email delivery is not configured", async () => {
-    const res = await postEmail(token, "Maya@Example.com");
+    const res = await postEmail(token, "Maya@Example.com", ownerCookieHeader);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${token}`, intent: "trial" });
     const stored = await findCareerMapByToken(token);
@@ -328,7 +367,7 @@ describe("POST /api/career-map/[token]/email", () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("APP_BASE_URL", "https://www.myaiskilltutor.com");
     const { resendCalls } = mockFetch([]);
-    const first = (await (await postEmail(token, "maya@example.com")).json()) as Json;
+    const first = (await (await postEmail(token, "maya@example.com", ownerCookieHeader)).json()) as Json;
     expect(first).toMatchObject({ captured: true, emailed: true });
     expect(resendCalls).toHaveLength(1);
     expect(resendCalls[0].to).toEqual(["maya@example.com"]);
@@ -336,31 +375,42 @@ describe("POST /api/career-map/[token]/email", () => {
     expect(resendCalls[0].html).toContain(`https://www.myaiskilltutor.com/map/${token}`);
     expect((await findCareerMapByToken(token))?.mapEmailSentAt).toBeTruthy();
 
-    const again = (await (await postEmail(token, "maya@example.com")).json()) as Json;
+    const again = (await (await postEmail(token, "maya@example.com", ownerCookieHeader)).json()) as Json;
     expect(again).toMatchObject({ captured: true, emailed: true });
     // An address is set once: a second address is refused and nothing is sent to it.
-    const otherAddress = await postEmail(token, "someone.else@example.com");
+    const otherAddress = await postEmail(token, "someone.else@example.com", ownerCookieHeader);
     expect(otherAddress.status).toBe(409);
     expect(((await otherAddress.json()) as Json).error.code).toBe("CAREER_MAP_EMAIL_LOCKED");
     expect((await findCareerMapByToken(token))?.email).toBe("maya@example.com");
     expect(resendCalls).toHaveLength(1);
   });
 
-  test("only the browser that drew the map can save an email on it", async () => {
+  test("C2 security: only the browser holding mast_cm_owner can save an email; share token alone gets 403", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     const { resendCalls } = mockFetch([]);
     const noCookie = await postEmail(token, "attacker@example.com", null);
     expect(noCookie.status).toBe(403);
     expect(((await noCookie.json()) as Json).error.code).toBe("CAREER_MAP_NOT_OWNER");
-    const otherCookie = await postEmail(token, "attacker@example.com", "some-other-map-token");
-    expect(otherCookie.status).toBe(403);
+
+    // Holding ONLY the shareable token (placed in mast_cm) MUST be rejected with 403!
+    const shareTokenOnly = await postEmail(token, "attacker@example.com", `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}`);
+    expect(shareTokenOnly.status).toBe(403);
+    expect(((await shareTokenOnly.json()) as Json).error.code).toBe("CAREER_MAP_NOT_OWNER");
+
+    // Wrong mast_cm_owner value MUST also be rejected with 403!
+    const wrongOwnerKey = await postEmail(
+      token,
+      "attacker@example.com",
+      `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}; ${CAREER_MAP_OWNER_COOKIE_NAME}=wrong-key-value`,
+    );
+    expect(wrongOwnerKey.status).toBe(403);
     expect((await findCareerMapByToken(token))?.email).toBeNull();
     expect(resendCalls).toHaveLength(0);
   });
 
   test("a map that already belongs to an account cannot be given an email", async () => {
-    await linkCareerMapByToken({ token, learnerProfileId: "profile-owner" });
-    const res = await postEmail(token, "maya@example.com");
+    await linkCareerMapByToken({ token, learnerProfileId: "profile-owner", ownerKey });
+    const res = await postEmail(token, "maya@example.com", ownerCookieHeader);
     expect(res.status).toBe(409);
     expect((await findCareerMapByToken(token))?.email).toBeNull();
   });
@@ -368,16 +418,16 @@ describe("POST /api/career-map/[token]/email", () => {
   test("a Resend failure still counts as captured", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     mockFetch([], false);
-    const json = (await (await postEmail(token, "maya@example.com")).json()) as Json;
+    const json = (await (await postEmail(token, "maya@example.com", ownerCookieHeader)).json()) as Json;
     expect(json).toMatchObject({ ok: true, captured: true, emailed: false });
     expect((await findCareerMapByToken(token))?.mapEmailSentAt).toBeNull();
   });
 
   test("400 for an invalid email, 404 for an unknown token", async () => {
-    const bad = await postEmail(token, "nope");
+    const bad = await postEmail(token, "nope", ownerCookieHeader);
     expect(bad.status).toBe(400);
     expect(((await bad.json()) as Json).error.code).toBe("INVALID_BODY");
-    const missing = await postEmail("unknown-token", "maya@example.com");
+    const missing = await postEmail("unknown-token", "maya@example.com", ownerCookieHeader);
     expect(missing.status).toBe(404);
     expect(((await missing.json()) as Json).error.code).toBe("CAREER_MAP_NOT_FOUND");
   });

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { CareerMap, CareerMapRecord, CareerMapSource, CareerMapStatus } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -34,6 +34,46 @@ function mode(): PersistenceMode {
 
 export function generateCareerMapToken(): string {
   return randomBytes(24).toString("base64url");
+}
+
+/** Separate random owner secret stored only in the HttpOnly `mast_cm_owner` cookie. */
+export function generateCareerMapOwnerKey(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** Deterministic SHA-256 hex digest of an owner key, stored on the map record instead of the raw secret. */
+export function hashCareerMapOwnerKey(ownerKey: string): string {
+  return createHash("sha256").update(ownerKey.trim()).digest("hex");
+}
+
+/** Constant-time verification of a `mast_cm_owner` cookie value against a stored `ownerKeyHash`. */
+export function verifyCareerMapOwnerKey(ownerKey: string | null | undefined, expectedHash: string | null | undefined): boolean {
+  if (typeof ownerKey !== "string" || typeof expectedHash !== "string") return false;
+  const trimmedKey = ownerKey.trim();
+  const trimmedHash = expectedHash.trim();
+  if (!trimmedKey || !/^[a-f0-9]{64}$/i.test(trimmedHash)) return false;
+  const actual = Buffer.from(hashCareerMapOwnerKey(trimmedKey), "hex");
+  const expected = Buffer.from(trimmedHash.toLowerCase(), "hex");
+  if (actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
+}
+
+/**
+ * Checks whether the current browser owns a career map record.
+ * - For all maps with an `ownerKeyHash` (every newly created map), strictly
+ *   requires a verified `mast_cm_owner` cookie; holding only the share token
+ *   in `mast_cm` returns false.
+ * - For legacy pre-deploy maps (`ownerKeyHash == null`), falls back to matching
+ *   the `mast_cm` cookie against `record.token`.
+ */
+export function isCareerMapBrowserOwner(
+  record: Pick<CareerMapRecord, "token" | "ownerKeyHash">,
+  cookies: { token?: string | null; ownerKey?: string | null },
+): boolean {
+  if (record.ownerKeyHash) {
+    return verifyCareerMapOwnerKey(cookies.ownerKey, record.ownerKeyHash);
+  }
+  return Boolean(cookies.token && cookies.token === record.token);
 }
 
 /** Lower-cased, trimmed email, or null when it is not a plausible address. */
@@ -79,6 +119,7 @@ function findMemoryByToken(token: string): CareerMapRecord | null {
 type CareerMapRow = {
   id: string;
   token: string;
+  owner_key_hash?: string | null;
   status: string;
   source: string;
   input_text: string;
@@ -97,7 +138,7 @@ type CareerMapRow = {
 };
 
 const SELECT_FIELDS =
-  "id,token,status,source,input_text,map,model,failure_reason,email,email_captured_at,map_email_sent_at,learner_profile_id,linked_at,visitor_id,ip_hash,created_at,updated_at";
+  "id,token,owner_key_hash,status,source,input_text,map,model,failure_reason,email,email_captured_at,map_email_sent_at,learner_profile_id,linked_at,visitor_id,ip_hash,created_at,updated_at";
 
 function fromRow(row: CareerMapRow): CareerMapRecord {
   const status = STATUSES.includes(row.status as CareerMapStatus) ? (row.status as CareerMapStatus) : "failed";
@@ -106,6 +147,7 @@ function fromRow(row: CareerMapRow): CareerMapRecord {
   return {
     id: row.id,
     token: row.token,
+    ownerKeyHash: row.owner_key_hash ?? null,
     status,
     source,
     inputText: row.input_text ?? "",
@@ -129,15 +171,18 @@ function fromRow(row: CareerMapRow): CareerMapRecord {
 export async function createCareerMapRecord(input: {
   source: CareerMapSource;
   inputText: string;
+  ownerKeyHash?: string | null;
   visitorId?: string | null;
   ipHash?: string | null;
   learnerProfileId?: string | null;
 }): Promise<CareerMapRecord> {
   const now = new Date().toISOString();
   const learnerProfileId = cleanText(input.learnerProfileId, 80);
+  const ownerKeyHash = cleanText(input.ownerKeyHash, 128);
   const record: CareerMapRecord = {
     id: randomUUID(),
     token: generateCareerMapToken(),
+    ownerKeyHash,
     status: "generating",
     source: SOURCES.includes(input.source) ? input.source : "paste",
     inputText: input.inputText,
@@ -166,6 +211,7 @@ export async function createCareerMapRecord(input: {
     .insert({
       id: record.id,
       token: record.token,
+      owner_key_hash: record.ownerKeyHash,
       status: record.status,
       source: record.source,
       input_text: record.inputText,
@@ -349,14 +395,27 @@ export async function markCareerMapEmailSent(id: string): Promise<void> {
  * Links one map to a learner profile. Idempotent: a map already linked to this
  * profile is returned as-is. Never steals a map linked to someone else: that
  * case returns null, as does an unknown token.
+ *
+ * Security (C2): when the map has an `ownerKeyHash`, linking requires a verified
+ * `ownerKey` (from the HttpOnly `mast_cm_owner` cookie) so a recipient holding
+ * only the shareable `token` cannot hijack the map by linking it to their own
+ * account and deleting it. Legacy pre-deploy rows (`ownerKeyHash == null`)
+ * continue linking by token alone.
  */
-export async function linkCareerMapByToken(input: { token: string; learnerProfileId: string }): Promise<CareerMapRecord | null> {
+export async function linkCareerMapByToken(input: {
+  token: string;
+  learnerProfileId: string;
+  ownerKey?: string | null;
+}): Promise<CareerMapRecord | null> {
   const learnerProfileId = cleanText(input.learnerProfileId, 80);
   if (!learnerProfileId) return null;
   const existing = await findCareerMapByToken(input.token);
   if (!existing) return null;
   if (existing.learnerProfileId) {
     return existing.learnerProfileId === learnerProfileId ? existing : null;
+  }
+  if (existing.ownerKeyHash && !verifyCareerMapOwnerKey(input.ownerKey, existing.ownerKeyHash)) {
+    return null;
   }
 
   const now = new Date().toISOString();

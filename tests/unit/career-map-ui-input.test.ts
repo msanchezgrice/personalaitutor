@@ -48,16 +48,22 @@ describe("/map input", () => {
     const element = await Page({ searchParams: Promise.resolve({ from: "home", upload: "1" }) });
     const html = renderToStaticMarkup(createElement(() => element));
     expect(html).toContain("What did you do before?");
+    expect(html).toContain("4 matched AI-era roles");
+    expect(html).toContain('href="/u/demo"');
+    expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
     expect(html).toMatch(/id="career-map-mode-upload"[^>]*checked/);
     expect(html).not.toContain('data-testid="cta-map-career-nav"');
   });
 
-  test("calls the contracted API routes and reads the hero draft key", () => {
+  test("calls the contracted API routes, handles 422 follow-up detail prompts, and reads the hero draft key", () => {
     const source = read("apps/web/components/career-map/career-map-input.tsx");
     expect(source).toContain('fetch("/api/career-map",');
     expect(source).toContain('fetch("/api/career-map/extract"');
     expect(source).toContain("CAREER_MAP_DRAFT_STORAGE_KEY");
     expect(source).toContain("removeItem(CAREER_MAP_DRAFT_STORAGE_KEY)");
+    expect(source).toContain("CAREER_MAP_NEEDS_MORE_DETAIL");
+    expect(source).toContain("CAREER_MAP_FOLLOW_UP_QUESTIONS");
+    expect(source).toContain('data-testid="career-map-followup"');
     for (const event of ["career_map_started", "career_map_completed", "career_map_failed"]) expect(source).toContain(`"${event}"`);
     const actions = read("apps/web/components/career-map/career-map-actions.tsx");
     for (const event of ["career_map_viewed", "career_map_email_captured", "career_map_signup_clicked"]) expect(actions).toContain(`"${event}"`);

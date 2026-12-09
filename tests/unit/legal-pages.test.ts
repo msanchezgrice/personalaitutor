@@ -154,6 +154,8 @@ describe("legal content", () => {
     const body = legalDocumentText({ ...PRIVACY_POLICY, summary: [], sections: [CONTACT_ENRICHMENT_SECTION] });
     expect(body).toContain("do not send your email address to external contact-lookup");
     expect(body).not.toContain("Trestle");
+    expect(body).not.toContain("before December 9, 2026");
+    expect(body).not.toContain("email is used only to send you your map link, your trial reminder");
     expect(body).toContain(LEGAL_CONTACT_EMAIL);
     expect(body).toContain("within 30 days");
     const html = renderToStaticMarkup(createElement(PrivacyPage));

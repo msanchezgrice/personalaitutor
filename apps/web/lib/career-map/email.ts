@@ -4,8 +4,8 @@ import { CAREER_MAP_FIT_LABELS, getCareerMapTitle, type CareerMap } from "@aitut
 import { BRAND_NAME } from "@/lib/site";
 
 /**
- * Sends the "keep this map" email: the visitor's 3 matched roles (primary +
- * 2 alternates), grounded translations, and link back to their map.
+ * Sends the "keep this map" email: the visitor's 4 matched roles (primary +
+ * 3 alternates), grounded translations, and link back to their map.
  * Best-effort: missing RESEND_API_KEY or a Resend error returns false without
  * breaking map saving.
  */
@@ -76,7 +76,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
         <ul style="margin:0 0 20px;padding-left:18px;">${alternateListHtml}</ul>
         <a href="${url}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open your Career Map</a>
         <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Or open this link: <a href="${url}" style="color:#047857;">${url}</a></p>
-        <p style="margin:12px 0 0;font-size:12px;color:#64748b;">A career map is a starting hypothesis, not a hiring prediction. You can remove your résumé and map any time from <a href="${deleteUrl}" style="color:#047857;">your map page</a>, or reply STOP to opt out of follow-up emails.</p>
+        <p style="margin:12px 0 0;font-size:12px;color:#64748b;">A career map is a starting hypothesis, not a hiring prediction. You can remove your résumé and map any time from <a href="${deleteUrl}" style="color:#047857;">your map page</a>.</p>
       </div>
     </div>
   `.trim();

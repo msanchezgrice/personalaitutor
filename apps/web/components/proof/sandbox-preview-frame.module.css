@@ -1,0 +1,54 @@
+/* Sandbox proof app frame — used on /u/[handle], /u/demo and inside the studio preview. */
+.shell {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--rm-hairline, #dcdfd6);
+  border-radius: var(--rm-radius-sm, 10px);
+  background: var(--rm-surface, #fff);
+  overflow: hidden;
+}
+.chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1.5px solid var(--rm-hairline, #dcdfd6);
+  font-size: 0.78rem;
+  color: var(--rm-muted, #5d6b63);
+}
+.chromeTitle {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--rm-ink, #14201a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+}
+.blocked {
+  margin: 0;
+  padding: 16px;
+  font-size: 0.9rem;
+  color: var(--rm-danger, #b3261e);
+}
+.blocked ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}

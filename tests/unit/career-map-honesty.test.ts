@@ -76,10 +76,24 @@ function paralegalAnswer(): CareerMap & { inputKind: string } {
       titleId: "legal-ai-ops-specialist",
       fit: "good",
       summary: "Your document review and discovery drafting are the groundwork for running AI-assisted review a lawyer can sign off on.",
+      whatCounted: ["Manage document review and production for commercial litigation matters"],
     },
     alternates: [
-      { titleId: "ai-operations-lead", reason: "Fits if you would rather move a whole team's repeatable work onto AI workflows. Leans on your deadline work." },
-      { titleId: "knowledge-ops-lead", reason: "Fits if you want to keep the documents an assistant answers from accurate. Leans on your chain-of-custody work." },
+      {
+        titleId: "ai-policy-analyst",
+        reason: "Fits if you would rather define guardrails and compliance checks. Leans on your privilege-log and custody work.",
+        whatCounted: ["keep chain-of-custody documentation complete for every production set"],
+      },
+      {
+        titleId: "knowledge-ops-lead",
+        reason: "Fits if you want to keep the documents an assistant answers from accurate. Leans on your chain-of-custody work.",
+        whatCounted: ["Draft first-pass discovery requests, deposition summaries and privilege logs"],
+      },
+      {
+        titleId: "model-evaluator",
+        reason: "Fits if you want to grade AI legal drafts against litigation quality standards.",
+        whatCounted: ["Maintain the litigation calendar and filing deadlines for a team of six attorneys"],
+      },
     ],
     translations: [
       {
@@ -169,7 +183,32 @@ describe("1. text that is not about work is refused", () => {
       ...clone(HONEST_EXAMPLE_MAP),
       inputKind: "work",
       person: { displayName: null, previousTitle: "QA Tester", previousField: "Game Studio", yearsExperience: "about 3 years" },
-      primary: { titleId: "model-evaluator", fit: "good", summary: "Your bug reports and build testing are the groundwork for writing the test cases that show where an AI system fails." },
+      primary: {
+        titleId: "model-evaluator",
+        fit: "good",
+        summary: "Your bug reports and build testing are the groundwork for writing the test cases that show where an AI system fails.",
+        whatCounted: ["wrote bug reports with repro steps and screen recordings"],
+      },
+      alternates: [
+        {
+          titleId: "ai-quality-lead",
+          fit: "good",
+          reason: "Fits if you want to own release gates and regression checks for an AI product.",
+          whatCounted: ["checked that each store update didn't break the tutorial"],
+        },
+        {
+          titleId: "ai-product-manager",
+          fit: "stretch",
+          reason: "Fits if you want to define acceptance criteria and launch readiness across teams.",
+          whatCounted: ["played new builds for hours"],
+        },
+        {
+          titleId: "ai-trainer",
+          fit: "good",
+          reason: "Fits if you prefer grading examples and logging failure patterns directly.",
+          whatCounted: ["wrote bug reports with repro steps and screen recordings"],
+        },
+      ],
       translations: [
         { before: "Played new builds", evidence: "played new builds for hours", now: "Testing model releases by hand", explanation: "Hours of hands-on play is how you learn where a system breaks." },
         { before: "Wrote bug reports", evidence: "wrote bug reports with repro steps and screen recordings", now: "Writing model failure reports", explanation: "Clear repro steps are what makes a model failure fixable." },

@@ -4,7 +4,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-access";
 import { ATTRIBUTION_COOKIE_KEY, parseAttributionCookieValue } from "@/lib/attribution";
 import { linkAnonymousAssessmentsToProfile } from "@/lib/anonymous-assessment";
-import { linkCareerMapsForLearner, readCareerMapCookieToken } from "@/lib/career-map-linking";
+import { linkCareerMapsForLearner, readCareerMapCookieToken, readCareerMapOwnerCookie } from "@/lib/career-map-linking";
 import {
   runtimeClaimOnboardingSession,
   runtimeGetBillingAccessState,
@@ -165,10 +165,12 @@ async function getDashboardBillingState(
     learnerProfileId
       ? (async () => {
           try {
+            const [cookieToken, ownerKey] = await Promise.all([readCareerMapCookieToken(), readCareerMapOwnerCookie()]);
             await linkCareerMapsForLearner({
               learnerProfileId,
               email: seed?.email ?? null,
-              cookieToken: await readCareerMapCookieToken(),
+              cookieToken,
+              ownerKey,
             });
           } catch (error) {
             console.warn("[career-map] map link failed", error instanceof Error ? error.message : "unknown");

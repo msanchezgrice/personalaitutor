@@ -7,20 +7,34 @@ import React, { createElement } from "react";
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
 import { EXAMPLE_CAREER_MAP, EXAMPLE_CAREER_MAP_INPUT, type CareerMapRecord } from "@aitutor/shared";
 
-const { mockFind, mockGetAuthSeed, mockCookieValue } = vi.hoisted(() => ({
+const { mockFind, mockVerifyOwnerKey, mockGetAuthSeed, mockCookieMap } = vi.hoisted(() => ({
   mockFind: vi.fn(),
+  mockVerifyOwnerKey: vi.fn(),
   mockGetAuthSeed: vi.fn(),
-  mockCookieValue: { current: null as string | null },
+  mockCookieMap: { current: {} as Record<string, string | null> },
 }));
 
-vi.mock("@/lib/career-map/store", () => ({ findCareerMapByToken: mockFind }));
+vi.mock("@/lib/career-map/store", () => ({
+  findCareerMapByToken: mockFind,
+  verifyCareerMapOwnerKey: mockVerifyOwnerKey,
+}));
 vi.mock("@/lib/auth", () => ({ getAuthSeed: mockGetAuthSeed }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => (mockCookieValue.current ? { value: mockCookieValue.current } : undefined) }),
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = mockCookieMap.current[name];
+      return value ? { value } : undefined;
+    },
+  }),
 }));
 // The page resolves `next` from apps/web/node_modules, so mock that exact file too.
 vi.mock("../../apps/web/node_modules/next/headers.js", () => ({
-  cookies: async () => ({ get: () => (mockCookieValue.current ? { value: mockCookieValue.current } : undefined) }),
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = mockCookieMap.current[name];
+      return value ? { value } : undefined;
+    },
+  }),
 }));
 // Components resolve `next` from apps/web/node_modules, so mock that exact file.
 vi.mock("../../apps/web/node_modules/next/navigation.js", () => ({
@@ -70,9 +84,11 @@ async function renderPage(token: string) {
 
 beforeEach(() => {
   mockFind.mockReset();
+  mockVerifyOwnerKey.mockReset();
+  mockVerifyOwnerKey.mockReturnValue(false);
   mockGetAuthSeed.mockReset();
   mockGetAuthSeed.mockResolvedValue(null);
-  mockCookieValue.current = null;
+  mockCookieMap.current = {};
 });
 
 describe("/map/[token] page", () => {
@@ -90,7 +106,7 @@ describe("/map/[token] page", () => {
 
   test("renders a completed map with the signed-out CTA; the owner gets the email form", async () => {
     mockFind.mockResolvedValue(record());
-    mockCookieValue.current = TOKEN;
+    mockCookieMap.current = { mast_cm: TOKEN };
     const html = await renderPage(TOKEN);
     expect(html).toContain("Go-to-Market Engineer");
     expect(html).toContain("Send my Career Map");
@@ -98,9 +114,26 @@ describe("/map/[token] page", () => {
     expect(html).not.toContain(EXAMPLE_CAREER_MAP_INPUT.split("\n")[2]); // never leaks raw input beyond quotes
   });
 
+  test("when ownerKeyHash is present, token-only cookie is treated as visitor and valid mast_cm_owner is owner", async () => {
+    const hash = "a".repeat(64);
+    mockFind.mockResolvedValue(record({ ownerKeyHash: hash }));
+    mockCookieMap.current = { mast_cm: TOKEN };
+    mockVerifyOwnerKey.mockReturnValue(false);
+    const visitorHtml = await renderPage(TOKEN);
+    expect(visitorHtml).not.toContain("Send my Career Map");
+    expect(visitorHtml).not.toContain("Delete my map and résumé");
+
+    mockCookieMap.current = { mast_cm: TOKEN, mast_cm_owner: "secret-owner-key" };
+    mockVerifyOwnerKey.mockReturnValue(true);
+    const ownerHtml = await renderPage(TOKEN);
+    expect(mockVerifyOwnerKey).toHaveBeenCalledWith("secret-owner-key", hash);
+    expect(ownerHtml).toContain("Send my Career Map");
+    expect(ownerHtml).toContain("Delete my map and résumé");
+  });
+
   test("a visitor on a shared link sees the map but cannot save it by email", async () => {
     mockFind.mockResolvedValue(record());
-    mockCookieValue.current = null;
+    mockCookieMap.current = {};
     const html = await renderPage(TOKEN);
     expect(html).toContain("Go-to-Market Engineer");
     expect(html).not.toContain("Send my Career Map");

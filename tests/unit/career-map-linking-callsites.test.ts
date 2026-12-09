@@ -15,6 +15,7 @@ const {
   mockLinkAssessments,
   mockLinkCareerMaps,
   mockReadCookieToken,
+  mockReadOwnerCookie,
 } = vi.hoisted(() => ({
   mockGetAuthSeed: vi.fn(),
   mockRuntimeGetBillingAccessState: vi.fn(),
@@ -22,6 +23,7 @@ const {
   mockLinkAssessments: vi.fn(),
   mockLinkCareerMaps: vi.fn(),
   mockReadCookieToken: vi.fn(),
+  mockReadOwnerCookie: vi.fn(),
 }));
 
 class MockNextRequest extends Request {
@@ -56,13 +58,15 @@ vi.mock("@/lib/career-map-linking", async () => {
   return {
     linkCareerMapsForLearner: mockLinkCareerMaps,
     readCareerMapCookieToken: mockReadCookieToken,
+    readCareerMapOwnerCookie: mockReadOwnerCookie,
     readCareerMapCookieFromRequest: actual.readCareerMapCookieFromRequest,
+    readCareerMapOwnerCookieFromRequest: actual.readCareerMapOwnerCookieFromRequest,
   };
 });
 
 import { getDashboardBillingGateState } from "../../apps/web/app/dashboard/_lib";
 import { POST as claimPost } from "../../apps/web/app/api/onboarding/claim/route";
-import { CAREER_MAP_COOKIE_NAME } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME } from "@aitutor/shared";
 
 const SESSION_ID = "9d84f0cc-45e8-43c2-bc59-923bc842ad9a";
 
@@ -75,6 +79,7 @@ describe("career map linking call sites", () => {
     mockLinkAssessments.mockReset();
     mockLinkCareerMaps.mockReset();
     mockReadCookieToken.mockReset();
+    mockReadOwnerCookie.mockReset();
 
     mockGetAuthSeed.mockResolvedValue({ userId: "user_1", name: "Maya", email: "maya@example.com", avatarUrl: null, handleBase: "maya" });
     mockRuntimeGetBillingAccessState.mockResolvedValue({
@@ -86,12 +91,18 @@ describe("career map linking call sites", () => {
     mockLinkAssessments.mockResolvedValue(undefined);
     mockLinkCareerMaps.mockResolvedValue({ skipped: false, linkedByToken: true, linkedByEmail: 0, failures: [] });
     mockReadCookieToken.mockResolvedValue("tok_cookie");
+    mockReadOwnerCookie.mockResolvedValue("owner_cookie");
   });
 
   test("dashboard load links the cookie's map and same-email maps to the learner profile", async () => {
     await getDashboardBillingGateState();
     expect(mockLinkAssessments).toHaveBeenCalledWith({ learnerProfileId: "profile_1", email: "maya@example.com" });
-    expect(mockLinkCareerMaps).toHaveBeenCalledWith({ learnerProfileId: "profile_1", email: "maya@example.com", cookieToken: "tok_cookie" });
+    expect(mockLinkCareerMaps).toHaveBeenCalledWith({
+      learnerProfileId: "profile_1",
+      email: "maya@example.com",
+      cookieToken: "tok_cookie",
+      ownerKey: "owner_cookie",
+    });
   });
 
   test("dashboard load survives a career map linking failure", async () => {
@@ -123,12 +134,20 @@ describe("career map linking call sites", () => {
     const response = await claimPost(
       new MockNextRequest("https://example.com/api/onboarding/claim", {
         method: "POST",
-        headers: { "content-type": "application/json", cookie: `${CAREER_MAP_COOKIE_NAME}=tok_req` },
+        headers: {
+          "content-type": "application/json",
+          cookie: `${CAREER_MAP_COOKIE_NAME}=tok_req; ${CAREER_MAP_OWNER_COOKIE_NAME}=owner_req`,
+        },
         body: JSON.stringify({ sessionId: SESSION_ID }),
       }) as never,
     );
     expect(response.status).toBe(200);
-    expect(mockLinkCareerMaps).toHaveBeenCalledWith({ learnerProfileId: "profile_1", email: "maya@example.com", cookieToken: "tok_req" });
+    expect(mockLinkCareerMaps).toHaveBeenCalledWith({
+      learnerProfileId: "profile_1",
+      email: "maya@example.com",
+      cookieToken: "tok_req",
+      ownerKey: "owner_req",
+    });
   });
 
   test("onboarding claim still succeeds when map linking fails", async () => {
@@ -148,7 +167,12 @@ describe("career map linking call sites", () => {
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload.ok).toBe(true);
-    expect(mockLinkCareerMaps).toHaveBeenCalledWith({ learnerProfileId: "profile_1", email: "maya@example.com", cookieToken: null });
+    expect(mockLinkCareerMaps).toHaveBeenCalledWith({
+      learnerProfileId: "profile_1",
+      email: "maya@example.com",
+      cookieToken: null,
+      ownerKey: null,
+    });
   });
 
   test("onboarding complete links maps beside the assessment link, failure-isolated", () => {
@@ -157,10 +181,11 @@ describe("career map linking call sites", () => {
     const mapIndex = source.indexOf("await linkCareerMapsForLearner(");
     expect(assessmentIndex).toBeGreaterThan(-1);
     expect(mapIndex).toBeGreaterThan(assessmentIndex);
-    // Inside its own try/catch, using the claimed profile and the request cookie.
+    // Inside its own try/catch, using the claimed profile and both map cookies.
     const block = source.slice(source.lastIndexOf("try {", mapIndex), source.indexOf("}", source.indexOf("catch (error)", mapIndex)));
     expect(block).toContain("learnerProfileId: claimResult.user.id");
     expect(block).toContain("readCareerMapCookieFromRequest(req)");
+    expect(block).toContain("readCareerMapOwnerCookieFromRequest(req)");
     expect(block).toContain("console.warn");
   });
 });

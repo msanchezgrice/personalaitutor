@@ -36,7 +36,12 @@ import {
   updateContactEnrichment,
 } from "../../apps/web/lib/enrichment/store";
 import { resetSignupEnrichmentMemoForTests } from "../../apps/web/lib/enrichment/triggers";
-import { createCareerMapRecord, resetCareerMapStateForTests } from "../../apps/web/lib/career-map/store";
+import {
+  createCareerMapRecord,
+  generateCareerMapOwnerKey,
+  hashCareerMapOwnerKey,
+  resetCareerMapStateForTests,
+} from "../../apps/web/lib/career-map/store";
 import { POST as emailPost } from "../../apps/web/app/api/career-map/[token]/email/route";
 import { POST as optoutPost, DELETE as optoutDelete } from "../../apps/web/app/api/admin/enrichment/optout/route";
 import { GET as rawGet } from "../../apps/web/app/api/admin/enrichment/[id]/raw/route";
@@ -335,14 +340,24 @@ describe("opt-outs", () => {
 
 describe("career map email trigger", () => {
   async function newMap() {
-    return createCareerMapRecord({ source: "paste", inputText: "I ran a warehouse for ten years." });
+    const ownerKey = generateCareerMapOwnerKey();
+    const record = await createCareerMapRecord({
+      source: "paste",
+      inputText: "I ran a warehouse for ten years.",
+      ownerKeyHash: hashCareerMapOwnerKey(ownerKey),
+    });
+    return { ...record, ownerKey };
   }
 
-  function postEmail(token: string, email: string, extraHeaders: Record<string, string> = {}) {
+  function postEmail(token: string, ownerKey: string, email: string, extraHeaders: Record<string, string> = {}) {
     return emailPost(
       new Request(`http://localhost/api/career-map/${token}/email`, {
         method: "POST",
-        headers: { "content-type": "application/json", cookie: `mast_cm=${encodeURIComponent(token)}`, ...extraHeaders },
+        headers: {
+          "content-type": "application/json",
+          cookie: `mast_cm=${encodeURIComponent(token)}; mast_cm_owner=${encodeURIComponent(ownerKey)}`,
+          ...extraHeaders,
+        },
         body: JSON.stringify({ email }),
       }),
       { params: Promise.resolve({ token }) },
@@ -354,7 +369,7 @@ describe("career map email trigger", () => {
     const calls = mockProvider(() => CAMEL_RESPONSE);
     const map = await newMap();
 
-    const res = await postEmail(map.token, EMAIL);
+    const res = await postEmail(map.token, map.ownerKey, EMAIL);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${map.token}`, intent: "trial" });
     await runAfterQueue();
@@ -366,7 +381,7 @@ describe("career map email trigger", () => {
     configure();
     const calls = mockProvider();
     const map = await newMap();
-    const res = await postEmail(map.token, EMAIL, { "sec-gpc": "1" });
+    const res = await postEmail(map.token, map.ownerKey, EMAIL, { "sec-gpc": "1" });
     expect(res.status).toBe(200);
     await runAfterQueue();
     expect(calls).toHaveLength(0);
@@ -376,7 +391,7 @@ describe("career map email trigger", () => {
   test("not configured: nothing is scheduled", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const map = await newMap();
-    const res = await postEmail(map.token, EMAIL);
+    const res = await postEmail(map.token, map.ownerKey, EMAIL);
     expect(res.status).toBe(200);
     expect(afterQueue).toHaveLength(0);
   });

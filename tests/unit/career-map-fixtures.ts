@@ -1,4 +1,4 @@
-import { EXAMPLE_CAREER_MAP, type CareerMap } from "@aitutor/shared";
+import { EXAMPLE_CAREER_MAP, type GeneratedCareerMap } from "@aitutor/shared";
 
 /**
  * A model answer for EXAMPLE_CAREER_MAP_INPUT that follows the 2026-12-08
@@ -11,7 +11,7 @@ import { EXAMPLE_CAREER_MAP, type CareerMap } from "@aitutor/shared";
  * answer: no years the input does not state, gerund "now" phrases, a site
  * summary that starts with "A page that shows", and no neighbours.
  */
-export const HONEST_EXAMPLE_MAP: CareerMap = {
+export const HONEST_EXAMPLE_MAP: GeneratedCareerMap = {
   ...EXAMPLE_CAREER_MAP,
   person: { ...EXAMPLE_CAREER_MAP.person, yearsExperience: null },
   primary: {

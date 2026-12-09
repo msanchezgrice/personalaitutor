@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { CAREER_MAP_INPUT_MAX_CHARS, type CareerMapSource } from "@aitutor/shared";
+import { CAREER_MAP_FOLLOW_UP_QUESTIONS, CAREER_MAP_INPUT_MAX_CHARS, type CareerMapSource } from "@aitutor/shared";
 import { trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
@@ -33,7 +33,25 @@ import styles from "./career-map.module.css";
 
 type Phase = "form" | "extracting" | "generating" | "redirecting";
 
-type ApiFailure = { ok: false; error?: { code?: string; message?: string; reason?: string; retryAfterSeconds?: number } };
+type FollowUpDetail = {
+  title: string;
+  prompt: string;
+  questions: string[];
+  recoveryAction?: string;
+};
+
+type ApiFailure = {
+  ok: false;
+  error?: {
+    code?: string;
+    message?: string;
+    reason?: string;
+    retryAfterSeconds?: number;
+    followUpPrompt?: string;
+    followUpQuestions?: string[];
+    recoveryAction?: string;
+  };
+};
 type GenerateSuccess = { ok: true; token: string; mapPath: string; view?: { map?: { primary?: { titleId?: string; fit?: string } } | null } };
 type ExtractSuccess = { ok: true; text: string; chars: number; truncated: boolean };
 
@@ -57,13 +75,32 @@ function retryAfterFrom(res: Response, body: ApiFailure | null): number | undefi
   return Number.isFinite(header) && header > 0 ? header : undefined;
 }
 
-async function readFailure(res: Response): Promise<ApiErrorInput> {
+function extractFollowUp(res: Response, body: ApiFailure | null): FollowUpDetail | null {
+  if (res.status !== 422 || body?.error?.code !== "CAREER_MAP_NEEDS_MORE_DETAIL") return null;
+  const questions =
+    Array.isArray(body.error.followUpQuestions) && body.error.followUpQuestions.length > 0
+      ? body.error.followUpQuestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : [...CAREER_MAP_FOLLOW_UP_QUESTIONS];
+  return {
+    title: body.error.message?.trim() || "Add 2–3 sentences about what you actually did",
+    prompt:
+      body.error.followUpPrompt?.trim() ||
+      "A single line isn't enough to map your real work without guessing. Add a couple quick lines answering any of these:",
+    questions,
+    recoveryAction: body.error.recoveryAction?.trim() || undefined,
+  };
+}
+
+async function readFailure(res: Response): Promise<{ failure: ApiErrorInput; followUp: FollowUpDetail | null }> {
   const body = (await res.json().catch(() => null)) as ApiFailure | null;
   return {
-    code: body?.error?.code ?? (res.status === 504 ? "TIMEOUT" : null),
-    status: res.status,
-    reason: body?.error?.reason ?? null,
-    retryAfterSeconds: retryAfterFrom(res, body) ?? null,
+    failure: {
+      code: body?.error?.code ?? (res.status === 504 ? "TIMEOUT" : null),
+      status: res.status,
+      reason: body?.error?.reason ?? null,
+      retryAfterSeconds: retryAfterFrom(res, body) ?? null,
+    },
+    followUp: extractFollowUp(res, body),
   };
 }
 
@@ -81,6 +118,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   const [upload, setUpload] = useState<{ fileName: string; truncated: boolean } | null>(null);
   const [phase, setPhase] = useState<Phase>("form");
   const [error, setError] = useState<CareerMapErrorCopy | null>(null);
+  const [followUp, setFollowUp] = useState<FollowUpDetail | null>(null);
   const [touched, setTouched] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -124,12 +162,14 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       }
       started.current = true;
       setError(null);
+      setFollowUp(null);
       setPhase("generating");
       setElapsed(0);
       const startedAt = Date.now();
       captureAnalyticsEvent("career_map_started", { source, chars: local.chars, from: from ?? null });
 
       let failure: ApiErrorInput | null = null;
+      let nextFollowUp: FollowUpDetail | null = null;
       try {
         const res = await fetch("/api/career-map", {
           method: "POST",
@@ -160,10 +200,29 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           }
           failure = { code: (data as ApiFailure | null)?.error?.code ?? null, status: res.status };
         } else {
-          failure = await readFailure(res);
+          const parsed = await readFailure(res);
+          failure = parsed.failure;
+          nextFollowUp = parsed.followUp;
         }
       } catch {
         failure = { code: "NETWORK_ERROR", status: null };
+      }
+
+      if (nextFollowUp) {
+        captureAnalyticsEvent("career_map_failed", {
+          source,
+          chars: local.chars,
+          code: "CAREER_MAP_NEEDS_MORE_DETAIL",
+          status: 422,
+          seconds: Math.round((Date.now() - startedAt) / 1000),
+        });
+        started.current = false;
+        setFollowUp(nextFollowUp);
+        setError(null);
+        setRetryAt(null);
+        setPhase("form");
+        window.setTimeout(() => textareaRef.current?.focus(), 0);
+        return;
       }
 
       const copy = describeCareerMapError(failure);
@@ -219,7 +278,22 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   function chooseMode(next: CareerMapSource) {
     setMode(next);
     setTouched(false);
+    setFollowUp(null);
     if (error && error.action !== "wait") setError(null);
+  }
+
+  function focusWithNewLine() {
+    const current = texts[mode];
+    if (current.trim().length > 0 && !current.endsWith("\n")) {
+      setText(`${current.trimEnd()}\n- `, mode);
+    }
+    window.setTimeout(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    }, 0);
   }
 
   async function extract(file: File) {
@@ -229,13 +303,15 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       return;
     }
     setError(null);
+    setFollowUp(null);
     setPhase("extracting");
     try {
       const form = new FormData();
       form.append("file", file);
       const res = await fetch("/api/career-map/extract", { method: "POST", body: form, credentials: "same-origin" });
       if (!res.ok) {
-        setError(describeCareerMapError(await readFailure(res)));
+        const parsed = await readFailure(res);
+        setError(describeCareerMapError(parsed.failure));
         setPhase("form");
         return;
       }
@@ -357,6 +433,26 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           ))}
         </div>
       </fieldset>
+
+      {followUp ? (
+        <div className={styles.followUpBox} role="status" aria-live="polite" data-testid="career-map-followup">
+          <p className={styles.followUpTitle}>{followUp.title}</p>
+          <p className={styles.errorText}>{followUp.prompt}</p>
+          <ul className={styles.followUpList}>
+            {followUp.questions.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+          <div className={styles.followUpActions}>
+            <button type="button" className="rm-btn rm-btn--primary rm-btn--sm" onClick={focusWithNewLine} data-testid="career-map-followup-focus">
+              Add 2–3 quick lines below
+            </button>
+            <button type="button" className={styles.linkButton} onClick={() => setFollowUp(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div className={`rm-alert rm-alert--error ${styles.errorBox}`} role="alert" data-testid="career-map-error" data-error-code={error.code}>

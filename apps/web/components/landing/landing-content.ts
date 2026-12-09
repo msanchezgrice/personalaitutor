@@ -14,14 +14,14 @@ export const LANDING_HERO = {
   kicker: "For experienced professionals moving into AI-era work",
   titleLead: "You don't have an experience problem. You have a",
   titleAccent: "positioning problem.",
-  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, get 3 matched AI-era roles grounded in your work, guided skill modules for the gaps, and a plan for a shareable profile page.",
+  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
   formLabel: "What did you do before?",
   placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
   submitLabel: "Remap my résumé — free",
   uploadLabel: "Upload résumé (PDF or Word)",
   sampleLabel: "See a sample Career Map →",
   note: "PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.",
-  trustStrip: "Built for people who have run the real thing: plants, fleets, city programs, fraud queues, case files, front offices.",
+  trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
   mapCaption: "Example: Maya, a game-studio marketing manager, remapped to Go-to-Market Engineer.",
 } as const;
 
@@ -45,23 +45,23 @@ export const LANDING_STATS: readonly LandingStat[] = [
 
 export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
 
-export const LANDING_HOW_HEADING = "Remap. Practice. Share your profile.";
-export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into a clear AI-era path you can back up.";
+export const LANDING_HOW_HEADING = "Remap. Polish. Show live proof.";
+export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into 4 clear AI-era roles and live proof a hiring manager can test.";
 
 export const LANDING_STEPS = [
   {
     title: "1. Remap",
-    body: "We read what you actually ran — investigations, field systems, audits, budgets, teams — and match it to 3 AI-era roles, quoting the exact résumé lines behind each one.",
+    body: "We read what you actually ran — schedules, audits, policy workflows, operations, teams — and match it to 4 AI-era roles, quoting the résumé lines behind every card with suggested LinkedIn and Indeed search strings.",
     dot: "old",
   },
   {
-    title: "2. Practice",
-    body: "Work through guided skill modules for the gaps your map names, with an AI tutor that knows your background and what you are building.",
+    title: "2. Polish",
+    body: "Work through guided skill modules for your target title, with an AI tutor to help you close the gaps your map names.",
     dot: "new",
   },
   {
-    title: "3. Share your profile",
-    body: "Put your new title, translated skills, voice model, and build log on a shareable profile page you control — drafted from your map, edited and published by you.",
+    title: "3. Show live proof",
+    body: "Publish your hosted page at /u/[handle] with a working interactive live proof tool employers can actually try, plus a publicly checkable /verify/[id] verified skill badge.",
     dot: "arrived",
   },
 ] as const;
@@ -82,14 +82,28 @@ export const LANDING_EXAMPLE = {
 
 export const LANDING_PROOF = {
   heading: "Then we help you prove it",
-  lede: "A new title on a résumé is a claim. These are three things a hiring manager can open and check.",
+  lede: "A new title on a résumé is a claim. Here is live proof a hiring manager can open, interact with, and verify without signing in.",
+  liveDemoHref: "/u/demo",
+  liveDemoLabel: "Try a live interactive proof tool →",
+  badgeDemoHref: "/verify/demo-ai-workflow-ops",
+  badgeDemoLabel: "Inspect a verified skill badge →",
   site: {
-    title: "A site of your own",
-    body: "Your new title, your translated skills and your projects on one public page. We draft it from your map; you edit and publish.",
+    title: "A site of your own — with a working live proof tool",
+    body: "Your new title, translated skills, and an interactive proof mini-tool on one hosted page at /u/[handle]. Hiring managers can tweak weights, test scenarios, or paste their own CSV and run it live.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
     headline: "Go-to-market engineer for game studios",
     bio: "I turn launch plans into AI workflows, player emails into brand-voice prompts, and communities into agents.",
+    demoCta: "Try the live Ops Triage Analyzer demo →",
+  },
+  badge: {
+    title: "A verified skill badge anyone can check",
+    body: "When you complete a guided skill module and artifact, you earn a Verified Skill Badge with its own checkable /verify/[id] link, verification code, embeddable SVG, and Add to LinkedIn button.",
+    url: "myaiskilltutor.com/verify/demo-ai-workflow-ops",
+    skill: "AI Workflow Operations & Triage",
+    issuer: "Verified by My AI Skill Tutor",
+    note: "No sign-in required for hiring managers to inspect.",
+    demoCta: "Open live verification page →",
   },
   model: {
     title: "A model that writes like you",
@@ -131,9 +145,9 @@ export const LANDING_PRICING = {
     title: "Career map",
     price: "Free",
     features: [
-      "Your best-fit AI-era role and two alternate paths (3 roles total)",
-      "Quoted lines from your résumé showing what counted behind each match",
-      "The gaps to close and a three-piece plan for your profile page",
+      "Your best-fit AI-era role and three alternate paths (4 matched roles total)",
+      "Quoted lines from your résumé behind every role card, plus suggested LinkedIn and Indeed search strings",
+      "The gaps to close first and a plan for your hosted proof page",
       "A private link to your map you can keep, share, or delete any time",
     ],
     cta: "Remap my résumé",
@@ -143,15 +157,15 @@ export const LANDING_PRICING = {
     price: "$49.99",
     cadence: "per month, after a 7-day free trial",
     features: [
-      "Proof Studio: your site, your voice model, Model Lab, your build log",
-      "A weekly plan built for your new title",
-      "The AI tutor, any hour",
+      "Proof Studio: your /u/[handle] site with an interactive live proof tool, voice model, Model Lab, and build log",
+      "Publicly checkable /verify/[id] verified skill badges with Add to LinkedIn",
+      "Guided weekly skill modules for your target title and an AI tutor",
       "Daily AI news for your field",
     ],
     cta: "Start 7-day free trial",
     ctaSignedIn: "Open Proof Studio",
     annualNote: "Or choose Annual ($299/year, $24.92/mo billed annually) at checkout.",
-    note: "Card required to start the trial. Cancel any time before day 7 and you pay nothing.",
+    note: "Free for 7 days, then $49.99/mo (card required, cancel anytime before day 7 and you pay nothing).",
   },
 } as const;
 

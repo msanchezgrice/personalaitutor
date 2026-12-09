@@ -11,6 +11,53 @@ import styles from "./site-page.module.css";
  */
 
 export const EXAMPLE_PROOF_SITE_HANDLE = "maya-ortiz";
+export const DEMO_PROOF_SITE_HANDLE = "demo";
+
+export const DEMO_PROOF_SITE_FOOTER =
+  "This is a live interactive demo proof page. Jordan Ellis is a fictional showcase persona. Published learner pages can host interactive live proof tools and publicly checkable verified skill badges earned in Career Builder.";
+
+export function demoProofSiteData(): ProofSitePageData {
+  return {
+    handle: DEMO_PROOF_SITE_HANDLE,
+    name: "Jordan Ellis",
+    newTitle: "AI Operations Specialist",
+    previousRole: "Regional Retail Operations Manager, 2018 to 2025",
+    tagline:
+      "I turn messy weekly ops logs, policy exceptions, and shift rosters into live human-in-the-loop AI workflows.",
+    bio:
+      "After seven years running multi-site retail and fulfillment operations, I rebuilt my playbook into working AI-assisted triage tools, auditable compliance guardrails, and shift coverage optimizers that hiring teams can test live right on this page.",
+    translations: [
+      {
+        before: "Reviewed 40+ weekly store & maintenance tickets in spreadsheets every Monday",
+        now: "Builds automated CSV/log Pareto triage workflows",
+      },
+      {
+        before: "Audited policy exceptions and vendor sign-offs manually across regional branches",
+        now: "Designs deterministic human-in-the-loop policy audit checks",
+      },
+      {
+        before: "Rebalanced shift coverage and call-out gaps across 6 retail locations",
+        now: "Runs AI-assisted staffing & escalation optimizers",
+      },
+    ],
+    contactEmail: null,
+    linkedinUrl: null,
+    built: [
+      {
+        title: "Automated Ops Triage & Escalation Playbook",
+        description:
+          "Turns raw maintenance and support logs into ranked Pareto priorities, estimated cost impact, and shift-ready runbooks with human review checkpoints.",
+        href: "#live-project",
+        flow: true,
+        steps: [
+          { label: "CSV / Ops Log" },
+          { label: "Weighted Pareto Scoring" },
+          { label: "Human Review & Export", highlight: true },
+        ],
+      },
+    ],
+  };
+}
 
 export const EXAMPLE_PROOF_SITE_FOOTER =
   "This is an example profile. Maya Ortiz and Kiteborne Games are fictional. A real page is written and published by its owner, with the site, the voice model and the build log built in My AI Skill Tutor.";

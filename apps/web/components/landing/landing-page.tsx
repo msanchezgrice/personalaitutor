@@ -156,12 +156,23 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                 {LANDING_PROOF.heading}
               </h2>
               <p className={styles.introLede}>{LANDING_PROOF.lede}</p>
+              <div className={styles.proofDemoLinks} data-testid="landing-proof-demo-links">
+                <a href={LANDING_PROOF.liveDemoHref} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="landing-live-proof-demo-link">
+                  {LANDING_PROOF.liveDemoLabel}
+                </a>
+                <a href={LANDING_PROOF.badgeDemoHref} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="landing-verified-badge-demo-link">
+                  {LANDING_PROOF.badgeDemoLabel}
+                </a>
+              </div>
             </div>
 
             <div className={styles.proofRow}>
               <div className={styles.proofText}>
                 <h3 className={styles.proofTitle}>{LANDING_PROOF.site.title}</h3>
                 <p className="rm-p">{LANDING_PROOF.site.body}</p>
+                <a href={LANDING_PROOF.liveDemoHref} className={styles.sampleLink}>
+                  {LANDING_PROOF.site.demoCta}
+                </a>
               </div>
               <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a proof site">
                 <div className={styles.browserBar}>
@@ -221,6 +232,27 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   ))}
                 </ol>
               </figure>
+            </div>
+
+            <div className={`${styles.proofRow} ${styles.proofRowReverse}`}>
+              <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a verified skill badge">
+                <div className={styles.browserBar}>
+                  <span className={styles.browserUrl}>{LANDING_PROOF.badge.url}</span>
+                  <span className="rm-chip rm-chip--green">Checkable</span>
+                </div>
+                <div className={styles.siteBody}>
+                  <span className={styles.modelLabelNew}>{LANDING_PROOF.badge.issuer}</span>
+                  <span className={styles.siteName}>{LANDING_PROOF.badge.skill}</span>
+                  <p className={styles.siteBio}>{LANDING_PROOF.badge.note}</p>
+                </div>
+              </figure>
+              <div className={styles.proofText}>
+                <h3 className={styles.proofTitle}>{LANDING_PROOF.badge.title}</h3>
+                <p className="rm-p">{LANDING_PROOF.badge.body}</p>
+                <a href={LANDING_PROOF.badgeDemoHref} className={styles.sampleLink}>
+                  {LANDING_PROOF.badge.demoCta}
+                </a>
+              </div>
             </div>
           </div>
         </section>

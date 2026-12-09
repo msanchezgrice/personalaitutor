@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import {
-  CAREER_MAP_TITLE_IDS,
+  ALL_CAREER_MAP_TITLE_IDS,
   EXAMPLE_CAREER_MAP_INPUT,
   careerMapSchema,
   isEvidenceGrounded,
@@ -53,9 +53,16 @@ describe.skipIf(!hasKey)("LIVE career map generation", () => {
 
       const { map } = result;
       expect(careerMapSchema.safeParse(map).success).toBe(true);
-      expect(CAREER_MAP_TITLE_IDS).toContain(map.primary.titleId);
+      expect(ALL_CAREER_MAP_TITLE_IDS).toContain(map.primary.titleId);
       const ids = [map.primary.titleId, ...map.alternates.map((entry) => entry.titleId)];
-      expect(new Set(ids).size).toBe(3);
+      expect(new Set(ids).size).toBe(4);
+      expect(map.primary.whatCounted.length).toBeGreaterThanOrEqual(1);
+      expect(map.primary.searchQueries.length).toBeGreaterThanOrEqual(2);
+      for (const alt of map.alternates) {
+        expect(ALL_CAREER_MAP_TITLE_IDS).toContain(alt.titleId);
+        expect(alt.whatCounted.length).toBeGreaterThanOrEqual(1);
+        expect(alt.searchQueries.length).toBeGreaterThanOrEqual(2);
+      }
 
       expect(map.translations.length).toBeGreaterThanOrEqual(3);
       const inputNumbers = new Set(extractNumbers(EXAMPLE_CAREER_MAP_INPUT));

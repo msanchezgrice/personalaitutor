@@ -1,0 +1,81 @@
+/* Proof Website & Mini-App Sandbox Builder (/dashboard/proof). Lives inside the dashboard shell. */
+.studio {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--rm-ink);
+  font-family: var(--rm-text);
+}
+.intro { display: flex; flex-direction: column; gap: 6px; }
+.templates {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.template {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  min-height: 44px;
+  border-radius: var(--rm-radius-sm);
+  border: 1.5px solid var(--rm-hairline);
+  background: var(--rm-surface);
+  color: var(--rm-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.template[aria-pressed="true"] { border-color: var(--rm-green); background: var(--rm-green-tint); }
+.templateName { font-weight: 700; font-size: 0.92rem; }
+.templateSummary { font-size: 0.8rem; color: var(--rm-muted); }
+.promptRow {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
+}
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.buttonRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.split {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+}
+.editPane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.metaRow { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 130px; }
+.code {
+  width: 100%;
+  min-height: 320px;
+  max-height: 560px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.previewPane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.previewBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.device {
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+  transition: max-width 0.2s;
+}
+.deviceMobile { max-width: 360px; }
+.issues { margin: 0; padding-left: 18px; font-size: 0.84rem; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.count { font-size: 0.78rem; color: var(--rm-muted); }
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .templates { grid-template-columns: minmax(0, 1fr); }
+  .promptRow { grid-template-columns: minmax(0, 1fr); }
+  .metaRow { grid-template-columns: minmax(0, 1fr); }
+  .code { min-height: 240px; }
+}

@@ -1,11 +1,11 @@
-import { CAREER_MAP_COOKIE_NAME, toCareerMapView } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, toCareerMapView } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
-import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
-import { deleteCareerMapRecord, findCareerMapByToken } from "@/lib/career-map/store";
+import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
+import { deleteCareerMapRecord, findCareerMapByToken, isCareerMapBrowserOwner } from "@/lib/career-map/store";
 
-function clearCareerMapCookie(): string {
-  const parts = [`${CAREER_MAP_COOKIE_NAME}=`, "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"];
+function clearCookie(name: string): string {
+  const parts = [`${name}=`, "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"];
   if (process.env.NODE_ENV === "production") parts.push("Secure");
   return parts.join("; ");
 }
@@ -61,8 +61,9 @@ export async function GET(_req: Request, context: { params: Promise<{ token: str
 
 /**
  * DELETE -> `{ ok, deleted: true }`. Removes the stored career map and raw
- * résumé text for its browser owner (`mast_cm` cookie) or the signed-in account
- * linked to that map.
+ * résumé text for its browser owner (`mast_cm_owner` HttpOnly owner-key cookie
+ * verified against `ownerKeyHash`) or the signed-in account linked to that map.
+ * Holding only the shareable `token` (even in `mast_cm`) is never sufficient.
  */
 export async function DELETE(req: Request, context: { params: Promise<{ token: string }> }) {
   try {
@@ -75,7 +76,8 @@ export async function DELETE(req: Request, context: { params: Promise<{ token: s
     }
 
     const cookieToken = readCareerMapCookieFromRequest(req);
-    const ownedByCookie = cookieToken === record.token;
+    const ownerKey = readCareerMapOwnerCookieFromRequest(req);
+    const ownedByCookie = isCareerMapBrowserOwner(record, { token: cookieToken, ownerKey });
     const signedInProfileId = ownedByCookie ? null : await resolveSignedInProfileId();
     const ownedByProfile = Boolean(signedInProfileId && record.learnerProfileId && signedInProfileId === record.learnerProfileId);
 
@@ -88,8 +90,9 @@ export async function DELETE(req: Request, context: { params: Promise<{ token: s
     await deleteCareerMapRecord(record.id);
 
     const response = jsonOk({ deleted: true });
-    if (cookieToken === record.token) {
-      response.headers.set("set-cookie", clearCareerMapCookie());
+    if (ownedByCookie || cookieToken === record.token) {
+      response.headers.append("set-cookie", clearCookie(CAREER_MAP_COOKIE_NAME));
+      response.headers.append("set-cookie", clearCookie(CAREER_MAP_OWNER_COOKIE_NAME));
     }
     return response;
   } catch (error) {

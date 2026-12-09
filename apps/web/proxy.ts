@@ -48,6 +48,8 @@ const isPublicRoute = createRouteMatcher([
   "/learning(.*)",
   "/generated/(.*)",
   "/u/(.*)",
+  "/verify(.*)",
+  "/api/badges/(.*)",
   "/api/auth/google/start(.*)",
   "/api/auth/clerk/diagnostics(.*)",
   "/api/auth/linkedin/start(.*)",

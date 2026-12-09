@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { sendCareerMapEmail } from "@/lib/career-map/email";
-import { CAREER_MAP_EMAIL_LOCKED, captureCareerMapEmail, findCareerMapByToken, markCareerMapEmailSent } from "@/lib/career-map/store";
-import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
+import {
+  CAREER_MAP_EMAIL_LOCKED,
+  captureCareerMapEmail,
+  findCareerMapByToken,
+  isCareerMapBrowserOwner,
+  markCareerMapEmailSent,
+} from "@/lib/career-map/store";
+import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
 
@@ -28,10 +34,10 @@ function safeDecode(value: string) {
 /**
  * POST `{ email }` -> `{ ok, captured: true, emailed, mapPath }`. Capture always counts; sending is best-effort.
  *
- * Only the browser that drew the map can save an email on it (the `mast_cm`
- * cookie must hold this map's token), and an address is set once. A map link
- * is meant to be shared; without these two rules anyone holding the link could
- * point the map at their own address, or use the endpoint to send mail.
+ * Only the browser that drew the map can save an email on it (the separate
+ * HttpOnly `mast_cm_owner` cookie must verify against the map's `ownerKeyHash`),
+ * and an address is set once. A map link is meant to be shared; holding only
+ * the share token (even placed in `mast_cm`) is rejected with 403.
  */
 export async function POST(req: Request, context: { params: Promise<{ token: string }> }) {
   try {
@@ -49,7 +55,9 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
       });
     }
 
-    if (readCareerMapCookieFromRequest(req) !== existing.token) {
+    const cookieToken = readCareerMapCookieFromRequest(req);
+    const ownerKey = readCareerMapOwnerCookieFromRequest(req);
+    if (!isCareerMapBrowserOwner(existing, { token: cookieToken, ownerKey })) {
       return jsonError("CAREER_MAP_NOT_OWNER", "This map can only be saved from the browser it was made in", 403, {
         recoveryAction: "Open the map on the device you made it on, or draw your own at /map.",
       });
