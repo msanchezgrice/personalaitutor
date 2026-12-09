@@ -9,7 +9,12 @@ import {
 } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
-import { describeCareerMapEmailError, isLikelyEmail } from "./input-helpers";
+import {
+  careerMapProgressMessage,
+  describeCareerMapEmailError,
+  isLikelyEmail,
+} from "./input-helpers";
+import { CareerMapProgressSteps } from "./progress-steps";
 import styles from "./career-map.module.css";
 
 /**
@@ -145,11 +150,45 @@ export function CopyLinkButton({ url, className }: { url: string; className?: st
 
 type EmailResponse = { ok?: boolean; emailed?: boolean; error?: { code?: string } };
 
-export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: string }) {
+export type CareerMapEmailFormProps = {
+  token: string;
+  mapId: string;
+  placement?: "top" | "proof_plan";
+  inputId?: string;
+  testId?: string;
+  heading?: string;
+  description?: string;
+  buttonVariant?: "primary" | "ink";
+};
+
+export function CareerMapEmailForm({
+  token,
+  mapId,
+  placement = "top",
+  inputId = "save-email",
+  testId = "career-map-email-form",
+  heading = "Keep this map",
+  description = "Get the link by email so you can come back to your route, gaps and proof plan — free, no account needed.",
+  buttonVariant = "primary",
+}: CareerMapEmailFormProps) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ emailed: boolean } | null>(null);
+  const syncEventName = `aitutor:career-map-email:${mapId}`;
+  const errorId = `${inputId}-error`;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onSynced = (event: Event) => {
+      const detail = (event as CustomEvent<{ emailed?: boolean }>).detail;
+      if (detail) {
+        setResult({ emailed: Boolean(detail.emailed) });
+      }
+    };
+    window.addEventListener(syncEventName, onSynced);
+    return () => window.removeEventListener(syncEventName, onSynced);
+  }, [syncEventName]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -174,7 +213,10 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
       }
       const emailed = Boolean(data.emailed);
       setResult({ emailed });
-      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed } }));
+      }
+      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement });
       trackAdCareerMapEmailSaved({ emailed });
     } catch {
       setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
@@ -183,9 +225,15 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
     }
   }
 
+  const cardClassName =
+    placement === "proof_plan"
+      ? `${styles.saveCard} ${styles.proofEmailCard}`
+      : `${styles.saveCard} ${styles.saveCardPrimary}`;
+  const btnClassName = buttonVariant === "ink" ? "rm-btn rm-btn--ink" : "rm-btn rm-btn--primary";
+
   if (result) {
     return (
-      <div className={styles.saveCard} role="status" data-testid="career-map-email-confirmed">
+      <div className={cardClassName} role="status" data-testid="career-map-email-confirmed">
         <div className={styles.saveCopy}>
           <h2 className={styles.h3}>{result.emailed ? "Check your inbox" : "Saved"}</h2>
           <p className="rm-p">
@@ -199,21 +247,21 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
   }
 
   return (
-    <form className={styles.saveCard} onSubmit={submit} noValidate data-testid="career-map-email-form">
+    <form className={cardClassName} onSubmit={submit} noValidate data-testid={testId} data-email-placement={placement}>
       <div className={styles.saveCopy}>
-        <h2 className={styles.h3}>Keep this map</h2>
-        <p className="rm-p">Get the link by email so you can come back to your route, gaps and proof plan.</p>
-        <p className="rm-small" data-testid="career-map-email-note">
+        <h2 className={styles.h3}>{heading}</h2>
+        <p className="rm-p">{description}</p>
+        <p className="rm-small" data-testid={placement === "top" ? "career-map-email-note" : "career-map-email-note-proof"}>
           We&apos;ll email you the link. We may also look up contact details linked to this address.{" "}
           <a href="/privacy#contact-enrichment">How we use your email</a>
         </p>
       </div>
       <div className={styles.saveField}>
-        <label htmlFor="save-email" className="rm-label">
+        <label htmlFor={inputId} className="rm-label">
           Email
         </label>
         <input
-          id="save-email"
+          id={inputId}
           name="email"
           type="email"
           autoComplete="email"
@@ -223,15 +271,15 @@ export function CareerMapEmailForm({ token, mapId }: { token: string; mapId: str
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "save-email-error" : undefined}
+          aria-describedby={error ? errorId : undefined}
           required
         />
       </div>
-      <button type="submit" className={`rm-btn rm-btn--ink ${styles.saveButton}`} disabled={busy}>
+      <button type="submit" className={`${btnClassName} ${styles.saveButton}`} disabled={busy} data-testid={placement === "top" ? "career-map-email-submit" : "career-map-email-submit-proof"}>
         {busy ? "Sending" : "Email me my map"}
       </button>
       {error ? (
-        <p id="save-email-error" className={`rm-alert rm-alert--error ${styles.saveStatus}`} role="alert">
+        <p id={errorId} className={`rm-alert rm-alert--error ${styles.saveStatus}`} role="alert">
           {error}
         </p>
       ) : null}
@@ -244,9 +292,11 @@ export function CareerMapAutoRefresh({ intervalMs = 4000, maxMs = 150000 }: { in
   const router = useRouter();
   useCareerMapPixelGuard();
   const [gaveUp, setGaveUp] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     const started = Date.now();
+    const clock = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
     const timer = window.setInterval(() => {
       if (Date.now() - started > maxMs) {
         window.clearInterval(timer);
@@ -255,14 +305,23 @@ export function CareerMapAutoRefresh({ intervalMs = 4000, maxMs = 150000 }: { in
       }
       router.refresh();
     }, intervalMs);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(clock);
+      window.clearInterval(timer);
+    };
   }, [router, intervalMs, maxMs]);
 
   return (
-    <p className="rm-small" role="status" aria-live="polite">
-      {gaveUp
-        ? "This is taking much longer than it should. Reload the page, or draw the map again."
-        : "This page checks again every few seconds. You can leave it open."}
-    </p>
+    <div className={styles.autoRefreshWrap}>
+      <p className={styles.progressMessage} role="status" aria-live="polite">
+        {careerMapProgressMessage(elapsed)}
+      </p>
+      <CareerMapProgressSteps elapsed={elapsed} />
+      <p className="rm-small" role="status" aria-live="polite">
+        {gaveUp
+          ? "This is taking much longer than it should. Reload the page, or draw the map again."
+          : `${elapsed} s so far. This page checks again every few seconds. You can leave it open.`}
+      </p>
+    </div>
   );
 }

@@ -3,12 +3,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 import Stripe from "stripe";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { sendGa4MeasurementEvent } from "@/lib/ga4-server";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
 
 type RelayResult = {
-  provider: "meta" | "google";
+  provider: "meta" | "google" | "ga4";
   delivered: boolean;
   status?: number;
   reason?: string;
@@ -20,6 +21,8 @@ type AcquisitionPoint = {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  fbclid?: string;
+  capturedAt?: string;
   referrer?: string;
   landingPath?: string;
   gclid?: string;
@@ -133,6 +136,24 @@ async function hasRecordedFirstPaidInvoice(profileId: string) {
   return Boolean(data?.length);
 }
 
+function buildMetaFbc(acquisition: RelayInput["profile"]["acquisition"]): string | undefined {
+  const point = acquisition?.last?.fbclid ? acquisition.last : acquisition?.first?.fbclid ? acquisition.first : null;
+  const fbclid = cleanText(point?.fbclid);
+  if (!fbclid) return undefined;
+  if (fbclid.startsWith("fb.")) return fbclid;
+  const parsedMs = point?.capturedAt ? Date.parse(point.capturedAt) : Number.NaN;
+  const ts = Number.isFinite(parsedMs) && parsedMs > 0 ? Math.trunc(parsedMs) : Date.now();
+  return `fb.1.${ts}.${fbclid}`;
+}
+
+function invoicePriceId(invoice: Stripe.Invoice, subscription?: Stripe.Subscription | null): string | undefined {
+  const fromSub = cleanText(subscription?.items?.data?.[0]?.price?.id ?? null);
+  if (fromSub) return fromSub;
+  const linePrice = invoice.lines?.data?.[0]?.pricing?.price_details?.price;
+  if (typeof linePrice === "string") return cleanText(linePrice) ?? undefined;
+  return cleanText(linePrice?.id ?? null) ?? undefined;
+}
+
 async function relayMetaFirstPaidInvoice(input: RelayInput): Promise<RelayResult> {
   const pixelId = process.env.META_PIXEL_ID?.trim() || process.env.NEXT_PUBLIC_FB_PIXEL_ID?.trim();
   const token = process.env.META_CONVERSIONS_ACCESS_TOKEN?.trim();
@@ -141,7 +162,18 @@ async function relayMetaFirstPaidInvoice(input: RelayInput): Promise<RelayResult
   }
 
   const value = invoiceAmountPaid(input.invoice);
+  const currency = uppercaseCurrency(input.invoice.currency);
   const occurredAt = Math.floor(new Date(invoiceOccurredAt(input.invoice)).getTime() / 1000);
+  const eventSourceUrl = `${getSiteUrl()}/dashboard?billing=invoice_paid`;
+  const subscriptionId = invoiceSubscriptionId(input.invoice, input.subscription) ?? undefined;
+  const priceId = invoicePriceId(input.invoice, input.subscription) ?? "career_builder";
+  const billingReason = cleanText(input.invoice.billing_reason);
+  const userData = {
+    em: sha256(input.profile.contactEmail ?? null) ?? undefined,
+    external_id: sha256(input.profile.id) ?? undefined,
+    fbc: buildMetaFbc(input.profile.acquisition),
+  };
+
   const body = {
     data: [
       {
@@ -149,19 +181,37 @@ async function relayMetaFirstPaidInvoice(input: RelayInput): Promise<RelayResult
         event_time: occurredAt,
         action_source: "website",
         event_id: `invoice_paid_${input.invoice.id}`,
-        event_source_url: `${getSiteUrl()}/dashboard?billing=invoice_paid`,
+        event_source_url: eventSourceUrl,
         custom_data: {
           value,
-          currency: uppercaseCurrency(input.invoice.currency),
+          currency,
           order_id: input.invoice.id,
           invoice_id: input.invoice.id,
-          billing_reason: cleanText(input.invoice.billing_reason),
-          stripe_subscription_id: invoiceSubscriptionId(input.invoice, input.subscription) ?? undefined,
+          content_type: "product",
+          content_ids: [priceId],
+          billing_reason: billingReason,
+          stripe_subscription_id: subscriptionId,
         },
-        user_data: {
-          em: sha256(input.profile.contactEmail ?? null) ?? undefined,
-          external_id: sha256(input.profile.id) ?? undefined,
+        user_data: userData,
+      },
+      {
+        event_name: "Subscribe",
+        event_time: occurredAt,
+        action_source: "website",
+        event_id: `invoice_paid_subscribe_${input.invoice.id}`,
+        event_source_url: eventSourceUrl,
+        custom_data: {
+          value,
+          currency,
+          predicted_ltv: value,
+          order_id: input.invoice.id,
+          invoice_id: input.invoice.id,
+          content_type: "product",
+          content_ids: [priceId],
+          billing_reason: billingReason,
+          stripe_subscription_id: subscriptionId,
         },
+        user_data: userData,
       },
     ],
   };
@@ -182,6 +232,49 @@ async function relayMetaFirstPaidInvoice(input: RelayInput): Promise<RelayResult
     delivered: res.ok,
     status: res.status,
     reason: res.ok ? undefined : "META_RELAY_FAILED",
+  };
+}
+
+async function relayGa4FirstPaidInvoice(input: RelayInput): Promise<RelayResult> {
+  const first = input.profile.acquisition?.first;
+  const last = input.profile.acquisition?.last;
+  const value = invoiceAmountPaid(input.invoice);
+  const currency = uppercaseCurrency(input.invoice.currency);
+  const subscriptionId = invoiceSubscriptionId(input.invoice, input.subscription) ?? undefined;
+  const occurredMs = new Date(invoiceOccurredAt(input.invoice)).getTime();
+  const timestampMicros = Number.isFinite(occurredMs) && occurredMs > 0 ? occurredMs * 1000 : undefined;
+  const sharedParams = {
+    value,
+    currency,
+    transaction_id: input.invoice.id,
+    stripe_subscription_id: subscriptionId,
+    utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
+    utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
+    utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+    utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+    paid_source: normalizePaidSource(input.profile.acquisition),
+  };
+
+  const [purchaseRes, invoiceRes] = await Promise.all([
+    sendGa4MeasurementEvent({
+      name: "purchase",
+      clientId: input.profile.id,
+      timestampMicros,
+      params: sharedParams,
+    }),
+    sendGa4MeasurementEvent({
+      name: "billing_first_paid_invoice",
+      clientId: input.profile.id,
+      timestampMicros,
+      params: sharedParams,
+    }),
+  ]);
+
+  return {
+    provider: "ga4",
+    delivered: purchaseRes.delivered && invoiceRes.delivered,
+    status: purchaseRes.status ?? invoiceRes.status,
+    reason: purchaseRes.delivered && invoiceRes.delivered ? undefined : purchaseRes.reason ?? invoiceRes.reason,
   };
 }
 
@@ -348,9 +441,10 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
     },
   });
 
-  const [meta, google] = await Promise.all([
+  const [meta, google, ga4] = await Promise.all([
     relayMetaFirstPaidInvoice(input),
     relayGoogleFirstPaidInvoice(input),
+    relayGa4FirstPaidInvoice(input),
     captureServerPosthogEvent({
       event: FIRST_PAID_INVOICE_EVENT_KEY,
       distinctId: input.userId || input.profile.id,
@@ -375,6 +469,6 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
 
   return {
     skipped: false as const,
-    relays: [meta, google],
+    relays: [meta, google, ga4],
   };
 }

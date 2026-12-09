@@ -22,6 +22,7 @@ import {
   type ApiErrorInput,
   type CareerMapErrorCopy,
 } from "./input-helpers";
+import { CareerMapProgressSteps } from "./progress-steps";
 import styles from "./career-map.module.css";
 
 /**
@@ -313,6 +314,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           <p className={styles.progressMessage} role="status" aria-live="polite">
             {phase === "redirecting" ? "Your map is ready. Opening it now." : careerMapProgressMessage(elapsed)}
           </p>
+          <CareerMapProgressSteps elapsed={elapsed} redirecting={phase === "redirecting"} />
           <p className={styles.progressMeta}>
             {elapsed} s so far. It usually takes 10 to 30 seconds. Keep this tab open.
           </p>

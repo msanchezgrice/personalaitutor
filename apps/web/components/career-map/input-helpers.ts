@@ -86,18 +86,45 @@ export function checkUploadFile(file: { name: string; size: number }): UploadChe
 }
 
 /**
- * Progress copy for the 10-30 second wait. The map is drawn in one model call,
- * so these are not checkpoints: each line says what is usually happening by
- * that point, and the page shows the real elapsed time next to it.
+ * Progress copy for the ~23-second wait. The map is drawn in one model call,
+ * so these show what is happening during that window alongside the real elapsed
+ * clock, without fake percentages.
  */
+export type ProgressStepState = "done" | "active" | "pending";
+export type CareerMapProgressStep = { afterSeconds: number; label: string };
+
+export const CAREER_MAP_PROGRESS_STEPS: ReadonlyArray<CareerMapProgressStep> = [
+  { afterSeconds: 0, label: "Reading your résumé lines…" },
+  { afterSeconds: 6, label: "Mapping AI-era titles…" },
+  { afterSeconds: 13, label: "Drafting your proof plan…" },
+];
+
+export function careerMapProgressStepStates(
+  elapsedSeconds: number,
+  redirecting = false,
+): Array<{ label: string; state: ProgressStepState }> {
+  return CAREER_MAP_PROGRESS_STEPS.map((step, index) => {
+    if (redirecting) {
+      return { label: step.label, state: "done" };
+    }
+    const next = CAREER_MAP_PROGRESS_STEPS[index + 1];
+    if (next && elapsedSeconds >= next.afterSeconds) {
+      return { label: step.label, state: "done" };
+    }
+    if (elapsedSeconds >= step.afterSeconds) {
+      return { label: step.label, state: "active" };
+    }
+    return { label: step.label, state: "pending" };
+  });
+}
+
 export const CAREER_MAP_PROGRESS_STAGES: ReadonlyArray<{ afterSeconds: number; message: string }> = [
-  { afterSeconds: 0, message: "Sending your text" },
-  { afterSeconds: 2, message: "Reading what you did, line by line" },
-  { afterSeconds: 8, message: `Matching your work to ${CAREER_MAP_TITLES.length} AI-era titles` },
-  { afterSeconds: 16, message: "Checking every translation against your own words" },
-  { afterSeconds: 26, message: "Drawing your route and proof plan" },
-  { afterSeconds: 40, message: "Still working. A translation that did not match your text gets redone, which adds time." },
-  { afterSeconds: 75, message: "This is taking longer than usual. You can keep waiting; we stop after two minutes." },
+  { afterSeconds: 0, message: "Reading your résumé lines…" },
+  { afterSeconds: 6, message: `Mapping ${CAREER_MAP_TITLES.length} AI-era titles…` },
+  { afterSeconds: 13, message: "Drafting your proof plan…" },
+  { afterSeconds: 19, message: "Checking every translation against your own words…" },
+  { afterSeconds: 32, message: "Still working. A translation that did not match your text gets redone, which adds time." },
+  { afterSeconds: 65, message: "This is taking longer than usual. You can keep waiting; we stop after two minutes." },
 ];
 
 export function careerMapProgressMessage(elapsedSeconds: number): string {

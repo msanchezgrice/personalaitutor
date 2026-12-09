@@ -3,7 +3,9 @@ import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_TITL
 import {
   CAREER_MAP_ERROR_CODES,
   CAREER_MAP_PROGRESS_STAGES,
+  CAREER_MAP_PROGRESS_STEPS,
   careerMapProgressMessage,
+  careerMapProgressStepStates,
   checkCareerMapInput,
   checkUploadFile,
   describeCareerMapEmailError,
@@ -78,11 +80,24 @@ describe("career map progress copy", () => {
   test("messages advance with elapsed time and never show a percentage", () => {
     expect(careerMapProgressMessage(0)).toBe(CAREER_MAP_PROGRESS_STAGES[0].message);
     expect(careerMapProgressMessage(9)).toContain(`${CAREER_MAP_TITLES.length} AI-era titles`);
+    expect(careerMapProgressMessage(14)).toContain("proof plan");
     expect(careerMapProgressMessage(20)).toContain("your own words");
     expect(careerMapProgressMessage(500)).toBe(CAREER_MAP_PROGRESS_STAGES[CAREER_MAP_PROGRESS_STAGES.length - 1].message);
     for (const stage of CAREER_MAP_PROGRESS_STAGES) expect(stage.message).not.toMatch(/%/);
     const thresholds = CAREER_MAP_PROGRESS_STAGES.map((stage) => stage.afterSeconds);
     expect([...thresholds].sort((a, b) => a - b)).toEqual(thresholds);
+  });
+
+  test("three-step progress narrative transitions cleanly through the ~23s wait", () => {
+    expect(CAREER_MAP_PROGRESS_STEPS.map((s) => s.label)).toEqual([
+      "Reading your résumé lines…",
+      "Mapping AI-era titles…",
+      "Drafting your proof plan…",
+    ]);
+    expect(careerMapProgressStepStates(2).map((s) => s.state)).toEqual(["active", "pending", "pending"]);
+    expect(careerMapProgressStepStates(9).map((s) => s.state)).toEqual(["done", "active", "pending"]);
+    expect(careerMapProgressStepStates(16).map((s) => s.state)).toEqual(["done", "done", "active"]);
+    expect(careerMapProgressStepStates(23, true).map((s) => s.state)).toEqual(["done", "done", "done"]);
   });
 
   test("retry-after formatting", () => {
