@@ -30,8 +30,8 @@ describe("/map input", () => {
     expect(html).toContain("Upload a file");
     expect(html).toContain("Describe your last job");
     expect(html).toContain("0 / 20,000 characters");
-    expect(html).toContain("Your résumé is used to draw the map and nothing else.");
-    expect(html).toContain("Map my career");
+    expect(html).toContain("Your résumé is used to build your map. It isn&#x27;t shared or sold, and you can delete it any time.");
+    expect(html).toContain("Remap my résumé — free");
     expect(html).toMatch(/id="career-map-mode-paste"[^>]*checked/);
   });
 

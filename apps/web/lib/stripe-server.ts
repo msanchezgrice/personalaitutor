@@ -29,7 +29,7 @@ import {
   runtimeUpsertBillingSubscription,
 } from "@/lib/runtime";
 import { relayFirstPaidInvoiceConversion } from "@/lib/billing-conversion-relay";
-import { getSiteUrl } from "@/lib/site";
+import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 const STRIPE_WEBHOOK_EVENTS = new Set([
   "checkout.session.completed",
@@ -420,6 +420,105 @@ async function withWebhookClaim<T>(input: {
   }
 }
 
+function reminderFromAddress() {
+  const configured = process.env.RESEND_FROM_EMAIL?.trim();
+  if (configured) return configured;
+  return `${BRAND_NAME} <onboarding@resend.dev>`;
+}
+
+export async function sendTrialEndingReminderEmail(input: {
+  userId: string;
+  subscription: Stripe.Subscription;
+}): Promise<boolean> {
+  try {
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    if (!apiKey) return false;
+
+    let recipientEmail: string | null = null;
+    let learnerName: string | null = null;
+    const supabase = getSupabaseAdminOrNull();
+    if (supabase) {
+      const { data } = await supabase
+        .from("learner_profiles")
+        .select("name,contact_email")
+        .eq("id", input.userId)
+        .maybeSingle();
+      if (data?.contact_email) recipientEmail = String(data.contact_email).trim();
+      if (data?.name) learnerName = String(data.name).trim();
+    }
+
+    if (!recipientEmail && typeof input.subscription.customer === "string") {
+      try {
+        const customer = await getStripeServerClient().customers.retrieve(input.subscription.customer);
+        if (!customer.deleted && customer.email) {
+          recipientEmail = customer.email.trim();
+        }
+      } catch {
+        // Best effort only.
+      }
+    }
+
+    if (!recipientEmail) return false;
+
+    const item = input.subscription.items?.data?.[0];
+    const interval = item?.price?.recurring?.interval === "year" ? "year" : "month";
+    const unitAmount =
+      typeof item?.price?.unit_amount === "number" ? (item.price.unit_amount / 100).toFixed(2) : interval === "year" ? "299.00" : "49.99";
+    const trialEndMs = typeof input.subscription.trial_end === "number" ? input.subscription.trial_end * 1000 : Date.now() + 2 * 24 * 60 * 60 * 1000;
+    const trialEndLabel = new Date(trialEndMs).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    const dashboardUrl = `${getStripeReturnBaseUrl()}/dashboard`;
+    const greeting = learnerName ? `Hi ${learnerName.split(/\s+/)[0]},` : "Hi,";
+    const subject = `Reminder: your 7-day ${BRAND_NAME} trial ends on ${trialEndLabel}`;
+    const html = `
+      <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
+          <p style="margin:0 0 10px;color:#475569;">${greeting}</p>
+          <p style="margin:0 0 12px;line-height:1.6;">
+            Your 7-day free trial of <strong>${BRAND_NAME}</strong> ends on <strong>${trialEndLabel}</strong>.
+          </p>
+          <p style="margin:0 0 16px;line-height:1.6;color:#334155;">
+            If you stay subscribed, your plan renews at <strong>$${unitAmount}/${interval}</strong>.
+            If you cancel before ${trialEndLabel}, you pay nothing.
+          </p>
+          <a href="${dashboardUrl}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Manage or cancel subscription</a>
+        </div>
+      </div>
+    `.trim();
+    const text = [
+      greeting,
+      "",
+      `Your 7-day free trial of ${BRAND_NAME} ends on ${trialEndLabel}.`,
+      `If you keep your plan, it renews at $${unitAmount}/${interval}. Cancel before ${trialEndLabel} and you pay nothing.`,
+      "",
+      `Manage or cancel subscription: ${dashboardUrl}`,
+    ].join("\n");
+
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from: reminderFromAddress(),
+        to: [recipientEmail],
+        subject,
+        html,
+        text,
+      }),
+    });
+    return res.ok;
+  } catch (error) {
+    console.warn("[stripe-webhook] trial reminder email failed", error instanceof Error ? error.message : "unknown");
+    return false;
+  }
+}
+
 export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<BillingSubscription | null> {
   if (!STRIPE_WEBHOOK_EVENTS.has(event.type)) {
     return null;
@@ -479,6 +578,9 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<Bil
         });
         if (billingAccessAllowed(synced.status)) {
           await cancelQueuedBillingReminderDeliveries(userId);
+        }
+        if (event.type === "customer.subscription.trial_will_end") {
+          await sendTrialEndingReminderEmail({ userId, subscription });
         }
         return synced;
       },

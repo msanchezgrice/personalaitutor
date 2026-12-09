@@ -372,7 +372,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
       {!form && !hasMap ? (
         <section className={`rm-card ${styles.emptyCard}`} data-testid="proof-site-no-map">
           <h2 className="rm-h3">Start with your career map</h2>
-          <p className="rm-p">Your site is drafted from your career map: the new title it found and the lines of your résumé that back it up. It takes about a minute.</p>
+          <p className="rm-p">Your site is drafted from your career map: the new title it found and the lines of your résumé that back it up. It takes 10 to 30 seconds.</p>
           <div className={styles.buttonRow}>
             <a href="/map" className="rm-btn rm-btn--primary" data-agent-action="start-career-map">
               Map my career

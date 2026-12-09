@@ -286,7 +286,7 @@ export function describeCareerMapError(input: ApiErrorInput): CareerMapErrorCopy
       return {
         code,
         title: "We could not find that map",
-        message: "The link may be incomplete. You can draw a new map in about a minute.",
+        message: "The link may be incomplete. You can draw a new map in 10 to 30 seconds.",
         action: "start-over",
         actionLabel: "Draw a new map",
       };

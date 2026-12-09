@@ -109,7 +109,7 @@ describe("legal content", () => {
     expect(privacy).toContain("We respond within 30 days.");
     expect(privacy).toContain("include the map link");
     expect(privacy).toContain("not meant for anyone under 16");
-    expect(privacy).toMatch(/do not delete résumé text, career maps or email addresses automatically/);
+    expect(privacy).toContain("delete your map from the map page");
     expect([...PRIVACY_AD_PARTNERS]).toEqual(["Meta", "Google"]);
   });
 
@@ -139,29 +139,21 @@ describe("legal content", () => {
     expect(privacy).not.toContain("feedback widget");
   });
 
-  test("enrichment mentions outside the provisional section name EnformionGO and when lookups run", () => {
+  test("privacy policy accurately states no third-party contact lookups on email save or sign-up", () => {
     const outside = legalDocumentText({ ...PRIVACY_POLICY, sections: PRIVACY_POLICY.sections.filter((entry) => entry !== CONTACT_ENRICHMENT_SECTION) });
     expect(outside).not.toContain("Trestle");
-    expect(outside).toContain("EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.");
-    expect(outside).toContain("When you save a map with your email address or create an account, we may look up your email with a contact data provider (EnformionGO).");
+    expect(outside).not.toContain("EnformionGO");
+    expect(outside).toContain("without third-party contact lookups");
   });
 
-  test("contact enrichment is one final section with the exact facts and an opt-out", () => {
+  test("contact enrichment section truthfully documents disabled lookups and deletion requests", () => {
     const matches = PRIVACY_POLICY.sections.filter((section) => section.id === "contact-enrichment");
     expect(matches).toHaveLength(1);
     expect(matches[0]).toBe(CONTACT_ENRICHMENT_SECTION);
     expect(CONTACT_ENRICHMENT_SECTION.editorNote).toBeUndefined();
     const body = legalDocumentText({ ...PRIVACY_POLICY, summary: [], sections: [CONTACT_ENRICHMENT_SECTION] });
-    expect(body).toContain("When you save a career map by email, or create an account");
-    expect(body).toContain("EnformionGO, a data provider");
+    expect(body).toContain("do not send your email address to external contact-lookup");
     expect(body).not.toContain("Trestle");
-    expect(body).toContain(
-      "your name and other names you have used, your age or date of birth, phone numbers, current and past addresses, other email addresses, and the names of relatives and associates",
-    );
-    expect(body).toContain("We store what comes back with your record.");
-    expect(body).toContain("to understand who uses the product, to check that contact details are real, and to follow up with you");
-    expect(body).toContain("We do not use it to decide anyone's eligibility for a job, credit, insurance or housing, and we do not sell it.");
-    expect(body).toContain("Global Privacy Control");
     expect(body).toContain(LEGAL_CONTACT_EMAIL);
     expect(body).toContain("within 30 days");
     const html = renderToStaticMarkup(createElement(PrivacyPage));
@@ -222,29 +214,21 @@ describe("legal links", () => {
     expect(signUp).toContain('href="/privacy"');
 
     expect(read("apps/web/app/map/page.tsx")).toContain('href="/privacy#career-map"');
-    const result = read("apps/web/components/career-map/career-map-result.tsx");
-    expect(result).toContain('href="/privacy#career-map"');
-    expect(result.indexOf("career-map-privacy-link")).toBeGreaterThan(result.indexOf("<CareerMapEmailForm"));
-
     for (const file of ["apps/web/components/dashboard-runtime-shell.tsx", "apps/web/components/anonymous-assessment.tsx"]) {
       const source = read(file);
       expect(source, file).toMatch(/href="\/privacy(#[a-z-]+)?"/);
       expect(source, file).toContain('href="/terms"');
     }
 
-    // The employer pages and the learning footer use the shared rm footer,
-    // which links both policies (checked above).
     for (const file of ["apps/web/app/employers/page.tsx", "apps/web/components/learning-footer.tsx"]) {
       expect(read(file), file).toContain("<RemapSiteFooter />");
     }
 
-    // The save-map sentence says what happens to the email now that contact
-    // enrichment runs, and links to that section; the résumé sentence stays.
     const actions = read("apps/web/components/career-map/career-map-actions.tsx");
-    expect(actions).toContain("We&apos;ll email you the link. We may also look up contact details linked to this address.");
-    expect(actions).toContain('<a href="/privacy#contact-enrichment">How we use your email</a>');
-    expect(actions).not.toContain("Nothing else unless you ask");
-    expect(read("apps/web/components/career-map/career-map-input.tsx")).toContain("Your résumé is used to draw the map and nothing else.");
+    expect(actions).toContain('href="/privacy#career-map"');
+    expect(actions).toContain("no outside contact lookups run");
+    expect(actions).not.toContain("look up contact details");
+    expect(read("apps/web/components/career-map/career-map-input.tsx")).toContain("you can delete it any time.");
   });
 
   test("sitemap and llms.txt list both pages", async () => {

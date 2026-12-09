@@ -101,9 +101,19 @@ export function HeroForm() {
           {LANDING_HERO.uploadLabel}
         </a>
       </div>
-      <p id="hero-form-note" className="rm-small">
-        {LANDING_HERO.note}
-      </p>
+      <div className={styles.heroNoteRow}>
+        <p id="hero-form-note" className="rm-small">
+          {LANDING_HERO.note}
+        </p>
+        <a
+          href="#example"
+          className={styles.sampleLink}
+          data-testid="cta-sample-map-hero"
+          data-cta-location="hero"
+        >
+          {LANDING_HERO.sampleLabel}
+        </a>
+      </div>
     </form>
   );
 }

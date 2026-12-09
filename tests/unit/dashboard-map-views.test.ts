@@ -76,7 +76,7 @@ describe("/dashboard/map view", () => {
     const html = renderToStaticMarkup(createElement(RouteCareerMapView, { value, statuses: allEmpty }));
     expect(html).toContain("Your new title:");
     expect(html).toContain("Go-to-Market Engineer");
-    expect(html).toContain("Strong match");
+    expect(html).toContain("Strong fit");
     expect(html).toContain("Backed by 4 lines of what you wrote");
     expect(html).toContain("Each row starts with a line from what you wrote.");
     expect(html).toContain("What you wrote doesn&#x27;t show yet");

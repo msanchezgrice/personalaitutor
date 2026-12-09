@@ -1421,7 +1421,7 @@ export function OnboardingIntake() {
                   type="text"
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
-                  placeholder="e.g., Miguel Sanchez-Grice"
+                  placeholder="e.g., Jordan Lee"
                   className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[#1e293b] placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 transition-colors"
                 />
               </div>

@@ -13,6 +13,8 @@ import {
   LANDING_FINAL,
   LANDING_GAP_HEADING,
   LANDING_HERO,
+  LANDING_HOW_HEADING,
+  LANDING_HOW_LEDE,
   LANDING_PRICING,
   LANDING_PROOF,
   LANDING_STATS,
@@ -64,6 +66,13 @@ export function LandingPage({ signedIn }: LandingPageProps) {
           </figure>
         </section>
 
+        {/* Trust strip */}
+        <section className={styles.trustStripWrap} aria-label="Who this is built for" data-testid="landing-trust-strip">
+          <div className="rm-container">
+            <p className={styles.trustStrip}>{LANDING_HERO.trustStrip}</p>
+          </div>
+        </section>
+
         {/* Launch film */}
         <section className={`rm-container ${styles.film}`} aria-labelledby="film-heading">
           <div className={styles.filmHead}>
@@ -100,9 +109,9 @@ export function LandingPage({ signedIn }: LandingPageProps) {
         <section id="how" className={`rm-container ${styles.section}`} aria-labelledby="how-heading">
           <div className={styles.intro}>
             <h2 id="how-heading" className="rm-h2">
-              How the map gets drawn
+              {LANDING_HOW_HEADING}
             </h2>
-            <p className={styles.introLede}>Three steps, in this order. The first two are free.</p>
+            <p className={styles.introLede}>{LANDING_HOW_LEDE}</p>
           </div>
           <ol className={styles.steps}>
             {LANDING_STEPS.map((step) => (
@@ -116,7 +125,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
             ))}
           </ol>
 
-          <article className={styles.example} aria-labelledby="example-heading" data-testid="landing-example">
+          <article id="example" className={styles.example} aria-labelledby="example-heading" data-testid="landing-example">
             <div className={styles.exampleHead}>
               <h3 id="example-heading" className={styles.exampleTitle}>
                 {LANDING_EXAMPLE.heading}

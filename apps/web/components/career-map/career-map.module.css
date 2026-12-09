@@ -436,6 +436,22 @@
 .step:last-child {
   border-bottom: 1.5px solid var(--rm-hairline);
 }
+.stepNum {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-border);
+  color: var(--rm-ink);
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .stepDot {
   flex: none;
   width: 22px;
@@ -763,4 +779,267 @@
 }
 .narrowFooter :global(.rm-footer__inner) {
   max-width: 1120px;
+}
+
+/* Deep career-remapping result & Section A4 enhancements */
+.saveInputRow {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+}
+.saveExtras {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+.saveBenefitBox {
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-hairline);
+  border-radius: var(--rm-radius-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.saveBenefitTitle {
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--rm-ink);
+}
+.saveBenefitList {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--rm-body);
+  font-size: 0.9375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.saveMapOnlyBtn {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.saveMapOnlyBtn:hover {
+  color: var(--rm-green-ink);
+}
+.copyInlineBtn {
+  flex: none;
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  cursor: pointer;
+}
+.copyInlineBtn:hover {
+  border-color: var(--rm-green-deep);
+  color: var(--rm-green-deep);
+}
+.roleCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 18px;
+}
+.roleCard {
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-hairline);
+  border-radius: var(--rm-radius);
+  padding: clamp(18px, 2.5vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roleCardPrimary {
+  grid-column: 1 / -1;
+  border-color: var(--rm-green);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.04) 0%, var(--rm-surface) 100%);
+}
+.roleCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 20px;
+  align-items: flex-start;
+}
+.rolePayBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .rolePayBox {
+    text-align: left;
+  }
+}
+.rolePayValue {
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--rm-ink);
+}
+.whatCountedDetails {
+  border-top: 1px solid var(--rm-hairline);
+  padding-top: 10px;
+}
+.whatCountedSummary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--rm-green-deep);
+}
+.whatCountedList {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--rm-body);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.searchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.searchList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.searchStringRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--rm-ground);
+  border: 1px solid var(--rm-hairline);
+}
+.searchCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+}
+.honestCallout {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.9375rem;
+  color: #78350f;
+}
+.rewriteGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rewriteCard {
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-hairline);
+  border-radius: var(--rm-radius);
+  padding: clamp(16px, 2.5vw, 22px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px 28px;
+}
+.rewriteCol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.liveProjectCard {
+  background: var(--rm-surface);
+  border: 2px solid var(--rm-green);
+  border-radius: var(--rm-radius);
+  padding: clamp(20px, 3vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.compareBanner {
+  background: var(--rm-green-wash);
+  border: 1.5px solid var(--rm-green);
+  border-radius: var(--rm-radius-sm);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  font-weight: 500;
+  color: var(--rm-ink);
+}
+.footerManageRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid var(--rm-hairline);
+}
+.compareLink {
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  text-decoration: none;
+}
+.compareLink:hover {
+  text-decoration: underline;
+}
+.deleteWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.deleteTriggerBtn {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.deleteTriggerBtn:hover {
+  color: var(--rm-danger);
+}
+.deleteConfirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.deleteConfirmBtn {
+  background: var(--rm-danger);
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
 }

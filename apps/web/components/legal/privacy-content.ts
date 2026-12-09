@@ -31,36 +31,26 @@ import {
 export const PRIVACY_AD_PARTNERS = ["Meta", "Google"] as const;
 
 /**
- * Contact enrichment. Matches lib/enrichment/* (EnformionGO Person Search by
- * email; triggers in app/api/career-map/[token]/email and
- * runtimeGetOrCreateProfile; GPC and opt-outs checked before any lookup).
+ * Historical contact-enrichment disclosure (background EnformionGO triggers are disabled).
  */
 export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
   id: "contact-enrichment",
-  title: "Looking up contact details about you",
+  title: "No third-party contact lookups on your email",
   blocks: [
     {
       kind: "p",
-      text: "When you save a career map by email, or create an account, we look up your email address with EnformionGO, a data provider. We look each address up once; if the lookup fails, we may try again a day later.",
+      text: "When you save a career map by email, or create an account, we do not send your email address to external contact-lookup or data-broker providers.",
     },
     {
       kind: "p",
-      text: "What may come back: your name and other names you have used, your age or date of birth, phone numbers, current and past addresses, other email addresses, and the names of relatives and associates. We store what comes back with your record.",
-    },
-    {
-      kind: "p",
-      text: "Why: to understand who uses the product, to check that contact details are real, and to follow up with you. We do not use it to decide anyone's eligibility for a job, credit, insurance or housing, and we do not sell it. Only our administrators can see it.",
-    },
-    {
-      kind: "p",
-      text: "If your browser sends a Global Privacy Control signal when you give us your email, we do not look that address up.",
+      text: "Your email is used only to send you your map link, your trial reminder, and your account updates, and to sign you in. We do not sell your email or résumé text.",
     },
     {
       kind: "p",
       text: [
-        "To opt out, email ",
+        "If your email was looked up before December 9, 2026, you can ask us to delete any stored records by emailing ",
         contactLink,
-        " from the address in question and say so. We will stop looking that address up and delete the details we already have for it within 30 days.",
+        " from that address. We respond and delete those details within 30 days.",
       ],
     },
   ],
@@ -95,14 +85,15 @@ const sections: LegalSection[] = [
           "The text you submit is stored in our database with the map. We send it to OpenAI to generate the map.",
           "If you upload a file, we read it in memory on our server to pull out the text, and send the text back to your browser so you can check it. We do not store the file itself. Only the text you then submit is stored.",
           "The map is stored with a private link. Anyone who has the link can open the map, so share it only with people you choose. Map links are not listed in our sitemap and we ask search engines not to index them.",
-          "A cookie named mast_cm remembers which map is yours, for 30 days. Only the browser with that cookie can save an email address on the map.",
+          "Cookies named mast_cm and mast_cm_recent remember which maps belong to your browser for 30 days so you can save an email, compare versions, or delete a map.",
+          "You can delete your career map and stored résumé text at any time from your map page.",
           "To stop abuse, we limit how many maps can be drawn from one network address. We do not store your IP address for this. We store a salted hash of it (a scrambled value that cannot easily be turned back into the address). File uploads are limited the same way, in memory only.",
           "We also store a random visitor id from your browser with the map, so we can count how people move through the site.",
         ],
       },
       {
         kind: "p",
-        text: 'If you choose "Keep this map" and give us your email address, we store it with the map and send you one email with the link, through our email provider Resend. If you later create an account in the same browser, the map is attached to your account.',
+        text: 'If you ask us to email your map, we store your email address with the map and send it through our email provider Resend, without looking up third-party contact details. If you start a trial in the same browser, the map is attached to your account.',
       },
       {
         kind: "p",
@@ -316,7 +307,6 @@ const sections: LegalSection[] = [
           "River: training Model Lab models and storing the trained model weights.",
           "Resend: sending email.",
           "PostHog and Vercel: analytics.",
-          "EnformionGO: the contact lookups described above, when you save a map with your email address or create an account.",
         ],
       },
       {
@@ -332,7 +322,7 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
-          "mast_cm: remembers your own career map, for 30 days.",
+          "mast_cm and mast_cm_recent: remember your recent career maps for 30 days so you can save, compare or delete them.",
           "ai_tutor_attribution_v1: how you found us, for 30 days (also kept in local storage).",
           "A random visitor id in local storage, for our own step counts.",
           "Clerk's cookies: keep you signed in.",
@@ -349,7 +339,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We do not delete résumé text, career maps or email addresses automatically after a set time. We keep them until you ask us to delete them, or until we no longer need them to run the service.",
+        text: "We keep résumé text, career maps and email addresses until you delete your map from the map page or ask us to delete your account and records.",
       },
       {
         kind: "p",
@@ -363,7 +353,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "You can ask us to tell you what we hold about you, give you a copy, correct it, or delete it. You can also ask us to stop the contact lookups and ad tracking described above. Depending on where you live, the law may give you more rights; we will honour them.",
+        text: "You can delete any career map directly from the map page, or ask us to tell you what we hold about you, give you a copy, correct it, or delete it. You can also turn off ad tracking with Global Privacy Control. Depending on where you live, the law may give you more rights; we will honour them.",
       },
       {
         kind: "p",
@@ -442,7 +432,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",
     "What you publish in Proof Studio is public. Everything else stays private, except that anyone with a map link can open that map.",
     "We use Meta and Google ad tools, which can count as \"sharing\" under some laws. We do not sell your information for money. Turn on Global Privacy Control in your browser to opt out of the ad tags.",
-    "When you save a map with your email address or create an account, we may look up your email with a contact data provider (EnformionGO). Email us to opt out, or to see or delete your information. We reply within 30 days.",
+    "We use your email only to send your career map, trial reminders and account updates, without third-party contact lookups. You can delete your map or ask us to delete your information any time.",
   ],
   sections,
 };

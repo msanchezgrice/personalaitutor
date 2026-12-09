@@ -11,6 +11,12 @@ import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
+import {
+  appendRecentCareerMapEntry,
+  hashResumeTextForCompare,
+  parseRecentCareerMapsCookie,
+  serializeRecentCareerMapsCookie,
+} from "@/lib/career-map/recent";
 import { completeCareerMapRecord, createCareerMapRecord, deleteCareerMapRecord, failCareerMapRecord } from "@/lib/career-map/store";
 
 export const runtime = "nodejs";
@@ -193,7 +199,12 @@ export async function POST(req: NextRequest) {
       mapPath: `/map/${encodeURIComponent(completed.token)}`,
       view: toCareerMapView(completed),
     });
+    const recentEntries = appendRecentCareerMapEntry(parseRecentCareerMapsCookie(req.headers.get("cookie")), {
+      token: completed.token,
+      inputHash: hashResumeTextForCompare(text),
+    });
     response.headers.append("set-cookie", careerMapCookie(completed.token));
+    response.headers.append("set-cookie", serializeRecentCareerMapsCookie(recentEntries));
     return response;
   } catch (error) {
     return jsonError("CAREER_MAP_FAILED", "We could not build your map right now", 500, {

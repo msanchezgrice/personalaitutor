@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from "node:crypto";
-import { triggerSignupEnrichment } from "@/lib/enrichment/triggers";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CAREER_PATHS,
@@ -829,7 +828,6 @@ async function getOrCreateProfile(input: {
 
     const { data, error } = await supabase.from("learner_profiles").insert(insert).select(selectFields).single();
     if (!error && data) {
-      triggerSignupEnrichment({ email: normalizedEmail, learnerProfileId: String(data.id) });
       return profileFromRow(data, []);
     }
 
@@ -884,7 +882,6 @@ export async function runtimeGetOrCreateProfile(input: {
       website: existing?.socialLinks.website ?? `${appBaseUrl()}/u/${nextHandle}`,
     };
 
-    if (!existing) triggerSignupEnrichment({ email: input.email, learnerProfileId: userId });
     return memUpsertUserProfile({
       id: userId,
       handle: existing?.handle ?? nextHandle,

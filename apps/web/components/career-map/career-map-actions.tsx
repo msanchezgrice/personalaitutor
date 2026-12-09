@@ -2,12 +2,14 @@
 
 import React, { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import {
   trackAdCareerMapEmailSaved,
   trackAdCareerMapSignupClicked,
   trackAdPrivatePageView,
 } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
+import { CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
 import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
 import {
   careerMapProgressMessage,
@@ -148,11 +150,42 @@ export function CopyLinkButton({ url, className }: { url: string; className?: st
   );
 }
 
+export function CopyTextButton({ value, label = "Copy", testId }: { value: string; label?: string; testId?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        setCopied(true);
+        return;
+      }
+    } catch {
+      // Fallback below
+    }
+    if (legacyCopy(value)) setCopied(true);
+  }
+
+  return (
+    <button type="button" className={styles.copyInlineBtn} onClick={copy} data-testid={testId}>
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
 type EmailResponse = { ok?: boolean; emailed?: boolean; error?: { code?: string } };
 
 export type CareerMapEmailFormProps = {
   token: string;
   mapId: string;
+  topRoleTitle?: string;
+  signupHref?: string;
   placement?: "top" | "proof_plan";
   inputId?: string;
   testId?: string;
@@ -164,64 +197,105 @@ export type CareerMapEmailFormProps = {
 export function CareerMapEmailForm({
   token,
   mapId,
+  topRoleTitle = "your top match",
+  signupHref = CAREER_MAP_SIGNUP_HREF,
   placement = "top",
   inputId = "save-email",
   testId = "career-map-email-form",
-  heading = "Keep this map",
-  description = "Get the link by email so you can come back to your route, gaps and proof plan — free, no account needed.",
+  heading,
+  description,
   buttonVariant = "primary",
 }: CareerMapEmailFormProps) {
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"trial" | "map_only" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ emailed: boolean } | null>(null);
+  const [result, setResult] = useState<{ emailed: boolean; intent: "trial" | "map_only" } | null>(null);
   const syncEventName = `aitutor:career-map-email:${mapId}`;
   const errorId = `${inputId}-error`;
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onSynced = (event: Event) => {
-      const detail = (event as CustomEvent<{ emailed?: boolean }>).detail;
+      const detail = (event as CustomEvent<{ emailed?: boolean; intent?: "trial" | "map_only" }>).detail;
       if (detail) {
-        setResult({ emailed: Boolean(detail.emailed) });
+        setResult({ emailed: Boolean(detail.emailed), intent: detail.intent === "trial" ? "trial" : "map_only" });
       }
     };
     window.addEventListener(syncEventName, onSynced);
     return () => window.removeEventListener(syncEventName, onSynced);
   }, [syncEventName]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function saveEmailRequest(intent: "trial" | "map_only"): Promise<{ ok: boolean; emailed: boolean }> {
+    const res = await fetch(`/api/career-map/${encodeURIComponent(token)}/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ email: email.trim(), intent }),
+    });
+    const data = (await res.json().catch(() => ({}))) as EmailResponse;
+    if (!res.ok || !data.ok) {
+      if (intent === "trial" && data.error?.code === "CAREER_MAP_EMAIL_LOCKED") {
+        return { ok: true, emailed: false };
+      }
+      setError(describeCareerMapEmailError({ code: data.error?.code ?? null, status: res.status }));
+      return { ok: false, emailed: false };
+    }
+    const emailed = Boolean(data.emailed);
+    captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement, intent });
+    trackAdCareerMapEmailSaved({ emailed });
+    return { ok: true, emailed };
+  }
+
+  async function submitTrial(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!isLikelyEmail(email)) {
-      setError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
+    if (placement === "proof_plan") {
+      await submitMapOnly();
       return;
     }
-    setBusy(true);
+    if (!isLikelyEmail(email)) {
+      setError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
+      emailInputRef.current?.focus();
+      return;
+    }
+    setBusy("trial");
     setError(null);
     try {
-      const res = await fetch(`/api/career-map/${encodeURIComponent(token)}/email`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ email: email.trim() }),
-      });
-      const data = (await res.json().catch(() => ({}))) as EmailResponse;
-      if (!res.ok || !data.ok) {
-        setError(describeCareerMapEmailError({ code: data.error?.code ?? null, status: res.status }));
-        return;
-      }
-      const emailed = Boolean(data.emailed);
-      setResult({ emailed });
+      const saved = await saveEmailRequest("trial");
+      if (!saved.ok) return;
+      captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, placement: "save_card_trial", href: signupHref });
+      trackAdCareerMapSignupClicked({ placement: "save_card_trial" });
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed } }));
+        window.location.assign(signupHref);
       }
-      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement });
-      trackAdCareerMapEmailSaved({ emailed });
     } catch {
       setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  async function submitMapOnly() {
+    if (busy) return;
+    if (!isLikelyEmail(email)) {
+      setError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
+      emailInputRef.current?.focus();
+      return;
+    }
+    setBusy("map_only");
+    setError(null);
+    try {
+      const saved = await saveEmailRequest("map_only");
+      if (!saved.ok) return;
+      setResult({ emailed: saved.emailed, intent: "map_only" });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed: saved.emailed, intent: "map_only" } }));
+      }
+    } catch {
+      setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -230,6 +304,16 @@ export function CareerMapEmailForm({
       ? `${styles.saveCard} ${styles.proofEmailCard}`
       : `${styles.saveCard} ${styles.saveCardPrimary}`;
   const btnClassName = buttonVariant === "ink" ? "rm-btn rm-btn--ink" : "rm-btn rm-btn--primary";
+  const resolvedHeading =
+    heading ??
+    (placement === "proof_plan"
+      ? "Not ready for the trial? Email me my map"
+      : `Keep this map — and start on ${topRoleTitle}.`);
+  const resolvedDescription =
+    description ??
+    (placement === "proof_plan"
+      ? "Keep your free map link in your inbox so you can revisit your route, gaps and proof plan anytime."
+      : "Save your results, unlock the two-week skill checklist, and build the live project from this map with tailored AI feedback. Or just email yourself a copy.");
 
   if (result) {
     return (
@@ -238,52 +322,160 @@ export function CareerMapEmailForm({
           <h2 className={styles.h3}>{result.emailed ? "Check your inbox" : "Saved"}</h2>
           <p className="rm-p">
             {result.emailed
-              ? "We sent the link to this map."
+              ? "We sent the link to this map — no external lookups, no spam."
               : "We saved your email with this map, but the email did not go out just now. Bookmark this page so you have the link."}
           </p>
         </div>
+        {placement === "top" ? (
+          <a href={signupHref} className="rm-btn rm-btn--primary rm-btn--sm">
+            Start my free 7 days →
+          </a>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <form className={cardClassName} onSubmit={submit} noValidate data-testid={testId} data-email-placement={placement}>
+    <form className={cardClassName} onSubmit={submitTrial} noValidate data-testid={testId} data-email-placement={placement}>
       <div className={styles.saveCopy}>
-        <h2 className={styles.h3}>{heading}</h2>
-        <p className="rm-p">{description}</p>
+        <h2 className={styles.h3}>{resolvedHeading}</h2>
+        <p className="rm-p">{resolvedDescription}</p>
         <p className="rm-small" data-testid={placement === "top" ? "career-map-email-note" : "career-map-email-note-proof"}>
-          We&apos;ll email you the link. We may also look up contact details linked to this address.{" "}
-          <a href="/privacy#contact-enrichment">How we use your email</a>
+          We use your email to send your map and your login. That&apos;s it. We don&apos;t sell or share it, no outside contact lookups run, and you can unsubscribe in one click.{" "}
+          <a href="/privacy#career-map">Privacy Policy</a>
         </p>
       </div>
-      <div className={styles.saveField}>
-        <label htmlFor={inputId} className="rm-label">
-          Email
-        </label>
-        <input
-          id={inputId}
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          className="rm-input"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          required
-        />
+
+      <div className={styles.saveInputRow}>
+        <div className={styles.saveField}>
+          <label htmlFor={inputId} className="rm-label">
+            Email address
+          </label>
+          <input
+            ref={emailInputRef}
+            id={inputId}
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            className="rm-input"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          className={`${btnClassName} ${styles.saveButton}`}
+          disabled={Boolean(busy)}
+          data-testid={placement === "top" ? "career-map-email-trial-submit" : "career-map-email-submit-proof"}
+        >
+          {placement === "proof_plan"
+            ? busy
+              ? "Sending"
+              : "Email me my map"
+            : busy === "trial"
+              ? "Saving & continuing…"
+              : "Email my map + start my free 7 days →"}
+        </button>
       </div>
-      <button type="submit" className={`${btnClassName} ${styles.saveButton}`} disabled={busy} data-testid={placement === "top" ? "career-map-email-submit" : "career-map-email-submit-proof"}>
-        {busy ? "Sending" : "Email me my map"}
-      </button>
+
+      {placement === "top" ? (
+        <div className={styles.saveExtras}>
+          <p className="rm-small" data-testid="career-map-save-trial-terms">
+            Free for 7 days, then $49.99/month (or $299/year). Card required. Cancel any time before day 7 and you pay nothing. We&apos;ll send a reminder before your trial ends (around day 5).
+          </p>
+          <div className={styles.saveBenefitBox}>
+            <span className={styles.saveBenefitTitle}>What your 7 days cover</span>
+            <ul className={styles.saveBenefitList}>
+              <li>Build one real proof project in your field (live mini-tool, audit, or case study + verified skill badge)</li>
+              <li>Work through your targeted two-week checklist (only what you&apos;re missing — about 30 min each)</li>
+              <li>Get tailored feedback on your résumé rewrites, voice model, and interview answers</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            className={styles.saveMapOnlyBtn}
+            onClick={submitMapOnly}
+            disabled={Boolean(busy)}
+            data-testid="career-map-email-submit"
+          >
+            {busy === "map_only" ? "Emailing your map…" : "Just want the map? Email it to me without the trial"}
+          </button>
+        </div>
+      ) : null}
+
       {error ? (
         <p id={errorId} className={`rm-alert rm-alert--error ${styles.saveStatus}`} role="alert">
           {error}
         </p>
       ) : null}
     </form>
+  );
+}
+
+export function DeleteCareerMapButton({ token, mapId }: { token: string; mapId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function performDelete() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/career-map/${encodeURIComponent(token)}`, {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setError(body?.error?.message ?? "Could not delete this map right now. Try again in a moment.");
+        setBusy(false);
+        return;
+      }
+      captureAnalyticsEvent("career_map_deleted", { career_map_id: mapId });
+      router.push("/map" as Route);
+    } catch {
+      setError("Network error while deleting. Check your connection and try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div id="delete-map" className={styles.deleteWrap} data-testid="career-map-delete-box">
+      {!confirming ? (
+        <button
+          type="button"
+          className={styles.deleteTriggerBtn}
+          onClick={() => setConfirming(true)}
+          data-testid="career-map-delete-trigger"
+        >
+          Delete my map and résumé
+        </button>
+      ) : (
+        <div className={styles.deleteConfirmRow}>
+          <span className="rm-small">Permanently remove this map and stored text?</span>
+          <button
+            type="button"
+            className={styles.deleteConfirmBtn}
+            onClick={performDelete}
+            disabled={busy}
+            data-testid="career-map-delete-confirm"
+          >
+            {busy ? "Deleting…" : "Confirm delete"}
+          </button>
+          <button type="button" className={styles.copyInlineBtn} onClick={() => setConfirming(false)} disabled={busy}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {error ? <p className="rm-small" style={{ color: "var(--rm-danger)" }}>{error}</p> : null}
+    </div>
   );
 }
 

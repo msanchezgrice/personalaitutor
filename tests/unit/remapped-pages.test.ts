@@ -48,7 +48,7 @@ describe("Remapped pages", () => {
     expect(body).toContain("Writes evaluation cases");
     expect(body).toContain("Build a small public eval for one AI task");
     expect(body).toContain("What stays hard");
-    expect(body).toContain("Get this done for your own résumé. Free, about a minute.");
+    expect(body).toContain("Get this done for your own résumé. Free, 10 to 30 seconds.");
     expect(html).toContain('href="/map"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('"@type":"Article"');

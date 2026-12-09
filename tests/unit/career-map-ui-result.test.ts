@@ -55,10 +55,10 @@ describe("career map result view", () => {
 
     // Title block
     expect(html).toContain("Career map for Maya Ortiz · drawn from what you wrote");
-    expect(html).toContain("Your new title: ");
+    expect(html).toContain("Your top match: ");
     expect(html).toContain("Go-to-Market Engineer");
     expect(html).toContain(EXAMPLE_CAREER_MAP.primary.summary);
-    expect(html).toContain("Strong match");
+    expect(html).toContain("Strong fit");
     expect(html).toContain("Backed by 4 lines of what you wrote");
     expect(html).not.toContain("résumé doesn");
 
@@ -86,7 +86,7 @@ describe("career map result view", () => {
     }
 
     // Alternates from the catalog
-    expect(html).toContain("Two other stops on your line");
+    expect(html).toContain("Your 3 matched roles");
     expect(html).toContain("Lifecycle Automation Lead");
     expect(html).toContain("AI Content Strategist");
     expect(html).toContain(EXAMPLE_CAREER_MAP.alternates[0].reason.replace(/'/g, "&#x27;"));
@@ -96,21 +96,24 @@ describe("career map result view", () => {
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(html).toContain(gap.gap);
 
     // Proof plan + CTA
-    expect(html).toContain("Your proof plan");
-    expect(html).toContain("1. Site");
+    expect(html).toContain("Your live proof project &amp; studio plan");
+    expect(html).toContain("1. Live proof site");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.site.headline);
     expect(html).toContain("2. Voice model");
     expect(html).toContain("maya-voice, tuned on your launch emails");
     expect(html).toContain(VOICE_MODEL_METHOD_LABEL.toLowerCase());
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
-    expect(html).toContain("Start building, free for 7 days");
-    expect(html).toContain("Free map now. $49.99/mo only if you start the 7-day trial — card required, cancel anytime.");
+    expect(html).toContain("Start building for Go-to-Market Engineer, free for 7 days");
+    expect(html).toContain("Free for 7 days, then $49.99/month (or $299/year). Card required. Cancel any time before day 7 and you pay nothing.");
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
 
-    // Save + share + disclaimer (both top #save and bottom Proof Plan capture)
-    expect(html).toContain("Keep this map");
-    expect(html).toContain("Not ready for the trial? Email me my map");
+    // Save + share + disclaimer (non-creepy Section A4 #save + Proof Plan capture)
+    expect(html).toContain("Keep this map — and start on Go-to-Market Engineer.");
+    expect(html).toContain("Email my map + start my free 7 days →");
+    expect(html).toContain("Just want the map? Email it to me without the trial");
+    expect(html).toContain("What your 7 days cover");
+    expect(html).toContain("Just want the map? Email me a copy");
     expect(html).toContain('data-testid="career-map-email-form-proof"');
     expect(html).toContain("Email me my map");
     expect(html).toContain('href="#save"');
@@ -155,11 +158,12 @@ describe("career map result view", () => {
     expect(upload).toContain("What your résumé doesn&#x27;t show yet");
   });
 
-  test("the keep-this-map form says the address may be looked up and links to how", () => {
+  test("the keep-this-map form confirms no outside contact lookups and links to privacy", () => {
     const html = render();
-    expect(html).toContain("We&#x27;ll email you the link. We may also look up contact details linked to this address.");
-    expect(html).toContain('<a href="/privacy#contact-enrichment">How we use your email</a>');
-    expect(html).not.toContain("Nothing else unless you ask");
+    expect(html).toContain("no outside contact lookups run");
+    expect(html).toContain('<a href="/privacy#career-map">Privacy Policy</a>');
+    expect(html).not.toContain("look up contact details");
+    expect(html).toContain("Delete my map and résumé");
   });
 
   test("an unknown primary title renders the failed state instead of a broken map", () => {

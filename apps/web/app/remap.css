@@ -471,72 +471,103 @@
 }
 
 /*
- * Below 960px the header is two short rows: brand and actions, then one
- * horizontally scrollable nav row. Left to wrap freely it grows to three rows
- * (about 220px of sticky chrome on a phone).
+ * Below 960px keep the sticky bar to one compact row (~58px):
+ * Brand on the left, primary CTA + CSS <details> hamburger menu on the right.
+ * Keeps mobile upload/hero CTA cleanly above the fold on 390px viewports.
  */
-@media (max-width: 960px) {
-  .rm .rm-header__inner {
-    justify-content: space-between;
-    gap: 0 12px;
-    padding-top: 10px;
-    padding-bottom: 0;
-  }
-  .rm .rm-brand {
-    font-size: 1.125rem;
-    gap: 10px;
-  }
-  .rm .rm-brand img {
-    width: 34px;
-    height: 34px;
-  }
-  .rm .rm-header__actions .rm-btn {
-    min-height: 42px;
-    padding: 8px 14px;
-  }
-  .rm .rm-nav {
-    order: 3;
-    flex-basis: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 0 20px;
-    margin-inline: -4px;
-    padding-inline: 4px;
-  }
-  .rm .rm-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .rm .rm-nav a {
-    flex: none;
-    padding: 10px 0;
-  }
+.rm-mobile-nav {
+  display: none;
+  position: relative;
 }
-.rm .rm-nav .rm-nav__auth {
+.rm-mobile-nav__trigger {
+  list-style: none;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-surface);
+  color: var(--rm-ink);
+  font-family: var(--rm-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rm-mobile-nav__trigger::-webkit-details-marker {
   display: none;
 }
-@media (max-width: 720px) {
+.rm-mobile-nav__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-hairline);
+  border-radius: 12px;
+  box-shadow: var(--rm-shadow);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+.rm .rm-mobile-nav__panel a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--rm-body);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+.rm .rm-mobile-nav__panel a:hover {
+  background: var(--rm-ground);
+  color: var(--rm-green-deep);
+}
+.rm .rm-mobile-nav__panel .rm-mobile-nav__auth {
+  color: var(--rm-green-deep);
+  font-weight: 600;
+  border-top: 1px solid var(--rm-hairline);
+  margin-top: 4px;
+  padding-top: 12px;
+}
+
+@media (max-width: 960px) {
+  .rm .rm-header__inner {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding-block: 8px;
+  }
+  .rm .rm-brand {
+    font-size: 1.0625rem;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rm .rm-brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .rm .rm-nav {
+    display: none;
+  }
+  .rm .rm-header__actions {
+    flex: none;
+    gap: 8px;
+  }
   .rm .rm-header__actions .rm-btn--secondary {
     display: none;
   }
-  .rm .rm-nav .rm-nav__auth {
-    display: inline;
+  .rm .rm-header__actions .rm-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
-}
-@media (max-width: 560px) {
-  .rm .rm-header__inner {
-    padding-bottom: 6px;
-  }
-  .rm .rm-nav {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    gap: 0 18px;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-  .rm .rm-nav a {
-    padding: 7px 0;
-    font-size: 0.9rem;
+  .rm-mobile-nav {
+    display: block;
   }
 }
 @media (max-width: 400px) {

@@ -32,6 +32,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
   const seed = await getAuthSeed().catch(() => null);
   const from = first(params.from);
   const startWithUpload = first(params.upload) === "1";
+  const compareToken = first(params.compare);
   const fromModelLab = isModelLabFrom(from);
   const signedIn = Boolean(seed?.userId);
 
@@ -77,32 +78,41 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             ) : null}
           </div>
           <div className={styles.inputPanel}>
-            <CareerMapInput from={from} startWithUpload={startWithUpload} />
+            <CareerMapInput from={from} startWithUpload={startWithUpload} compareToken={compareToken} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
-              What we store and who sees it: <a href="/privacy#career-map">Privacy Policy</a>.
+              {compareToken
+                ? "Comparing against your previous Career Map. We'll highlight which framing gives stronger roles."
+                : "What we store and who sees it: "}
+              {compareToken ? null : <a href="/privacy#career-map">Privacy Policy</a>}
             </p>
           </div>
           <div className={styles.inputSteps}>
             <ol className={styles.steps} aria-label="What you get">
               <li className={styles.step}>
-                <span className={styles.stepDot} aria-hidden="true" />
+                <span className={styles.stepNum} aria-hidden="true">
+                  1
+                </span>
                 <span>
-                  <span className={styles.stepTitle}>One new title</span>
-                  The best fit from {CAREER_MAP_TITLES.length} AI-era titles, plus two alternates.
+                  <span className={styles.stepTitle}>Four matching AI-era roles</span>
+                  One strongest match from {CAREER_MAP_TITLES.length} roles plus three alternates, pay benchmarks, and search strings.
                 </span>
               </li>
               <li className={styles.step}>
-                <span className={`${styles.stepDot} ${styles.stepDotNew}`} aria-hidden="true" />
+                <span className={styles.stepNum} aria-hidden="true">
+                  2
+                </span>
                 <span>
                   <span className={styles.stepTitle}>Every skill, with the line behind it</span>
-                  Each translation quotes your own words, so you can check the reasoning.
+                  What counted from your résumé, before/after bullets, and honest trade-offs to weigh.
                 </span>
               </li>
               <li className={styles.step}>
-                <span className={`${styles.stepDot} ${styles.stepDotArrived}`} aria-hidden="true" />
+                <span className={styles.stepNum} aria-hidden="true">
+                  3
+                </span>
                 <span>
-                  <span className={styles.stepTitle}>The gaps and what to build first</span>
-                  A three-part proof plan, and a link to your map you can keep and share.
+                  <span className={styles.stepTitle}>What to polish and build first</span>
+                  A two-week checklist and one live proof project in your own field.
                 </span>
               </li>
             </ol>

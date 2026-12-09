@@ -47,6 +47,8 @@ export const CAREER_MAP_TITLES: readonly CareerMapTitle[] = [
   { id: "agent-ops-lead", title: "Agent Operations Lead", line: "product", blurb: "Keeps a fleet of AI agents working: monitors runs, fixes failures and tunes instructions.", careerPathId: "operations" },
   { id: "forward-deployed-engineer", title: "Forward-Deployed Engineer", line: "product", blurb: "Sits with a customer and builds the AI workflow that solves their specific problem.", careerPathId: "software-engineering" },
   { id: "ai-solutions-architect", title: "AI Solutions Architect", line: "product", blurb: "Designs how models, data and existing systems fit together for a business use case.", careerPathId: "software-engineering" },
+  { id: "ai-solutions-specialist", title: "AI Solutions Specialist", line: "product", blurb: "Connects real-world operational or technical needs with AI-enabled software, testing and rollout.", careerPathId: "operations" },
+  { id: "ai-program-manager", title: "AI Program Manager", line: "product", blurb: "Runs multi-team AI adoption programs: timelines, vendor coordination, compliance gates and rollout.", careerPathId: "product-management" },
   { id: "conversation-designer", title: "Conversation Designer", line: "product", blurb: "Designs how an AI assistant talks: its flows, tone, guardrails and handoffs to people.", careerPathId: "customer-support" },
   { id: "ai-product-designer", title: "AI Product Designer", line: "product", blurb: "Designs interfaces where part of the product is a model, including what happens when it is wrong.", careerPathId: "branding-design" },
   { id: "ai-engineer", title: "AI Engineer", line: "product", blurb: "Builds product features on top of language models: prompts, retrieval, tools and evaluation.", careerPathId: "software-engineering" },
@@ -57,9 +59,12 @@ export const CAREER_MAP_TITLES: readonly CareerMapTitle[] = [
   { id: "ai-environment-designer", title: "AI Environment Designer", line: "evals", blurb: "Designs the tasks, rules and scoring that AI agents are trained and tested in.", careerPathId: "product-management" },
   { id: "annotation-program-lead", title: "Annotation Program Lead", line: "evals", blurb: "Runs the people and guidelines that produce labeled data a model can be trusted on.", careerPathId: "operations" },
   { id: "ai-policy-analyst", title: "AI Policy and Safety Analyst", line: "evals", blurb: "Defines what an AI system must not do and checks that it holds under pressure.", careerPathId: "operations" },
+  { id: "ai-risk-review-analyst", title: "AI Risk & Review Analyst", line: "evals", blurb: "Investigates flagged cases and AI alerts, calibrates rules, and owns the human-in-the-loop audit queue.", careerPathId: "operations" },
   // Operations
   { id: "ai-operations-lead", title: "AI Operations Lead", line: "operations", blurb: "Finds the repeatable work in a team and moves it onto AI workflows with clear owners.", careerPathId: "operations" },
+  { id: "ai-operations-analyst", title: "AI Operations Analyst", line: "operations", blurb: "Measures workflow performance, cleans operational data and audits automated outputs.", careerPathId: "operations" },
   { id: "ai-automation-specialist", title: "AI Automation Specialist", line: "operations", blurb: "Builds and maintains the no-code and low-code automations a business runs every day.", careerPathId: "operations" },
+  { id: "ai-compliance-ops-lead", title: "AI Compliance Ops Lead", line: "operations", blurb: "Keeps intake, eligibility and regulated documentation audit-ready with AI-assisted screening and human sign-off.", careerPathId: "operations" },
   { id: "knowledge-ops-lead", title: "Knowledge Operations Lead", line: "operations", blurb: "Keeps the documents an AI assistant answers from accurate, current and well structured.", careerPathId: "customer-support" },
   { id: "ai-support-ops-lead", title: "AI Support Operations Lead", line: "operations", blurb: "Runs customer support where AI answers first and people handle what it should not.", careerPathId: "customer-support" },
   { id: "ai-talent-partner", title: "AI Talent Partner", line: "operations", blurb: "Recruits with AI sourcing and screening tools while keeping the judgment calls human.", careerPathId: "human-resources" },
@@ -88,9 +93,15 @@ export const CAREER_MAP_FITS = ["strong", "good", "stretch"] as const;
 export type CareerMapFit = (typeof CAREER_MAP_FITS)[number];
 
 export const CAREER_MAP_FIT_LABELS: Record<CareerMapFit, string> = {
-  strong: "Strong match",
-  good: "Good match",
-  stretch: "Stretch match",
+  strong: "Strong fit",
+  good: "Good fit",
+  stretch: "Stretch",
+};
+
+export const CAREER_MAP_FIT_DESCRIPTIONS: Record<CareerMapFit, string> = {
+  strong: "You've done most of this job under a different title.",
+  good: "You've done the core of it. Two or three skills to add.",
+  stretch: "Reachable, and worth it, but expect a longer runway.",
 };
 
 /** Hard limits on what a visitor can send. Enforced by the API and the UI. */
@@ -117,6 +128,35 @@ export const careerMapTranslationSchema = z.object({
   explanation: trimmed(12, 420),
 });
 
+export const careerMapEvidenceFactSchema = z.object({
+  id: trimmed(1, 24),
+  type: z.enum(["responsibility", "quantified_result", "credential", "constraint"]),
+  quote: trimmed(4, 240),
+  signals: z.array(trimmed(2, 64)).min(1).max(4),
+  span: z.tuple([z.number().int().min(0), z.number().int().min(0)]).optional(),
+});
+
+export const careerMapBulletRewriteSchema = z.object({
+  before: trimmed(6, 220),
+  after: trimmed(10, 320),
+  evidence: trimmed(4, 240),
+});
+
+export const careerMapPolishItemSchema = z.object({
+  skill: trimmed(6, 180),
+  durationLabel: trimmed(3, 40).default("About 30 min"),
+  stepHint: trimmed(6, 240).optional(),
+});
+
+export const careerMapLiveProofSchema = z.object({
+  title: trimmed(4, 100),
+  artifactType: trimmed(4, 80),
+  whatItDoes: trimmed(10, 320),
+  whatItProves: trimmed(10, 260),
+  buildSteps: z.array(trimmed(8, 220)).min(2).max(5),
+  interviewTalkTrack: trimmed(12, 400).optional(),
+});
+
 export const careerMapSchema = z
   .object({
     person: z.object({
@@ -126,12 +166,33 @@ export const careerMapSchema = z
       previousField: trimmed(2, 36),
       yearsExperience: trimmed(1, 24).nullable(),
     }),
+    evidenceLedger: z.array(careerMapEvidenceFactSchema).min(1).max(12).optional(),
     primary: z.object({
       titleId,
       fit: z.enum(CAREER_MAP_FITS),
       summary: trimmed(20, 480),
+      titleVariants: z.array(trimmed(2, 80)).min(1).max(5).optional(),
+      whatCounted: z.array(trimmed(4, 240)).min(1).max(6).optional(),
+      searchStrings: z.array(trimmed(4, 140)).min(1).max(4).optional(),
+      bulletRewrites: z.array(careerMapBulletRewriteSchema).min(1).max(4).optional(),
+      polishChecklist: z.array(careerMapPolishItemSchema).min(2).max(4).optional(),
+      liveProofProject: careerMapLiveProofSchema.optional(),
+      honestNote: trimmed(12, 420).optional(),
     }),
-    alternates: z.array(z.object({ titleId, reason: trimmed(12, 400) })).length(2),
+    alternates: z
+      .array(
+        z.object({
+          titleId,
+          fit: z.enum(CAREER_MAP_FITS).optional(),
+          reason: trimmed(12, 400),
+          titleVariants: z.array(trimmed(2, 80)).min(1).max(5).optional(),
+          whatCounted: z.array(trimmed(4, 240)).min(1).max(5).optional(),
+          searchStrings: z.array(trimmed(4, 140)).min(1).max(4).optional(),
+          honestNote: trimmed(12, 360).optional(),
+        }),
+      )
+      .min(2)
+      .max(3),
     translations: z.array(careerMapTranslationSchema).min(3).max(6),
     gaps: z.array(z.object({ gap: trimmed(8, 240), closeWith: trimmed(8, 320) })).min(2).max(4),
     proofPlan: z.object({
@@ -155,6 +216,10 @@ export const careerMapSchema = z
 
 export type CareerMap = z.infer<typeof careerMapSchema>;
 export type CareerMapTranslation = z.infer<typeof careerMapTranslationSchema>;
+export type CareerMapEvidenceFact = z.infer<typeof careerMapEvidenceFactSchema>;
+export type CareerMapBulletRewrite = z.infer<typeof careerMapBulletRewriteSchema>;
+export type CareerMapPolishItem = z.infer<typeof careerMapPolishItemSchema>;
+export type CareerMapLiveProof = z.infer<typeof careerMapLiveProofSchema>;
 
 export type CareerMapSource = "paste" | "upload" | "describe";
 export type CareerMapStatus = "generating" | "completed" | "failed";

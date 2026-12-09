@@ -137,6 +137,16 @@
   opacity: 0.8;
   cursor: progress;
 }
+@media (max-width: 720px) {
+  .hero {
+    padding-top: 20px;
+    padding-bottom: 24px;
+    gap: 24px;
+  }
+  .heroCopy {
+    gap: 16px;
+  }
+}
 @media (max-width: 520px) {
   .heroActions > :global(.rm-btn) {
     flex: 1 1 100%;
@@ -144,6 +154,40 @@
   .heroForm {
     padding: 16px;
   }
+  .heroTextarea {
+    min-height: 92px;
+  }
+}
+
+.heroNoteRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  align-items: baseline;
+}
+.sampleLink {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  text-decoration: none;
+}
+.sampleLink:hover {
+  text-decoration: underline;
+}
+
+.trustStripWrap {
+  border-top: 1px solid var(--rm-hairline);
+  border-bottom: 1px solid var(--rm-hairline);
+  background: var(--rm-surface);
+}
+.trustStrip {
+  margin: 0;
+  padding-block: 14px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--rm-muted);
+  text-align: center;
 }
 
 /* Launch film */

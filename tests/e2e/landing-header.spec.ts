@@ -13,7 +13,7 @@ for (const viewport of landingViewports) {
 
     const header = page.locator("header").first();
     await expect(header).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("unmapped.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("positioning problem.");
 
     const beforeScroll = await page.evaluate(() => {
       const headerEl = document.querySelector("header");

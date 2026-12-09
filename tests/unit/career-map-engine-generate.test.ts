@@ -232,13 +232,17 @@ describe("career map generation", () => {
   test("trims harmless excess: extra gaps and alternates; neighbours are never kept", () => {
     const answer = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
     answer.gaps = [...answer.gaps, ...answer.gaps];
-    answer.alternates = [...answer.alternates, { titleId: "ai-engineer", reason: "A third alternate the model added." }];
+    answer.alternates = [
+      ...answer.alternates,
+      { titleId: "ai-engineer", reason: "A third alternate the model added." },
+      { titleId: "ai-product-manager", reason: "A fourth alternate trimmed past three." },
+    ];
     answer.neighbors = ["Senior Marketing Manager", "Community Manager", "Producer", "QA Tester", "Brand Manager"];
     answer.person.displayName = "";
     answer.person.yearsExperience = "unknown";
     const map = parseCareerMapOutput(JSON.stringify(answer), EXAMPLE_CAREER_MAP_INPUT);
     expect(map.gaps).toHaveLength(4);
-    expect(map.alternates).toHaveLength(2);
+    expect(map.alternates).toHaveLength(3);
     expect(map.neighbors).toEqual([]);
     expect(map.person.displayName).toBeNull();
     expect(map.person.yearsExperience).toBeNull();

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
@@ -41,7 +41,7 @@ export function RemapBrand({ href = "/" }: { href?: string }) {
 export function RemapSiteHeader({ active = null, signedIn = false, primaryAction, hidePrimaryAction = false }: RemapSiteHeaderProps) {
   const primary: NonNullable<RemapSiteHeaderProps["primaryAction"]> = primaryAction ?? {
     href: "/map",
-    label: "Find your new title",
+    label: "Remap my résumé",
     testId: "cta-map-career-nav",
   };
   return (
@@ -80,6 +80,25 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
               {primary.label}
             </a>
           )}
+          <details className="rm-mobile-nav">
+            <summary className="rm-mobile-nav__trigger" aria-label="Open menu">
+              <span aria-hidden="true">Menu</span>
+            </summary>
+            <div className="rm-mobile-nav__panel">
+              {NAV.map((item) => (
+                <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>
+                  {item.label}
+                </a>
+              ))}
+              <a
+                href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"}
+                className="rm-mobile-nav__auth"
+                data-testid="nav-auth-mobile"
+              >
+                {signedIn ? "Dashboard" : "Log in"}
+              </a>
+            </div>
+          </details>
         </div>
       </div>
     </header>

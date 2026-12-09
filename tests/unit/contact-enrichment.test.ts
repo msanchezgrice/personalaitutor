@@ -349,33 +349,20 @@ describe("career map email trigger", () => {
     );
   }
 
-  test("runs once, after the response, and leaves the response unchanged", async () => {
+  test("does not invoke third-party contact enrichment when saving career map email", async () => {
     configure();
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    const calls = mockProvider(async () => { await gate; return CAMEL_RESPONSE; });
+    const calls = mockProvider(() => CAMEL_RESPONSE);
     const map = await newMap();
 
     const res = await postEmail(map.token, EMAIL);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${map.token}` });
-    // Response is complete before the provider is even called.
+    expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${map.token}`, intent: "trial" });
+    await runAfterQueue();
     expect(calls).toHaveLength(0);
-    expect(afterQueue).toHaveLength(1);
-
-    const running = runAfterQueue();
-    release();
-    await running;
-    expect(calls).toHaveLength(1);
-    expect(await getContactEnrichmentByEmail(EMAIL)).toMatchObject({ status: "found", source: "career_map", careerMapId: map.id });
-
-    // Saving the same address again does not trigger a second lookup.
-    const again = await postEmail(map.token, EMAIL);
-    expect(again.status).toBe(200);
-    expect(afterQueue).toHaveLength(0);
+    expect(await getContactEnrichmentByEmail(EMAIL)).toBeNull();
   });
 
-  test("Sec-GPC: 1 is passed through: recorded as skipped_gpc, no provider call", async () => {
+  test("Sec-GPC: 1 leaves no external enrichment call", async () => {
     configure();
     const calls = mockProvider();
     const map = await newMap();
@@ -383,7 +370,7 @@ describe("career map email trigger", () => {
     expect(res.status).toBe(200);
     await runAfterQueue();
     expect(calls).toHaveLength(0);
-    expect((await getContactEnrichmentByEmail(EMAIL))?.status).toBe("skipped_gpc");
+    expect(await getContactEnrichmentByEmail(EMAIL)).toBeNull();
   });
 
   test("not configured: nothing is scheduled", async () => {
@@ -396,23 +383,16 @@ describe("career map email trigger", () => {
 });
 
 describe("sign-up trigger", () => {
-  test("fires once when a profile is first created, not on later loads", async () => {
+  test("does not invoke third-party contact enrichment when creating a profile", async () => {
     configure();
     const calls = mockProvider(() => ({ persons: [] }));
     const userId = `user_enrich_${Date.now()}`;
     const seed = { name: "Jane Doe", email: EMAIL, handleBase: "jane-doe" };
     await runtimeGetBillingAccessState({ userId, seed });
-    await runtimeGetBillingAccessState({ userId, seed });
     await runtimeGetOrCreateProfile({ userId, email: EMAIL });
     await runAfterQueue();
-    expect(calls).toHaveLength(1);
-    expect(await getContactEnrichmentByEmail(EMAIL)).toMatchObject({ source: "signup", learnerProfileId: userId, status: "not_found" });
-
-    // A second new account with the same email is still deduped by the one-lookup rule.
-    resetSignupEnrichmentMemoForTests();
-    await runtimeGetOrCreateProfile({ userId: `${userId}_b`, email: EMAIL });
-    await runAfterQueue();
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+    expect(await getContactEnrichmentByEmail(EMAIL)).toBeNull();
   });
 
   test("a profile created without an email does not trigger", async () => {

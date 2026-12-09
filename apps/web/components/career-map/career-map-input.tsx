@@ -72,9 +72,13 @@ export type CareerMapInputProps = {
   from?: string | null;
   /** `?upload=1` opens the upload flow. */
   startWithUpload?: boolean;
+  /** Optional existing CareerMap token to compare this submission against. */
+  compareToken?: string | null;
 };
 
-export function CareerMapInput({ from = null, startWithUpload = false }: CareerMapInputProps) {
+const COMPARE_TOKEN_RE = /^[A-Za-z0-9_-]{8,200}$/;
+
+export function CareerMapInput({ from = null, startWithUpload = false, compareToken = null }: CareerMapInputProps) {
   const router = useRouter();
   const [mode, setMode] = useState<CareerMapSource>(startWithUpload ? "upload" : "paste");
   const [texts, setTexts] = useState<Record<CareerMapSource, string>>({ paste: "", upload: "", describe: "" });
@@ -103,7 +107,9 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
 
   const text = texts[mode];
   const privacyLine =
-    mode === "describe" ? "What you write is used to draw the map and nothing else." : "Your résumé is used to draw the map and nothing else.";
+    mode === "describe"
+      ? "What you write is used to build your map. It isn't shared or sold, and you can delete it any time."
+      : "Your résumé is used to build your map. It isn't shared or sold, and you can delete it any time.";
   const check = checkCareerMapInput(text);
   const showTextarea = mode !== "upload" || upload !== null;
 
@@ -153,7 +159,11 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
             suppressPixelAutoPageViews();
             deferPixelPageView();
             setPhase("redirecting");
-            router.push(data.mapPath as Route);
+            const destination =
+              compareToken && COMPARE_TOKEN_RE.test(compareToken.trim())
+                ? `/map/compare?a=${encodeURIComponent(compareToken.trim())}&b=${encodeURIComponent(data.token)}`
+                : data.mapPath;
+            router.push(destination as Route);
             return;
           }
           failure = { code: (data as ApiFailure | null)?.error?.code ?? null, status: res.status };
@@ -171,7 +181,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       setRetryAt(copy.retryAfterSeconds ? Date.now() + copy.retryAfterSeconds * 1000 : null);
       setPhase("form");
     },
-    [router, from],
+    [router, from, compareToken],
   );
 
   // Hero hand-off: read once, clear, maybe start.
@@ -456,7 +466,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
 
       <div className={styles.formFooter}>
         <button type="submit" className="rm-btn rm-btn--primary rm-btn--lg" disabled={!showTextarea || phase === "extracting" || waiting} data-testid="career-map-submit" data-agent-action="generate-career-map">
-          Map my career
+          {compareToken ? "Compare this framing — free" : "Remap my résumé — free"}
         </button>
         <p className={styles.privacy}>Free. No account needed. {privacyLine}</p>
       </div>

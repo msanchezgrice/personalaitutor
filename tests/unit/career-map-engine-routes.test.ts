@@ -317,7 +317,7 @@ describe("POST /api/career-map/[token]/email", () => {
   test("captures the email even when email delivery is not configured", async () => {
     const res = await postEmail(token, "Maya@Example.com");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${token}` });
+    expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${token}`, intent: "trial" });
     const stored = await findCareerMapByToken(token);
     expect(stored?.email).toBe("maya@example.com");
     expect(stored?.mapEmailSentAt).toBeNull();

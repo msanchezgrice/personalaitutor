@@ -99,7 +99,9 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
 
       <section className={`rm-card ${styles.split}`} aria-label="Alternates and gaps">
         <div className={styles.section}>
-          <h2 className="rm-h3">Two other stops on your line</h2>
+          <h2 className="rm-h3">
+            {alternates.length === 1 ? "Another stop on your line" : `${alternates.length} other stops on your line`}
+          </h2>
           <ul className={styles.list}>
             {alternates.map((entry) => (
               <li key={entry.title}>

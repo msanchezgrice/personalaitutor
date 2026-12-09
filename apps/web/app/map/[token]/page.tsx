@@ -2,10 +2,11 @@ import React, { cache } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { CAREER_MAP_COOKIE_NAME, getCareerMapTitle, type CareerMapRecord } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, computeResumeOverlap, getCareerMapTitle, type CareerMapRecord } from "@aitutor/shared";
 import { CareerMapFailedState, CareerMapGeneratingState, CareerMapResult } from "@/components/career-map/career-map-result";
 import { getAuthSeed } from "@/lib/auth";
 import { MODEL_LAB_INTENT_COOKIE, MODEL_LAB_INTENT_VALUE } from "@/lib/model-lab/intent";
+import { CAREER_MAP_RECENT_COOKIE_NAME, parseRecentCareerMapsCookie } from "@/lib/career-map/recent";
 import { findCareerMapByToken } from "@/lib/career-map/store";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
@@ -57,22 +58,39 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   };
 }
 
-async function readModelLabIntent(): Promise<boolean> {
+async function readSessionCookies(): Promise<{
+  ownerToken: string | null;
+  recentTokens: string[];
+  modelLabIntent: boolean;
+}> {
   try {
     const jar = await cookies();
-    return jar.get(MODEL_LAB_INTENT_COOKIE)?.value === MODEL_LAB_INTENT_VALUE;
+    const ownerToken = jar.get(CAREER_MAP_COOKIE_NAME)?.value ?? null;
+    const recentHeader = jar.get(CAREER_MAP_RECENT_COOKIE_NAME)?.value;
+    const recentEntries = recentHeader
+      ? parseRecentCareerMapsCookie(`${CAREER_MAP_RECENT_COOKIE_NAME}=${recentHeader}`)
+      : [];
+    const modelLabIntent = jar.get(MODEL_LAB_INTENT_COOKIE)?.value === MODEL_LAB_INTENT_VALUE;
+    return {
+      ownerToken,
+      recentTokens: recentEntries.map((entry) => entry.token),
+      modelLabIntent,
+    };
   } catch {
-    return false;
+    return { ownerToken: null, recentTokens: [], modelLabIntent: false };
   }
 }
 
-async function readOwnerCookie(): Promise<string | null> {
-  try {
-    const jar = await cookies();
-    return jar.get(CAREER_MAP_COOKIE_NAME)?.value ?? null;
-  } catch {
-    return null;
+async function detectOverlapCompareToken(record: CareerMapRecord, recentTokens: string[]): Promise<string | null> {
+  const candidates = recentTokens.filter((entry) => entry !== record.token).slice(0, 2);
+  for (const candidateToken of candidates) {
+    const candidate = await findCareerMapByToken(candidateToken).catch(() => null);
+    if (!candidate || candidate.status !== "completed" || !candidate.map) continue;
+    if (computeResumeOverlap(record.inputText, candidate.inputText) >= 0.6) {
+      return candidate.token;
+    }
   }
+  return null;
 }
 
 export default async function CareerMapPage({ params }: { params: Promise<{ token: string }> }) {
@@ -83,8 +101,13 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
   if (record.status === "generating") return <CareerMapGeneratingState />;
   if (record.status === "failed" || !record.map) return <CareerMapFailedState reason={record.failureReason} />;
 
-  const [seed, ownerToken, modelLabIntent] = await Promise.all([getAuthSeed().catch(() => null), readOwnerCookie(), readModelLabIntent()]);
+  const [seed, sessionCookies] = await Promise.all([getAuthSeed().catch(() => null), readSessionCookies()]);
   const signedIn = Boolean(seed?.userId);
+  const isRecentOwner =
+    sessionCookies.ownerToken === record.token || sessionCookies.recentTokens.includes(record.token);
+  const overlapCompareToken = isRecentOwner
+    ? await detectOverlapCompareToken(record, sessionCookies.recentTokens)
+    : null;
 
   return (
     <CareerMapResult
@@ -94,9 +117,11 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
       source={record.source}
       hasEmail={Boolean(record.email)}
       signedIn={signedIn}
-      viewer={ownerToken === record.token ? "owner" : "visitor"}
+      viewer={sessionCookies.ownerToken === record.token ? "owner" : "visitor"}
+      isRecentOwner={isRecentOwner}
+      overlapCompareToken={overlapCompareToken}
       shareUrl={`${getSiteUrl()}/map/${encodeURIComponent(record.token)}`}
-      modelLabIntent={modelLabIntent}
+      modelLabIntent={sessionCookies.modelLabIntent}
     />
   );
 }

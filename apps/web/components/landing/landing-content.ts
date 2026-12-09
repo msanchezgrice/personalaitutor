@@ -11,15 +11,17 @@
 export const LANDING_META_TITLE = "Find Your New Job Title for the AI Era | My AI Skill Tutor";
 
 export const LANDING_HERO = {
-  kicker: "For people whose job title is disappearing",
-  titleLead: "Your experience isn't obsolete. It's",
-  titleAccent: "unmapped.",
-  lede: "Tell us what you did before. We map it to the AI-era job it fits, then help you prove it in public: a live site, a model that writes in your voice, and a build log.",
+  kicker: "For experienced professionals moving into AI-era work",
+  titleLead: "You don't have an experience problem. You have a",
+  titleAccent: "positioning problem.",
+  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé. In 10 to 30 seconds, we translate your experience into AI-era roles you already qualify to grow into, rewrite how you talk about it, and show you the one live project that proves it.",
   formLabel: "What did you do before?",
-  placeholder: "Paste your résumé, or describe your last job in a few lines",
-  submitLabel: "Map my career",
+  placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
+  submitLabel: "Remap my résumé — free",
   uploadLabel: "Upload résumé (PDF or Word)",
-  note: "Free. No account needed. Takes about a minute.",
+  sampleLabel: "See a sample Career Map →",
+  note: "PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.",
+  trustStrip: "Built for people who have run the real thing: plants, fleets, city programs, fraud queues, case files, front offices.",
   mapCaption: "Example: Maya, a game-studio marketing manager, remapped to Go-to-Market Engineer.",
 } as const;
 
@@ -43,20 +45,23 @@ export const LANDING_STATS: readonly LandingStat[] = [
 
 export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
 
+export const LANDING_HOW_HEADING = "Remap. Polish. Show live proof.";
+export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into evidence a hiring manager can open and check.";
+
 export const LANDING_STEPS = [
   {
-    title: "1. Tell us what you did",
-    body: "Paste your résumé or describe your last job. We read what you actually did, line by line, and ignore the title.",
+    title: "1. Remap",
+    body: "Extract what you actually ran — investigations, field systems, audits, budgets, teams — and translate it into four matching AI-era roles, what counted from your résumé, before-and-after bullets, and exact LinkedIn and Indeed search strings.",
     dot: "old",
   },
   {
-    title: "2. We translate it",
-    body: "Each thing you did is matched to the AI-era skill it has become, with the line from your résumé that backs it up.",
+    title: "2. Polish",
+    body: "A short, targeted two-week checklist of the exact skills between you and the job (about 30 minutes each). We don't waste your time teaching basics you already know.",
     dot: "new",
   },
   {
-    title: "3. You get a new title and a route",
-    body: "One title that fits best, two alternates, the gaps to close, and the three pieces of proof that will make it believable.",
+    title: "3. Show live proof",
+    body: "Leave with one real, working project in your own field plus a verified skill badge and live proof page — not another generic chatbot or weekend tutorial.",
     dot: "arrived",
   },
 ] as const;
@@ -126,12 +131,12 @@ export const LANDING_PRICING = {
     title: "Career map",
     price: "Free",
     features: [
-      "Your new title and two alternates",
-      "Every skill translated, with the résumé line behind it",
-      "The gaps to close and what to build first",
-      "A link to your map you can keep and share",
+      "Your best-fit role and three alternate paths",
+      "What counted from your résumé, before/after bullets, and job search strings",
+      "A targeted two-week polish plan and concrete live project blueprint",
+      "A private link to your map you can keep, share, or delete any time",
     ],
-    cta: "Map my career",
+    cta: "Remap my résumé",
   },
   paid: {
     title: "Career Builder",
@@ -187,6 +192,6 @@ export const LANDING_GUIDES = {
 
 export const LANDING_FINAL = {
   heading: "Find your new title",
-  body: "Paste your résumé and see where your experience goes next. It takes about a minute and costs nothing.",
-  cta: "Map my career",
+  body: "Paste your résumé and see where your experience goes next. Takes 10 to 30 seconds and costs nothing.",
+  cta: "Remap my résumé — free",
 } as const;

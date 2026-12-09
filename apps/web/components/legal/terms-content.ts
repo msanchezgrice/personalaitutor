@@ -72,7 +72,7 @@ const sections: LegalSection[] = [
         kind: "list",
         items: [
           `There is one paid plan, "${PLAN_NAME}". You can pay ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}, or the price shown at checkout if it is different.`,
-          `Both the monthly and the yearly option start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial. Payments are handled by Stripe.`,
+          `Both the monthly and the yearly option start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial. Payments are handled by Stripe. We also email you a reminder before the trial ends.`,
           `If you do not cancel before the trial ends, your card is charged when the trial ends: $49.99 on the monthly option, then again every month after that, or $299 on the yearly option, then again every year after that. This continues until you cancel.`,
           "If you cancel before the trial ends, you are not charged.",
           [

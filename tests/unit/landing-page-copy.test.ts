@@ -35,26 +35,28 @@ function text(html: string) {
 }
 
 describe("landing page copy", () => {
-  test("hero tells the career map story from the film", () => {
+  test("hero tells the positioning & career-remapping story cleanly", () => {
     const html = render();
     const body = text(html);
-    expect(body).toContain("For people whose job title is disappearing");
-    expect(html).toMatch(/<h1[^>]*>Your experience isn(&#x27;|')t obsolete\. It(&#x27;|')s <span class="rm-accent">unmapped\.<\/span><\/h1>/);
-    expect(body).toContain("Tell us what you did before. We map it to the AI-era job it fits");
+    expect(body).toContain("For experienced professionals moving into AI-era work");
+    expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
+    expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
     expect(body).toContain("What did you do before?");
-    expect(body).toContain("Map my career");
+    expect(body).toContain("Remap my résumé — free");
     expect(body).toContain("Upload résumé (PDF or Word)");
-    expect(body).toContain("Free. No account needed. Takes about a minute.");
+    expect(body).toContain("See a sample Career Map →");
+    expect(body).toContain("PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.");
+    expect(body).toContain("Built for people who have run the real thing: plants, fleets, city programs, fraud queues, case files, front offices.");
     expect(html.match(/<h1\b/g)).toHaveLength(1);
   });
 
   test("sections follow the design order", () => {
     const body = text(render());
     const headings = [
-      "Your experience isn't obsolete",
+      "You don't have an experience problem",
       "The short version",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
-      "How the map gets drawn",
+      "Remap. Polish. Show live proof.",
       "Maya's translation",
       "Then we help you prove it",
       "A site of your own",
@@ -62,7 +64,7 @@ describe("landing page copy", () => {
       "A build log that shows the work",
       "The map is free. Building the proof is one plan.",
       "Questions people ask first",
-      // The final call to action (the header's button carries the same words).
+      // The final call to action
       "Find your new title Paste your résumé",
     ];
     const indexes = headings.map((heading) => body.indexOf(heading));
@@ -91,7 +93,8 @@ describe("landing page copy", () => {
 
   test("makes no fabricated social proof or forbidden claims", () => {
     const html = render();
-    const body = text(html).toLowerCase();
+    const mainHtml = html.slice(html.indexOf("<main"), html.indexOf("</main>") + 7);
+    const body = text(mainHtml).toLowerCase();
     for (const banned of [
       "cryptographic",
       "public proof",

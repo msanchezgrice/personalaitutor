@@ -58,7 +58,7 @@ describe("contact enrichment stays admin-only", () => {
       }
     }
     expect(offenders).toEqual([]);
-    expect(importers.sort()).toEqual(["app/api/career-map/[token]/email/route.ts", "lib/runtime.ts"]);
+    expect(importers).toEqual([]);
   });
 
   test("the triggers return void", () => {

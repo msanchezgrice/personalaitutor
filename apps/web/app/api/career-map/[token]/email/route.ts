@@ -3,9 +3,7 @@ import { jsonError, jsonOk } from "@/lib/runtime";
 import { sendCareerMapEmail } from "@/lib/career-map/email";
 import { CAREER_MAP_EMAIL_LOCKED, captureCareerMapEmail, findCareerMapByToken, markCareerMapEmailSent } from "@/lib/career-map/store";
 import { readCareerMapCookieFromRequest } from "@/lib/career-map-linking";
-import { triggerCareerMapEnrichment } from "@/lib/enrichment/triggers";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
-import { hasGpcSignal } from "@/lib/privacy-signals";
 import { getSiteUrl } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -16,6 +14,7 @@ const RESEND_WINDOW_MS = 10 * 60 * 1000;
 
 const schema = z.object({
   email: z.string().trim().email().max(320),
+  intent: z.enum(["trial", "map_only"]).optional(),
 });
 
 function safeDecode(value: string) {
@@ -73,11 +72,7 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
       });
     }
 
-    // First capture only: contact enrichment runs after the response (admin-only data, see AGENTS.md).
-    if (!existing.email) {
-      triggerCareerMapEnrichment({ email: captured.email, careerMapId: captured.id, gpc: hasGpcSignal(req.headers) });
-    }
-
+    const intent = parsed.data.intent ?? "trial";
     const mapPath = `/map/${encodeURIComponent(captured.token)}`;
     let emailed = false;
 
@@ -106,11 +101,12 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
         funnel: "acquisition_activation",
         career_map_id: captured.id,
         source: captured.source,
+        intent,
         emailed,
       },
     });
 
-    return jsonOk({ captured: true, emailed, mapPath });
+    return jsonOk({ captured: true, emailed, mapPath, intent });
   } catch (error) {
     return jsonError("CAREER_MAP_EMAIL_FAILED", "We could not save your email right now", 500, {
       reason: error instanceof Error ? error.message.slice(0, 300) : "UNKNOWN",
