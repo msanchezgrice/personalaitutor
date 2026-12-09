@@ -8,6 +8,8 @@ vi.mock("@/lib/runtime", () => ({
     { handle: "test-user-0001", name: "Test User" },
     { handle: "quiz-user", name: "Quiz User" },
     { handle: "jane-smith", name: "Jane Smith" },
+    { handle: "audit-user", name: "Audit User" },
+    { handle: "prod-audit-1772511546163", name: "Production Audit User" },
   ],
   runtimeFindUserByHandle: async (handle: string) => ({
     id: `id_${handle}`,
@@ -40,6 +42,26 @@ describe("handle hygiene & sitemap QA filtering", () => {
     expect(isSyntheticOrQaHandle("qa-tester-turned-eval")).toBe(false);
   });
 
+  test("detects internal audit accounts", () => {
+    expect(isSyntheticOrQaHandle("audit-user")).toBe(true);
+    expect(isSyntheticOrQaHandle("audit-user-2")).toBe(true);
+    expect(isSyntheticOrQaHandle("prod-audit-1772511546163")).toBe(true);
+    expect(isSyntheticOrQaHandle("staging-qa-1772511546163")).toBe(true);
+    expect(isSyntheticOrQaHandle("checkout-smoke-1772511546163")).toBe(true);
+
+    expect(isSyntheticOrQaHandle("angela-ward-ai")).toBe(false);
+    expect(isSyntheticOrQaHandle("claudia-iglesias-ai")).toBe(false);
+    expect(isSyntheticOrQaHandle("auditya-rao")).toBe(false);
+    expect(isSyntheticOrQaHandle("audit-specialist-maria")).toBe(false);
+    expect(isSyntheticOrQaHandle("producer-to-pm")).toBe(false);
+  });
+
+  test("the employer talent directory filters the same handles", () => {
+    const runtime = readFileSync(path.resolve(process.cwd(), "apps/web/lib/runtime.ts"), "utf8");
+    expect(runtime).toContain("profile.published && !isSyntheticOrQaHandle(profile.handle)");
+    expect(runtime).toMatch(/runtimeGetTalentByHandle\(handle: string\) \{\n[^\n]*\n\s*if \(isSyntheticOrQaHandle\(handle\)\) return null;/);
+  });
+
   test("excludes synthetic QA handles and their project URLs from sitemap.xml", async () => {
     const urls = (await sitemap()).map((entry) => new URL(entry.url).pathname);
     expect(urls).not.toContain("/u/e2e-flow-user");
@@ -48,6 +70,10 @@ describe("handle hygiene & sitemap QA filtering", () => {
     expect(urls).not.toContain("/u/quiz-user");
     expect(urls).toContain("/u/jane-smith");
     expect(urls).toContain("/u/jane-smith/projects/id_jane-smith-project");
+    expect(urls).not.toContain("/u/audit-user");
+    expect(urls).not.toContain("/u/prod-audit-1772511546163");
+    // The older fictional example is noindexed and stays out of the sitemap.
+    expect(urls.some((url) => url.startsWith("/u/alex-chen-ai"))).toBe(false);
   });
 });
 
