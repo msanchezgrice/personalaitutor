@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Script from "next/script";
+import { versionedAsset } from "@/lib/static-assets";
 import { BRAND_NAME } from "@/lib/site";
 
 type GeminiStaticPageProps = {
@@ -531,7 +532,7 @@ export function GeminiStaticPage({ template, replacements, className, runtime = 
         dangerouslySetInnerHTML={{ __html: html }}
         suppressHydrationWarning
       />
-      {runtime === "full" ? <Script src="/gemini-runtime.js" strategy="afterInteractive" /> : null}
+      {runtime === "full" ? <Script src={versionedAsset("/gemini-runtime.js")} strategy="afterInteractive" /> : null}
     </>
   );
 }

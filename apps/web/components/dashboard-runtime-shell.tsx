@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Script from "next/script";
+import { versionedAsset } from "@/lib/static-assets";
 import type { DashboardRuntimeBootstrap } from "@/app/dashboard/_lib";
 import { DashboardRoutePrefetcher } from "@/components/dashboard-route-prefetcher";
 import { DashboardRouteHydrator } from "@/components/dashboard-route-hydrator";
@@ -347,7 +348,7 @@ export function DashboardShell({
         </div>
         {lockOverlay}
       </div>
-      <Script src="/gemini-runtime.js" strategy="afterInteractive" />
+      <Script src={versionedAsset("/gemini-runtime.js")} strategy="afterInteractive" />
     </>
   );
 }

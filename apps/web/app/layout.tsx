@@ -19,6 +19,7 @@ import { attributionCaptureScript } from "@/lib/attribution";
 import { buildGoogleTagInitScript } from "@/lib/google-ads";
 import { themeBootScript } from "@/lib/theme-script";
 import { LEARNER_SITE_HEADER } from "@/lib/learner-sites";
+import { versionedAsset } from "@/lib/static-assets";
 import { adTagsAllowed, buildAsyncScriptLoader, guardAdTagScript } from "@/lib/privacy-signals";
 import "./remap.css";
 import "./globals.css";
@@ -250,7 +251,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap"
         />
-        <link id="app-shared-stylesheet" rel="stylesheet" href="/styles.css" fetchPriority="high" />
+        <link id="app-shared-stylesheet" rel="stylesheet" href={versionedAsset("/styles.css")} fetchPriority="high" />
         {needsIconFont ? (
           <link rel="stylesheet" href={FONT_AWESOME_CSS} />
         ) : (

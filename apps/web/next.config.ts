@@ -10,8 +10,14 @@ try {
   // Local root-level env is optional.
 }
 
+// The build's commit, used as ?v= on hand-written /public files (lib/static-assets.ts).
+const staticAssetVersion = (process.env.VERCEL_GIT_COMMIT_SHA || "").trim().slice(0, 12);
+
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  env: {
+    NEXT_PUBLIC_STATIC_ASSET_VERSION: staticAssetVersion,
+  },
   typedRoutes: true,
   outputFileTracingRoot: repoRoot,
   poweredByHeader: false,
@@ -47,6 +53,14 @@ const config: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains; preload" },
         ],
       },
+      // Versioned copies of the shared stylesheet and the dashboard runtime: the
+      // ?v= value changes with every deploy, so they can be kept for a year.
+      // Requests without ?v= keep Vercel's default revalidation.
+      ...["/styles.css", "/gemini-runtime.js"].map((source) => ({
+        source,
+        has: [{ type: "query" as const, key: "v" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      })),
       {
         // A map URL carries the token that opens the map. Leaving a map page
         // must not hand that URL on as the referrer, not even same-origin:
