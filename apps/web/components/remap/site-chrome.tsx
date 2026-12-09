@@ -16,7 +16,7 @@ type RemapSiteHeaderProps = {
   /** When true the secondary action becomes "Dashboard" instead of "Log in". */
   signedIn?: boolean;
   /** Replace the primary call to action (default: "Find your new title" -> /map). */
-  primaryAction?: { href: string; label: string; testId?: string };
+  primaryAction?: { href: string; label: string; testId?: string; agentAction?: string };
   /** Hide the primary action, e.g. on /map itself. */
   hidePrimaryAction?: boolean;
 };
@@ -39,21 +39,26 @@ export function RemapBrand({ href = "/" }: { href?: string }) {
 }
 
 export function RemapSiteHeader({ active = null, signedIn = false, primaryAction, hidePrimaryAction = false }: RemapSiteHeaderProps) {
-  const primary = primaryAction ?? { href: "/map", label: "Find your new title", testId: "cta-map-career-nav" };
+  const primary: NonNullable<RemapSiteHeaderProps["primaryAction"]> = primaryAction ?? {
+    href: "/map",
+    label: "Find your new title",
+    testId: "cta-map-career-nav",
+  };
   return (
     <header className="rm-header">
       <div className="rm-container rm-header__inner">
         <RemapBrand />
         <nav className="rm-nav" aria-label="Main">
-          {/* The header button is hidden on phones; this keeps a way in for returning users. */}
-          <a href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"} className="rm-nav__auth" data-testid="nav-auth-mobile">
-            {signedIn ? "Dashboard" : "Log in"}
-          </a>
           {NAV.map((item) => (
             <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>
               {item.label}
             </a>
           ))}
+          {/* The header's Log in button is hidden on phones; this keeps a way in for
+              returning users. Last and unstyled, so it never reads as the current page. */}
+          <a href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"} className="rm-nav__auth" data-testid="nav-auth-mobile">
+            {signedIn ? "Dashboard" : "Log in"}
+          </a>
         </nav>
         <div className="rm-header__actions">
           {signedIn ? (
@@ -70,7 +75,7 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
               href={primary.href}
               className="rm-btn rm-btn--primary rm-btn--sm"
               data-testid={primary.testId ?? "cta-map-career-nav"}
-              data-agent-action="start-career-map"
+              data-agent-action={primary.agentAction ?? "start-career-map"}
             >
               {primary.label}
             </a>

@@ -521,8 +521,6 @@
   }
   .rm .rm-nav .rm-nav__auth {
     display: inline;
-    color: var(--rm-green-deep);
-    font-weight: 600;
   }
 }
 @media (max-width: 560px) {

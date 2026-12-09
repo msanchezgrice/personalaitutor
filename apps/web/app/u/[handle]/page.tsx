@@ -738,7 +738,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 <div className="space-y-4 text-sm text-gray-300">
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4">
                     <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-500">Public URL</div>
-                    <div className="break-all">{`${getSiteUrl()}/u/${profile.handle}`}</div>
+                    <div className="break-all">{learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published }) ?? `${getSiteUrl()}/u/${profile.handle}`}</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4">
                     <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-500">Profile handle</div>

@@ -1,19 +1,10 @@
 /*
- * /learn and /tools header: the site header (RemapSiteHeader) plus one row of
- * guide collections. Fixed, so the learn pages keep their top padding.
+ * /learn and /tools: one row of guide collections under the site header
+ * (RemapSiteHeader). In the page flow, not fixed: it scrolls away and only
+ * the site header stays.
  */
-.wrap {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  min-height: 0;
-  background: transparent;
-}
-
 .tabs {
-  background: rgba(246, 248, 247, 0.96);
+  background: var(--rm-surface);
   border-bottom: 1.5px solid var(--rm-hairline);
 }
 
@@ -21,7 +12,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-block: 8px;
+  padding-block: 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -43,16 +34,16 @@
   text-decoration: none;
 }
 
-.wrap a.tab {
+.tabs a.tab {
   color: var(--rm-body);
 }
 
-.wrap a.tab:hover {
+.tabs a.tab:hover {
   color: var(--rm-green-ink);
   border-color: var(--rm-green-deep);
 }
 
-.wrap a.tabActive {
+.tabs a.tabActive {
   color: var(--rm-green-ink);
   border-color: var(--rm-green);
   background: var(--rm-green-wash);

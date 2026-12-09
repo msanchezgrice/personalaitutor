@@ -15,20 +15,20 @@ type LearningHeaderProps = {
 };
 
 /**
- * Header for /learn, guide pages and /tools: the same site header as the
- * home page, /map and /remapped (logo, nav, "Find your new title"), plus one
- * scrollable row of guide collections. Replaces the older two-row header that
- * overlapped itself on phones (QA 2026-12-09 #10).
+ * Header for /learn, guide pages and /tools: the same sticky site header as
+ * the home page, /map and /remapped, then one scrollable row of guide
+ * collections that scrolls away with the page. Render it inside the page's
+ * `.rm` wrapper so the header sticks for the whole page and never covers the
+ * content under it (QA 2026-12-09 #10, #33).
  */
 export function LearningHeader({ active = "learning", activeTab = null, secondaryAction }: LearningHeaderProps) {
   const collections = getLearningCollections();
   const tabClass = (isActive: boolean) => (isActive ? `${styles.tab} ${styles.tabActive}` : styles.tab);
 
   return (
-    // Inline: .rm sets a page background and min-height for full pages.
-    <div className={`rm ${styles.wrap}`} style={{ minHeight: 0, background: "transparent" }} data-testid="learning-header">
+    <>
       <RemapSiteHeader active={active === "learning" ? "guides" : null} />
-      <div className={styles.tabs}>
+      <div className={styles.tabs} data-testid="learning-header">
         <nav className={`rm-container ${styles.tabsInner}`} aria-label="Guide collections">
           <a href="/learn#latest" className={tabClass(activeTab === "start-here")} aria-current={activeTab === "start-here" ? "page" : undefined}>
             Start here
@@ -50,6 +50,6 @@ export function LearningHeader({ active = "learning", activeTab = null, secondar
           ) : null}
         </nav>
       </div>
-    </div>
+    </>
   );
 }
