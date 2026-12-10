@@ -10,7 +10,9 @@ import { createProject, resetStateForTests, upsertUserProfile } from "@aitutor/s
  * the learner's private "before -> now" title pair.
  */
 
-const { authSeedMock, getProofSiteMock, isProofSiteLiveMock, getWebsiteMock } = vi.hoisted(() => ({
+const { authSeedMock, getProofSiteMock, isProofSiteLiveMock, getWebsiteMock, latestMapMock, mapTitleMock } = vi.hoisted(() => ({
+  latestMapMock: vi.fn(async () => null as unknown),
+  mapTitleMock: vi.fn(() => null as string | null),
   authSeedMock: vi.fn(async () => null as { userId: string } | null),
   getProofSiteMock: vi.fn(async () => null as unknown),
   isProofSiteLiveMock: vi.fn(async () => false),
@@ -20,6 +22,14 @@ vi.mock("@/lib/auth", () => ({ getAuthSeed: authSeedMock }));
 vi.mock("@/lib/proof/site-store", () => ({ getProofSite: getProofSiteMock }));
 vi.mock("@/lib/proof/site-publication", () => ({ isProofSiteLive: isProofSiteLiveMock }));
 vi.mock("@/lib/proof/website-store", () => ({ getProofWebsiteConfig: getWebsiteMock }));
+vi.mock("@/lib/career-map/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/career-map/store")>()),
+  getLatestCareerMapForProfile: latestMapMock,
+}));
+vi.mock("@/lib/proof/website-page-data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/proof/website-page-data")>()),
+  careerMapPostedTitle: mapTitleMock,
+}));
 vi.stubGlobal("React", React);
 
 import { generateMetadata as profileMetadata } from "@/app/u/[handle]/page";
@@ -100,6 +110,17 @@ describe("profile share image", () => {
     expect(html).toContain("Share Builder");
     expect(html).toContain("AI Support Operations Lead");
     expect(html).not.toContain("Retail Store Manager");
+  });
+
+  test("with no live site, the image uses the Career Map's posted title, as the page does", async () => {
+    const { profile } = seed();
+    getProofSiteMock.mockResolvedValue(null);
+    latestMapMock.mockResolvedValue({ map: { primary: {} } });
+    mapTitleMock.mockReturnValue("AI Support Operations Manager");
+    expect(await publicProfileShareTitle(profile)).toBe("AI Support Operations Manager");
+    latestMapMock.mockResolvedValue(null);
+    mapTitleMock.mockReturnValue(null);
+    expect(await publicProfileShareTitle(profile)).toBe("Support Operations Specialist");
   });
 
   test("a draft proof site never reaches the image: the profile headline is used", async () => {
