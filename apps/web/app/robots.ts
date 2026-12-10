@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/employers", "/employers/talent", "/u/", "/map", "/remapped"],
+        allow: ["/", "/employers", "/employers/talent", "/u/", "/map", "/pricing", "/remapped"],
         // "/map/" holds tokenised personal career maps; "/map" itself (the input page) stays crawlable.
         disallow: ["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/", "/emails"],
       },

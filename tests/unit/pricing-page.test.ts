@@ -1,0 +1,101 @@
+import * as React from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+const { mockGetAuthSeed } = vi.hoisted(() => ({
+  mockGetAuthSeed: vi.fn(),
+}));
+
+vi.mock("@/lib/auth", () => ({ getAuthSeed: mockGetAuthSeed }));
+vi.mock("@/lib/runtime", () => ({
+  runtimeListTalent: async () => [],
+  runtimeFindUserByHandle: async () => null,
+  runtimeListProjectsByUser: async () => [],
+}));
+
+import PricingPage, { metadata } from "@/app/pricing/page";
+import sitemap from "@/app/sitemap";
+import robots from "@/app/robots";
+import { SignUpPricingPanel } from "../../apps/web/app/sign-up/sign-up-offer-panels";
+import { CAREER_MAP_SIGNED_IN_HREF, PRICING_MONTHLY_SIGNUP_HREF, PRICING_SIGNUP_HREF } from "@/lib/career-map/constants";
+
+vi.stubGlobal("React", React);
+
+afterEach(() => {
+  mockGetAuthSeed.mockReset();
+});
+
+describe("/pricing page", () => {
+  test("exports indexable canonical metadata", () => {
+    expect(metadata.title).toBe("Pricing | My AI Skill Tutor");
+    expect(metadata.alternates?.canonical).toBe("/pricing");
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+    expect(String(metadata.description)).toContain("$99");
+    expect(String(metadata.description)).toContain("$49.99/mo");
+    expect(String(metadata.description).length).toBeLessThanOrEqual(160);
+  });
+
+  test("renders single h1, free map + $99 90-day pass + monthly fallback, and JSON-LD", async () => {
+    mockGetAuthSeed.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await PricingPage());
+
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    const plansSection = html.split('data-testid="pricing-plans"')[1]?.split("</section>")[0] ?? "";
+    expect(plansSection.match(/<h2\b/g)).toHaveLength(2);
+    expect(plansSection).not.toContain("<h3");
+    expect(html).toContain('data-testid="pricing-page"');
+    expect(html).toContain('data-testid="pricing-plans"');
+    expect(html).toContain("90-Day Career Switch");
+    expect(html).toContain("$99");
+    expect(html).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
+    expect(html).toContain(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
+    expect(html).toContain(PRICING_MONTHLY_SIGNUP_HREF.replace(/&/g, "&amp;"));
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).not.toMatch(/Miguel\s+Sanchez/i);
+  });
+
+  test("signed-in visitors get Career Builder CTA on /pricing", async () => {
+    mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Alex" });
+    const html = renderToStaticMarkup(await PricingPage());
+    expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
+    expect(html).toContain("Open Career Builder");
+    expect(html).toContain('data-testid="nav-dashboard"');
+  });
+
+  test("is wired into sitemap, robots, proxy public routes, and navigation", async () => {
+    const urls = (await sitemap()).map((entry) => new URL(entry.url).pathname);
+    expect(urls).toContain("/pricing");
+
+    const rules = robots().rules;
+    const rule = Array.isArray(rules) ? rules[0] : rules;
+    expect([rule.allow].flat()).toContain("/pricing");
+
+    const proxy = readFileSync(path.resolve(process.cwd(), "apps/web/proxy.ts"), "utf8");
+    expect(proxy).toContain('"/pricing"');
+
+    const chrome = readFileSync(path.resolve(process.cwd(), "apps/web/components/remap/site-chrome.tsx"), "utf8");
+    expect(chrome).toContain('href: "/pricing"');
+    expect(chrome).toContain('<a href="/pricing">');
+  });
+});
+
+describe("sign-up pricing plan continuity", () => {
+  test("highlights the selected monthly or annual plan when plan query param is set", () => {
+    const monthlyHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel, { plan: "month" }));
+    expect(monthlyHtml).toContain("Monthly · $49.99/mo · 7-day free trial");
+    expect(monthlyHtml).toContain("Free for 7 days, then $49.99/mo");
+    expect(monthlyHtml).toContain("Monthly: $49.99/mo with a 7-day trial");
+
+    const annualHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel, { plan: "year" }));
+    expect(annualHtml).toContain("Annual · $299/yr · 7-day free trial");
+    expect(annualHtml).toContain("Free for 7 days, then $299/yr");
+    expect(annualHtml).toContain("Annual: $299/yr with a 7-day trial");
+
+    const defaultHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel));
+    expect(defaultHtml).toContain("90-Day Career Switch · $99 one-time");
+  });
+});

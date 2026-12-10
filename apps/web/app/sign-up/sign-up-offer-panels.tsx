@@ -66,15 +66,31 @@ const PLAN_PIECES = [
   },
 ] as const;
 
-export function SignUpPricingPanel() {
+export function SignUpPricingPanel({ plan = null }: { plan?: string | null } = {}) {
+  const isMonthly = plan === "month";
+  const isAnnual = plan === "year";
+  const chip = isMonthly
+    ? "Monthly · $49.99/mo · 7-day free trial"
+    : isAnnual
+      ? "Annual · $299/yr · 7-day free trial"
+      : "90-Day Career Switch · $99 one-time";
+  const lede = isMonthly
+    ? "Free Career Map · Free for 7 days, then $49.99/mo (card required at checkout, cancel anytime). Prefer one-time? $99 for 90 days."
+    : isAnnual
+      ? "Free Career Map · Free for 7 days, then $299/yr (card required at checkout, cancel anytime). Prefer one-time? $99 for 90 days."
+      : "Free Career Map · $99 for 90 days when you're ready. No subscription, and your earned badges stay verifiable forever.";
+  const priceLine = isMonthly
+    ? "Monthly: $49.99/mo with a 7-day trial · cancel anytime. Or switch to the 90-Day Career Switch ($99 one-time · no subscription) at checkout."
+    : isAnnual
+      ? "Annual: $299/yr with a 7-day trial · cancel anytime. Or switch to the 90-Day Career Switch ($99 one-time · no subscription) at checkout."
+      : PRICE_LINE;
+
   return (
     <section className="min-w-0 max-w-xl space-y-4 sm:space-y-6" data-testid="sign-up-from-pricing">
-      <span className={CHIP}>90-Day Career Switch · $99 one-time</span>
+      <span className={CHIP}>{chip}</span>
       <div className="space-y-3 sm:space-y-4">
         <h1 className={H1}>Your experience isn&apos;t obsolete. Build the proof.</h1>
-        <p className={LEDE}>
-          Free Career Map · $99 for 90 days when you&apos;re ready. No subscription, and your earned badges stay verifiable forever.
-        </p>
+        <p className={LEDE}>{lede}</p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
         {PLAN_PIECES.map((piece) => (
@@ -85,7 +101,7 @@ export function SignUpPricingPanel() {
         ))}
       </ol>
       <p className="text-sm leading-6 text-slate-600" data-testid="sign-up-from-pricing-line">
-        {PRICE_LINE}
+        {priceLine}
       </p>
     </section>
   );

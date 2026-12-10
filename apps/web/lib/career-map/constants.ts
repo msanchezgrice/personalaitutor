@@ -13,6 +13,11 @@ export const CAREER_MAP_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproo
  */
 export const PRICING_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=pricing";
 
+/** Where the monthly fallback pricing link sends a visitor. */
+export const PRICING_MONTHLY_SIGNUP_HREF =
+  "/sign-up?redirect_url=%2Fdashboard%3Freturn_to%3D%252Fdashboard%252Fproof%26plan%3Dmonth&from=pricing&plan=month";
+export const PRICING_MONTHLY_SIGNED_IN_HREF = "/dashboard?return_to=%2Fdashboard%2Fproof&plan=month";
+
 /** Where the same call to action sends a signed-in visitor. */
 export const CAREER_MAP_SIGNED_IN_HREF = "/dashboard/proof";
 

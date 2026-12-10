@@ -26,7 +26,7 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
   { key: "proof", href: "/#proof", label: "Proof" },
   { key: "remapped", href: "/remapped", label: "Remapped" },
   { key: "gallery", href: "/gallery", label: "Gallery" },
-  { key: "pricing", href: "/#pricing", label: "Pricing" },
+  { key: "pricing", href: "/pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
 ];
 
@@ -110,6 +110,7 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
           {BRAND_NAME}
         </span>
         <a href="/map">Career map</a>
+        <a href="/pricing">Pricing</a>
         <a href="/remapped">Remapped</a>
         <a href="/learn">Guides</a>
         <a href="/gallery">Sites learners built</a>

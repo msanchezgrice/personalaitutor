@@ -35,7 +35,7 @@ function safeRedirect(input?: string) {
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect_url?: string; from?: string | string[] }>;
+  searchParams: Promise<{ redirect_url?: string; from?: string | string[]; plan?: string | string[] }>;
 }) {
   const params = await searchParams;
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
@@ -47,8 +47,13 @@ export default async function SignUpPage({
   const fromParam = Array.isArray(params?.from) ? params?.from[0] : params?.from;
   const fromAssessment = fromParam === "assessment";
   const fromValue = signUpFromValue(params?.from);
+  const planValue = signUpFromValue(params?.plan);
   const offerPanel =
-    fromValue === "model_lab" ? <SignUpModelLabPanel /> : fromValue === "pricing" ? <SignUpPricingPanel /> : null;
+    fromValue === "model_lab" ? (
+      <SignUpModelLabPanel />
+    ) : fromValue === "pricing" ? (
+      <SignUpPricingPanel plan={planValue} />
+    ) : null;
 
   return (
     <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] px-4 py-6 sm:px-6 sm:py-10">

@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const urls = new Set<string>([
     `${appBaseUrl}/`,
     `${appBaseUrl}/map`,
+    `${appBaseUrl}/pricing`,
     `${appBaseUrl}/remapped`,
     `${appBaseUrl}/gallery`,
     `${appBaseUrl}/employers`,
@@ -84,6 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 function sitemapPriority(url: string): number {
   if (url === `${appBaseUrl}/`) return 1;
   if (url === `${appBaseUrl}/map`) return 0.9;
+  if (url === `${appBaseUrl}/pricing`) return 0.85;
   if (url === `${appBaseUrl}/learn` || url === `${appBaseUrl}/remapped`) return 0.8;
   if (url.startsWith(`${appBaseUrl}/learn/`) || url.startsWith(`${appBaseUrl}/remapped/`)) return 0.75;
   return 0.7;
