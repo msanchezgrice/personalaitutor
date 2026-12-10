@@ -7,6 +7,25 @@ import { draftProofSite } from "@/lib/proof/site-draft";
 export const maxDuration = 120;
 
 /**
+ * One log line per failed draft: reason code, model and attempt count. Only
+ * the coded prefix of the error is logged (e.g. PROOF_SITE_DRAFT_INVALID_OUTPUT:bio
+ * or OPENAI_RESPONSE_FAILED:500), never the person's text or the model's text.
+ */
+function logDraftFailure(error: unknown, reason: string) {
+  const details = (error && typeof error === "object" ? error : {}) as { model?: unknown; attempts?: unknown };
+  const code =
+    reason
+      .split(":")
+      .slice(0, 2)
+      .join(":")
+      .replace(/[^A-Za-z0-9_.:-]/g, "_")
+      .slice(0, 80) || "UNKNOWN";
+  const model = typeof details.model === "string" ? details.model.replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 60) : "unknown";
+  const attempts = typeof details.attempts === "number" ? details.attempts : "unknown";
+  console.warn(`[proof-site-draft] failed reason=${code} model=${model} attempts=${attempts}`);
+}
+
+/**
  * Drafts the site copy from the learner's latest career map. Does not save:
  * the editor fills the form and the learner saves with PUT /api/proof/site.
  * Hard failure on any LLM problem; nothing is invented to fill the gap.
@@ -34,6 +53,7 @@ export async function POST(req: NextRequest) {
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "UNKNOWN";
+      logDraftFailure(error, reason);
       const code = reason.startsWith("OPENAI_CONFIG_MISSING") ? "OPENAI_CONFIG_MISSING" : "PROOF_SITE_DRAFT_FAILED";
       return jsonError(code, "Unable to draft your site right now", 502, {
         reason: reason.slice(0, 300),

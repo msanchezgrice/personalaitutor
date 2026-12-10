@@ -20,6 +20,7 @@ export {
   extractOpenAiOutputText,
   parseOpenAiStreamBuffer,
   resolveOpenAiModel,
+  resolveOpenAiWritingModel,
   streamOpenAiResponses,
   type OpenAiResponsesPayload,
   type OpenAiStreamEvent,

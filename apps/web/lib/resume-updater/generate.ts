@@ -1,14 +1,14 @@
 import "server-only";
 
 import type { CareerRoleFamily } from "@aitutor/shared";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponses, resolveOpenAiWritingModel } from "@/lib/openai-responses";
 import { evaluateResumeUpdaterOutput, type ResumeUpdaterRow } from "./evaluate";
 import type { ResumeUpdaterLine } from "./input";
 import { RESUME_UPDATER_MAX_OUTPUT_TOKENS, buildResumeUpdaterPrompt } from "./prompt";
 
 /**
  * One model call for the résumé updater, same provider, client and model as
- * the Career Map (`callOpenAiResponses`, `resolveOpenAiModel`, JSON output).
+ * the Career Map (`callOpenAiResponses`, `resolveOpenAiWritingModel`, JSON output).
  * An answer that cannot be used is retried once with the problems named; a
  * second failure throws `RESUME_UPDATER_INVALID_OUTPUT`. A missing key throws
  * `OPENAI_CONFIG_MISSING`; upstream errors (`OPENAI_RESPONSE_FAILED:*`,
@@ -38,7 +38,7 @@ export async function generateResumeUpdate(input: {
   lines: readonly ResumeUpdaterLine[];
   families: readonly CareerRoleFamily[];
 }): Promise<{ rows: ResumeUpdaterRow[]; model: string; dropped: number }> {
-  const model = resolveOpenAiModel();
+  const model = resolveOpenAiWritingModel();
   const first = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt(input), model, 0.2), input);
   if (first.ok) return { rows: first.rows, model, dropped: first.dropped };
 

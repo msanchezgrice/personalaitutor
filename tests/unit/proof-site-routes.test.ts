@@ -280,6 +280,24 @@ describe("POST /api/proof/site/draft", () => {
     expect(json).not.toHaveProperty("draft");
   });
 
+  test("a failed draft logs one line with the reason code, model and attempts, and no draft text", async () => {
+    seedUser();
+    mocks.getLatestCareerMapForProfile.mockResolvedValue(mapRecord());
+    const failure = Object.assign(new Error("PROOF_SITE_DRAFT_INVALID_OUTPUT:UNGROUNDED_NUMBER"), { model: "gpt-4.1-mini", attempts: 3 });
+    mocks.draftProofSite.mockRejectedValue(failure);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const response = await DRAFT(request("POST", {}, "/api/proof/site/draft"));
+      expect(response.status).toBe(502);
+      const lines = warn.mock.calls.map((call) => call.map(String).join(" ")).filter((line) => line.includes("proof-site-draft"));
+      expect(lines).toEqual(["[proof-site-draft] failed reason=PROOF_SITE_DRAFT_INVALID_OUTPUT:UNGROUNDED_NUMBER model=gpt-4.1-mini attempts=3"]);
+      const logged = warn.mock.calls.flat().map(String).join(" ");
+      for (const fact of ["Pat Rivera", "Planned 4 global game launches", "Senior Marketing Manager"]) expect(logged).not.toContain(fact);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   test("a missing key maps to OPENAI_CONFIG_MISSING", async () => {
     seedUser();
     mocks.getLatestCareerMapForProfile.mockResolvedValue(mapRecord());

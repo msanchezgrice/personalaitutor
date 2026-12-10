@@ -21,6 +21,16 @@ export function resolveOpenAiModel() {
   return process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
 }
 
+/**
+ * Model for short rewriting jobs where wording quality matters and volume is
+ * low (résumé line updates, proof site copy). The small default model tends
+ * to hand lines back unchanged; this one rewrites them. Override with
+ * OPENAI_WRITING_MODEL.
+ */
+export function resolveOpenAiWritingModel() {
+  return process.env.OPENAI_WRITING_MODEL ?? "gpt-4.1";
+}
+
 export function extractOpenAiOutputText(data: OpenAiResponsesPayload) {
   const fromOutputText = typeof data.output_text === "string" ? data.output_text.trim() : "";
   if (fromOutputText) return fromOutputText;
