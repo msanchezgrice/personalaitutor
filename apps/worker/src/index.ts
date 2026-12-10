@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  DEFAULT_MEMORY_REFRESH_MAX_AGE_MS,
   DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS,
   maxTimestampByProfileId,
+  parseNonNegativeMs,
   selectProfilesNeedingMemoryRefresh,
 } from "./memory-refresh-policy.js";
 import {
@@ -59,14 +61,11 @@ const workerId = process.env.WORKER_ID ?? `worker_${Math.random().toString(36).s
 const claimLimit = Number(process.env.CLAIM_LIMIT ?? "5");
 const pollMs = Number(process.env.WORKER_POLL_MS ?? "2500");
 const schedulerMs = Number(process.env.SCHEDULER_POLL_MS ?? "60000");
-const memoryRefreshMinIntervalMs = (() => {
-  const parsed = Number(process.env.MEMORY_REFRESH_MIN_INTERVAL_MS ?? String(DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS;
-})();
-const newsRefreshMinIntervalMs = (() => {
-  const parsed = Number(process.env.NEWS_REFRESH_MIN_INTERVAL_MS ?? String(6 * 60 * 60 * 1000));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 6 * 60 * 60 * 1000;
-})();
+const memoryRefreshMinIntervalMs = parseNonNegativeMs(
+  process.env.MEMORY_REFRESH_MIN_INTERVAL_MS,
+  DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS,
+);
+const memoryRefreshMaxAgeMs = parseNonNegativeMs(process.env.MEMORY_REFRESH_MAX_AGE_MS, DEFAULT_MEMORY_REFRESH_MAX_AGE_MS);
 const defaultUserRef = process.env.DEFAULT_USER_ID ?? "user_test_0001";
 const defaultBaseUrl = "https://www.myaiskilltutor.com";
 
@@ -2357,6 +2356,10 @@ async function processMemoryRefreshJob(job: ClaimedJob) {
       learnerProfileId: userId,
       error: refreshSlotError.message,
     });
+    // Fail the job (retry, then failed) instead of completing it without a
+    // refresh_slot row; the scheduler's recent-job check keeps it from
+    // queueing a replacement every minute.
+    throw new Error("MEMORY_REFRESH_SLOT_UPSERT_FAILED");
   }
 }
 
@@ -2497,74 +2500,6 @@ async function processClaimedJobs() {
   }
 }
 
-async function refreshRelevantNews() {
-  const supabase = supabaseAdmin();
-  const since = new Date(Date.now() - newsRefreshMinIntervalMs).toISOString();
-  const { data: recentGlobal } = await supabase
-    .from("news_insights")
-    .select("id")
-    .is("learner_profile_id", null)
-    .gte("published_at", since)
-    .limit(1);
-  if (recentGlobal?.length) return;
-
-  const publishedAt = nowIso();
-  const rows = [
-    {
-      id: randomUUID(),
-      title: "Model capability leap: teams are hardening eval gates before release",
-      url: "https://openai.com/news/",
-      summary: "Production teams are emphasizing evaluation coverage and regression checks for reliable AI shipping.",
-      career_path_ids: ["software-engineering", "quality-assurance"],
-      published_at: publishedAt,
-      learner_profile_id: null,
-      metadata: {
-        category: "capabilities",
-        relevance_score: 80,
-        ranking_score: 80,
-        impact: "high",
-        source: "OpenAI News",
-      },
-    },
-    {
-      id: randomUUID(),
-      title: "Tooling shift: agent-first automation is moving into mainstream stacks",
-      url: "https://www.anthropic.com/news",
-      summary: "Teams are using integrated agent tooling to reduce manual orchestration and speed up experiments.",
-      career_path_ids: ["operations", "marketing-seo", "sales-revops"],
-      published_at: publishedAt,
-      learner_profile_id: null,
-      metadata: {
-        category: "tools",
-        relevance_score: 76,
-        ranking_score: 76,
-        impact: "medium",
-        source: "Anthropic News",
-      },
-    },
-    {
-      id: randomUUID(),
-      title: "Labor market trend: AI-assisted execution proof is becoming mandatory",
-      url: "https://www.weforum.org/stories/",
-      summary: "Hiring bar is shifting from AI familiarity to demonstrable AI-enabled output and business impact.",
-      career_path_ids: ["product-management", "customer-support", "operations"],
-      published_at: publishedAt,
-      learner_profile_id: null,
-      metadata: {
-        category: "job_displacement",
-        relevance_score: 83,
-        ranking_score: 83,
-        impact: "high",
-        source: "World Economic Forum",
-      },
-    },
-  ];
-
-  await supabase.from("news_insights").delete().is("learner_profile_id", null);
-  await supabase.from("news_insights").insert(rows);
-  console.log(`[worker] news refreshed: ${rows.length}`);
-}
-
 async function resolveDefaultProfileId() {
   const supabase = supabaseAdmin();
 
@@ -2665,11 +2600,13 @@ async function queueMemoryRefreshJobs() {
   }
 
   const profileIds = profiles.map((profile) => profile.id);
+  const recentJobsSince = new Date(Date.now() - memoryRefreshMinIntervalMs).toISOString();
 
   // One parallel batched round for all 60 candidate profiles instead of 60
   // sequential per-profile queries every minute.
   const [
     { data: activeJobs, error: activeJobsError },
+    { data: recentJobs, error: recentJobsError },
     { data: existingMemory, error: existingMemoryError },
     { data: projectTimestamps, error: projectTimestampsError },
     { data: skillTimestamps, error: skillTimestampsError },
@@ -2681,6 +2618,14 @@ async function queueMemoryRefreshJobs() {
       .in("learner_profile_id", profileIds)
       .eq("type", "memory.refresh")
       .in("status", ["queued", "claimed", "running"]),
+    // Any memory.refresh job created within the minimum interval, whatever
+    // its outcome: a profile whose job failed waits like one that succeeded.
+    supabase
+      .from("agent_jobs")
+      .select("learner_profile_id")
+      .in("learner_profile_id", profileIds)
+      .eq("type", "memory.refresh")
+      .gte("created_at", recentJobsSince),
     supabase
       .from("agent_memory")
       .select("learner_profile_id,refreshed_at")
@@ -2709,11 +2654,12 @@ async function queueMemoryRefreshJobs() {
   // Without the last-refresh times (or the in-flight jobs) every candidate
   // would look due, so a database blip would queue up to 60 jobs a minute.
   // Skip this pass instead; the next tick retries.
-  if (existingMemoryError || activeJobsError) {
+  if (existingMemoryError || activeJobsError || recentJobsError) {
     console.warn("[worker] memory refresh skipped: candidate check failed", {
       candidates: profileIds.length,
       agentMemoryError: existingMemoryError?.message ?? null,
       agentJobsError: activeJobsError?.message ?? null,
+      recentJobsError: recentJobsError?.message ?? null,
     });
     return;
   }
@@ -2736,17 +2682,24 @@ async function queueMemoryRefreshJobs() {
       .map((row) => (typeof row.learner_profile_id === "string" ? row.learner_profile_id : ""))
       .filter(Boolean),
   );
+  const recentJobProfileIds = new Set(
+    (recentJobs ?? [])
+      .map((row) => (typeof row.learner_profile_id === "string" ? row.learner_profile_id : ""))
+      .filter(Boolean),
+  );
   const profileIdsToQueue = selectProfilesNeedingMemoryRefresh({
     profiles: profiles.map((profile) => ({
       id: profile.id,
       updatedAt: typeof profile.updated_at === "string" ? profile.updated_at : null,
     })),
     activeJobProfileIds,
+    recentJobProfileIds,
     lastRefreshedAtByProfile: maxTimestampByProfileId(existingMemory ?? [], "refreshed_at"),
     latestProjectUpdatedAtByProfile: maxTimestampByProfileId(projectTimestamps ?? [], "updated_at"),
     latestSkillUpdatedAtByProfile: maxTimestampByProfileId(skillTimestamps ?? [], "updated_at"),
     latestAssessmentUpdatedAtByProfile: maxTimestampByProfileId(assessmentTimestamps ?? [], "updated_at"),
     minIntervalMs: memoryRefreshMinIntervalMs,
+    maxAgeMs: memoryRefreshMaxAgeMs,
   });
 
   if (!profileIdsToQueue.length) {
@@ -2754,26 +2707,39 @@ async function queueMemoryRefreshJobs() {
     return;
   }
 
-  await supabase.from("agent_jobs").insert(
-    profileIdsToQueue.map((profileId) => ({
-      id: randomUUID(),
-      learner_profile_id: profileId,
-      project_id: null,
-      type: "memory.refresh",
-      payload: {
-        reason: "scheduler_refresh_slot",
-      },
-      status: "queued",
-      attempts: 0,
-      max_attempts: 3,
-    })),
-  );
+  const { data: insertedJobs, error: insertError } = await supabase
+    .from("agent_jobs")
+    .insert(
+      profileIdsToQueue.map((profileId) => ({
+        id: randomUUID(),
+        learner_profile_id: profileId,
+        project_id: null,
+        type: "memory.refresh",
+        payload: {
+          reason: "scheduler_refresh_slot",
+        },
+        status: "queued",
+        attempts: 0,
+        max_attempts: 3,
+      })),
+    )
+    .select("id");
 
-  console.log(`[worker] memory refresh jobs queued: ${profileIdsToQueue.length}`);
+  if (insertError) {
+    console.warn("[worker] memory refresh jobs queued: 0 (insert failed)", {
+      attempted: profileIdsToQueue.length,
+      error: insertError.message,
+    });
+    return;
+  }
+
+  console.log(`[worker] memory refresh jobs queued: ${insertedJobs?.length ?? 0}`);
 }
 
+// Shared news (news_insights rows with no learner) is refreshed by the web
+// app's scheduled route, /api/scheduler/news-refresh. The worker never
+// deletes or writes shared news rows.
 async function runSchedulers() {
-  await refreshRelevantNews();
   await queueMemoryRefreshJobs();
   await createDailyUpdateForDefaultUser();
   await sendDueLifecycleEmails();

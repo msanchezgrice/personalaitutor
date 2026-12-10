@@ -825,6 +825,27 @@
     };
   }
 
+  // Drops the cached tutor session (and any fetch already in flight for it)
+  // so the next read revalidates with the server. Used when a session ends or
+  // starts outside the Start button, where the cached entry is now wrong.
+  function clearTutorSessionCache(projectId) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId) return;
+    var key = String(projectId);
+    delete bucket.tutorSessions[key];
+    delete bucket.tutorSessionInFlight[key];
+    if (!bucket.tutorSessionEpoch) bucket.tutorSessionEpoch = {};
+    bucket.tutorSessionEpoch[key] = Number(bucket.tutorSessionEpoch[key] || 0) + 1;
+  }
+
+  // Bumped by clearTutorSessionCache; a read that started under an older
+  // epoch must not write its (now outdated) result into the cache.
+  function tutorSessionEpoch(projectId) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId || !bucket.tutorSessionEpoch) return 0;
+    return Number(bucket.tutorSessionEpoch[String(projectId)] || 0);
+  }
+
   function invalidateActiveUserDataCache() {
     var scope = cacheScope();
     if (scope) {
@@ -3212,6 +3233,22 @@
   // Starter chips on the chat page (data-chat-starter-prompt) are bound once;
   // each hydration points the dispatcher at its own send function.
   var activeChatStarterHandler = null;
+  // Binds one listener per (node, event, key) no matter how often a page's
+  // render runs on that node (clobber recovery, a second hydrate). The node
+  // keeps a single dispatcher; a later bind only swaps the handler it calls,
+  // so one click never runs two handlers.
+  function bindNodeOnce(node, type, key, handler) {
+    if (!node || typeof node.addEventListener !== "function") return;
+    var slot = "__aitutorHandler_" + type + "_" + key;
+    var alreadyBound = typeof node[slot] === "function";
+    node[slot] = handler;
+    if (alreadyBound) return;
+    node.addEventListener(type, function (event) {
+      var current = node[slot];
+      if (typeof current === "function") return current.call(node, event);
+    });
+  }
+
   var chatStarterListenerBound = false;
 
   function bindChatStarterListener() {
@@ -3325,6 +3362,7 @@
       if (bucket && key && bucket.tutorSessionInFlight[key]) {
         return bucket.tutorSessionInFlight[key];
       }
+      var fetchEpoch = tutorSessionEpoch(projectId);
       var fetchPromise = (async function () {
         try {
           var result = await getJson(tutorSessionUrl(projectId));
@@ -3336,7 +3374,11 @@
             session.playbookDrifted = Boolean(result && result.playbookDrifted);
             resolved = session;
           }
-          writeTutorSessionCache(projectId, resolved);
+          // A session that ended (or started) while this read was in flight
+          // must not be written back over the cleared entry.
+          if (tutorSessionEpoch(projectId) === fetchEpoch) {
+            writeTutorSessionCache(projectId, resolved);
+          }
           return resolved;
         } catch {
           return null;
@@ -3739,6 +3781,7 @@
           // The session ended elsewhere (e.g. completed in the workbench):
           // drop to generic chat instead of failing the message.
           activeTutorSession = null;
+          clearTutorSessionCache(project.id);
           renderTutorSessionBanner(project);
           updateChatSubtitle(project);
           return await postJson("/api/projects/" + encodeURIComponent(project.id) + "/chat", { message: text });
@@ -3750,11 +3793,17 @@
     async function syncSessionFromStream(project, mode) {
       if (mode === "generic" && activeTutorSession) {
         // The session ended elsewhere; the server answered as generic chat.
+        // Clear the cached session too, or the next visit to Chat within the
+        // fresh window would show the ended session and send to it.
         activeTutorSession = null;
+        clearTutorSessionCache(project.id);
         renderTutorSessionBanner(project);
         updateChatSubtitle(project);
       } else if (mode === "tutor_session" && !activeTutorSession) {
-        activeTutorSession = await fetchActiveTutorSession(project.id);
+        // A session started elsewhere: the cached entry (often "no session")
+        // is wrong, so drop it and read the server's.
+        clearTutorSessionCache(project.id);
+        activeTutorSession = await fetchActiveTutorSession(project.id, { forceRefresh: true });
         renderTutorSessionBanner(project);
         updateChatSubtitle(project);
       }
@@ -3867,12 +3916,14 @@
     };
     bindChatStarterListener();
 
+    // Idempotent per node: re-running this on a surviving textarea or send
+    // button replaces its handler instead of adding a second one.
     function bindChatComposer() {
-      sendBtn.addEventListener("click", function () {
+      bindNodeOnce(sendBtn, "click", "chatSend", function () {
         void sendMessage();
       });
 
-      textarea.addEventListener("keydown", function (event) {
+      bindNodeOnce(textarea, "keydown", "chatSend", function (event) {
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
           void sendMessage();
@@ -3892,8 +3943,9 @@
     }
 
     // Clobber recovery: re-query the live chat surface, re-render the
-    // in-memory transcript, and re-bind the composer only if its nodes were
-    // replaced (idempotent — never double-binds surviving nodes).
+    // in-memory transcript, and re-bind the composer if its nodes were
+    // replaced (bindChatComposer is idempotent per node, so a surviving node
+    // keeps exactly one handler).
     function recoverChatSurface() {
       var liveHistory = document.querySelector("main .flex-1.overflow-y-auto");
       var liveTextarea = document.querySelector("textarea");
@@ -5107,7 +5159,7 @@
     });
 
     if (saveButton) {
-      saveButton.addEventListener("click", async function () {
+      bindNodeOnce(saveButton, "click", "profileSave", async function () {
         try {
           var normalizedAvatar = avatarUrlInput && avatarUrlInput.value ? normalizeAvatarValue(avatarUrlInput.value) : undefined;
           var nextAvatar = normalizedAvatar || currentAvatarUrl || null;
@@ -5178,7 +5230,7 @@
     }
 
     if (publishProfileBtn) {
-      publishProfileBtn.addEventListener("click", async function () {
+      bindNodeOnce(publishProfileBtn, "click", "profilePublish", async function () {
         var original = publishProfileBtn.innerHTML;
         publishProfileBtn.setAttribute("disabled", "true");
         publishProfileBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Publishing';
@@ -5424,7 +5476,7 @@
     }
 
     Array.prototype.forEach.call(document.querySelectorAll("[data-avatar-trigger='1']"), function (avatarTrigger) {
-      avatarTrigger.addEventListener("click", function (event) {
+      bindNodeOnce(avatarTrigger, "click", "avatarPicker", function (event) {
         event.preventDefault();
         openAvatarPicker();
       });

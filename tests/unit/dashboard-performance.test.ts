@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Route } from "next";
 import type { DashboardSummary, UserProfile } from "@aitutor/shared";
 import {
-  DATA_CHANGE_REFRESH_COALESCE_MS,
   handleDirtyDashboardNavClick,
   isDataChangingRequest,
   prefetchDashboardHref,
@@ -19,7 +17,9 @@ import { listVerifiedBadgesForLearner } from "../../apps/web/lib/badges/resolve-
 import { startTutorSession } from "../../apps/web/lib/tutor-session";
 import { buildRecommendedModuleGuide } from "@aitutor/shared";
 import {
+  DEFAULT_MEMORY_REFRESH_MAX_AGE_MS,
   maxTimestampByProfileId,
+  parseNonNegativeMs,
   selectProfilesNeedingMemoryRefresh,
 } from "../../apps/worker/src/memory-refresh-policy";
 
@@ -58,6 +58,7 @@ type MockElement = {
   appendChild: (child: MockElement) => MockElement;
   insertBefore: (child: MockElement, ref: MockElement | null) => MockElement;
   remove: () => void;
+  removeChild: (child: MockElement) => MockElement;
   querySelector: (selector: string) => MockElement | null;
   querySelectorAll: (selector: string) => MockElement[];
   closest: () => MockElement | null;
@@ -134,6 +135,10 @@ function createMockElement(tagName: string, attrs: Record<string, string> = {}):
       const idx = ref ? this.children.indexOf(ref) : -1;
       if (idx === -1) this.children.push(child);
       else this.children.splice(idx, 0, child);
+      return child;
+    },
+    removeChild(child: MockElement) {
+      child.remove();
       return child;
     },
     remove() {
@@ -330,7 +335,16 @@ async function flushMicrotasks(turns = 12) {
 function bootGeminiRuntime(options: {
   pathname: string;
   bootstrap?: Record<string, unknown> | null;
-  fetchImpl?: (input: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown>; text: () => Promise<string> }>;
+  fetchImpl?: (
+    input: string,
+    init?: RequestInit,
+  ) => Promise<{
+    ok: boolean;
+    status: number;
+    json: () => Promise<unknown>;
+    text: () => Promise<string>;
+    headers?: { get: (name: string) => string | null };
+  }>;
   setupDom?: (body: MockElement, document: Record<string, unknown>) => void;
   seedSessionStorage?: Record<string, string>;
   seedLocalStorage?: Record<string, string>;
@@ -483,7 +497,7 @@ function bootGeminiRuntime(options: {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("DashboardNavLink mutation detection, immediate refresh, prefetch kind, and click order", () => {
+describe("DashboardNavLink: mutations mark data dirty, dirty navigations are full page loads", () => {
   afterEach(() => {
     resetDashboardNavPrefetchIntentForTests();
     vi.restoreAllMocks();
@@ -511,179 +525,217 @@ describe("DashboardNavLink mutation detection, immediate refresh, prefetch kind,
     expect(isDataChangingRequest("/api/tutor/chat", { method: "POST" }, origin)).toBe(true);
   });
 
-  function installWatchedWindow(pathname: string) {
+  type Listener = (event: unknown) => void;
+
+  function installWatchedWindow(pathname: string, ok = true) {
     const invalidateCache = vi.fn();
     const rawFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
-      ok: true,
-      status: 200,
+      ok,
+      status: ok ? 200 : 500,
     })) as unknown as typeof fetch;
+    const documentListeners: Array<{ type: string; fn: Listener; capture: boolean }> = [];
+    const windowListeners: Array<{ type: string; fn: Listener; capture: boolean }> = [];
+    const location = {
+      origin,
+      pathname,
+      search: "",
+      hash: "",
+      href: `${origin}${pathname}`,
+      assign: vi.fn(),
+      reload: vi.fn(),
+    };
     const mockWindow = {
-      location: { origin, pathname },
+      location,
       fetch: rawFetch,
       __AITUTOR_INVALIDATE_CACHE: invalidateCache,
-    } as Record<string, unknown> & { location: { origin: string; pathname: string }; fetch: typeof fetch };
+      document: {
+        addEventListener: (type: string, fn: Listener, capture?: boolean) =>
+          documentListeners.push({ type, fn, capture: Boolean(capture) }),
+        removeEventListener: () => {},
+      },
+      addEventListener: (type: string, fn: Listener, capture?: boolean) =>
+        windowListeners.push({ type, fn, capture: Boolean(capture) }),
+      removeEventListener: () => {},
+    } as Record<string, unknown> & { location: typeof location; fetch: typeof fetch };
     (globalThis as Record<string, unknown>).window = mockWindow;
-    const router: DashboardNavRouterLike = { push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() };
-    watchDataChanges(router);
-    return { mockWindow, router, invalidateCache };
+    const router = { push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() };
+    watchDataChanges();
+
+    const clickLink = (attrs: Record<string, string>, eventInit: Record<string, unknown> = {}) => {
+      const anchor = {
+        getAttribute: (name: string) => (name in attrs ? attrs[name] : null),
+        hasAttribute: (name: string) => name in attrs,
+      };
+      const event = {
+        button: 0,
+        defaultPrevented: false,
+        target: { closest: (selector: string) => (selector === "a[href]" ? anchor : null) },
+        preventDefault: vi.fn(function (this: { defaultPrevented: boolean }) {
+          event.defaultPrevented = true;
+        }),
+        ...eventInit,
+      };
+      for (const l of documentListeners.filter((x) => x.type === "click")) l.fn(event);
+      return event;
+    };
+    const popState = () => {
+      const event = { stopImmediatePropagation: vi.fn() };
+      for (const l of windowListeners.filter((x) => x.type === "popstate")) l.fn(event);
+      return event;
+    };
+    return { mockWindow, router, invalidateCache, documentListeners, windowListeners, clickLink, popState };
   }
 
-  test("watchDataChanges refreshes the router and invalidates client cache on mutating API success (Part A #2)", async () => {
+  test("installs one capture click listener on document and one capture popstate listener on window", () => {
+    const { documentListeners, windowListeners } = installWatchedWindow("/dashboard");
+    watchDataChanges();
+    expect(documentListeners).toEqual([{ type: "click", fn: expect.any(Function), capture: true }]);
+    expect(windowListeners).toEqual([{ type: "popstate", fn: expect.any(Function), capture: true }]);
+  });
+
+  test("a mutation invalidates the client cache and marks the data dirty, without any router call", async () => {
     vi.useFakeTimers();
     try {
       const { mockWindow, router, invalidateCache } = installWatchedWindow("/dashboard/proof/site");
 
-      // Read-only GET and ignored prewarm POST must NOT call router.refresh().
       await mockWindow.fetch("/api/dashboard/summary", { method: "GET" });
       await mockWindow.fetch("/api/news/recommendations", { method: "POST" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 2);
-      expect(router.refresh).not.toHaveBeenCalled();
       expect(invalidateCache).not.toHaveBeenCalled();
-
-      // Real mutation (e.g. publishing from /dashboard/proof/site before following a plain <Link> back)
-      // invalidates the client cache at once and Next's Router Cache via one router.refresh().
-      await mockWindow.fetch("/api/proof/site/publish", { method: "POST" });
-      expect(invalidateCache).toHaveBeenCalledTimes(1);
-      // Until the refresh runs, a sidebar click takes the dirty refresh+push path.
-      expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toEqual(expect.any(Number));
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS);
-      expect(router.refresh).toHaveBeenCalledTimes(1);
       expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 
-  test("watchDataChanges does not refresh on failed mutation responses", async () => {
-    vi.useFakeTimers();
-    try {
-      const rawFetch = vi.fn(async () => ({ ok: false, status: 500 })) as unknown as typeof fetch;
-      const mockWindow = { location: { origin, pathname: "/dashboard/profile" }, fetch: rawFetch };
-      (globalThis as Record<string, unknown>).window = mockWindow;
-      const router: DashboardNavRouterLike = { push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() };
-
-      watchDataChanges(router);
-      await mockWindow.fetch("/api/profile", { method: "PATCH" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 2);
+      await mockWindow.fetch("/api/proof/site/publish", { method: "POST" });
+      vi.advanceTimersByTime(10_000);
+      expect(invalidateCache).toHaveBeenCalledTimes(1);
+      expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toEqual(expect.any(Number));
       expect(router.refresh).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(mockWindow.location.assign).not.toHaveBeenCalled();
+      expect(mockWindow.location.reload).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  test("streaming tutor chat POST never refreshes the router but still invalidates the client cache (finding 2a)", async () => {
+  test("failed mutation responses do not mark the data dirty", async () => {
+    const { mockWindow, invalidateCache } = installWatchedWindow("/dashboard/profile", false);
+    await mockWindow.fetch("/api/profile", { method: "PATCH" });
+    expect(invalidateCache).not.toHaveBeenCalled();
+    expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toBeUndefined();
+  });
+
+  test("streaming tutor chat POST marks the data dirty without navigating", async () => {
     vi.useFakeTimers();
     try {
       const { mockWindow, router, invalidateCache } = installWatchedWindow("/dashboard/chat");
-
       await mockWindow.fetch("/api/tutor/chat", { method: "POST" });
-      await mockWindow.fetch(`${origin}/api/tutor/chat`, { method: "POST" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 4);
-
-      expect(router.refresh).not.toHaveBeenCalled();
-      expect(invalidateCache).toHaveBeenCalledTimes(2);
-      // Marked dirty so the next sidebar click refreshes before navigating.
+      vi.advanceTimersByTime(10_000);
+      expect(invalidateCache).toHaveBeenCalledTimes(1);
       expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toEqual(expect.any(Number));
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test("mutations outside /dashboard (onboarding, assessment) never refresh the router (finding 2b)", async () => {
-    vi.useFakeTimers();
-    try {
-      const { mockWindow, router, invalidateCache } = installWatchedWindow("/onboarding");
-
-      await mockWindow.fetch("/api/onboarding/start", { method: "POST" });
-      mockWindow.location.pathname = "/assessment";
-      await mockWindow.fetch("/api/assessment/submit", { method: "POST" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 4);
-
       expect(router.refresh).not.toHaveBeenCalled();
-      expect(invalidateCache).toHaveBeenCalledTimes(2);
-      expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toEqual(expect.any(Number));
-
-      // "/dashboard-like" paths are not the dashboard either.
-      mockWindow.location.pathname = "/dashboards";
-      await mockWindow.fetch("/api/profile", { method: "PATCH" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 4);
-      expect(router.refresh).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(mockWindow.location.assign).not.toHaveBeenCalled();
+      expect(mockWindow.location.reload).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  test("a burst of mutations within the coalescing window causes exactly one refresh (finding 2c)", async () => {
-    vi.useFakeTimers();
-    try {
-      const { mockWindow, router, invalidateCache } = installWatchedWindow("/dashboard/projects");
+  test("mutation then sidebar click => full load of the target, no router.refresh/push", async () => {
+    const { mockWindow, router } = installWatchedWindow("/dashboard/profile");
+    await mockWindow.fetch("/api/profile", { method: "PATCH" });
 
-      await mockWindow.fetch("/api/projects/p1/steps", { method: "PATCH" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS / 3);
-      await mockWindow.fetch("/api/projects/p1/steps", { method: "PATCH" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS / 3);
-      await mockWindow.fetch("/api/build-log/post-1", { method: "DELETE" });
-      expect(router.refresh).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS);
-      expect(router.refresh).toHaveBeenCalledTimes(1);
-      expect(invalidateCache).toHaveBeenCalledTimes(3);
-
-      // A later, separate mutation gets its own refresh.
-      await mockWindow.fetch("/api/profile", { method: "PATCH" });
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS);
-      expect(router.refresh).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test("a dirty sidebar click inside the coalescing window replaces the pending refresh", async () => {
-    vi.useFakeTimers();
-    try {
-      const { mockWindow, router } = installWatchedWindow("/dashboard/profile");
-      await mockWindow.fetch("/api/profile", { method: "PATCH" });
-
-      const handled = handleDirtyDashboardNavClick({
-        router,
-        target: "/dashboard/map",
-        dataChangedAt: mockWindow.__AITUTOR_DATA_CHANGED_AT as number,
-        preventDefault: vi.fn(),
-      });
-      expect(handled).toBe(true);
-      expect(router.refresh).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(DATA_CHANGE_REFRESH_COALESCE_MS * 2);
-      expect(router.refresh).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test("handleDirtyDashboardNavClick calls router.refresh() BEFORE router.push() so stale target never flashes (Part A #8)", () => {
-    const calls: string[] = [];
     const preventDefault = vi.fn();
-    const router: DashboardNavRouterLike = {
-      refresh: () => calls.push("refresh"),
-      push: (href: Route) => calls.push(`push:${href}`),
-      prefetch: vi.fn(),
-    };
-
     const handled = handleDirtyDashboardNavClick({
-      router,
-      target: "/dashboard/proof",
-      dataChangedAt: Date.now(),
+      target: "/dashboard/map",
+      dataChangedAt: mockWindow.__AITUTOR_DATA_CHANGED_AT as number,
       preventDefault,
     });
-
     expect(handled).toBe(true);
     expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(calls).toEqual(["refresh", "push:/dashboard/proof"]);
+    expect(mockWindow.location.assign).toHaveBeenCalledWith("/dashboard/map");
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    // The dirty mark stays until the full load replaces this document.
+    expect(mockWindow.__AITUTOR_DATA_CHANGED_AT).toEqual(expect.any(Number));
+  });
+
+  test("mutation then any other dashboard link click => full load via the document capture listener", async () => {
+    const { mockWindow, router, clickLink } = installWatchedWindow("/dashboard");
+    await mockWindow.fetch("/api/daily-action/complete", { method: "POST" });
+
+    const event = clickLink({ href: "/dashboard/projects?tab=open" });
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(mockWindow.location.assign).toHaveBeenCalledWith("/dashboard/projects?tab=open");
+
+    clickLink({ href: `${origin}/dashboard` });
+    expect(mockWindow.location.assign).toHaveBeenLastCalledWith("/dashboard");
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  test("dirty document listener leaves modified clicks, new tabs, downloads, other buttons and non-dashboard links alone", async () => {
+    const { mockWindow, clickLink } = installWatchedWindow("/dashboard");
+    await mockWindow.fetch("/api/profile", { method: "PATCH" });
+
+    const untouched = [
+      clickLink({ href: "/dashboard/map" }, { metaKey: true }),
+      clickLink({ href: "/dashboard/map" }, { ctrlKey: true }),
+      clickLink({ href: "/dashboard/map" }, { shiftKey: true }),
+      clickLink({ href: "/dashboard/map" }, { altKey: true }),
+      clickLink({ href: "/dashboard/map" }, { button: 1 }),
+      clickLink({ href: "/dashboard/map", target: "_blank" }),
+      clickLink({ href: "/dashboard/map", download: "" }),
+      clickLink({ href: "/pricing" }),
+      clickLink({ href: "/dashboards" }),
+      clickLink({ href: "https://example.com/dashboard" }),
+      clickLink({ href: "#section" }),
+      clickLink({ href: "/dashboard/map" }, { defaultPrevented: true }),
+    ];
+    for (const event of untouched) {
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(mockWindow.location.assign).not.toHaveBeenCalled();
+  });
+
+  test("clean state => sidebar and other links keep client navigation and prefetching", () => {
+    const { mockWindow, router, clickLink, popState } = installWatchedWindow("/dashboard");
+
+    const preventDefault = vi.fn();
+    expect(
+      handleDirtyDashboardNavClick({
+        target: "/dashboard/map",
+        dataChangedAt: mockWindow.__AITUTOR_DATA_CHANGED_AT as number | undefined,
+        preventDefault,
+      }),
+    ).toBe(false);
+    expect(preventDefault).not.toHaveBeenCalled();
+
+    const event = clickLink({ href: "/dashboard/projects" });
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    const pop = popState();
+    expect(pop.stopImmediatePropagation).not.toHaveBeenCalled();
+    expect(mockWindow.location.assign).not.toHaveBeenCalled();
+    expect(mockWindow.location.reload).not.toHaveBeenCalled();
+
+    expect(prefetchDashboardHref(router, "/dashboard/proof")).toBe(true);
+    expect(router.prefetch).toHaveBeenCalledTimes(1);
+  });
+
+  test("popstate while dirty => reload, and the Next router never sees the event", async () => {
+    const { mockWindow, router, popState } = installWatchedWindow("/dashboard/chat");
+    await mockWindow.fetch("/api/tutor/chat", { method: "POST" });
+    mockWindow.location.pathname = "/dashboard";
+
+    const event = popState();
+    expect(event.stopImmediatePropagation).toHaveBeenCalledTimes(1);
+    expect(mockWindow.location.reload).toHaveBeenCalledTimes(1);
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   test("prefetchDashboardHref requests full dynamic prefetch and re-arms onInvalidate (Part A #7)", () => {
     const calls: Array<{ href: string; kind: unknown; onInvalidate?: () => void }> = [];
     const router: DashboardNavRouterLike = {
-      push: vi.fn(),
-      refresh: vi.fn(),
       prefetch: (href, options) => {
         calls.push({ href, kind: options?.kind, onInvalidate: options?.onInvalidate });
       },
@@ -942,6 +994,93 @@ describe("gemini-runtime.js behavior tests (Part A #1, #4, #5, #6)", () => {
     expect(banner?.innerHTML).toContain("Step 2 of 2");
   });
 
+  test("an ended tutor session is cleared from the cache so Chat revalidates within the fresh window (finding 3)", async () => {
+    let nowMs = 1_700_000_000_000;
+    let serverSessionActive = true;
+    let tutorSessionCalls = 0;
+    const harness = bootGeminiRuntime({
+      pathname: "/dashboard/chat",
+      now: () => nowMs,
+      bootstrap: {
+        auth: { userId: "user_1", name: "Alex Rivera", email: "alex@example.com", avatarUrl: null },
+        summary: makeSummary(),
+        generatedAt: nowMs,
+        summaryScope: "lean",
+      },
+      setupDom: (body) => {
+        const main = createMockElement("main");
+        const header = createMockElement("header");
+        header.appendChild(createMockElement("p"));
+        const history = createMockElement("div", { class: "flex-1 overflow-y-auto" });
+        const textarea = createMockElement("textarea");
+        textarea.value = "Next question";
+        const sendBtn = createMockElement("button", { type: "button" });
+        sendBtn.appendChild(createMockElement("i", { class: "fa-paper-plane" }));
+        main.appendChild(header);
+        main.appendChild(history);
+        main.appendChild(textarea);
+        main.appendChild(sendBtn);
+        body.appendChild(main);
+      },
+      fetchImpl: async (url) => {
+        if (url === "/api/projects/proj_1/tutor-session") {
+          tutorSessionCalls += 1;
+          const session = serverSessionActive
+            ? {
+                id: "sess_1",
+                status: "active",
+                moduleTitle: "Workflow Automation",
+                currentStepIndex: 0,
+                steps: [
+                  { title: "Step 1", status: "pending" },
+                  { title: "Step 2", status: "pending" },
+                ],
+                checklist: [],
+              }
+            : null;
+          return { ok: true, status: 200, json: async () => ({ ok: true, session }), text: async () => "" };
+        }
+        if (url === "/api/tutor/chat") {
+          // The session ended elsewhere: the server answers as generic chat.
+          serverSessionActive = false;
+          const lines = [
+            { type: "meta", mode: "generic" },
+            { type: "delta", text: "Here is a generic answer." },
+            { type: "done" },
+          ];
+          return {
+            ok: true,
+            status: 200,
+            headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? "application/x-ndjson" : null) },
+            json: async () => ({}),
+            text: async () => lines.map((line) => JSON.stringify(line)).join("\n") + "\n",
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }), text: async () => "" };
+      },
+    });
+    await flushMicrotasks(30);
+    expect(tutorSessionCalls).toBe(1);
+    expect(harness.body.querySelector("[data-chat-tutor-session-banner='1']")?.innerHTML).toContain("Step 1 of 2");
+
+    const sendBtn = harness.body.querySelector("button")!;
+    sendBtn.dispatchEvent({ type: "click" });
+    await flushMicrotasks(40);
+    expect(harness.fetchCalls.filter((c) => c.url === "/api/tutor/chat")).toHaveLength(1);
+
+    // Leave Chat and come back 10s later, well inside the 60s fresh window.
+    nowMs += 10_000;
+    harness.location.pathname = "/dashboard/map";
+    await (harness.window.__AITUTOR_ROUTE_HYDRATE as () => Promise<void>)();
+    await flushMicrotasks(30);
+    harness.location.pathname = "/dashboard/chat";
+    await (harness.window.__AITUTOR_ROUTE_HYDRATE as () => Promise<void>)();
+    await flushMicrotasks(30);
+
+    expect(tutorSessionCalls).toBe(2);
+    expect(harness.body.querySelector("[data-chat-tutor-session-banner='1']")?.innerHTML ?? "").not.toContain("Step 1 of 2");
+  });
+
   test("summary SWR re-renders active view when background refresh returns newer data (Part A #6)", async () => {
     let nowMs = 1_700_000_000_000;
     const staleSummary = makeSummary({
@@ -1039,6 +1178,118 @@ describe("gemini-runtime.js behavior tests (Part A #1, #4, #5, #6)", () => {
   });
 });
 
+describe("gemini-runtime.js binds page handlers once per DOM node (finding 2)", () => {
+  const auth = { userId: "user_1", name: "Alex Rivera", email: "alex@example.com", avatarUrl: null };
+
+  // Runs the page's render a second time on the nodes still in the document
+  // (the same-path guard skips a plain re-run, so hop to another route first).
+  async function rehydrateSamePage(harness: ReturnType<typeof bootGeminiRuntime>, pathname: string) {
+    harness.location.pathname = "/dashboard/map";
+    await (harness.window.__AITUTOR_ROUTE_HYDRATE as () => Promise<void>)();
+    await flushMicrotasks(30);
+    harness.location.pathname = pathname;
+    await (harness.window.__AITUTOR_ROUTE_HYDRATE as () => Promise<void>)();
+    await flushMicrotasks(30);
+  }
+
+  test("chat: hydrating the same page twice (one composer node replaced) sends one message per click or Enter", async () => {
+    const nowMs = 1_700_000_000_000;
+    let main!: MockElement;
+    let textarea!: MockElement;
+    let sendBtn!: MockElement;
+    const harness = bootGeminiRuntime({
+      pathname: "/dashboard/chat",
+      now: () => nowMs,
+      bootstrap: { auth, summary: makeSummary(), generatedAt: nowMs, summaryScope: "lean" },
+      setupDom: (body) => {
+        main = createMockElement("main");
+        const header = createMockElement("header");
+        header.appendChild(createMockElement("p"));
+        const history = createMockElement("div", { class: "flex-1 overflow-y-auto" });
+        textarea = createMockElement("textarea");
+        sendBtn = createMockElement("button", { type: "button" });
+        sendBtn.appendChild(createMockElement("i", { class: "fa-paper-plane" }));
+        main.appendChild(header);
+        main.appendChild(history);
+        main.appendChild(textarea);
+        main.appendChild(sendBtn);
+        body.appendChild(main);
+      },
+    });
+    await flushMicrotasks();
+
+    // React replaced only the textarea; the send button survived.
+    textarea.remove();
+    const freshTextarea = createMockElement("textarea");
+    main.insertBefore(freshTextarea, sendBtn);
+    await rehydrateSamePage(harness, "/dashboard/chat");
+
+    const chatPosts = () => harness.fetchCalls.filter((c) => c.url === "/api/tutor/chat" && c.method === "POST").length;
+    expect(sendBtn.listeners.click).toHaveLength(1);
+    expect(freshTextarea.listeners.keydown).toHaveLength(1);
+
+    freshTextarea.value = "First question";
+    sendBtn.dispatchEvent({ type: "click" });
+    await flushMicrotasks(30);
+    expect(chatPosts()).toBe(1);
+
+    freshTextarea.value = "Second question";
+    freshTextarea.dispatchEvent({ type: "keydown", key: "Enter", shiftKey: false, preventDefault: () => {} } as { type: string });
+    await flushMicrotasks(30);
+    expect(chatPosts()).toBe(2);
+  });
+
+  test("profile: hydrating the same page twice fires one save, one publish and one avatar picker per click", async () => {
+    const nowMs = 1_700_000_000_000;
+    let saveButton!: MockElement;
+    let publishButton!: MockElement;
+    let avatarTrigger!: MockElement;
+    let body!: MockElement;
+    const harness = bootGeminiRuntime({
+      pathname: "/dashboard/profile",
+      now: () => nowMs,
+      bootstrap: { auth, summary: makeSummary(), generatedAt: nowMs, summaryScope: "lean" },
+      setupDom: (bodyEl, doc) => {
+        body = bodyEl;
+        const createElement = doc.createElement as (tag: string) => MockElement;
+        doc.createElement = (tag: string) => Object.assign(createElement(tag), { click: () => {} });
+        const form = createMockElement("form");
+        form.appendChild(createMockElement("input", { type: "text", value: "Alex Rivera" }));
+        form.appendChild(createMockElement("input", { type: "text", value: "Operations Lead" }));
+        form.appendChild(createMockElement("textarea", { value: "Bio" }));
+        form.appendChild(createMockElement("input", { type: "text", value: "" }));
+        form.appendChild(createMockElement("input", { id: "profile-avatar-url", type: "url", value: "" }));
+        saveButton = createMockElement("button", { type: "button", textContent: "Save Changes" });
+        form.appendChild(saveButton);
+        bodyEl.appendChild(form);
+        publishButton = createMockElement("button", { type: "button", "data-profile-publish": "1" });
+        bodyEl.appendChild(publishButton);
+        avatarTrigger = createMockElement("button", { type: "button", "data-avatar-trigger": "1" });
+        bodyEl.appendChild(avatarTrigger);
+      },
+    });
+    await flushMicrotasks();
+    await rehydrateSamePage(harness, "/dashboard/profile");
+
+    expect(saveButton.listeners.click).toHaveLength(1);
+    expect(publishButton.listeners.click).toHaveLength(1);
+    expect(avatarTrigger.listeners.click).toHaveLength(1);
+
+    const calls = (url: string) => harness.fetchCalls.filter((c) => c.url === url && c.method !== "GET").length;
+    saveButton.dispatchEvent({ type: "click" });
+    await flushMicrotasks(30);
+    expect(calls("/api/profile")).toBe(1);
+
+    publishButton.dispatchEvent({ type: "click" });
+    await flushMicrotasks(30);
+    expect(calls("/api/profile/publish")).toBe(1);
+
+    const fileInputsBefore = body.children.filter((c) => c.tagName === "INPUT").length;
+    avatarTrigger.dispatchEvent({ type: "click", preventDefault: () => {} } as { type: string });
+    expect(body.children.filter((c) => c.tagName === "INPUT").length).toBe(fileInputsBefore + 1);
+  });
+});
+
 describe("Worker memory.refresh scheduling policy (Part B #1)", () => {
   test("queues only profiles with real changes past minIntervalMs (or never refreshed) and skips active/unchanged profiles", () => {
     const nowMs = Date.parse("2026-12-10T18:00:00.000Z");
@@ -1076,6 +1327,103 @@ describe("Worker memory.refresh scheduling policy (Part B #1)", () => {
     });
 
     expect(selected).toEqual(["p-never-refreshed", "p-project-changed", "p-assessment-changed"]);
+  });
+});
+
+describe("Worker memory.refresh max age and repeat-job guard (finding 5)", () => {
+  const nowMs = Date.parse("2026-12-10T18:00:00.000Z");
+  const hours = (n: number) => n * 60 * 60 * 1000;
+  const noChanges = {
+    latestProjectUpdatedAtByProfile: new Map<string, number>(),
+    latestSkillUpdatedAtByProfile: new Map<string, number>(),
+    latestAssessmentUpdatedAtByProfile: new Map<string, number>(),
+  };
+
+  test("a: a profile last refreshed over 24 hours ago is refreshed even with no detected change", () => {
+    expect(DEFAULT_MEMORY_REFRESH_MAX_AGE_MS).toBe(hours(24));
+    const selected = selectProfilesNeedingMemoryRefresh({
+      profiles: [
+        // Only chat/job activity since: no change signal at all.
+        { id: "p-chat-only-25h", updatedAt: "2026-12-01T00:00:00.000Z" },
+        { id: "p-chat-only-23h", updatedAt: "2026-12-01T00:00:00.000Z" },
+        { id: "p-chat-only-exactly-24h", updatedAt: "2026-12-01T00:00:00.000Z" },
+      ],
+      activeJobProfileIds: new Set(),
+      lastRefreshedAtByProfile: new Map([
+        ["p-chat-only-25h", nowMs - hours(25)],
+        ["p-chat-only-23h", nowMs - hours(23)],
+        ["p-chat-only-exactly-24h", nowMs - hours(24)],
+      ]),
+      ...noChanges,
+      nowMs,
+      minIntervalMs: hours(6),
+    });
+    expect(selected).toEqual(["p-chat-only-25h", "p-chat-only-exactly-24h"]);
+  });
+
+  test("a: maxAgeMs is overridable, and the min interval still applies first", () => {
+    const base = {
+      profiles: [{ id: "p1", updatedAt: null }],
+      activeJobProfileIds: new Set<string>(),
+      lastRefreshedAtByProfile: new Map([["p1", nowMs - hours(3)]]),
+      ...noChanges,
+      nowMs,
+    };
+    expect(selectProfilesNeedingMemoryRefresh({ ...base, minIntervalMs: hours(1), maxAgeMs: hours(2) })).toEqual(["p1"]);
+    expect(selectProfilesNeedingMemoryRefresh({ ...base, minIntervalMs: hours(1), maxAgeMs: hours(4) })).toEqual([]);
+    expect(selectProfilesNeedingMemoryRefresh({ ...base, minIntervalMs: hours(6), maxAgeMs: hours(2) })).toEqual([]);
+  });
+
+  test("a: the env override is parsed like the other intervals", () => {
+    expect(parseNonNegativeMs(undefined, hours(24))).toBe(hours(24));
+    expect(parseNonNegativeMs("3600000", hours(24))).toBe(3_600_000);
+    expect(parseNonNegativeMs("0", hours(24))).toBe(0);
+    expect(parseNonNegativeMs("-5", hours(24))).toBe(hours(24));
+    expect(parseNonNegativeMs("soon", hours(24))).toBe(hours(24));
+    expect(parseNonNegativeMs("Infinity", hours(24))).toBe(hours(24));
+    const worker = readFileSync(path.resolve(process.cwd(), "apps/worker/src/index.ts"), "utf8");
+    expect(worker).toContain("parseNonNegativeMs(process.env.MEMORY_REFRESH_MAX_AGE_MS, DEFAULT_MEMORY_REFRESH_MAX_AGE_MS)");
+  });
+
+  test("b: a profile with a memory.refresh job created within the min interval is skipped whatever its outcome", () => {
+    // The previous job failed or completed without writing refresh_slot, so
+    // the profile still looks never-refreshed / overdue.
+    const profiles = [
+      { id: "p-never-refreshed-recent-failed-job", updatedAt: "2026-12-10T17:00:00.000Z" },
+      { id: "p-overdue-recent-job", updatedAt: "2026-12-10T17:00:00.000Z" },
+      { id: "p-never-refreshed-no-job", updatedAt: "2026-12-10T17:00:00.000Z" },
+    ];
+    const recentJobProfileIds = new Set(["p-never-refreshed-recent-failed-job", "p-overdue-recent-job"]);
+    let queuedPerTick: string[] = [];
+    // Ten scheduler ticks, one minute apart: never one job per minute.
+    const queuedTotal: string[] = [];
+    for (let tick = 0; tick < 10; tick += 1) {
+      queuedPerTick = selectProfilesNeedingMemoryRefresh({
+        profiles,
+        activeJobProfileIds: new Set(),
+        recentJobProfileIds,
+        lastRefreshedAtByProfile: new Map([["p-overdue-recent-job", nowMs - hours(30)]]),
+        ...noChanges,
+        nowMs: nowMs + tick * 60_000,
+        minIntervalMs: hours(6),
+      });
+      queuedTotal.push(...queuedPerTick);
+      // A queued job is a recent job from the next tick on.
+      queuedPerTick.forEach((id) => recentJobProfileIds.add(id));
+    }
+    expect(queuedTotal).toEqual(["p-never-refreshed-no-job"]);
+  });
+
+  test("b: the worker fails the job on a refresh_slot upsert error, checks recent jobs, and checks the insert", () => {
+    const worker = readFileSync(path.resolve(process.cwd(), "apps/worker/src/index.ts"), "utf8");
+    const upsertBlock = worker.slice(worker.indexOf('memory_key: "refresh_slot"'), worker.indexOf("async function scheduleRetryOrFail"));
+    expect(upsertBlock).toContain('throw new Error("MEMORY_REFRESH_SLOT_UPSERT_FAILED")');
+    const scheduler = worker.slice(worker.indexOf("async function queueMemoryRefreshJobs"), worker.indexOf("async function runSchedulers"));
+    expect(scheduler).toMatch(/\.gte\("created_at", recentJobsSince\)/);
+    expect(scheduler).toContain("recentJobProfileIds,");
+    expect(scheduler).toContain("recentJobsError");
+    expect(scheduler).toContain("error: insertError");
+    expect(scheduler).toContain("insertedJobs?.length ?? 0");
   });
 });
 

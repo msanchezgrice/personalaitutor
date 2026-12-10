@@ -308,11 +308,13 @@ export async function getDashboardServerState(options?: {
   /** "lean" skips the agent_jobs and daily_update_emails reads and returns no latestEvents, for pages that do not show them. Gamification is identical in both scopes. */
   summaryScope?: DashboardSummaryScope;
   includePendingJobs?: boolean;
-  includeDailyUpdate?: boolean;
 }): Promise<DashboardServerState> {
   const summaryScope: DashboardSummaryScope = options?.summaryScope ?? "full";
   const includePendingJobs = options?.includePendingJobs ?? false;
-  const includeDailyUpdate = options?.includeDailyUpdate ?? summaryScope === "full";
+  // The bootstrap labels this state with summaryScope, and the client accepts
+  // a "full" summary for Home, which shows today's daily update. So a full
+  // summary always carries the daily update; only "lean" leaves it out.
+  const includeDailyUpdate = summaryScope === "full";
   const stateStartedAt = Date.now();
   const [seed, billingState] = await Promise.all([
     getRequestAuthSeed(),

@@ -46,8 +46,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Browser-only Next.js Client Router Cache (never shared/CDN): keep recently
   // visited dynamic dashboard pages instant on back/tab switches instead of
-  // flashing DashboardSkeleton on every revisit. Real mutations invalidate via
-  // router.refresh() (DashboardNavLink) and sign-out performs a full reload.
+  // flashing DashboardSkeleton on every revisit. After a real mutation the
+  // next dashboard navigation is a full page load (DashboardNavLink), which
+  // drops this cache; sign-out performs a full reload.
   experimental: {
     staleTimes: {
       dynamic: 30,

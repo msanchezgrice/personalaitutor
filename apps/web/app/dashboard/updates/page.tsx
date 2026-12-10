@@ -231,7 +231,9 @@ function deriveActivityEntries(summary: DashboardSummary | null): ActivityEntry[
 }
 
 export default async function DashboardUpdatesPage() {
-  const state = await getDashboardServerState({ includeDailyUpdate: false, includePendingJobs: false });
+  // Full scope (it shows latest events), so it also carries the daily update:
+  // the client reuses this bootstrap for Home, whose hero shows that update.
+  const state = await getDashboardServerState({ includePendingJobs: false });
   const user = state.user;
   const entries = deriveActivityEntries(state.summary);
   return (
