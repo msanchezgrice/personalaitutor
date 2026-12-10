@@ -2,26 +2,30 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import {
   CAREER_MAP_COOKIE_NAME,
-  CAREER_MAP_FOLLOW_UP_QUESTIONS,
   CAREER_MAP_INPUT_MAX_CHARS,
   CAREER_MAP_INPUT_MIN_CHARS,
-  CAREER_MAP_ONE_LINE_MAX_WORDS,
   CAREER_MAP_OWNER_COOKIE_NAME,
-  isShortOneLineCareerMapInput,
   toCareerMapView,
 } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
+import { deliverCareerMapEmailOnce, sendCareerMapFailedEmail } from "@/lib/career-map/email";
+import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
+import { getSiteUrl } from "@/lib/site";
 import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
 import {
+  PREPARED_CAREER_MAP_MODEL,
+  claimPreparedCareerMapRecord,
   completeCareerMapRecord,
   createCareerMapRecord,
   deleteCareerMapRecord,
   failCareerMapRecord,
+  findCareerMapByToken,
   generateCareerMapOwnerKey,
   hashCareerMapOwnerKey,
+  isCareerMapBrowserOwner,
 } from "@/lib/career-map/store";
 
 export const runtime = "nodejs";
@@ -34,6 +38,8 @@ const schema = z.object({
   text: z.string().max(CAREER_MAP_INPUT_MAX_CHARS, `Keep it under ${CAREER_MAP_INPUT_MAX_CHARS.toLocaleString("en-US")} characters`),
   source: z.enum(["paste", "upload", "describe"]),
   visitorId: z.string().max(160).optional().nullable(),
+  mode: z.enum(["single", "prepare"]).optional().default("single"),
+  preparedToken: z.string().trim().min(8).max(200).optional(),
 });
 
 function buildHttpOnlyCookie(name: string, value: string) {
@@ -126,63 +132,125 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (isShortOneLineCareerMapInput(text)) {
-      const wordCount = text.split(/\s+/).filter(Boolean).length;
-      return jsonError(
-        "CAREER_MAP_NEEDS_MORE_DETAIL",
-        "Add a couple of sentences about what you actually did so we can map your work without guessing.",
-        422,
-        {
-          followUpPrompt: "Tell us a little more about your day-to-day work so every role match is backed by your real experience.",
-          followUpQuestions: [...CAREER_MAP_FOLLOW_UP_QUESTIONS],
-          maxOneLineWords: CAREER_MAP_ONE_LINE_MAX_WORDS,
-          wordCount,
-          recoveryAction: "Answer 2–3 of the questions below in a couple of sentences, then generate your Career Map.",
-        },
-      );
-    }
-
     const ipHash = hashRequestIp(req);
     const learnerProfileId = await resolveSignedInProfileId();
-    const ownerKey = generateCareerMapOwnerKey();
-    const ownerKeyHash = hashCareerMapOwnerKey(ownerKey);
 
-    // Record first, then count including this record. Counting first would let
-    // a burst of parallel requests all pass before any of them is recorded.
-    const record = await createCareerMapRecord({
-      source: parsed.data.source,
-      inputText: text,
-      ownerKeyHash,
-      visitorId: parsed.data.visitorId ?? null,
-      ipHash,
-      learnerProfileId,
-    });
+    let record;
+    let ownerKeyToSet: string | null = null;
+    const isPrepare = parsed.data.mode === "prepare";
 
-    const limit = await checkCareerMapRateLimit(ipHash, new Date(), { includesCurrent: true });
-    if (!limit.ok) {
-      await deleteCareerMapRecord(record.id).catch((error) => {
-        console.warn("[career-map] could not remove a rate-limited record", error instanceof Error ? error.message : "unknown");
+    if (parsed.data.preparedToken) {
+      const existing = await findCareerMapByToken(parsed.data.preparedToken);
+      if (!existing) {
+        return jsonError("CAREER_MAP_NOT_FOUND", "We could not find that draft map", 404, {
+          recoveryAction: "Try drawing a new map at /map.",
+        });
+      }
+      const cookieToken = readCareerMapCookieFromRequest(req);
+      const ownerKey = readCareerMapOwnerCookieFromRequest(req);
+      if (!isCareerMapBrowserOwner(existing, { token: cookieToken, ownerKey })) {
+        return jsonError("CAREER_MAP_NOT_OWNER", "This map can only be generated from the browser that started it", 403, {
+          recoveryAction: "Open /map and start a new map.",
+        });
+      }
+      if (existing.status === "completed" && existing.map) {
+        const res = jsonOk({
+          token: existing.token,
+          mapPath: `/map/${encodeURIComponent(existing.token)}`,
+          view: toCareerMapView(existing),
+        });
+        res.headers.append("set-cookie", careerMapCookie(existing.token));
+        return res;
+      }
+      if (existing.status === "failed") {
+        return jsonError("CAREER_MAP_FAILED", "This map draft already finished with an error", 409, {
+          recoveryAction: "Try drawing your map again.",
+        });
+      }
+      const claimed = await claimPreparedCareerMapRecord(existing.id);
+      if (!claimed) {
+        const latest = await findCareerMapByToken(existing.token).catch(() => existing);
+        if (latest?.status === "completed" && latest.map) {
+          const res = jsonOk({
+            token: latest.token,
+            mapPath: `/map/${encodeURIComponent(latest.token)}`,
+            view: toCareerMapView(latest),
+          });
+          res.headers.append("set-cookie", careerMapCookie(latest.token));
+          return res;
+        }
+        if (latest?.status === "failed") {
+          return jsonError("CAREER_MAP_FAILED", "This map draft already finished with an error", 409, {
+            recoveryAction: "Try drawing your map again.",
+          });
+        }
+        return jsonError("CAREER_MAP_ALREADY_IN_PROGRESS", "Your map is already being drawn", 409, {
+          recoveryAction: "Wait a few seconds for this draft to finish.",
+        });
+      }
+      record = claimed;
+    } else {
+      const ownerKey = generateCareerMapOwnerKey();
+      const ownerKeyHash = hashCareerMapOwnerKey(ownerKey);
+      ownerKeyToSet = ownerKey;
+
+      // Record first, then count including this record. Counting first would let
+      // a burst of parallel requests all pass before any of them is recorded.
+      record = await createCareerMapRecord({
+        source: parsed.data.source,
+        inputText: text,
+        ownerKeyHash,
+        model: isPrepare ? PREPARED_CAREER_MAP_MODEL : null,
+        visitorId: parsed.data.visitorId ?? null,
+        ipHash,
+        learnerProfileId,
       });
-      const response = jsonError(
-        "CAREER_MAP_RATE_LIMITED",
-        limit.scope === "global"
-          ? "We have made a lot of maps today. Try again later."
-          : "You have made several maps in a short time. Try again later.",
-        429,
-        { retryAfterSeconds: limit.retryAfterSeconds, scope: limit.scope },
-      );
-      response.headers.set("retry-after", String(limit.retryAfterSeconds));
+
+      const limit = await checkCareerMapRateLimit(ipHash, new Date(), { includesCurrent: true });
+      if (!limit.ok) {
+        await deleteCareerMapRecord(record.id).catch((error) => {
+          console.warn("[career-map] could not remove a rate-limited record", error instanceof Error ? error.message : "unknown");
+        });
+        const response = jsonError(
+          "CAREER_MAP_RATE_LIMITED",
+          limit.scope === "global"
+            ? "We have made a lot of maps today. Try again later."
+            : "You have made several maps in a short time. Try again later.",
+          429,
+          { retryAfterSeconds: limit.retryAfterSeconds, scope: limit.scope },
+        );
+        response.headers.set("retry-after", String(limit.retryAfterSeconds));
+        return response;
+      }
+    }
+
+    if (isPrepare) {
+      const response = jsonOk({
+        prepared: true,
+        token: record.token,
+        mapPath: `/map/${encodeURIComponent(record.token)}`,
+        canCaptureEmail: !learnerProfileId,
+      });
+      // Set ONLY the owner cookie during prepare so a failed draft never overwrites an older completed mast_cm cookie.
+      if (ownerKeyToSet) response.headers.append("set-cookie", careerMapOwnerCookie(ownerKeyToSet));
       return response;
     }
+
+    // Always generate from the persisted inputText so prepared drafts cannot swap payloads.
+    const inputTextForGeneration = record.inputText;
 
     // HARD FAILURE contract: no fallback map. The record is marked failed and
     // the caller gets a clear reason and what to do next.
     let generated;
     try {
-      generated = await generateCareerMap({ inputText: text });
+      generated = await generateCareerMap({ inputText: inputTextForGeneration });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "UNKNOWN";
       await failCareerMapRecord({ id: record.id, reason }).catch(() => undefined);
+      const latestOnFail = await findCareerMapByToken(record.token).catch(() => null);
+      if (latestOnFail?.email) {
+        await sendCareerMapFailedEmail({ to: latestOnFail.email, mapPageUrl: `${getSiteUrl()}/map` }).catch(() => undefined);
+      }
       if (reason.startsWith("OPENAI_CONFIG_MISSING")) {
         return jsonError("OPENAI_CONFIG_MISSING", "Career maps are not available right now", 502, {
           reason: reason.slice(0, 300),
@@ -211,6 +279,23 @@ export async function POST(req: NextRequest) {
 
     const completed = await completeCareerMapRecord({ id: record.id, map: generated.map, model: generated.model });
 
+    // If the visitor submitted their email on the loading screen while the map
+    // was generating (and may already have closed the tab), claim and dispatch once.
+    const latest = await findCareerMapByToken(completed.token).catch(() => completed);
+    if (latest?.email && !latest.mapEmailSentAt && completed.map) {
+      const mapPath = `/map/${encodeURIComponent(completed.token)}`;
+      try {
+        await deliverCareerMapEmailOnce({
+          id: completed.id,
+          to: latest.email,
+          map: completed.map,
+          mapUrl: `${getSiteUrl()}${mapPath}`,
+        });
+      } catch (error) {
+        console.warn("[career-map] auto-email after wait failed", error instanceof Error ? error.message : "unknown");
+      }
+    }
+
     await captureServerPosthogEvent({
       event: "career_map_created",
       distinctId: parsed.data.visitorId?.trim() || learnerProfileId || completed.id,
@@ -221,7 +306,7 @@ export async function POST(req: NextRequest) {
         source: completed.source,
         model: completed.model ?? undefined,
         primary_title_id: generated.map.primary.titleId,
-        chars: text.length,
+        chars: inputTextForGeneration.length,
         learner_profile_id: learnerProfileId ?? undefined,
       },
     });
@@ -229,10 +314,14 @@ export async function POST(req: NextRequest) {
     const response = jsonOk({
       token: completed.token,
       mapPath: `/map/${encodeURIComponent(completed.token)}`,
-      view: toCareerMapView(completed),
+      view: toCareerMapView(latest ?? completed),
     });
-    response.headers.append("set-cookie", careerMapCookie(completed.token));
-    response.headers.append("set-cookie", careerMapOwnerCookie(ownerKey));
+    if (ownerKeyToSet || parsed.data.preparedToken) {
+      response.headers.append("set-cookie", careerMapCookie(completed.token));
+    }
+    if (ownerKeyToSet) {
+      response.headers.append("set-cookie", careerMapOwnerCookie(ownerKeyToSet));
+    }
     return response;
   } catch (error) {
     return jsonError("CAREER_MAP_FAILED", "We could not build your map right now", 500, {

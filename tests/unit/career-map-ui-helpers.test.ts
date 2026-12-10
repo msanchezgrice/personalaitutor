@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_TITLES } from "@aitutor/shared";
+import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_STARTER_CHIPS, CAREER_MAP_TITLES, applyStarterChipPrompt } from "@aitutor/shared";
 import {
   CAREER_MAP_ERROR_CODES,
   CAREER_MAP_PROGRESS_STAGES,
   CAREER_MAP_PROGRESS_STEPS,
   careerMapProgressMessage,
+  careerMapProgressPercent,
   careerMapProgressStepStates,
   checkCareerMapInput,
   checkUploadFile,
@@ -74,6 +75,15 @@ describe("career map input validation", () => {
     expect(isLikelyEmail("person@example")).toBe(false);
     expect(isLikelyEmail("bad")).toBe(false);
   });
+
+  test("starter chips fill empty or chip drafts cleanly without wiping custom résumé text", () => {
+    const first = CAREER_MAP_STARTER_CHIPS[0].prompt;
+    const second = CAREER_MAP_STARTER_CHIPS[1].prompt;
+    expect(applyStarterChipPrompt("", first)).toBe(first);
+    expect(applyStarterChipPrompt(first, second)).toBe(second);
+    const custom = "Custom pasted resume with prior experience";
+    expect(applyStarterChipPrompt(custom, first)).toBe(`${custom}\n${first}`);
+  });
 });
 
 describe("career map progress copy", () => {
@@ -98,6 +108,10 @@ describe("career map progress copy", () => {
     expect(careerMapProgressStepStates(6).map((s) => s.state)).toEqual(["done", "active", "pending"]);
     expect(careerMapProgressStepStates(12).map((s) => s.state)).toEqual(["done", "done", "active"]);
     expect(careerMapProgressStepStates(23, true).map((s) => s.state)).toEqual(["done", "done", "done"]);
+    expect(careerMapProgressPercent(0)).toBe(12);
+    expect(careerMapProgressPercent(11)).toBeGreaterThan(40);
+    expect(careerMapProgressPercent(22)).toBeLessThanOrEqual(95);
+    expect(careerMapProgressPercent(60, true)).toBe(100);
   });
 
   test("retry-after formatting", () => {

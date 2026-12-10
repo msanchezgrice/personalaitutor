@@ -165,33 +165,132 @@ describe("POST /api/career-map", () => {
     }
   });
 
-  test("400 CAREER_MAP_INPUT_TOO_SHORT under the minimum", async () => {
+  test("400 CAREER_MAP_INPUT_TOO_SHORT under the 40-char minimum", async () => {
     const { openAiCalls } = mockFetch([]);
     const res = await postMap({ text: "   I did marketing.   ", source: "describe" });
     expect(res.status).toBe(400);
     const json = (await res.json()) as Json;
     expect(json.error.code).toBe("CAREER_MAP_INPUT_TOO_SHORT");
-    expect(json.error.minChars).toBe(60);
+    expect(json.error.minChars).toBe(40);
     expect(openAiCalls).toHaveLength(0);
   });
 
-  test("422 CAREER_MAP_NEEDS_MORE_DETAIL with follow-up questions for short 1-line inputs (<= 25 words)", async () => {
-    const { openAiCalls } = mockFetch([]);
-    const res = await postMap({
-      text: "Detection & Investigative Analyst Sr., currently Security Professional",
-      source: "describe",
-    });
-    expect(res.status).toBe(422);
+  test("200 OK generates a 4-role map immediately for short 1-line >= 40-char mobile inputs (no 422 blocker)", async () => {
+    const shortInput = "Operations manager at logistics firm for 6 years, Excel, scheduling, vendor management";
+    const mockShortMap = {
+      ...EXAMPLE_CAREER_MAP,
+      person: { ...EXAMPLE_CAREER_MAP.person, displayName: null, previousTitle: "Operations Manager", previousField: "Logistics", yearsExperience: "6 years" },
+      primary: {
+        ...EXAMPLE_CAREER_MAP.primary,
+        whatCounted: ["Operations manager at logistics firm"],
+      },
+      alternates: EXAMPLE_CAREER_MAP.alternates.map((alt) => ({
+        ...alt,
+        whatCounted: ["Excel, scheduling, vendor management"],
+      })),
+      translations: [
+        {
+          before: "Managed operations for a logistics company",
+          evidence: "Operations manager at logistics firm",
+          now: "Building automated operations pipelines",
+          explanation: "Running daily logistics workflows is direct groundwork for designing automated operations.",
+        },
+        {
+          before: "Handled scheduling and vendor management in Excel",
+          evidence: "Excel, scheduling, vendor management",
+          now: "Coordinating AI vendor workflows",
+          explanation: "Structured scheduling and vendor tracking carry over to AI-assisted coordination tools.",
+        },
+      ],
+    };
+    const { openAiCalls } = mockFetch([mockShortMap]);
+    const res = await postMap({ text: shortInput, source: "describe" });
+    expect(res.status).toBe(200);
     const json = (await res.json()) as Json;
-    expect(json.ok).toBe(false);
-    expect(json.error.code).toBe("CAREER_MAP_NEEDS_MORE_DETAIL");
-    expect(Array.isArray(json.error.followUpQuestions)).toBe(true);
-    expect(json.error.followUpQuestions.length).toBeGreaterThanOrEqual(2);
-    expect(json.error.followUpQuestions.length).toBeLessThanOrEqual(3);
-    expect(json.error.maxOneLineWords).toBe(25);
-    expect(json.error.wordCount).toBeLessThanOrEqual(25);
-    expect(openAiCalls).toHaveLength(0);
-    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(json.ok).toBe(true);
+    expect(json.token).toBeTruthy();
+    expect(openAiCalls).toHaveLength(1);
+    const stored = await findCareerMapByToken(json.token);
+    expect(stored?.inputText).toBe(shortInput);
+    expect(stored?.status).toBe("completed");
+  });
+
+  test("two-phase prepare + email capture during wait auto-sends email once generation completes", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+    const { openAiCalls, resendCalls } = mockFetch([EXAMPLE_CAREER_MAP]);
+
+    const prepRes = await postMap({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", mode: "prepare" });
+    expect(prepRes.status).toBe(200);
+    const prepJson = (await prepRes.json()) as Json;
+    expect(prepJson.prepared).toBe(true);
+    const token = prepJson.token as string;
+    const ownerCookie = extractCookieValue(prepRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+    const cookieStr = `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(token)}; ${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerCookie)}`;
+
+    const emailRes = await postEmail(token, "early@example.com", cookieStr);
+    expect(emailRes.status).toBe(200);
+    const preStored = await findCareerMapByToken(token);
+    expect(preStored?.email).toBe("early@example.com");
+    expect(preStored?.status).toBe("generating");
+
+    const genRes = await createPost(
+      new MockNextRequest("http://localhost/api/career-map", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10", cookie: cookieStr },
+        body: JSON.stringify({ text: "completely different spoofed text that should be ignored on prepared run!!", source: "paste", preparedToken: token }),
+      }) as never,
+    );
+    expect(genRes.status).toBe(200);
+    expect(openAiCalls).toHaveLength(1);
+    const completed = await findCareerMapByToken(token);
+    expect(completed?.status).toBe("completed");
+    expect(completed?.inputText).toBe(EXAMPLE_CAREER_MAP_INPUT);
+    expect(completed?.email).toBe("early@example.com");
+    expect(completed?.mapEmailSentAt).toBeTruthy();
+    expect(resendCalls).toHaveLength(1);
+    expect(resendCalls[0].to).toEqual(["early@example.com"]);
+  });
+
+  test("parallel preparedToken POSTs claim atomically and execute OpenAI at most once", async () => {
+    let releaseFirstCall!: () => void;
+    let openAiCalls = 0;
+    const fetchMock = vi.fn(async () => {
+      openAiCalls += 1;
+      await new Promise<void>((resolve) => {
+        releaseFirstCall = resolve;
+      });
+      return openAiAnswer(EXAMPLE_CAREER_MAP);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const prepRes = await postMap({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", mode: "prepare" });
+    expect(prepRes.status).toBe(200);
+    expect(prepRes.headers.get("set-cookie")).not.toContain(`${CAREER_MAP_COOKIE_NAME}=`);
+    const prepJson = (await prepRes.json()) as Json;
+    const token = prepJson.token as string;
+    const ownerCookie = extractCookieValue(prepRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+    const cookieStr = `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerCookie)}`;
+
+    const makeGenReq = () =>
+      createPost(
+        new MockNextRequest("http://localhost/api/career-map", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10", cookie: cookieStr },
+          body: JSON.stringify({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", preparedToken: token }),
+        }) as never,
+      );
+
+    const firstPromise = makeGenReq();
+    const secondRes = await makeGenReq();
+    expect(secondRes.status).toBe(409);
+    const secondJson = (await secondRes.json()) as Json;
+    expect(secondJson.error.code).toBe("CAREER_MAP_ALREADY_IN_PROGRESS");
+
+    releaseFirstCall();
+    const firstRes = await firstPromise;
+    expect(firstRes.status).toBe(200);
+    expect(firstRes.headers.get("set-cookie")).toContain(`${CAREER_MAP_COOKIE_NAME}=${token}`);
+    expect(openAiCalls).toBe(1);
   });
 
   test("429 CAREER_MAP_RATE_LIMITED with retryAfterSeconds once the hourly limit is hit", async () => {

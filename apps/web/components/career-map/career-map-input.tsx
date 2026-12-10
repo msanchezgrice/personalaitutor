@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { CAREER_MAP_FOLLOW_UP_QUESTIONS, CAREER_MAP_INPUT_MAX_CHARS, type CareerMapSource } from "@aitutor/shared";
-import { trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
+import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_STARTER_CHIPS, applyStarterChipPrompt, type CareerMapSource } from "@aitutor/shared";
+import { trackAdCareerMapEmailSaved, trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
@@ -14,9 +14,11 @@ import {
   careerMapProgressMessage,
   checkCareerMapInput,
   checkUploadFile,
+  describeCareerMapEmailError,
   describeCareerMapError,
   formatCharacterCount,
   formatCount,
+  isLikelyEmail,
   parseCareerMapDraft,
   shouldAutoStart,
   type ApiErrorInput,
@@ -26,19 +28,12 @@ import { CareerMapProgressSteps } from "./progress-steps";
 import styles from "./career-map.module.css";
 
 /**
- * /map input flow: paste, upload (extract -> review -> edit) or describe,
- * then one POST to /api/career-map with an honest progress state while the
- * map is drawn, then a redirect to the map page.
+ * /map input flow: paste, upload (extract -> review -> edit) or describe
+ * (including 1-tap mobile starter chips), two-phase prepare + POST /api/career-map
+ * so wait-screen emails save immediately to Supabase, then redirect to /map/[token].
  */
 
 type Phase = "form" | "extracting" | "generating" | "redirecting";
-
-type FollowUpDetail = {
-  title: string;
-  prompt: string;
-  questions: string[];
-  recoveryAction?: string;
-};
 
 type ApiFailure = {
   ok: false;
@@ -47,11 +42,10 @@ type ApiFailure = {
     message?: string;
     reason?: string;
     retryAfterSeconds?: number;
-    followUpPrompt?: string;
-    followUpQuestions?: string[];
     recoveryAction?: string;
   };
 };
+type PrepareSuccess = { ok: true; prepared: true; token: string; canCaptureEmail?: boolean };
 type GenerateSuccess = { ok: true; token: string; mapPath: string; view?: { map?: { primary?: { titleId?: string; fit?: string } } | null } };
 type ExtractSuccess = { ok: true; text: string; chars: number; truncated: boolean };
 
@@ -62,10 +56,10 @@ const MODES: Array<{ id: CareerMapSource; label: string }> = [
 ];
 
 const PLACEHOLDERS: Record<CareerMapSource, string> = {
-  paste: "Paste the text of your résumé here. Titles, bullet points and skills are all useful.",
+  paste: "Paste your résumé or LinkedIn summary — or type 1–2 lines about your work.",
   upload: "",
   describe:
-    "What was your title? What did you do most weeks? What did you own, make or fix? What are you proud of?\n\nFor example: I was a senior producer at a mobile game studio for six years. I ran the release schedule for three live games...",
+    "E.g. Operations manager at a logistics firm for 6 years — scheduling, Excel, vendor management...",
 };
 
 function retryAfterFrom(res: Response, body: ApiFailure | null): number | undefined {
@@ -75,32 +69,13 @@ function retryAfterFrom(res: Response, body: ApiFailure | null): number | undefi
   return Number.isFinite(header) && header > 0 ? header : undefined;
 }
 
-function extractFollowUp(res: Response, body: ApiFailure | null): FollowUpDetail | null {
-  if (res.status !== 422 || body?.error?.code !== "CAREER_MAP_NEEDS_MORE_DETAIL") return null;
-  const questions =
-    Array.isArray(body.error.followUpQuestions) && body.error.followUpQuestions.length > 0
-      ? body.error.followUpQuestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-      : [...CAREER_MAP_FOLLOW_UP_QUESTIONS];
-  return {
-    title: body.error.message?.trim() || "Add 2–3 sentences about what you actually did",
-    prompt:
-      body.error.followUpPrompt?.trim() ||
-      "A single line isn't enough to map your real work without guessing. Add a couple quick lines answering any of these:",
-    questions,
-    recoveryAction: body.error.recoveryAction?.trim() || undefined,
-  };
-}
-
-async function readFailure(res: Response): Promise<{ failure: ApiErrorInput; followUp: FollowUpDetail | null }> {
+async function readFailure(res: Response): Promise<ApiErrorInput> {
   const body = (await res.json().catch(() => null)) as ApiFailure | null;
   return {
-    failure: {
-      code: body?.error?.code ?? (res.status === 504 ? "TIMEOUT" : null),
-      status: res.status,
-      reason: body?.error?.reason ?? null,
-      retryAfterSeconds: retryAfterFrom(res, body) ?? null,
-    },
-    followUp: extractFollowUp(res, body),
+    code: body?.error?.code ?? (res.status === 504 ? "TIMEOUT" : null),
+    status: res.status,
+    reason: body?.error?.reason ?? null,
+    retryAfterSeconds: retryAfterFrom(res, body) ?? null,
   };
 }
 
@@ -118,12 +93,16 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   const [upload, setUpload] = useState<{ fileName: string; truncated: boolean } | null>(null);
   const [phase, setPhase] = useState<Phase>("form");
   const [error, setError] = useState<CareerMapErrorCopy | null>(null);
-  const [followUp, setFollowUp] = useState<FollowUpDetail | null>(null);
   const [touched, setTouched] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [waitEmail, setWaitEmail] = useState("");
+  const [waitEmailBusy, setWaitEmailBusy] = useState(false);
+  const [waitEmailError, setWaitEmailError] = useState<string | null>(null);
+  const [waitEmailSaved, setWaitEmailSaved] = useState<string | null>(null);
+  const [canWaitCaptureEmail, setCanWaitCaptureEmail] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -131,6 +110,8 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   const progressRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const viewTracked = useRef(false);
+  const preparedTokenRef = useRef<string | null>(null);
+  const queuedWaitEmailRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (viewTracked.current) return;
@@ -151,6 +132,36 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
     setTexts((current) => ({ ...current, [target]: value }));
   }, [mode]);
 
+  const saveWaitEmail = useCallback(async (targetToken: string, trimmedEmail: string) => {
+    setWaitEmailBusy(true);
+    setWaitEmailError(null);
+    try {
+      const res = await fetch(`/api/career-map/${encodeURIComponent(targetToken)}/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email: trimmedEmail, intent: "map_only" }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; emailed?: boolean; error?: { code?: string } };
+      if (!res.ok || !body.ok) {
+        setWaitEmailError(describeCareerMapEmailError({ code: body.error?.code ?? null, status: res.status }));
+        return;
+      }
+      setWaitEmailSaved(trimmedEmail);
+      captureAnalyticsEvent("career_map_email_captured", {
+        career_map_id: targetToken,
+        emailed: Boolean(body.emailed),
+        placement: "generating_wait",
+        intent: "map_only",
+      });
+      trackAdCareerMapEmailSaved({ emailed: Boolean(body.emailed) });
+    } catch {
+      setWaitEmailError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
+    } finally {
+      setWaitEmailBusy(false);
+    }
+  }, []);
+
   const generate = useCallback(
     async (inputText: string, source: CareerMapSource) => {
       if (started.current) return;
@@ -161,78 +172,118 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
         return;
       }
       started.current = true;
+      preparedTokenRef.current = null;
+      queuedWaitEmailRef.current = null;
+      setCanWaitCaptureEmail(true);
+      setWaitEmailBusy(false);
+      setWaitEmailError(null);
+      setWaitEmailSaved(null);
       setError(null);
-      setFollowUp(null);
       setPhase("generating");
       setElapsed(0);
       const startedAt = Date.now();
+      const trimmedInput = inputText.trim();
+      const visitorId = getOrCreateFunnelVisitorId() ?? undefined;
       captureAnalyticsEvent("career_map_started", { source, chars: local.chars, from: from ?? null });
 
       let failure: ApiErrorInput | null = null;
-      let nextFollowUp: FollowUpDetail | null = null;
       try {
-        const res = await fetch("/api/career-map", {
+        const prepRes = await fetch("/api/career-map", {
           method: "POST",
           headers: { "content-type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({ text: inputText.trim(), source, visitorId: getOrCreateFunnelVisitorId() ?? undefined }),
+          body: JSON.stringify({ text: trimmedInput, source, visitorId, mode: "prepare" }),
         });
-        if (res.ok) {
-          const data = (await res.json().catch(() => null)) as GenerateSuccess | ApiFailure | null;
-          if (data && data.ok && typeof data.mapPath === "string" && data.mapPath.startsWith("/map/")) {
-            captureAnalyticsEvent("career_map_completed", {
-              source,
-              chars: local.chars,
-              seconds: Math.round((Date.now() - startedAt) / 1000),
-              title_id: data.view?.map?.primary?.titleId ?? null,
-              fit: data.view?.map?.primary?.fit ?? null,
-            });
-            // Ad platforms: Lead, once per generated map (this is the only
-            // place it fires; the result page never does). Then keep the
-            // pixel's pushState auto-PageView off for /map/{token}: the map
-            // page sends a redacted server-side PageView instead.
-            trackAdCareerMapLead({ source });
-            suppressPixelAutoPageViews();
-            deferPixelPageView();
-            setPhase("redirecting");
-            router.push(data.mapPath as Route);
-            return;
-          }
-          failure = { code: (data as ApiFailure | null)?.error?.code ?? null, status: res.status };
+        if (!prepRes.ok) {
+          failure = await readFailure(prepRes);
         } else {
-          const parsed = await readFailure(res);
-          failure = parsed.failure;
-          nextFollowUp = parsed.followUp;
+          const prepData = (await prepRes.json().catch(() => null)) as PrepareSuccess | ApiFailure | null;
+          if (!prepData || !prepData.ok || typeof prepData.token !== "string") {
+            failure = { code: (prepData as ApiFailure | null)?.error?.code ?? null, status: prepRes.status };
+          } else {
+            preparedTokenRef.current = prepData.token;
+            const allowWaitEmail = prepData.canCaptureEmail ?? true;
+            setCanWaitCaptureEmail(allowWaitEmail);
+            if (queuedWaitEmailRef.current) {
+              const queued = queuedWaitEmailRef.current;
+              queuedWaitEmailRef.current = null;
+              if (allowWaitEmail) {
+                void saveWaitEmail(prepData.token, queued);
+              } else {
+                setWaitEmailBusy(false);
+              }
+            }
+
+            const res = await fetch("/api/career-map", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({ text: trimmedInput, source, visitorId, preparedToken: prepData.token }),
+            });
+            if (res.ok) {
+              const data = (await res.json().catch(() => null)) as GenerateSuccess | ApiFailure | null;
+              if (data && data.ok && typeof data.mapPath === "string" && data.mapPath.startsWith("/map/")) {
+                captureAnalyticsEvent("career_map_completed", {
+                  source,
+                  chars: local.chars,
+                  seconds: Math.round((Date.now() - startedAt) / 1000),
+                  title_id: data.view?.map?.primary?.titleId ?? null,
+                  fit: data.view?.map?.primary?.fit ?? null,
+                });
+                trackAdCareerMapLead({ source });
+                suppressPixelAutoPageViews();
+                deferPixelPageView();
+                setPhase("redirecting");
+                router.push(data.mapPath as Route);
+                return;
+              }
+              failure = { code: (data as ApiFailure | null)?.error?.code ?? null, status: res.status };
+            } else {
+              failure = await readFailure(res);
+            }
+          }
         }
       } catch {
+        // Mobile browsers often drop an idle 24s fetch when the screen locks or
+        // app backgrounds; recover into /map/[token] if the server draft is running or done.
+        if (preparedTokenRef.current) {
+          const recoveryToken = preparedTokenRef.current;
+          try {
+            const checkRes = await fetch(`/api/career-map/${encodeURIComponent(recoveryToken)}`, {
+              credentials: "same-origin",
+            });
+            if (checkRes.ok) {
+              const checkData = (await checkRes.json().catch(() => null)) as {
+                ok?: boolean;
+                view?: { status?: string };
+              } | null;
+              const status = checkData?.view?.status;
+              if (status === "completed" || status === "generating") {
+                suppressPixelAutoPageViews();
+                deferPixelPageView();
+                setPhase("redirecting");
+                router.push(`/map/${encodeURIComponent(recoveryToken)}` as Route);
+                return;
+              }
+            }
+          } catch {
+            // Fall through to NETWORK_ERROR if offline completely.
+          }
+        }
         failure = { code: "NETWORK_ERROR", status: null };
-      }
-
-      if (nextFollowUp) {
-        captureAnalyticsEvent("career_map_failed", {
-          source,
-          chars: local.chars,
-          code: "CAREER_MAP_NEEDS_MORE_DETAIL",
-          status: 422,
-          seconds: Math.round((Date.now() - startedAt) / 1000),
-        });
-        started.current = false;
-        setFollowUp(nextFollowUp);
-        setError(null);
-        setRetryAt(null);
-        setPhase("form");
-        window.setTimeout(() => textareaRef.current?.focus(), 0);
-        return;
       }
 
       const copy = describeCareerMapError(failure);
       captureAnalyticsEvent("career_map_failed", { source, chars: local.chars, code: copy.code, status: failure.status ?? null, seconds: Math.round((Date.now() - startedAt) / 1000) });
       started.current = false;
+      preparedTokenRef.current = null;
+      queuedWaitEmailRef.current = null;
+      setWaitEmailBusy(false);
       setError(copy);
       setRetryAt(copy.retryAfterSeconds ? Date.now() + copy.retryAfterSeconds * 1000 : null);
       setPhase("form");
     },
-    [router, from],
+    [router, from, saveWaitEmail],
   );
 
   // Hero hand-off: read once, clear, maybe start.
@@ -278,15 +329,16 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   function chooseMode(next: CareerMapSource) {
     setMode(next);
     setTouched(false);
-    setFollowUp(null);
     if (error && error.action !== "wait") setError(null);
   }
 
-  function focusWithNewLine() {
-    const current = texts[mode];
-    if (current.trim().length > 0 && !current.endsWith("\n")) {
-      setText(`${current.trimEnd()}\n- `, mode);
-    }
+  function applyStarterChip(chip: (typeof CAREER_MAP_STARTER_CHIPS)[number]) {
+    const targetMode: CareerMapSource = mode === "upload" && !upload ? "describe" : mode;
+    if (targetMode !== mode) setMode(targetMode);
+    setText(applyStarterChipPrompt(texts[targetMode], chip.prompt), targetMode);
+    setError(null);
+    setTouched(false);
+    captureAnalyticsEvent("career_map_starter_chip_selected", { chip: chip.id, label: chip.label, location: "map_page" });
     window.setTimeout(() => {
       const el = textareaRef.current;
       if (!el) return;
@@ -296,6 +348,24 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
     }, 0);
   }
 
+  function onWaitEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (waitEmailBusy || waitEmailSaved || !canWaitCaptureEmail) return;
+    const trimmed = waitEmail.trim();
+    if (!isLikelyEmail(trimmed)) {
+      setWaitEmailError(describeCareerMapEmailError({ code: "INVALID_BODY" }));
+      return;
+    }
+    setWaitEmailError(null);
+    const token = preparedTokenRef.current;
+    if (!token) {
+      queuedWaitEmailRef.current = trimmed;
+      setWaitEmailBusy(true);
+      return;
+    }
+    void saveWaitEmail(token, trimmed);
+  }
+
   async function extract(file: File) {
     const pre = checkUploadFile(file);
     if (!pre.ok) {
@@ -303,15 +373,14 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       return;
     }
     setError(null);
-    setFollowUp(null);
     setPhase("extracting");
     try {
       const form = new FormData();
       form.append("file", file);
       const res = await fetch("/api/career-map/extract", { method: "POST", body: form, credentials: "same-origin" });
       if (!res.ok) {
-        const parsed = await readFailure(res);
-        setError(describeCareerMapError(parsed.failure));
+        const failure = await readFailure(res);
+        setError(describeCareerMapError(failure));
         setPhase("form");
         return;
       }
@@ -396,8 +465,54 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           </p>
           <CareerMapProgressSteps elapsed={elapsed} redirecting={phase === "redirecting"} />
           <p className={styles.progressMeta}>
-            {elapsed} s so far. It usually takes 10 to 30 seconds. Keep this tab open.
+            {elapsed} s so far · usually ~20 seconds.
           </p>
+
+          {canWaitCaptureEmail ? (
+            waitEmailSaved ? (
+              <div className={styles.waitEmailSaved} role="status" data-testid="career-map-wait-email-saved">
+                <p className={styles.waitEmailSavedTitle}>Got it — we&apos;ll email {waitEmailSaved} when your map is ready (~20s).</p>
+                <p className="rm-small">Stay here to open it live, or close this tab anytime.</p>
+              </div>
+            ) : (
+              <form className={styles.waitEmailCard} onSubmit={onWaitEmailSubmit} noValidate data-testid="career-map-wait-email-form">
+                <label htmlFor="career-map-wait-email" className={styles.waitEmailLabel}>
+                  Where should we email your 4-role map when it finishes in ~20s?
+                </label>
+                <div className={styles.waitEmailRow}>
+                  <input
+                    id="career-map-wait-email"
+                    name="waitEmail"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    className="rm-input"
+                    placeholder="you@example.com"
+                    value={waitEmail}
+                    onChange={(event) => setWaitEmail(event.target.value)}
+                    disabled={waitEmailBusy}
+                    data-testid="career-map-wait-email-input"
+                  />
+                  <button
+                    type="submit"
+                    className="rm-btn rm-btn--primary"
+                    disabled={waitEmailBusy}
+                    data-testid="career-map-wait-email-submit"
+                  >
+                    {waitEmailBusy ? "Saving…" : "Email my map"}
+                  </button>
+                </div>
+                {waitEmailError ? (
+                  <p className="rm-small" style={{ color: "var(--rm-danger)" }} role="alert">
+                    {waitEmailError}
+                  </p>
+                ) : (
+                  <p className="rm-small">Optional · zero spam · link to all 4 roles + search strings.</p>
+                )}
+              </form>
+            )
+          ) : null}
+
           <p className={styles.privacy}>{privacyLine}</p>
         </div>
       </div>
@@ -406,7 +521,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
 
   const waiting = Boolean(retryAt && now < retryAt);
   const counterClass = check.ok ? styles.counterOk : check.reason === "long" ? styles.counterOver : "";
-  const fieldLabel = mode === "describe" ? "Describe your last job" : mode === "upload" ? "Check the text we pulled from your file" : "Your résumé";
+  const fieldLabel = mode === "describe" ? "Describe your last job" : mode === "upload" ? "Check the text we pulled from your file" : "Your résumé or job background";
   const textareaId = `career-map-text-${mode}`;
   const hintId = `${textareaId}-hint`;
 
@@ -433,26 +548,6 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
           ))}
         </div>
       </fieldset>
-
-      {followUp ? (
-        <div className={styles.followUpBox} role="status" aria-live="polite" data-testid="career-map-followup">
-          <p className={styles.followUpTitle}>{followUp.title}</p>
-          <p className={styles.errorText}>{followUp.prompt}</p>
-          <ul className={styles.followUpList}>
-            {followUp.questions.map((question) => (
-              <li key={question}>{question}</li>
-            ))}
-          </ul>
-          <div className={styles.followUpActions}>
-            <button type="button" className="rm-btn rm-btn--primary rm-btn--sm" onClick={focusWithNewLine} data-testid="career-map-followup-focus">
-              Add 2–3 quick lines below
-            </button>
-            <button type="button" className={styles.linkButton} onClick={() => setFollowUp(null)}>
-              Dismiss
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {error ? (
         <div className={`rm-alert rm-alert--error ${styles.errorBox}`} role="alert" data-testid="career-map-error" data-error-code={error.code}>
@@ -523,6 +618,24 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
               </button>
             ) : null}
           </div>
+          {mode !== "upload" ? (
+            <div className={styles.starterBlock}>
+              <span className={styles.starterLabel}>No résumé handy? Start with 1 tap:</span>
+              <div className={styles.starterChipsRow} data-testid="career-map-starter-chips">
+                {CAREER_MAP_STARTER_CHIPS.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className={styles.starterChip}
+                    onClick={() => applyStarterChip(chip)}
+                    data-testid={`starter-chip-${chip.id}`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {mode === "upload" && upload ? (
             <p className={styles.fileNote} style={{ marginBottom: 12 }}>
               From <strong>{upload.fileName}</strong>. Fix anything that came through wrong, and remove anything you would rather not send.
@@ -537,14 +650,14 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
             onChange={(event) => setText(event.target.value)}
             onBlur={() => setTouched(true)}
             placeholder={PLACEHOLDERS[mode]}
-            rows={mode === "describe" ? 9 : 12}
+            rows={mode === "describe" ? 7 : 8}
             spellCheck={mode === "describe"}
             aria-describedby={hintId}
             aria-invalid={touched && !check.ok ? true : undefined}
             data-testid="career-map-text"
           />
           <div className={styles.counterRow} id={hintId}>
-            <span>{touched && !check.ok ? check.message : mode === "describe" ? "Plain sentences are fine. Specific beats polished." : "Remove your address and phone number if you like. We do not need them."}</span>
+            <span>{touched && !check.ok ? check.message : mode === "describe" ? "1–2 lines or bullet points work. Specific beats polished." : "Even 1–2 lines about what you did works."}</span>
             <span className={counterClass} aria-live="polite">
               {formatCharacterCount(check.chars)}
             </span>
@@ -553,7 +666,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       ) : null}
 
       <div className={styles.formFooter}>
-        <button type="submit" className="rm-btn rm-btn--primary rm-btn--lg" disabled={!showTextarea || phase === "extracting" || waiting} data-testid="career-map-submit" data-agent-action="generate-career-map">
+        <button type="submit" className={`rm-btn rm-btn--primary rm-btn--lg ${styles.submitBtn}`} disabled={!showTextarea || phase === "extracting" || waiting} data-testid="career-map-submit" data-agent-action="generate-career-map">
           Remap my résumé — free
         </button>
         <p className={styles.privacy}>Free. No account needed. {privacyLine}</p>

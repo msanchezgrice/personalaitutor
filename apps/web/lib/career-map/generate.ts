@@ -12,6 +12,7 @@ import {
   careerMapTranslationSchema,
   getBroadCareerRole,
   isEvidenceGrounded,
+  isShortOneLineCareerMapInput,
   normalizeForGrounding,
   selectCandidateRolesForBackground,
   type CareerMap,
@@ -142,6 +143,10 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
       ].join("\n")
     : "";
 
+  const conciseNote = isShortOneLineCareerMapInput(resume)
+    ? "\nCONCISE INPUT RULE: The person gave a brief 1-line summary. Still build a complete 4-role Career Map (primary + 3 distinct alternates across >= 2 lines), 2 to 4 grounded translations quoting distinct contiguous 3 to 12 word spans from the text (overlapping spans from the same line are fine), and at least 1 verbatim 3+ word quote in every role card's whatCounted.\n"
+    : "";
+
   return [
     "You are the career analyst behind a free career map. A person tells you what they did before (a résumé, or a description of their last job). You map that work to FOUR distinct AI-era job titles from the candidate roles and catalog below (1 primary + 3 alternates), and you back every single role and claim with their own words. The new titles are directions they can grow into, not jobs they already do.",
     "",
@@ -151,6 +156,7 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     diversityRulesBlock,
     "",
     candidateRolesBlock,
+    conciseNote,
     "",
     "CORE TITLE CATALOG (also valid titleId values; prefer CANDIDATE ROLES above whenever the person's industry matches). Never invent an id or a title.",
     "id | title | line | what the job is",
@@ -522,6 +528,7 @@ function countWords(text: string): number {
  */
 export function groundQuoteList(value: unknown, groundingText: string, maxItems: number): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
+  const minWords = countWords(groundingText) <= 5 ? 2 : CAREER_MAP_WHAT_COUNTED_MIN_WORDS;
   const grounded: string[] = [];
   const seen = new Set<string>();
   for (const entry of value) {
@@ -529,7 +536,7 @@ export function groundQuoteList(value: unknown, groundingText: string, maxItems:
     const located = locateEvidence(entry, groundingText);
     if (!located || !isEvidenceGrounded(located, groundingText)) continue;
     if (located.length > CAREER_MAP_WHAT_COUNTED_MAX_CHARS) continue;
-    if (countWords(located) < CAREER_MAP_WHAT_COUNTED_MIN_WORDS) continue;
+    if (countWords(located) < minWords) continue;
     const key = normalizeForGrounding(located);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -618,7 +625,7 @@ export type CareerMapEvaluation =
 export function evaluateCareerMapOutput(raw: string, inputText: string): CareerMapEvaluation {
   const groundingText = prepareCareerMapInput(inputText);
   const inputNumbers = numberSet(groundingText);
-  const minTranslations = CAREER_MAP_MIN_GROUNDED_TRANSLATIONS;
+  const minTranslations = isShortOneLineCareerMapInput(groundingText) ? 2 : CAREER_MAP_MIN_GROUNDED_TRANSLATIONS;
 
   const parsed = unwrap(parseJsonLoose(raw));
   if (!isRecord(parsed)) {

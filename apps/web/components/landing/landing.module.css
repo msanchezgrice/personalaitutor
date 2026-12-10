@@ -107,6 +107,34 @@
   line-height: 1.25;
   color: var(--rm-ink);
 }
+.heroStarterChips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.heroStarterChips::-webkit-scrollbar {
+  display: none;
+}
+.heroStarterChips .heroStarterChip {
+  flex: none;
+  background: var(--rm-ground);
+  border: 1px solid var(--rm-border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.heroStarterChips .heroStarterChip:hover {
+  border-color: var(--rm-green-deep);
+  background: var(--rm-green-wash);
+  color: var(--rm-green-deep);
+}
 .heroTextarea {
   min-height: 92px;
   border-radius: 12px;

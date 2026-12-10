@@ -1038,3 +1038,320 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ---------- Mobile Funnel Optimization: 1-tap chips, progress %, wait email & sticky CTA ---------- */
+
+.inputLede {
+  margin: 0;
+}
+
+.starterBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.starterLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--rm-muted);
+}
+.starterChipsRow {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.starterChipsRow::-webkit-scrollbar {
+  display: none;
+}
+.starterChipsRow .starterChip {
+  flex: none;
+  background: var(--rm-ground);
+  border: 1.5px solid var(--rm-border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.starterChipsRow .starterChip:hover {
+  border-color: var(--rm-green-deep);
+  background: var(--rm-green-wash);
+  color: var(--rm-green-deep);
+}
+
+.progressStepsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.percentRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.percentBar {
+  flex: 1 1 auto;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--rm-hairline);
+  overflow: hidden;
+}
+.percentFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rm-green);
+  transition: width 0.4s ease;
+}
+.percentValue {
+  flex: none;
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--rm-green-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.waitEmailCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--rm-radius-sm);
+  border: 1.5px solid var(--rm-green);
+  background: var(--rm-green-wash);
+}
+.waitEmailLabel {
+  font-family: var(--rm-display);
+  font-weight: 600;
+  font-size: 0.96875rem;
+  line-height: 1.3;
+  color: var(--rm-ink);
+}
+.waitEmailRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+.waitEmailRow input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.waitEmailRow button {
+  flex: none;
+}
+.waitEmailSaved {
+  padding: 12px 14px;
+  border-radius: var(--rm-radius-sm);
+  border: 1.5px solid var(--rm-green);
+  background: var(--rm-green-wash);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.waitEmailSavedTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--rm-green-ink);
+}
+
+.saveTopSection {
+  padding-bottom: 16px;
+}
+.verdictPassSection {
+  padding-bottom: 24px;
+}
+.verdictPassCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-radius: var(--rm-radius);
+  background: var(--rm-surface);
+  border: 1.5px solid var(--rm-border);
+}
+.verdictPassCopy {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.verdictPassTitle {
+  margin: 0;
+  font-family: var(--rm-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  color: var(--rm-ink);
+}
+
+.mobileStickyBar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .resultPageRoot {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .inputSection {
+    padding-block: 12px 28px;
+    gap: 14px;
+  }
+  .inputIntro {
+    gap: 6px;
+  }
+  .inputH1 {
+    font-size: clamp(1.625rem, 6.4vw, 2.125rem);
+    line-height: 1.08;
+  }
+  .inputLede {
+    font-size: 0.9375rem;
+    line-height: 1.38;
+  }
+  .formCard {
+    padding: 14px;
+    gap: 10px;
+  }
+  .modeList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .mode {
+    flex: initial;
+  }
+  .modeLabel {
+    min-height: 38px;
+    padding: 6px 6px;
+    font-size: 0.78125rem;
+    line-height: 1.15;
+  }
+  .fieldTitle {
+    font-size: 1.0625rem;
+  }
+  .textarea {
+    min-height: 86px;
+    height: 92px;
+    padding: 10px 12px;
+  }
+  .counterRow {
+    margin-top: 4px;
+    font-size: 0.78125rem;
+  }
+  .formFooter {
+    gap: 8px;
+  }
+  .formFooter .submitBtn {
+    width: 100%;
+    min-height: 46px;
+  }
+  .privacy {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  /* Compact vertical rhythm on /map/[token] results */
+  .titleBlock {
+    padding-top: 16px;
+    padding-bottom: 14px;
+    gap: 8px;
+  }
+  .title {
+    font-size: clamp(1.75rem, 7vw, 2.5rem);
+    line-height: 1.08;
+  }
+  .lede {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .saveTopSection {
+    padding-bottom: 12px;
+  }
+  .saveCard {
+    padding: 14px;
+    gap: 10px;
+  }
+  .saveInputRow {
+    gap: 8px;
+  }
+  .verdictPassSection {
+    padding-bottom: 16px;
+  }
+  .verdictPassCard {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .routeSection {
+    padding-bottom: 20px;
+  }
+  .routeCard {
+    padding: 12px;
+  }
+  .sectionStack {
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+  .bandInner {
+    gap: 20px;
+    padding-block: 24px;
+  }
+  .proofSection {
+    gap: 14px;
+    padding-block: 24px;
+  }
+  .roleCard,
+  .proofCard {
+    padding: 14px;
+    gap: 8px;
+  }
+  .translation {
+    padding: 12px 0;
+    gap: 4px 16px;
+  }
+  .gap {
+    padding: 10px 0;
+  }
+  .saveSection {
+    padding-bottom: 24px;
+  }
+  .waitEmailRow button {
+    width: 100%;
+  }
+
+  .mobileStickyBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1.5px solid var(--rm-hairline);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1);
+  }
+  .mobileStickyBar > :global(.rm-btn) {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.875rem;
+    text-align: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}

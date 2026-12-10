@@ -24,11 +24,16 @@ const root = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 describe("/map input", () => {
-  test("offers paste, upload and describe, with the counter and privacy line", () => {
+  test("offers paste, upload and describe, starter chips, counter and privacy line", () => {
     const html = renderToStaticMarkup(createElement(CareerMapInput, {}));
     expect(html).toContain("Paste résumé");
     expect(html).toContain("Upload a file");
     expect(html).toContain("Describe your last job");
+    expect(html).toContain("Operations / Logistics");
+    expect(html).toContain("Project / Program Mgmt");
+    expect(html).toContain("Sales / Customer Success");
+    expect(html).toContain("Marketing / Comms");
+    expect(html).toContain('data-testid="career-map-starter-chips"');
     expect(html).toContain("0 / 20,000 characters");
     expect(html).toContain("Your résumé is used to build your map. It isn&#x27;t shared or sold, and you can delete it any time.");
     expect(html).toContain("Remap my résumé — free");
@@ -55,16 +60,17 @@ describe("/map input", () => {
     expect(html).not.toContain('data-testid="cta-map-career-nav"');
   });
 
-  test("calls the contracted API routes, handles 422 follow-up detail prompts, and reads the hero draft key", () => {
+  test("calls the contracted two-phase prepare/generate APIs, captures wait-screen email, and reads the hero draft key", () => {
     const source = read("apps/web/components/career-map/career-map-input.tsx");
     expect(source).toContain('fetch("/api/career-map",');
+    expect(source).toContain('mode: "prepare"');
+    expect(source).toContain("preparedToken:");
     expect(source).toContain('fetch("/api/career-map/extract"');
     expect(source).toContain("CAREER_MAP_DRAFT_STORAGE_KEY");
     expect(source).toContain("removeItem(CAREER_MAP_DRAFT_STORAGE_KEY)");
-    expect(source).toContain("CAREER_MAP_NEEDS_MORE_DETAIL");
-    expect(source).toContain("CAREER_MAP_FOLLOW_UP_QUESTIONS");
-    expect(source).toContain('data-testid="career-map-followup"');
-    for (const event of ["career_map_started", "career_map_completed", "career_map_failed"]) expect(source).toContain(`"${event}"`);
+    expect(source).toContain('data-testid="career-map-wait-email-form"');
+    expect(source).not.toContain("CAREER_MAP_NEEDS_MORE_DETAIL");
+    for (const event of ["career_map_started", "career_map_completed", "career_map_failed", "career_map_email_captured", "career_map_starter_chip_selected"]) expect(source).toContain(`"${event}"`);
     const actions = read("apps/web/components/career-map/career-map-actions.tsx");
     for (const event of ["career_map_viewed", "career_map_email_captured", "career_map_signup_clicked"]) expect(actions).toContain(`"${event}"`);
     expect(actions).toContain("/api/career-map/${encodeURIComponent(token)}/email");

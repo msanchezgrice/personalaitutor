@@ -62,8 +62,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             <h1 id="career-map-input-title" className={`rm-h1 ${styles.inputH1}`}>
               What did you do before?
             </h1>
-            <p className="rm-lede">
-              We read what you actually did, line by line, and map it to the AI-era roles it fits. Your old title doesn&apos;t decide it; your work does.
+            <p className={`rm-lede ${styles.inputLede}`}>
+              We map what you actually did to 4 AI-era roles with quoted lines and job search strings.
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>

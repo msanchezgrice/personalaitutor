@@ -127,10 +127,50 @@ export const CAREER_MAP_FIT_DESCRIPTIONS: Record<CareerMapFit, string> = {
 };
 
 /** Hard limits on what a visitor can send. Enforced by the API and the UI. */
-export const CAREER_MAP_INPUT_MIN_CHARS = 60;
+export const CAREER_MAP_INPUT_MIN_CHARS = 40;
 export const CAREER_MAP_INPUT_MAX_CHARS = 20000;
-/** Single-line inputs at or below this word count trigger a 422 follow-up prompt instead of guessing duties. */
+/** Single-line inputs at or below this word count show an optional sharpen link after generating. */
 export const CAREER_MAP_ONE_LINE_MAX_WORDS = 25;
+
+export type CareerMapStarterChip = {
+  id: string;
+  label: string;
+  prompt: string;
+};
+
+/** 1-tap starter descriptions for mobile visitors without a résumé on their clipboard. */
+export const CAREER_MAP_STARTER_CHIPS: readonly CareerMapStarterChip[] = [
+  {
+    id: "ops-logistics",
+    label: "Operations / Logistics",
+    prompt: "Operations manager in logistics: team scheduling, vendor coordination, Excel tracking, and process improvements.",
+  },
+  {
+    id: "project-program",
+    label: "Project / Program Mgmt",
+    prompt: "Project and program manager: cross-team launch planning, stakeholder updates, timelines, and blocker resolution.",
+  },
+  {
+    id: "sales-cs",
+    label: "Sales / Customer Success",
+    prompt: "Account and customer success manager: client onboarding, renewal pipelines, escalations, and quarterly business reviews.",
+  },
+  {
+    id: "marketing-comms",
+    label: "Marketing / Comms",
+    prompt: "Marketing and communications lead: campaign launches, lifecycle emails, copywriting, and audience growth reporting.",
+  },
+] as const;
+
+/** Replaces empty or prior starter-chip drafts cleanly; appends when user already typed their own text. */
+export function applyStarterChipPrompt(currentText: string, chipPrompt: string): string {
+  const trimmed = currentText.trim();
+  if (!trimmed || CAREER_MAP_STARTER_CHIPS.some((entry) => trimmed === entry.prompt.trim())) {
+    return chipPrompt;
+  }
+  if (trimmed.includes(chipPrompt.trim())) return currentText;
+  return `${trimmed}\n${chipPrompt}`;
+}
 
 export const CAREER_MAP_FOLLOW_UP_QUESTIONS = [
   "What did you own week-to-week?",

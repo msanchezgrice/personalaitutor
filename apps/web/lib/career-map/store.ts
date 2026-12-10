@@ -168,10 +168,13 @@ function fromRow(row: CareerMapRow): CareerMapRecord {
 
 // --- lifecycle --------------------------------------------------------------
 
+export const PREPARED_CAREER_MAP_MODEL = "__prepared__";
+
 export async function createCareerMapRecord(input: {
   source: CareerMapSource;
   inputText: string;
   ownerKeyHash?: string | null;
+  model?: string | null;
   visitorId?: string | null;
   ipHash?: string | null;
   learnerProfileId?: string | null;
@@ -179,6 +182,7 @@ export async function createCareerMapRecord(input: {
   const now = new Date().toISOString();
   const learnerProfileId = cleanText(input.learnerProfileId, 80);
   const ownerKeyHash = cleanText(input.ownerKeyHash, 128);
+  const model = cleanText(input.model, 80);
   const record: CareerMapRecord = {
     id: randomUUID(),
     token: generateCareerMapToken(),
@@ -187,7 +191,7 @@ export async function createCareerMapRecord(input: {
     source: SOURCES.includes(input.source) ? input.source : "paste",
     inputText: input.inputText,
     map: null,
-    model: null,
+    model,
     failureReason: null,
     email: null,
     emailCapturedAt: null,
@@ -215,6 +219,7 @@ export async function createCareerMapRecord(input: {
       status: record.status,
       source: record.source,
       input_text: record.inputText,
+      model: record.model,
       learner_profile_id: record.learnerProfileId,
       linked_at: record.linkedAt,
       visitor_id: record.visitorId,
@@ -229,6 +234,39 @@ export async function createCareerMapRecord(input: {
     throw new Error(`CAREER_MAP_CREATE_FAILED:${error?.message ?? "NO_ROW"}`);
   }
   return fromRow(data as CareerMapRow);
+}
+
+/**
+ * Atomically claims a `prepared` career map draft so concurrent POSTs for the
+ * same `preparedToken` can trigger generation at most once.
+ */
+export async function claimPreparedCareerMapRecord(id: string): Promise<CareerMapRecord | null> {
+  const now = new Date().toISOString();
+
+  if (mode() === "memory") {
+    const record = memoryMaps.get(id);
+    if (!record || record.status !== "generating" || record.model !== PREPARED_CAREER_MAP_MODEL) {
+      return null;
+    }
+    const next: CareerMapRecord = { ...record, model: null, updatedAt: now };
+    memoryMaps.set(id, next);
+    return copy(next);
+  }
+
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({ model: null, updated_at: now })
+    .eq("id", id)
+    .eq("status", "generating")
+    .eq("model", PREPARED_CAREER_MAP_MODEL)
+    .select(SELECT_FIELDS)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`CAREER_MAP_CLAIM_FAILED:${error.message}`);
+  }
+  return data ? fromRow(data as CareerMapRow) : null;
 }
 
 export async function completeCareerMapRecord(input: { id: string; map: CareerMap; model: string }): Promise<CareerMapRecord> {
@@ -389,6 +427,52 @@ export async function markCareerMapEmailSent(id: string): Promise<void> {
   if (error) {
     throw new Error(`CAREER_MAP_EMAIL_MARK_FAILED:${error.message}`);
   }
+}
+
+/**
+ * Atomically claims the right to send the Career Map email once (or after
+ * `resendWindowMs` has elapsed). Prevents double-sends when completion
+ * auto-dispatch races with POST /api/career-map/[token]/email.
+ */
+export async function claimCareerMapEmailSend(id: string, resendWindowMs: number): Promise<boolean> {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const cutoffIso = new Date(nowMs - resendWindowMs).toISOString();
+
+  if (mode() === "memory") {
+    const record = memoryMaps.get(id);
+    if (!record) return false;
+    const sentAt = record.mapEmailSentAt ? Date.parse(record.mapEmailSentAt) : Number.NaN;
+    if (Number.isFinite(sentAt) && nowMs - sentAt < resendWindowMs) return false;
+    memoryMaps.set(id, { ...record, mapEmailSentAt: nowIso, updatedAt: nowIso });
+    return true;
+  }
+
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({ map_email_sent_at: nowIso, updated_at: nowIso })
+    .eq("id", id)
+    .or(`map_email_sent_at.is.null,map_email_sent_at.lt.${cutoffIso}`)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`CAREER_MAP_EMAIL_MARK_FAILED:${error.message}`);
+  }
+  return Boolean(data);
+}
+
+/** Clears `mapEmailSentAt` when a claimed send attempt fails so a retry can still deliver. */
+export async function releaseCareerMapEmailSend(id: string): Promise<void> {
+  if (mode() === "memory") {
+    const record = memoryMaps.get(id);
+    if (!record) return;
+    memoryMaps.set(id, { ...record, mapEmailSentAt: null });
+    return;
+  }
+  const supabase = getSupabaseAdminClient();
+  await supabase.from(TABLE).update({ map_email_sent_at: null }).eq("id", id);
 }
 
 /**

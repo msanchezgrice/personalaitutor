@@ -1,12 +1,11 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/runtime";
-import { sendCareerMapEmail } from "@/lib/career-map/email";
+import { deliverCareerMapEmailOnce } from "@/lib/career-map/email";
 import {
   CAREER_MAP_EMAIL_LOCKED,
   captureCareerMapEmail,
   findCareerMapByToken,
   isCareerMapBrowserOwner,
-  markCareerMapEmailSent,
 } from "@/lib/career-map/store";
 import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
@@ -92,8 +91,19 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
         emailed = existing.email === captured.email;
       } else {
         try {
-          emailed = await sendCareerMapEmail({ to: captured.email, map: captured.map, mapUrl: `${getSiteUrl()}${mapPath}` });
-          if (emailed) await markCareerMapEmailSent(captured.id);
+          const outcome = await deliverCareerMapEmailOnce({
+            id: captured.id,
+            to: captured.email,
+            map: captured.map,
+            mapUrl: `${getSiteUrl()}${mapPath}`,
+            resendWindowMs: RESEND_WINDOW_MS,
+          });
+          if (outcome.claimed) {
+            emailed = outcome.emailed;
+          } else {
+            const refreshed = await findCareerMapByToken(captured.token).catch(() => null);
+            emailed = Boolean(refreshed?.mapEmailSentAt && refreshed.email === captured.email);
+          }
         } catch (error) {
           emailed = false;
           console.warn("[career-map-email] send failed", error instanceof Error ? error.message : "unknown");

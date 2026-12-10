@@ -1,6 +1,7 @@
 import "server-only";
 
 import { CAREER_MAP_FIT_LABELS, getCareerMapTitle, type CareerMap } from "@aitutor/shared";
+import { claimCareerMapEmailSend, releaseCareerMapEmailSend } from "@/lib/career-map/store";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
@@ -103,11 +104,10 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   return { subject, html, text };
 }
 
-export async function sendCareerMapEmail(input: { to: string; map: CareerMap; mapUrl: string }): Promise<boolean> {
+async function sendResendEmail(input: { to: string; subject: string; html: string; text: string }): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return false;
 
-  const { subject, html, text } = buildCareerMapEmail(input);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -117,11 +117,62 @@ export async function sendCareerMapEmail(input: { to: string; map: CareerMap; ma
     body: JSON.stringify({
       from: fromAddress(),
       to: [input.to],
-      subject,
-      html,
-      text,
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
     }),
   });
 
   return res.ok;
+}
+
+export async function sendCareerMapEmail(input: { to: string; map: CareerMap; mapUrl: string }): Promise<boolean> {
+  const { subject, html, text } = buildCareerMapEmail(input);
+  return sendResendEmail({ to: input.to, subject, html, text });
+}
+
+/**
+ * Atomically claims `mapEmailSentAt`, sends the Career Map email once, and
+ * releases the claim on failure so later retries can succeed.
+ */
+export async function deliverCareerMapEmailOnce(input: {
+  id: string;
+  to: string;
+  map: CareerMap;
+  mapUrl: string;
+  resendWindowMs?: number;
+}): Promise<{ claimed: boolean; emailed: boolean }> {
+  const claimed = await claimCareerMapEmailSend(input.id, input.resendWindowMs ?? 10 * 60 * 1000);
+  if (!claimed) return { claimed: false, emailed: false };
+  try {
+    const emailed = await sendCareerMapEmail({ to: input.to, map: input.map, mapUrl: input.mapUrl });
+    if (!emailed) await releaseCareerMapEmailSend(input.id).catch(() => undefined);
+    return { claimed: true, emailed };
+  } catch (error) {
+    await releaseCareerMapEmailSend(input.id).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Sends a brief retry note when a visitor left their email during the wait and generation failed. */
+export async function sendCareerMapFailedEmail(input: { to: string; mapPageUrl: string }): Promise<boolean> {
+  const retryUrl = escapeHtml(input.mapPageUrl);
+  const subject = "We couldn't finish your Career Map — try again in 20 seconds";
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
+      <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
+        <div style="margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;">${escapeHtml(BRAND_NAME)}</div>
+        <p style="margin:0 0 12px;line-height:1.6;color:#334155;">We couldn&apos;t finish drawing your Career Map from that draft.</p>
+        <p style="margin:0 0 18px;line-height:1.6;color:#334155;">Try adding a quick line about what you owned week-to-week and draw it again for free:</p>
+        <a href="${retryUrl}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Try Career Map again</a>
+      </div>
+    </div>
+  `.trim();
+  const text = [
+    "We couldn't finish drawing your Career Map from that draft.",
+    "",
+    "Try adding a quick line about what you owned week-to-week and draw it again for free:",
+    input.mapPageUrl,
+  ].join("\n");
+  return sendResendEmail({ to: input.to, subject, html, text });
 }

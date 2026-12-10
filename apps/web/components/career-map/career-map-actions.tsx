@@ -65,7 +65,7 @@ export function CareerMapCtaLink({
   label: string;
   mapId: string;
   titleId: string;
-  placement: "proof_plan" | "header" | "save_card_step2";
+  placement: "proof_plan" | "header" | "save_card_step2" | "verdict" | "mobile_bar";
   className?: string;
   testId?: string;
 }) {

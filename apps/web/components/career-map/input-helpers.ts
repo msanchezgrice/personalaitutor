@@ -135,6 +135,16 @@ export function careerMapProgressMessage(elapsedSeconds: number): string {
   return message;
 }
 
+/** Smooth elapsed-time progress percentage (12% -> 95%, then 100% on redirect). */
+export function careerMapProgressPercent(elapsedSeconds: number, redirecting = false): number {
+  if (redirecting) return 100;
+  const safe = Math.max(0, elapsedSeconds);
+  if (safe <= 22) {
+    return Math.min(88, 12 + Math.round((safe / 22) * 76));
+  }
+  return Math.min(95, 88 + Math.floor((safe - 22) / 5));
+}
+
 /** "in about 40 minutes" / "in about 2 hours" / "in a minute" */
 export function formatRetryAfter(seconds: number): string {
   const safe = Math.max(0, Math.round(seconds));

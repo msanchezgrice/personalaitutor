@@ -219,7 +219,7 @@ export function CareerMapResult({
   const totalRolesCount = 1 + alternates.length;
 
   return (
-    <div className={`rm ${styles.pageRoot} ${styles.narrowFooter}`} data-testid="career-map-result">
+    <div className={`rm ${styles.pageRoot} ${styles.resultPageRoot} ${styles.narrowFooter}`} data-testid="career-map-result">
       <CareerMapViewTracking mapId={mapId} titleId={primary.id} fit={map.primary.fit} viewer={viewer} signedIn={signedIn} />
       <MapHeader
         shareUrl={shareUrl}
@@ -258,9 +258,48 @@ export function CareerMapResult({
           </div>
           {isShortInput && viewer === "owner" ? (
             <p className="rm-small" data-testid="career-map-short-input-hint">
-              Mapped from a brief description — <a href="/map">add 2–3 specific tasks to sharpen your matches →</a>
+              Mapped from a quick summary — <a href="/map">add more detail to sharpen your matches →</a>
             </p>
           ) : null}
+        </section>
+
+        {showEmailForm ? (
+          <section id="save" className={`rm-container ${styles.wrap} ${styles.saveTopSection}`} aria-label="Keep this map">
+            <CareerMapEmailForm
+              token={token}
+              mapId={mapId}
+              topRoleId={primary.id}
+              topRoleTitle={primary.title}
+              totalRolesCount={totalRolesCount}
+              signupHref={ctaHref}
+            />
+          </section>
+        ) : null}
+
+        <section className={`rm-container ${styles.wrap} ${styles.verdictPassSection}`} aria-label="Next step: build live proof">
+          <div className={styles.verdictPassCard} data-testid="career-map-verdict-pass-cta">
+            <div className={styles.verdictPassCopy}>
+              <p className={styles.verdictPassTitle}>
+                {signedIn
+                  ? `Ready to build proof for ${primary.title}?`
+                  : `Build live proof for ${primary.title} in 90 days`}
+              </p>
+              <p className="rm-small">
+                {signedIn
+                  ? "Open Career Builder for your portfolio site, live proof tool, verified LinkedIn badges, and AI coach."
+                  : "$99 one-time · no subscription · 7-day money-back guarantee. Portfolio site + live proof tool + verified LinkedIn badges. Prefer monthly? $49.99/mo."}
+              </p>
+            </div>
+            <CareerMapCtaLink
+              href={ctaHref}
+              label={signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
+              mapId={mapId}
+              titleId={primary.id}
+              placement="verdict"
+              className="rm-btn rm-btn--primary rm-btn--sm"
+              testId="career-map-cta-verdict"
+            />
+          </div>
         </section>
 
         <section className={`rm-container ${styles.wrap} ${styles.routeSection}`} aria-label="Your route">
@@ -274,19 +313,6 @@ export function CareerMapResult({
             />
           </div>
         </section>
-
-        {showEmailForm ? (
-          <section id="save" className={`rm-container ${styles.wrap} ${styles.saveSection}`} aria-label="Keep this map">
-            <CareerMapEmailForm
-              token={token}
-              mapId={mapId}
-              topRoleId={primary.id}
-              topRoleTitle={primary.title}
-              totalRolesCount={totalRolesCount}
-              signupHref={ctaHref}
-            />
-          </section>
-        ) : null}
 
         {/* 4 Matched Role Cards */}
         <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-roles">
@@ -340,7 +366,7 @@ export function CareerMapResult({
                   <p className="rm-p">{altEntry.reason}</p>
                   <p className="rm-small">{titleObj.blurb}</p>
                   {altWhatCounted.length > 0 ? (
-                    <details className={styles.whatCountedDetails} open data-testid={`career-map-what-counted-alt-${altIndex}`}>
+                    <details className={styles.whatCountedDetails} data-testid={`career-map-what-counted-alt-${altIndex}`}>
                       <summary className={styles.whatCountedSummary}>
                         What counted from {words.noun} ({altWhatCounted.length})
                       </summary>
@@ -513,6 +539,22 @@ export function CareerMapResult({
           </p>
         </section>
       </main>
+      <div className={styles.mobileStickyBar} role="region" aria-label="Quick actions" data-testid="career-map-mobile-bar">
+        {showEmailForm ? (
+          <a href="#save" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-mobile-save">
+            Save my map
+          </a>
+        ) : null}
+        <CareerMapCtaLink
+          href={ctaHref}
+          label={signedIn ? "Open Career Builder" : "$99 90-Day Pass"}
+          mapId={mapId}
+          titleId={primary.id}
+          placement="mobile_bar"
+          className="rm-btn rm-btn--primary rm-btn--sm"
+          testId="career-map-mobile-pass"
+        />
+      </div>
       <RemapSiteFooter />
     </div>
   );

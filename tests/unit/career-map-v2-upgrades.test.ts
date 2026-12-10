@@ -34,7 +34,7 @@ function extractCookie(res: Response, name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-describe("4-role Career Map engine, C3 422 follow-up, and C4 grounding hardening", () => {
+describe("4-role Career Map engine, short-input pass-through, and C4 grounding hardening", () => {
   beforeEach(() => {
     resetCareerMapStateForTests();
     resetCareerMapLinkMemoForTests();
@@ -50,12 +50,43 @@ describe("4-role Career Map engine, C3 422 follow-up, and C4 grounding hardening
     vi.restoreAllMocks();
   });
 
-  test("C3: short 1-line inputs (<= 25 words) return 422 structured follow-up questions without calling OpenAI", async () => {
+  test("short 1-line inputs (>= 40 chars) proceed directly to OpenAI without a 422 blocker", async () => {
     const shortInput = "Detection & Investigative Analyst Sr., currently Security Professional";
     expect(isShortOneLineCareerMapInput(shortInput)).toBe(true);
     expect(isShortOneLineCareerMapInput(EXAMPLE_CAREER_MAP_INPUT)).toBe(false);
 
-    const fetchSpy = vi.fn();
+    const mockMap = {
+      ...HONEST_EXAMPLE_MAP,
+      primary: {
+        ...HONEST_EXAMPLE_MAP.primary,
+        summary: "Your investigative and security work is groundwork for checking AI outputs for policy risks.",
+        whatCounted: ["Detection & Investigative Analyst Sr."],
+      },
+      alternates: HONEST_EXAMPLE_MAP.alternates.map((alt) => ({
+        ...alt,
+        whatCounted: ["currently Security Professional"],
+      })),
+      translations: [
+        {
+          before: "Worked as Detection & Investigative Analyst Sr.",
+          evidence: "Detection & Investigative Analyst Sr.",
+          now: "Evaluating model safety risks",
+          explanation: "Investigative review work is direct groundwork for structured AI risk evaluation.",
+        },
+        {
+          before: "Works as a security professional",
+          evidence: "currently Security Professional",
+          now: "Building compliance review workflows",
+          explanation: "Security triage rules carry over into documented review workflows for AI outputs.",
+        },
+      ],
+    };
+    const fetchSpy = vi.fn(async () =>
+      new Response(JSON.stringify({ id: "resp_1", status: "completed", model: "gpt-5.4", output_text: JSON.stringify(mockMap) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
     vi.stubGlobal("fetch", fetchSpy);
 
     const req = new NextRequest("http://localhost:3000/api/career-map", {
@@ -64,18 +95,11 @@ describe("4-role Career Map engine, C3 422 follow-up, and C4 grounding hardening
       body: JSON.stringify({ text: shortInput, source: "describe" }),
     });
     const res = await createMapPost(req);
-    expect(res.status).toBe(422);
-    const body = (await res.json()) as {
-      ok: boolean;
-      error: { code: string; followUpPrompt: string; followUpQuestions: string[]; wordCount: number; maxOneLineWords: number };
-    };
-    expect(body.ok).toBe(false);
-    expect(body.error.code).toBe("CAREER_MAP_NEEDS_MORE_DETAIL");
-    expect(body.error.followUpQuestions.length).toBeGreaterThanOrEqual(2);
-    expect(body.error.followUpQuestions[0]).toContain("week-to-week");
-    expect(body.error.wordCount).toBe(8);
-    expect(body.error.maxOneLineWords).toBe(25);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; token: string };
+    expect(body.ok).toBe(true);
+    expect(body.token).toBeTruthy();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   test("C4 & 4-role engine: prompt asks for 4 distinct roles, groundQuoteList skips >240 chars & <3 words", () => {

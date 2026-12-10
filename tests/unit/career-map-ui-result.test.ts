@@ -132,6 +132,17 @@ describe("career map result view", () => {
     expect(html).toContain(CAREER_MAP_DISCLAIMER);
     expect(html).toContain("starting hypothesis");
     expect(html).toContain("not a hiring prediction");
+    // Email save box and verdict $99 pass CTA sit directly under the top-match verdict BEFORE the route diagram
+    expect(html.indexOf('id="save"')).toBeGreaterThan(html.indexOf("Your top match:"));
+    expect(html.indexOf('id="save"')).toBeLessThan(html.indexOf("rm-routemap"));
+    expect(html.indexOf('data-testid="career-map-verdict-pass-cta"')).toBeLessThan(html.indexOf("rm-routemap"));
+    expect(html).toContain('data-testid="career-map-mobile-bar"');
+    expect(html).toContain('data-testid="career-map-mobile-save"');
+    expect(html).toContain('data-testid="career-map-mobile-pass"');
+
+    const shortHintHtml = render({ isShortInput: true });
+    expect(shortHintHtml).toContain('data-testid="career-map-short-input-hint"');
+    expect(shortHintHtml).toContain("add more detail to sharpen your matches");
   });
 
   test("hides the email form when the map already has an email", () => {

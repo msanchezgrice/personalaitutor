@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CAREER_MAP_STARTER_CHIPS, applyStarterChipPrompt } from "@aitutor/shared";
+import { captureAnalyticsEvent } from "@/lib/analytics";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
 import { LANDING_HERO } from "./landing-content";
 import styles from "./landing.module.css";
@@ -43,6 +45,7 @@ function sessionStorageOrNull(): Storage | null {
 export function HeroForm() {
   const [text, setText] = useState("");
   const [leaving, setLeaving] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Coming back with the browser's back button can restore this page from the
   // back/forward cache with the button still in its "leaving" state.
@@ -51,6 +54,18 @@ export function HeroForm() {
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
+
+  function applyChip(chip: (typeof CAREER_MAP_STARTER_CHIPS)[number]) {
+    setText((current) => applyStarterChipPrompt(current, chip.prompt));
+    captureAnalyticsEvent("career_map_starter_chip_selected", { chip: chip.id, label: chip.label, location: "hero" });
+    window.setTimeout(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    }, 0);
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,7 +83,21 @@ export function HeroForm() {
       <label htmlFor="hero-background" className={styles.heroFormLabel}>
         {LANDING_HERO.formLabel}
       </label>
+      <div className={styles.heroStarterChips} data-testid="hero-starter-chips">
+        {CAREER_MAP_STARTER_CHIPS.map((chip) => (
+          <button
+            key={chip.id}
+            type="button"
+            className={styles.heroStarterChip}
+            onClick={() => applyChip(chip)}
+            data-testid={`hero-starter-chip-${chip.id}`}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
       <textarea
+        ref={textareaRef}
         id="hero-background"
         className={`rm-textarea ${styles.heroTextarea}`}
         rows={4}
