@@ -147,6 +147,15 @@ Step 1's plumbing is in the shared client (`packages/shared/src/openai-responses
 
 `OPENAI_MODEL` (default `gpt-4.1-mini`) and `OPENAI_WRITING_MODEL` (default `gpt-4.1`) are unchanged. Each call is retried once on a network error, a timeout, a 408, 409, 429 or 5xx, and every call logs one `[ai]` line with its tier, model, feature, time, tokens and outcome. Routes pass a deadline a few seconds before their function limit, so retries and second prompts stop in time.
 
+## Switched on December 10, 2026
+
+Step 1 is live in production. Settings in Vercel: `OPENAI_MODEL=gpt-6.1-terra`, `OPENAI_WRITING_MODEL=gpt-6.2-sol`, `OPENAI_FAST_MODEL=gpt-6-luna`, `OPENAI_FALLBACK_MODEL=gpt-4.1-mini`. To go back, remove the four settings and redeploy.
+
+- The writing tier now also covers the Career Map, sandbox apps, project artifacts, build log drafts and social post ideas, because those are what a learner shows other people.
+- All three GPT-6 models refuse a `temperature` value. The client drops it after the first refusal and remembers that for the life of the server instance.
+- Measured on the live site: a Career Map took 20 seconds on `gpt-6.2-sol` (6,471 tokens in, 1,406 out, about 2.7 cents); a résumé lookup took 2 to 3 seconds (769 in, 84 out); a vignette grade on `gpt-6-luna` took 6 seconds.
+- The Render worker has no OpenAI key, so it makes no AI calls and needs no model settings.
+
 ## Decisions needed
 
 1. Go ahead with Step 1 on the three OpenAI tiers above?

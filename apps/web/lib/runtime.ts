@@ -3201,6 +3201,8 @@ export async function runtimeGenerateProjectToolAction(input: {
   moduleTitle: string;
   careerPathId?: string | null;
   stepKey?: string | null;
+  /** The request's deadline (epoch ms) for every model call; see aiDeadlineFor. */
+  deadlineAt?: number;
 }) {
   const billing = await runtimeGetBillingAccessState({ userId: input.userId });
   if (!billing.accessAllowed) {
@@ -3234,6 +3236,7 @@ export async function runtimeGenerateProjectToolAction(input: {
     const ideas = await runtimeGenerateSocialIdeas({
       userId: profile.id,
       projectId: project.id,
+      deadlineAt: input.deadlineAt,
     });
     if (!ideas.ok || !ideas.ideas) {
       return { ok: false as const, errorCode: ideas.errorCode, output: null };
@@ -3320,6 +3323,7 @@ export async function runtimeGenerateProjectToolAction(input: {
       temperature: 0.3,
       tier: "everyday",
       feature: "project-tool-action",
+      deadlineAt: input.deadlineAt,
     }).catch((error: unknown) => {
       // An HTTP error from OpenAI keeps its own code; no answer at all
       // (timeout, network, empty) reads as unavailable, as before.

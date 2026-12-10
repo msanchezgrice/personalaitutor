@@ -295,7 +295,7 @@ export async function draftProofSite(input: {
         deadlineAt: input.deadlineAt,
         temperature: ATTEMPT_TEMPERATURES[attempt] ?? 0.1,
         textFormat: { type: "json_object" },
-        maxOutputTokens: 1200,
+        maxOutputTokens: 3000,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

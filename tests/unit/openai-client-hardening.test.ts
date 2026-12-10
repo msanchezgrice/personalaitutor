@@ -38,6 +38,9 @@ function sentBodies(fetchMock: ReturnType<typeof vi.fn>) {
 
 const SECRET_PROMPT = "PROMPT-TEXT-that-must-never-be-logged";
 
+// Which models refused `temperature` is remembered per process; start every test without it.
+beforeEach(() => resetTemperatureMemoForTests());
+
 describe("model tiers", () => {
   afterEach(() => vi.unstubAllEnvs());
 
@@ -447,6 +450,30 @@ describe("models that do not take a temperature setting", () => {
     expect(bodies[0].temperature).toBe(0.6);
     expect(bodies[1]).not.toHaveProperty("temperature");
     expect(bodies[2]).not.toHaveProperty("temperature");
+  });
+
+  test("two chat streams that start together both recover when the model refuses temperature", async () => {
+    // Both requests go out with temperature before either refusal comes back.
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(400, REFUSAL))
+      .mockResolvedValueOnce(errorResponse(400, REFUSAL))
+      .mockImplementation(async () =>
+        sse([
+          { type: "response.output_text.delta", delta: "ok" },
+          { type: "response.completed", response: { usage: { input_tokens: 1, output_tokens: 1 } } },
+        ]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const read = async () => {
+      let text = "";
+      for await (const delta of streamOpenAiResponses({ prompt: "x", model: "reasoner-race", temperature: 0.6 })) text += delta;
+      return text;
+    };
+    expect(await Promise.all([read(), read()])).toEqual(["ok", "ok"]);
+    const bodies = sentBodies(fetchMock);
+    expect(bodies).toHaveLength(4);
+    expect(bodies.filter((body) => "temperature" in body)).toHaveLength(2);
   });
 
   test("a chat stream refused for another reason is not sent again", async () => {

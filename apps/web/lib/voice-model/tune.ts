@@ -149,7 +149,7 @@ export async function tuneVoiceModel(input: VoiceTuneInput): Promise<VoiceTuneRe
         deadlineAt: input.deadlineAt,
         temperature: 0.3,
         textFormat: { type: "json_object" },
-        maxOutputTokens: 1200,
+        maxOutputTokens: 3000,
       });
     } catch (error) {
       mapProviderError(error);

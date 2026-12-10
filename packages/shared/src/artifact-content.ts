@@ -327,7 +327,7 @@ export async function generateArtifactContent(input: {
       feature: `artifact-content:${contentKind}`,
       temperature: 0.5,
       textFormat: { type: "json_object" },
-      maxOutputTokens: 3000,
+      maxOutputTokens: 6000,
     });
     raw = result.text;
     answeredBy = result.model;

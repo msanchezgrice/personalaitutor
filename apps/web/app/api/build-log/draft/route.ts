@@ -6,7 +6,7 @@ import { draftBuildLogPost } from "@/lib/build-log/draft";
 import { aiDeadlineFor } from "@/lib/openai-responses";
 import { buildLogDraftBodySchema, readJsonBody } from "@/lib/build-log/schemas";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /**
  * "Draft from my notes". Returns a draft for the learner to review; nothing is
@@ -14,7 +14,7 @@ export const maxDuration = 120;
  */
 export async function POST(req: NextRequest) {
   // Both draft prompts end before the 120 s limit.
-  const deadlineAt = aiDeadlineFor(120);
+  const deadlineAt = aiDeadlineFor(300);
   try {
     const access = await resolveBuildLogAccess(req);
     if (!access.ok) return access.response;

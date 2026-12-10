@@ -454,7 +454,7 @@ async function summarizeOne<T extends FeedItem>(
       feature: "news-summary",
       deadlineAt: options.deadlineAt,
       temperature: 0,
-      maxOutputTokens: 300,
+      maxOutputTokens: 1000,
       textFormat: { type: "json_object" },
     });
     const data = JSON.parse(raw) as { headline?: string; summary?: string; url?: string };

@@ -182,7 +182,7 @@ async function create(input: GenerateInput, learnerProfileId: string, deadlineAt
         feature: "sandbox-generate",
         temperature: attempt > 0 ? 0.3 : 0.6,
         textFormat: { type: "json_object" },
-        maxOutputTokens: 9000,
+        maxOutputTokens: 16000,
         // A whole app is a long answer. A slow answer that still fits the
         // route's limit must not be cut off, so only the request's deadline
         // bounds an attempt.

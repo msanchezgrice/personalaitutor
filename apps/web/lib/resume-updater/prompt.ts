@@ -16,7 +16,7 @@ import type { ResumeUpdaterLine } from "./input";
  */
 
 /** Twelve short JSON entries; well under this. */
-export const RESUME_UPDATER_MAX_OUTPUT_TOKENS = 1200;
+export const RESUME_UPDATER_MAX_OUTPUT_TOKENS = 3000;
 
 export function buildResumeUpdaterPrompt(input: {
   lines: readonly ResumeUpdaterLine[];

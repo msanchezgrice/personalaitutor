@@ -3,6 +3,10 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getUserId } from "@/lib/api";
 import { requireBillingAccess } from "@/lib/billing-access";
+import { aiDeadlineFor } from "@/lib/openai-responses";
+
+// Drafts and post ideas run on the writing model; give them the full window and stop cleanly inside it.
+export const maxDuration = 300;
 
 const schema = z.object({
   toolKey: z.string().min(1).max(80),
@@ -12,6 +16,7 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const deadlineAt = aiDeadlineFor(maxDuration);
   try {
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
@@ -49,6 +54,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       moduleTitle: parsed.data.moduleTitle,
       careerPathId: parsed.data.careerPathId,
       stepKey: parsed.data.stepKey,
+      deadlineAt,
     });
 
     if (!result.ok || !result.output) {

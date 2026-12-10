@@ -109,7 +109,7 @@ describe("build log routes: gating", () => {
   });
 
   test("the draft route allows long LLM calls", () => {
-    expect(maxDuration).toBe(120);
+    expect(maxDuration).toBe(300);
   });
 });
 

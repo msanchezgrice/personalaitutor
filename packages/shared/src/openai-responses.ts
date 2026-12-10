@@ -619,13 +619,16 @@ export async function* streamOpenAiResponses(input: {
       }, deadline - openAiClientTiming.now());
     }
     try {
+      // Decided once, by what this request sends: another request may add
+      // the model to the memo while this one is in flight.
+      const firstTemperature = temperatureFor(model, input.temperature);
       try {
-        yield* streamOnce(temperatureFor(model, input.temperature));
+        yield* streamOnce(firstTemperature);
       } catch (error) {
         // The model does not take `temperature`: the request was refused
         // before any text arrived, so it is safe to send it again without.
         const refused = /^OPENAI_RESPONSE_FAILED:400:(.*)$/s.exec(error instanceof Error ? error.message : "");
-        if (deadlineHit || !refused || modelsWithoutTemperature.has(model)) throw error;
+        if (deadlineHit || !refused || firstTemperature === null) throw error;
         if (!isTemperatureUnsupported({ kind: "http", status: 400, detail: refused[1], retryAfterMs: null })) throw error;
         modelsWithoutTemperature.add(model);
         attempts = 2;

@@ -31,7 +31,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
@@ -112,7 +112,7 @@ function isSameSiteJsonRequest(req: NextRequest): boolean {
 
 export async function POST(req: NextRequest) {
   // Both model prompts end before the 120 s limit, so a slow model gets our own error.
-  const deadlineAt = aiDeadlineFor(120);
+  const deadlineAt = aiDeadlineFor(240);
   try {
     if (!isSameSiteJsonRequest(req)) {
       return jsonError("INVALID_REQUEST", "Send this request from the career map page", 415, {

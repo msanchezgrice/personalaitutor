@@ -162,7 +162,7 @@ export async function draftBuildLogPost(input: {
         deadlineAt: input.deadlineAt,
         temperature: strict ? 0.2 : 0.4,
         textFormat: { type: "json_object" },
-        maxOutputTokens: 1800,
+        maxOutputTokens: 4000,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

@@ -924,8 +924,8 @@ async function callModel(prompt: string, model: string, temperature: number, dea
       temperature,
       textFormat: { type: "json_object" },
       maxOutputTokens: CAREER_MAP_MAX_OUTPUT_TOKENS,
-      // A full map is about 4,500 tokens; slow days run past the 45 s default.
-      timeoutMs: 55_000,
+      // Measured about 20 s on the writing model; a slow day gets 90 s before the retry.
+      timeoutMs: 90_000,
       // Shared by both prompts: the second starts only with enough time left.
       deadlineAt,
     });

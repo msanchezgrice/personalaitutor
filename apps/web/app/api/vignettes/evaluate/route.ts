@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
           feature: "vignette-grader",
           temperature: 0.1,
           textFormat: { type: "json_object" },
-          maxOutputTokens: 1800,
+          maxOutputTokens: 4000,
         });
         evaluation = parseVignetteAiEvaluation(raw, vignette, response);
         if (!evaluation) graderNote = "The AI grader's answer couldn't be read, so this was scored by the built-in rubric grader.";
