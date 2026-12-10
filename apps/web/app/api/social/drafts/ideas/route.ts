@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
     const result = await runtimeGenerateSocialIdeas({
       userId,
       projectId: parsed.data.projectId,
+      billing: access.billing,
       seed: seed
         ? {
             name: seed.name,

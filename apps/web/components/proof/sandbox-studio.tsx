@@ -32,6 +32,8 @@ export type SandboxStudioProps = {
   publicPath?: string | null;
   /** Pre-fills the "target role" box (e.g. the learner's career-map primary role). */
   targetRole?: string;
+  /** Optional SSR flag indicating whether AI generation is configured; skips an extra mount GET when provided alongside initialApp + publicPath. */
+  initialAiAvailable?: boolean;
   /** Defaults to `/api/proof/sandbox-generate`. */
   endpoint?: string;
   /** Version history API. Defaults to `/api/proof/sandbox-versions`; pass `null` to keep history on this device only. */
@@ -154,12 +156,14 @@ export function SandboxStudio({
   initialApp,
   publicPath: publicPathProp,
   targetRole,
+  initialAiAvailable,
   endpoint = DEFAULT_ENDPOINT,
   versionsEndpoint,
   onPublished,
   onUnpublished,
 }: SandboxStudioProps) {
   const formId = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const versionsUrl = resolveVersionsEndpoint(endpoint, versionsEndpoint);
   const [draft, setDraft] = useState<SandboxApp>(initialApp ?? DEMO_SANDBOX_APP);
   const [published, setPublished] = useState<SandboxApp | null>(initialApp ?? null);
@@ -174,7 +178,7 @@ export function SandboxStudio({
   const [error, setError] = useState<string | null>(null);
   /** Which card shows the notice/error, so feedback appears next to the control that caused it. */
   const [messageArea, setMessageArea] = useState<"start" | "refine" | "history" | "publish">("publish");
-  const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [aiAvailable, setAiAvailable] = useState<boolean | null>(initialAiAvailable ?? null);
   const [changeLog, setChangeLog] = useState<ChangeEntry[]>([]);
   const [history, setHistory] = useState<ClientVersion[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
@@ -229,12 +233,31 @@ export function SandboxStudio({
   }, [versionsUrl]);
 
   useEffect(() => {
-    void loadServerVersions();
+    // When mounted inside a hidden ProofTabs panel, defer loading server
+    // version history until the learner actually opens the Sandbox tab.
+    const hiddenPanel = rootRef.current?.closest?.('[role="tabpanel"][hidden]');
+    if (!hiddenPanel) {
+      void loadServerVersions();
+      return undefined;
+    }
+    let loaded = false;
+    const observer = new MutationObserver(() => {
+      if (loaded || hiddenPanel.hasAttribute("hidden")) return;
+      loaded = true;
+      observer.disconnect();
+      void loadServerVersions();
+    });
+    observer.observe(hiddenPanel, { attributes: true, attributeFilter: ["hidden"] });
+    return () => observer.disconnect();
   }, [loadServerVersions]);
 
   /* ---------------- initial load ---------------- */
 
   useEffect(() => {
+    // Skip redundant GET when SSR already supplied the app, path, and AI flag.
+    if (initialApp !== undefined && publicPathProp !== undefined && initialAiAvailable !== undefined) {
+      return undefined;
+    }
     let cancelled = false;
     void callApi<{ published: SandboxApp | null; publicUrl?: string; aiAvailable?: boolean }>(endpoint, { method: "GET" }).then((result) => {
       if (cancelled || !result.ok) return;
@@ -254,7 +277,7 @@ export function SandboxStudio({
     return () => {
       cancelled = true;
     };
-  }, [endpoint, initialApp, publicPathProp]);
+  }, [endpoint, initialAiAvailable, initialApp, publicPathProp]);
 
   const validation = useMemo(() => validateSandboxHtml(sanitizeSandboxHtml(draft.html).html), [draft.html]);
 
@@ -529,7 +552,7 @@ export function SandboxStudio({
   const disabled = busy !== null;
 
   return (
-    <div className={styles.studio} data-testid="sandbox-studio">
+    <div ref={rootRef} className={styles.studio} data-testid="sandbox-studio">
       <div className={styles.intro}>
         <p className="rm-kicker">Proof Studio · Live app builder</p>
         <h2 className="rm-h2">Build something visitors can use</h2>

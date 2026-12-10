@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CurriculumModuleContent } from "@aitutor/shared";
 import type { CourseLevelView, CourseModuleView, CourseView } from "@/lib/course-model";
 import { CourseStartButton, CourseTrackSuggestion, CourseTrackSwitch } from "@/components/dashboard/route-course-actions";
@@ -132,7 +133,7 @@ export function CourseModuleLesson({
     <div className={styles.page} data-testid="course-module" data-course-module={module.id}>
       <section className={styles.section} aria-labelledby="course-module-title">
         <p className="rm-small">
-          <a href="/dashboard/course">Your course</a> / {levelLabel}
+          <Link href="/dashboard/course" prefetch={false}>Your course</Link> / {levelLabel}
         </p>
         <h1 id="course-module-title" className="rm-h1" style={{ fontSize: "clamp(1.8rem, 4vw, 2.8rem)" }}>
           {module.title}

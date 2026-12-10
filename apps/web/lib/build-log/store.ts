@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import type { BuildLogPost, BuildLogPostPublic, BuildLogPostStatus, ProofPieceStatus } from "@aitutor/shared";
 import { BUILD_LOG_BODY_MAX, BUILD_LOG_TITLE_MAX } from "@aitutor/shared";
@@ -156,8 +157,7 @@ function isUniqueViolation(error: { code?: string; message?: string } | null) {
 
 // --- reads -----------------------------------------------------------------
 
-/** All posts for the learner (drafts and published), newest first. */
-export async function listBuildLogPosts(learnerProfileId: string): Promise<BuildLogPost[]> {
+const listBuildLogPostsCached = cache(async (learnerProfileId: string): Promise<BuildLogPost[]> => {
   if (mode() === "memory") {
     return memoryPostsFor(learnerProfileId).sort(byCreatedDesc).map((post) => ({ ...post }));
   }
@@ -170,6 +170,11 @@ export async function listBuildLogPosts(learnerProfileId: string): Promise<Build
     .limit(BUILD_LOG_MAX_POSTS_PER_LEARNER);
   if (error) throw new Error(`BUILD_LOG_READ_FAILED:${error.message}`);
   return ((data ?? []) as BuildLogPostRow[]).map(fromRow);
+});
+
+/** All posts for the learner (drafts and published), newest first. */
+export async function listBuildLogPosts(learnerProfileId: string): Promise<BuildLogPost[]> {
+  return listBuildLogPostsCached(learnerProfileId);
 }
 
 /** Published posts, newest first, in the public shape. */

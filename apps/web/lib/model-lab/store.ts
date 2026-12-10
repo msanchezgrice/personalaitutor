@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { MODEL_LAB_STALE_AFTER_MS } from "@/lib/model-lab/config";
@@ -299,7 +300,7 @@ export async function getModelLabRunForOwner(input: { id: string; learnerProfile
   return data ? runFromRow(data as unknown as RunRow) : null;
 }
 
-export async function listModelLabRunsForProfile(learnerProfileId: string, limit = 20): Promise<ModelLabRun[]> {
+const listModelLabRunsForProfileCached = cache(async (learnerProfileId: string, limit: number): Promise<ModelLabRun[]> => {
   if (mode() === "memory") {
     return [...memoryRuns.values()]
       .filter((run) => run.learnerProfileId === learnerProfileId)
@@ -317,6 +318,10 @@ export async function listModelLabRunsForProfile(learnerProfileId: string, limit
   );
   if (error) throw new Error(`MODEL_LAB_RUNS_LIST_FAILED:${error.message}`);
   return ((data ?? []) as unknown as RunRow[]).map(runFromRow);
+});
+
+export async function listModelLabRunsForProfile(learnerProfileId: string, limit = 20): Promise<ModelLabRun[]> {
+  return listModelLabRunsForProfileCached(learnerProfileId, limit);
 }
 
 /**
@@ -403,18 +408,22 @@ export async function recordModelLabCompare(input: {
   return compare;
 }
 
-export async function countModelLabComparesSince(input: { learnerProfileId: string; sinceIso: string }): Promise<number> {
+const countModelLabComparesSinceCached = cache(async (learnerProfileId: string, sinceIso: string): Promise<number> => {
   if (mode() === "memory") {
-    return memoryCompares.filter((c) => c.learnerProfileId === input.learnerProfileId && c.createdAt >= input.sinceIso)
+    return memoryCompares.filter((c) => c.learnerProfileId === learnerProfileId && c.createdAt >= sinceIso)
       .length;
   }
   const { count, error } = await getSupabaseAdminClient()
     .from("model_lab_compares")
     .select("id", { count: "exact", head: true })
-    .eq("learner_profile_id", input.learnerProfileId)
-    .gte("created_at", input.sinceIso);
+    .eq("learner_profile_id", learnerProfileId)
+    .gte("created_at", sinceIso);
   if (error) throw new Error(`MODEL_LAB_COMPARES_COUNT_FAILED:${error.message}`);
   return count ?? 0;
+});
+
+export async function countModelLabComparesSince(input: { learnerProfileId: string; sinceIso: string }): Promise<number> {
+  return countModelLabComparesSinceCached(input.learnerProfileId, input.sinceIso);
 }
 
 type CompareRow = {

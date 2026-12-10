@@ -24,7 +24,11 @@ export const themeBootScript = `
       p === "/dashboard" ||
       p === "/dashboard/map" || p.indexOf("/dashboard/map/") === 0 ||
       p === "/dashboard/proof" || p.indexOf("/dashboard/proof/") === 0 ||
-      p === "/dashboard/course" || p.indexOf("/dashboard/course/") === 0;
+      p === "/dashboard/course" || p.indexOf("/dashboard/course/") === 0 ||
+      p === "/dashboard/projects" || p.indexOf("/dashboard/projects/") === 0 ||
+      p === "/dashboard/chat" || p.indexOf("/dashboard/chat/") === 0 ||
+      p === "/dashboard/profile" || p.indexOf("/dashboard/profile/") === 0 ||
+      p === "/dashboard/updates" || p.indexOf("/dashboard/updates/") === 0;
     var shouldHoldForRuntime = isDashboardPath && !isAdminDashboardPath && !isServerRenderedDashboardPath;
     var root = document.documentElement;
 

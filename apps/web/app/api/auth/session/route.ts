@@ -4,6 +4,9 @@ import { NextRequest } from "next/server";
 import { billingSeedFromAuthSeed, runtimeGetBillingAccessState, toBillingPayload } from "@/lib/billing-access";
 
 export async function GET(req: NextRequest) {
+  // Stamped before any read so a response that started before a save never
+  // looks newer than that save to the client cache.
+  const generatedAt = Date.now();
   const seed = await getAuthSeed(req);
   if (!seed?.userId) {
     return jsonError("UNAUTHENTICATED", "Sign in required", 401);
@@ -28,12 +31,16 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const summary = await runtimeGetDashboardSummary(seed.userId, {
-    name: seed.name,
-    handleBase: seed.handleBase,
-    avatarUrl: seed.avatarUrl ?? null,
-    email: seed.email ?? null,
-  });
+  const summary = await runtimeGetDashboardSummary(
+    seed.userId,
+    {
+      name: seed.name,
+      handleBase: seed.handleBase,
+      avatarUrl: seed.avatarUrl ?? null,
+      email: seed.email ?? null,
+    },
+    { profile: billing.profile },
+  );
 
   if (!summary) {
     return jsonError("USER_NOT_FOUND", "Unable to load session profile", 404);
@@ -47,5 +54,6 @@ export async function GET(req: NextRequest) {
     },
     billing: toBillingPayload(billing),
     summary,
+    generatedAt,
   });
 }

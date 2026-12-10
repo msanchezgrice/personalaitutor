@@ -7,10 +7,15 @@ import {
 } from "@aitutor/shared";
 import {
   collectPublicArtifacts,
-  getPublicProfileProof,
+  gatePublicSkills,
   type PublicProfileProof,
 } from "@/lib/public-profile-proof";
 import { getProofSite } from "@/lib/proof/site-store";
+import {
+  countTutorSessionMilestones,
+  listCompletedTutorSessionModuleTitles,
+  type TutorSessionMilestones,
+} from "@/lib/tutor-session";
 import {
   runtimeFindUserByHandle,
   runtimeListProjectsByUser,
@@ -249,10 +254,45 @@ export async function listVerifiedBadgesForLearner(input: {
   proof?: PublicProfileProof;
   targetRole?: string | null;
 }): Promise<VerifiedSkillBadge[]> {
+  if (!input.proof) {
+    // Re-gating only preserves or downgrades skills; without a verified skill
+    // row on the profile, no verified badge can be produced.
+    const hasVerifiedCandidate = (input.profile.skills ?? []).some((entry) => entry.status === "verified");
+    if (!hasVerifiedCandidate) return [];
+  }
+
   const [proof, proofSite] = await Promise.all([
     input.proof
       ? Promise.resolve(input.proof)
-      : getPublicProfileProof(input.profile, input.projects),
+      : (async (): Promise<PublicProfileProof> => {
+          const [completedModules, milestones] = await Promise.all([
+            listCompletedTutorSessionModuleTitles(input.profile.id).catch(() => [] as string[]),
+            countTutorSessionMilestones(input.profile.id).catch(
+              () => ({ started: 0, completed: 0, firstCompletedAt: null }) as TutorSessionMilestones,
+            ),
+          ]);
+          const allArtifacts = input.projects.flatMap((project) => project.artifacts);
+          const skills = gatePublicSkills(input.profile.skills, {
+            artifacts: allArtifacts,
+            checklistComplete: milestones.completed > 0,
+          });
+          return {
+            readiness: null,
+            plan: null,
+            skills,
+            artifacts: collectPublicArtifacts(input.projects),
+            activity:
+              milestones.completed > 0
+                ? {
+                    sessionsStarted: milestones.started,
+                    sessionsCompleted: milestones.completed,
+                    completedModules,
+                  }
+                : null,
+            streak: null,
+            level: null,
+          };
+        })(),
     input.targetRole !== undefined
       ? Promise.resolve(null)
       : getProofSite(input.profile.id).catch(() => null),

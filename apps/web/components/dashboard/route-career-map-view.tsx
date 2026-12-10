@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CAREER_MAP_FIT_LABELS, describeCareerMapRoles } from "@aitutor/shared";
 import { RouteMap } from "@/components/remap/route-map";
 import { TranslationList } from "@/components/remap/translation-list";
@@ -195,7 +196,7 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
           <RouteCopyLink value={sharePath} testId="dashboard-map-copy-link" />
         </div>
         <div className={styles.actions}>
-          <a href="/dashboard/proof">Open Proof Studio</a>
+          <Link href="/dashboard/proof" prefetch={false}>Open Proof Studio</Link>
           <a href="/map">Draw a new map</a>
         </div>
         <p className="rm-small">

@@ -24,6 +24,12 @@ function clearAiTutorBrowserState() {
   };
 
   try {
+    (window as Window & { __AITUTOR_CLEAR_CACHES?: () => void }).__AITUTOR_CLEAR_CACHES?.();
+  } catch {
+    // no-op
+  }
+
+  try {
     clearStorage(window.localStorage);
   } catch {
     // no-op

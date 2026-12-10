@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { CareerMap, CareerMapRecord, CareerMapSource, CareerMapStatus } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -564,11 +565,7 @@ export async function linkCareerMapsByEmail(input: { email: string; learnerProfi
   return data?.length ?? 0;
 }
 
-/** Latest completed map linked to the profile, or null. */
-export async function getLatestCareerMapForProfile(learnerProfileId: string): Promise<CareerMapRecord | null> {
-  const normalized = cleanText(learnerProfileId, 80);
-  if (!normalized) return null;
-
+const getLatestCareerMapForProfileCached = cache(async (normalized: string): Promise<CareerMapRecord | null> => {
   if (mode() === "memory") {
     const matches = Array.from(memoryMaps.values())
       .filter((entry) => entry.learnerProfileId === normalized && entry.status === "completed" && entry.map)
@@ -590,6 +587,13 @@ export async function getLatestCareerMapForProfile(learnerProfileId: string): Pr
     throw new Error(`CAREER_MAP_READ_FAILED:${error.message}`);
   }
   return data ? fromRow(data as CareerMapRow) : null;
+});
+
+/** Latest completed map linked to the profile, or null. */
+export async function getLatestCareerMapForProfile(learnerProfileId: string): Promise<CareerMapRecord | null> {
+  const normalized = cleanText(learnerProfileId, 80);
+  if (!normalized) return null;
+  return getLatestCareerMapForProfileCached(normalized);
 }
 
 function inWindow(record: CareerMapRecord, ipHash: string | null, sinceIso: string) {

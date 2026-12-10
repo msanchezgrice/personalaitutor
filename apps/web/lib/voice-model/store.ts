@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import {
   VOICE_MODEL_MAX_SAMPLES,
@@ -219,7 +220,7 @@ export function isVoiceModelPubliclyRunnable(model: VoiceModel): boolean {
 
 // --- models -----------------------------------------------------------------
 
-export async function listVoiceModelsForProfile(learnerProfileId: string): Promise<VoiceModel[]> {
+const listVoiceModelsForProfileCached = cache(async (learnerProfileId: string): Promise<VoiceModel[]> => {
   if (mode() === "memory") {
     return [...memoryModels.values()]
       .filter((model) => model.learnerProfileId === learnerProfileId)
@@ -233,6 +234,10 @@ export async function listVoiceModelsForProfile(learnerProfileId: string): Promi
     .order("created_at", { ascending: false });
   if (error) throw new Error(`VOICE_MODEL_LIST_FAILED:${error.message}`);
   return ((data ?? []) as VoiceModelRow[]).map(modelFromRow);
+});
+
+export async function listVoiceModelsForProfile(learnerProfileId: string): Promise<VoiceModel[]> {
+  return listVoiceModelsForProfileCached(learnerProfileId);
 }
 
 /** Published, tuned models only, in the public shape (no samples). */

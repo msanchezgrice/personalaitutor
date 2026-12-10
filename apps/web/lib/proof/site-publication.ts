@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { appendJobEvent, listUserEvents, type ProofSite } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -85,30 +86,35 @@ export async function recordProofSitePublished(input: { learnerProfileId: string
   if (event.error) console.error("[proof-site] publish event insert failed", event.error.message);
 }
 
+const isProofSiteLiveCached = cache(
+  async (learnerProfileId: string, since: string, profilePublished: boolean): Promise<boolean> => {
+    if (!profilePublished) return false;
+
+    if (mode() === "memory") {
+      return listUserEvents(learnerProfileId).some(
+        (event) => (LIVE_EVENT_TYPES as readonly string[]).includes(event.type) && event.createdAt >= since,
+      );
+    }
+
+    try {
+      const { data, error } = await getSupabaseAdminClient()
+        .from("agent_jobs")
+        .select("id")
+        .eq("status", "completed")
+        .gte("created_at", since)
+        .eq("learner_profile_id", learnerProfileId)
+        .in("type", [...LIVE_JOB_TYPES])
+        .limit(1);
+      if (error) throw new Error(error.message);
+      return Boolean(data && data.length > 0);
+    } catch (error) {
+      console.error("[proof-site] live check failed", error instanceof Error ? error.message : error);
+      return false;
+    }
+  },
+);
+
 /** True when visitors should see the proof site rather than the earlier profile page. Fails closed. */
 export async function isProofSiteLive(input: { site: Pick<ProofSite, "learnerProfileId" | "createdAt">; profilePublished: boolean }): Promise<boolean> {
-  if (!input.profilePublished) return false;
-  const since = input.site.createdAt;
-
-  if (mode() === "memory") {
-    return listUserEvents(input.site.learnerProfileId).some(
-      (event) => (LIVE_EVENT_TYPES as readonly string[]).includes(event.type) && event.createdAt >= since,
-    );
-  }
-
-  try {
-    const { data, error } = await getSupabaseAdminClient()
-      .from("agent_jobs")
-      .select("id")
-      .eq("status", "completed")
-      .gte("created_at", since)
-      .eq("learner_profile_id", input.site.learnerProfileId)
-      .in("type", [...LIVE_JOB_TYPES])
-      .limit(1);
-    if (error) throw new Error(error.message);
-    return Boolean(data && data.length > 0);
-  } catch (error) {
-    console.error("[proof-site] live check failed", error instanceof Error ? error.message : error);
-    return false;
-  }
+  return isProofSiteLiveCached(input.site.learnerProfileId, input.site.createdAt, input.profilePublished);
 }

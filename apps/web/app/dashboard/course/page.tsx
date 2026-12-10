@@ -1,24 +1,26 @@
 import { CAREER_PATHS, getCareerMapTitle, getCareerPath } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
-import { getDashboardServerState } from "@/app/dashboard/_lib";
+import { getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { courseShellProps } from "@/app/dashboard/course/shell-props";
 import { loadLearnerCareerMap } from "@/components/dashboard/route-data";
 import { CourseOverview } from "@/components/dashboard/route-course";
 import { VignettesCourseCard } from "@/components/vignettes/vignettes-course-card";
 
 export default async function DashboardCoursePage() {
-  const state = await getDashboardServerState();
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfileId = billingGate.accessAllowed ? billingGate.profile?.id ?? null : null;
+  const [state, map] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    gateProfileId ? loadLearnerCareerMap(gateProfileId) : Promise.resolve({ status: "none" as const }),
+  ]);
   const course = state.course;
 
   let suggestion: { trackId: string; trackName: string; titleName: string } | null = null;
-  if (course && state.user?.id) {
-    const map = await loadLearnerCareerMap(state.user.id);
-    if (map.status === "ok") {
-      const title = getCareerMapTitle(map.value.map.primary.titleId);
-      const path = title ? getCareerPath(title.careerPathId) : null;
-      if (title && path && path.id !== course.careerPathId) {
-        suggestion = { trackId: path.id, trackName: path.name, titleName: title.title };
-      }
+  if (course && map.status === "ok") {
+    const title = getCareerMapTitle(map.value.map.primary.titleId);
+    const path = title ? getCareerPath(title.careerPathId) : null;
+    if (title && path && path.id !== course.careerPathId) {
+      suggestion = { trackId: path.id, trackName: path.name, titleName: title.title };
     }
   }
 

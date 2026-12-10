@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { DashboardProjectWorkbench, type TutorSessionView } from "@/components/dashboard-project-workbench";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { getPlanProgressForProfile } from "@/lib/plan-progress";
 import { runtimeListOAuthConnections, runtimeSyncProjectModuleSteps } from "@/lib/runtime";
 import { getTutorSessionForProject, tutorSessionPlaybookDrifted } from "@/lib/tutor-session";
@@ -16,7 +17,17 @@ function summarize(value: string | null | undefined, fallback: string, maxChars 
 }
 
 export default async function DashboardProjectsPage() {
-  const state = await getDashboardServerState();
+  // Shared with DashboardLayout and getDashboardServerState via React cache:
+  // gives us the learner's profile id immediately so independent queries run
+  // alongside the dashboard summary instead of after it.
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfileId = billingGate.accessAllowed ? billingGate.profile?.id ?? null : null;
+
+  const [state, preloadedPlanProgress, preloadedOAuthConnections] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    gateProfileId ? getPlanProgressForProfile(gateProfileId).catch(() => null) : Promise.resolve(null),
+    gateProfileId ? runtimeListOAuthConnections(gateProfileId).catch(() => []) : Promise.resolve(null),
+  ]);
   const user = state.user;
   const summary = state.summary;
   const activeProject = state.activeProject;
@@ -31,7 +42,12 @@ export default async function DashboardProjectsPage() {
   const primaryCareerPath = getCareerPath(user?.careerPathId ?? summary?.gamification.primaryTrackId ?? "");
   // Spine phase 2: the active module is the learner's current 30-day-plan
   // week module; users without a linked report keep the pre-spine fallback.
-  const planProgress = user ? await getPlanProgressForProfile(user.id).catch(() => null) : null;
+  const planProgress =
+    user && user.id === gateProfileId
+      ? preloadedPlanProgress
+      : user
+        ? await getPlanProgressForProfile(user.id).catch(() => null)
+        : null;
   // Course rebuild: a project started from the course runs that module.
   const courseModule = getCurriculumModuleById(courseModuleIdFromProjectSlug(activeProject?.slug));
   const recommendedModuleTitle =
@@ -46,23 +62,35 @@ export default async function DashboardProjectsPage() {
     jobTitle: user?.headline ?? null,
     primaryGoal: user?.goals?.[0] ?? null,
   });
-  const syncedActiveProject =
+  const [syncedActiveProject, oauthConnections, tutorSessionRecord, completedTutorSession] = await Promise.all([
     activeProject && user
-      ? await runtimeSyncProjectModuleSteps({
+      ? runtimeSyncProjectModuleSteps({
           projectId: activeProject.id,
           userId: user.id,
           steps: guide.steps,
+          project: activeProject,
         })
-      : activeProject;
-  const oauthConnections = user ? await runtimeListOAuthConnections(user.id) : [];
-  const tutorSessionRecord =
-    syncedActiveProject && user
-      ? await getTutorSessionForProject({
-          projectId: syncedActiveProject.id,
+      : Promise.resolve(activeProject),
+    user
+      ? user.id === gateProfileId && preloadedOAuthConnections !== null
+        ? Promise.resolve(preloadedOAuthConnections)
+        : runtimeListOAuthConnections(user.id)
+      : Promise.resolve([]),
+    activeProject && user
+      ? getTutorSessionForProject({
+          projectId: activeProject.id,
           learnerProfileId: user.id,
           includeCompleted: true,
         }).catch(() => null)
-      : null;
+      : Promise.resolve(null),
+    completedProject && user
+      ? getTutorSessionForProject({
+          projectId: completedProject.id,
+          learnerProfileId: user.id,
+          includeCompleted: true,
+        }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   // Cross-surface coherence (finding B): status text comes from the real
   // project state (the same field the public profile prints) and progress
   // derives from module-step completion — never hard-coded percentages.
@@ -71,15 +99,6 @@ export default async function DashboardProjectsPage() {
   const activeProgressPct = workbenchModuleSteps.length
     ? Math.round((workbenchStepsDone / workbenchModuleSteps.length) * 100)
     : 0;
-  // Module chip for the completed/published card (naming clarity, finding A).
-  const completedTutorSession =
-    completedProject && user
-      ? await getTutorSessionForProject({
-          projectId: completedProject.id,
-          learnerProfileId: user.id,
-          includeCompleted: true,
-        }).catch(() => null)
-      : null;
   const initialTutorSession: TutorSessionView | null = tutorSessionRecord
     ? {
         id: tutorSessionRecord.id,
@@ -124,8 +143,9 @@ export default async function DashboardProjectsPage() {
       decor={<div className="absolute top-0 right-1/4 w-[500px] h-[300px] bg-emerald-500/10 blur-[120px] pointer-events-none"></div>}
       hideHeaderActionsOnMobile
       headerActions={(
-        <a
-          href="/dashboard/chat/"
+        <Link
+          href="/dashboard/chat"
+          prefetch={false}
           className="btn btn-primary text-xs px-4 py-2 shadow-[0_4px_10px_0_var(--primary-glow)]"
           data-analytics-event="projects_cta_clicked"
           data-analytics-cta="start_new_project"
@@ -133,13 +153,14 @@ export default async function DashboardProjectsPage() {
           data-analytics-destination="/dashboard/chat/"
         >
           <i className="fa-solid fa-plus mr-1"></i> Start New Project
-        </a>
+        </Link>
       )}
     >
       <div className="p-10 max-w-6xl mx-auto w-full pb-24 space-y-12">
         <div className="lg:hidden">
-          <a
-            href="/dashboard/chat/"
+          <Link
+            href="/dashboard/chat"
+            prefetch={false}
             className="btn btn-primary w-full justify-center text-sm px-4 py-3 shadow-[0_4px_10px_0_var(--primary-glow)]"
             data-analytics-event="projects_cta_clicked"
             data-analytics-cta="start_new_project"
@@ -147,7 +168,7 @@ export default async function DashboardProjectsPage() {
             data-analytics-destination="/dashboard/chat/"
           >
             <i className="fa-solid fa-plus mr-2"></i> Start New Project
-          </a>
+          </Link>
         </div>
         <section>
           <h2 className="text-lg font-[Outfit] font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
