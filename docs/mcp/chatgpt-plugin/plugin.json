@@ -46,41 +46,31 @@
             {
               "description": "Browse the catalog by field.",
               "prompt": "Which retail job families are in the job title catalog?",
-              "tools_triggered": [
-                "list_role_families"
-              ],
+              "tools_triggered": "list_role_families",
               "expected_behavior": "Calls list_role_families with field retail (or a query) and lists families such as Cashier with their field, number of posted titles and page link."
             },
             {
               "description": "Read one job family in full.",
               "prompt": "Show me the Cashier job family: which titles is it posted under and how are the tasks worded in postings now?",
-              "tools_triggered": [
-                "get_role_family"
-              ],
+              "tools_triggered": "get_role_family",
               "expected_behavior": "Calls get_role_family with id cashier and reports the posted titles with dated counts, what the work is, and the then / posted-as rows, with the page link www.myaiskilltutor.com/roles/cashier."
             },
             {
               "description": "Translate a job title.",
               "prompt": "What do employers call an Accounts Payable Clerk now?",
-              "tools_triggered": [
-                "translate_job_title"
-              ],
+              "tools_triggered": "translate_job_title",
               "expected_behavior": "Calls translate_job_title with the title and reports the match type (posted-title), the family it belongs to and the other titles the same job is posted under, with counts and their dates."
             },
             {
               "description": "Match a background to job families.",
               "prompt": "I spent six years on a grocery register, trained new hires and balanced the till. Which job families match?",
-              "tools_triggered": [
-                "match_background"
-              ],
+              "tools_triggered": "match_background",
               "expected_behavior": "Calls match_background with the text and returns ranked families (Cashier first) with the matched terms, and says this is keyword matching, not an assessment of the person."
             },
             {
               "description": "Build job search links for a title and place.",
               "prompt": "Give me job search links for Cashier jobs in Austin, TX.",
-              "tools_triggered": [
-                "build_job_search_links"
-              ],
+              "tools_triggered": "build_job_search_links",
               "expected_behavior": "Calls build_job_search_links with title Cashier and location Austin, TX and returns LinkedIn, Indeed and Google search links for Cashier and up to two other titles of the family."
             }
           ],
