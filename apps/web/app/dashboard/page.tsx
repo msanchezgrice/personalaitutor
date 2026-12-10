@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
+import { DashboardGreeting } from "@/components/dashboard-greeting";
 import { BillingGateOverlay } from "@/components/billing-gate-overlay";
 import { DashboardEntryTracking } from "@/components/dashboard-entry-tracking";
 import { FbCompleteRegistrationOnDashboard } from "@/components/fb-complete-registration-on-dashboard";
@@ -214,7 +215,7 @@ export default async function DashboardPage({
       ) : null}
       <DashboardShell
         activeTab="home"
-        headerTitle={<span data-dashboard-greeting="1">{state.greeting}</span>}
+        headerTitle={<DashboardGreeting greeting={state.greeting} />}
         headerSubtitle="Welcome to your dashboard. Let's start with one focused win."
         operatorToolsHref={state.operatorToolsUrl}
         billingPortalEnabled={Boolean(state.billing.subscription)}
