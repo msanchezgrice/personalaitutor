@@ -1,7 +1,7 @@
 import { jsonError } from "@aitutor/shared";
 import { runtimeFindUserByHandle } from "@/lib/runtime";
 import { profileShareImageElement, renderShareImage } from "@/components/proof/share-image";
-import { publicProfileShareTitle, publicShareDisplayUrl } from "@/lib/og/public-share";
+import { publicProfileShareTitle, publicShareDisplayUrl, shareRouteParam } from "@/lib/og/public-share";
 
 /**
  * 1200x630 PNG share image for a published learner profile (name and public
@@ -11,7 +11,7 @@ import { publicProfileShareTitle, publicShareDisplayUrl } from "@/lib/og/public-
 export async function GET(_req: Request, context: { params: Promise<{ handle: string }> }) {
   try {
     const { handle: rawHandle } = await context.params;
-    const handle = decodeURIComponent(rawHandle).trim();
+    const handle = shareRouteParam(rawHandle);
     const profile = handle ? await runtimeFindUserByHandle(handle) : null;
     if (!profile || !profile.published) return jsonError("PROFILE_NOT_FOUND", "Profile not found", 404);
 

@@ -162,7 +162,8 @@ const PDF_REPLACEMENTS: Record<string, string> = {
  */
 function pdfSafeText(value: string, supported: Set<number>): string {
   let out = "";
-  for (const char of value.replace(/[​-‍⁠﻿]/g, "")) {
+  // Composed form first: a letter typed as "e" + a combining accent is one character the font has.
+  for (const char of value.normalize("NFC").replace(/[​-‍⁠﻿]/g, "")) {
     const code = char.codePointAt(0) ?? 0;
     if (supported.has(code)) {
       out += char;

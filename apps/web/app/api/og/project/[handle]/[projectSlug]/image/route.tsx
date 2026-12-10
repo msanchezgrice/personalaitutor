@@ -1,7 +1,7 @@
-import { jsonError, resolveLearnerRoleLabel } from "@aitutor/shared";
-import { runtimeFindProjectBySlug, runtimeFindUserByHandle } from "@/lib/runtime";
+import { jsonError } from "@aitutor/shared";
+import { runtimeFindUserByHandle, runtimeListProjectsByUser } from "@/lib/runtime";
 import { projectShareImageElement, renderShareImage } from "@/components/proof/share-image";
-import { publicShareDisplayUrl } from "@/lib/og/public-share";
+import { publicProfileShareTitle, publicShareDisplayUrl, shareRouteParam } from "@/lib/og/public-share";
 
 /**
  * 1200x630 PNG share image for a project on a published learner profile:
@@ -12,15 +12,18 @@ import { publicShareDisplayUrl } from "@/lib/og/public-share";
 export async function GET(_req: Request, context: { params: Promise<{ handle: string; projectSlug: string }> }) {
   try {
     const { handle: rawHandle, projectSlug: rawSlug } = await context.params;
-    const handle = decodeURIComponent(rawHandle).trim();
-    const projectSlug = decodeURIComponent(rawSlug).trim();
+    const handle = shareRouteParam(rawHandle);
+    const projectSlug = shareRouteParam(rawSlug);
     const profile = handle ? await runtimeFindUserByHandle(handle) : null;
     if (!profile || !profile.published) return jsonError("PROFILE_NOT_FOUND", "Profile not found", 404);
 
-    const project = projectSlug ? await runtimeFindProjectBySlug(projectSlug) : null;
-    if (!project || project.userId !== profile.id) return jsonError("PROJECT_NOT_FOUND", "Project not found", 404);
+    // Slugs are unique per learner, not across learners: look inside this learner's projects, as the page does.
+    const projects = projectSlug ? await runtimeListProjectsByUser(profile.id) : [];
+    const project = projects.find((entry) => entry.slug === projectSlug) ?? null;
+    if (!project) return jsonError("PROJECT_NOT_FOUND", "Project not found", 404);
 
-    const role = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId });
+    // The same public title as the profile and its share image, never the onboarding job title.
+    const role = await publicProfileShareTitle(profile);
     return await renderShareImage(
       projectShareImageElement({
         title: project.title,

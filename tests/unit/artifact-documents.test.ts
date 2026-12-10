@@ -1,3 +1,4 @@
+import { crc32, inflateRawSync } from "node:zlib";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createProject, resetStateForTests, type BriefContent, type ResumeContent } from "@aitutor/shared";
 import { persistArtifactContent, resetArtifactContentStateForTests } from "@/lib/artifact-content-store";
@@ -15,6 +16,56 @@ import { GET as generatedGet } from "../../apps/web/app/generated/[...slug]/rout
  * Letter with a header, bold headings and hanging-indent bullets, and drops
  * nothing; the DOCX uses real heading and list styles with no paragraph cap.
  */
+
+/** Reads a ZIP the way a word processor does: from the central directory, checking each part's size and CRC. */
+function unzip(bytes: Buffer): Map<string, Buffer> {
+  const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error("ZIP_END_RECORD_MISSING");
+  const count = bytes.readUInt16LE(end + 10);
+  const directorySize = bytes.readUInt32LE(end + 12);
+  let cursor = bytes.readUInt32LE(end + 16);
+  if (cursor + directorySize !== end) throw new Error("ZIP_DIRECTORY_MISPLACED");
+  const parts = new Map<string, Buffer>();
+  for (let index = 0; index < count; index += 1) {
+    if (bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error("ZIP_DIRECTORY_ENTRY_BAD");
+    const method = bytes.readUInt16LE(cursor + 10);
+    const crc = bytes.readUInt32LE(cursor + 16);
+    const packed = bytes.readUInt32LE(cursor + 20);
+    const size = bytes.readUInt32LE(cursor + 24);
+    const nameLength = bytes.readUInt16LE(cursor + 28);
+    const extraLength = bytes.readUInt16LE(cursor + 30);
+    const commentLength = bytes.readUInt16LE(cursor + 32);
+    const local = bytes.readUInt32LE(cursor + 42);
+    const name = bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8");
+    if (bytes.readUInt32LE(local) !== 0x04034b50) throw new Error(`ZIP_LOCAL_HEADER_BAD:${name}`);
+    const localName = bytes.subarray(local + 30, local + 30 + bytes.readUInt16LE(local + 26)).toString("utf8");
+    if (localName !== name) throw new Error(`ZIP_NAME_MISMATCH:${name}`);
+    const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
+    const raw = bytes.subarray(start, start + packed);
+    const data = method === 0 ? Buffer.from(raw) : method === 8 ? inflateRawSync(raw) : null;
+    if (!data) throw new Error(`ZIP_METHOD_UNSUPPORTED:${name}`);
+    if (data.length !== size) throw new Error(`ZIP_SIZE_MISMATCH:${name}`);
+    if (crc32(data) !== crc) throw new Error(`ZIP_CRC_MISMATCH:${name}`);
+    parts.set(name, data);
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  return parts;
+}
+
+/** The first tag that is closed out of order or never closed, or null when the XML is balanced. */
+function unbalancedTag(xml: string): string | null {
+  const open: string[] = [];
+  for (const match of xml.matchAll(/<(\/?)([A-Za-z_][\w:.-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)(\/?)>/g)) {
+    const [, closing, name, , selfClosing] = match;
+    if (selfClosing) continue;
+    if (closing) {
+      if (open.pop() !== name) return name;
+    } else {
+      open.push(name);
+    }
+  }
+  return open.length ? open[open.length - 1] : null;
+}
 
 const LOREM = [
   "Rebuilt the refund queue so every ticket is sorted by policy before a person reads it",
@@ -114,6 +165,14 @@ describe("PDF writer", () => {
     expect(info.text).toContain("naïve");
   }, 30_000);
 
+  test("letters typed as a base letter plus a combining accent keep the accent", async () => {
+    const content: ResumeContent = { ...longResume(), fullName: "Jose\u0301 Nun\u0303ez", experienceBullets: ["Re\u0301sume\u0301 screening for 40 roles", "Plain line", "Third line"] };
+    const info = await pdfInfo(await buildPdfBuffer(resumeDocument(content)));
+    expect(info.text).toContain("Jos\u00e9 Nu\u00f1ez");
+    expect(info.text).toContain("R\u00e9sum\u00e9 screening");
+    expect(info.text).not.toContain("Jose?");
+  }, 30_000);
+
   test("the résumé route serves a multi-page PDF for long content", async () => {
     const project = createProject({ userId: "user_test_0001", title: "GEN_ROUTE_LONG_PDF", description: "route test" });
     if (!project) throw new Error("TEST_PROJECT_CREATE_FAILED");
@@ -160,6 +219,24 @@ describe("DOCX writer", () => {
     expect(xml).toMatch(/<w:pStyle w:val="ListBullet"\/><w:numPr><w:ilvl w:val="0"\/><w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Point 6\.6<\/w:t>/);
     expect(xml).toContain("Review marks weekly");
     expect(xml.match(/Point 6\.6/g)?.length).toBe(3);
+  });
+
+  test("the file is a readable ZIP: every part unpacks, matches its checksum and is balanced XML", () => {
+    const parts = unzip(buildDocxBuffer(resumeDocument(longResume()), { title: "R&D <r\u00e9sum\u00e9>" }));
+    const names = [...parts.keys()];
+    for (const name of ["[Content_Types].xml", "_rels/.rels", "word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels", "docProps/core.xml"]) {
+      expect(names, name).toContain(name);
+    }
+    for (const [name, data] of parts) {
+      const xml = data.toString("utf8");
+      expect(xml.startsWith("<?xml"), name).toBe(true);
+      expect(unbalancedTag(xml), name).toBeNull();
+    }
+    // Every part the package's own lists name is in the file.
+    const contentTypes = parts.get("[Content_Types].xml")!.toString("utf8");
+    for (const match of contentTypes.matchAll(/PartName="\/([^"]+)"/g)) expect(names, match[1]).toContain(match[1]);
+    const rels = parts.get("word/_rels/document.xml.rels")!.toString("utf8");
+    for (const match of rels.matchAll(/Target="([^"]+)"/g)) expect(names, match[1]).toContain(`word/${match[1]}`);
   });
 
   test("the package carries the styles and numbering parts it references", () => {

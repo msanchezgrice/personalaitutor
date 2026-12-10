@@ -11,6 +11,8 @@ export type PublicArtifactDisplay = {
   href: string | null;
   /** True for uploaded PNG/JPEG/WEBP files. */
   image: boolean;
+  /** A link a browser will open in a new tab, or null (browsers refuse to open inline "data:" files). */
+  openHref: string | null;
 };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
@@ -44,10 +46,10 @@ function uploadFileName(artifact: ProjectArtifact) {
   return stored.replace(/^\d{10,}-/, "");
 }
 
-function safeHref(url: string): string | null {
+function safeHref(url: string, options: { allowInlineImage?: boolean } = {}): string | null {
   const value = url.trim();
   if (!value) return null;
-  if (DATA_IMAGE.test(value)) return value;
+  if (DATA_IMAGE.test(value)) return options.allowInlineImage ? value : null;
   if (value.startsWith("/") && !value.startsWith("//")) return value;
   try {
     const parsed = new URL(value);
@@ -59,7 +61,9 @@ function safeHref(url: string): string | null {
 
 export function describePublicArtifact(artifact: ProjectArtifact): PublicArtifactDisplay {
   const kind = String(artifact.kind);
-  const href = safeHref(artifact.url);
+  // Only an upload may be an inline image; any other kind must be a real address.
+  const href = safeHref(artifact.url, { allowInlineImage: kind === "proof_upload" });
+  const openHref = href && !href.startsWith("data:") ? href : null;
   const metadata = artifact.metadata ?? {};
 
   if (kind === "proof_upload") {
@@ -69,23 +73,23 @@ export function describePublicArtifact(artifact: ProjectArtifact): PublicArtifac
       (DATA_IMAGE.test(artifact.url) ||
         IMAGE_EXTENSIONS.has(extension(fileName)) ||
         IMAGE_EXTENSIONS.has(extension(lastPathSegment(artifact.url))));
-    return { name: fileName || "Uploaded file", href, image: isImage };
+    return { name: fileName || "Uploaded file", href, image: isImage, openHref };
   }
 
   switch (kind) {
     case "resume_pdf":
-      return { name: "Résumé (PDF)", href, image: false };
+      return { name: "Résumé (PDF)", href, image: false, openHref };
     case "resume_docx":
-      return { name: "Résumé (Word)", href, image: false };
+      return { name: "Résumé (Word)", href, image: false, openHref };
     case "pdf":
-      return { name: "Project brief (PDF)", href, image: false };
+      return { name: "Project brief (PDF)", href, image: false, openHref };
     case "pptx":
-      return { name: "Slides", href, image: false };
+      return { name: "Slides", href, image: false, openHref };
     case "website":
-      return { name: "Website", href, image: false };
+      return { name: "Website", href, image: false, openHref };
     case "proof_link":
-      return { name: text(metadata.label) || "Link", href, image: false };
+      return { name: text(metadata.label) || "Link", href, image: false, openHref };
     default:
-      return { name: text(metadata.label) || "Attached file", href, image: false };
+      return { name: text(metadata.label) || "Attached file", href, image: false, openHref };
   }
 }

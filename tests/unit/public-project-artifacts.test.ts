@@ -123,6 +123,15 @@ describe("describePublicArtifact", () => {
       name: "Pic",
       image: false,
     });
+    // An inline upload shows as a picture but is never a link: browsers refuse to open "data:" files.
+    const inline = describePublicArtifact({ kind: "proof_upload", url: "data:image/png;base64,AAAA", createdAt: "" });
+    expect(inline.href).toBe("data:image/png;base64,AAAA");
+    expect(inline.openHref).toBeNull();
+    // Inline data is accepted for uploads only.
+    const pastedData = describePublicArtifact({ kind: "proof_link", url: "data:image/png;base64,AAAA", createdAt: "" });
+    expect(pastedData.href).toBeNull();
+    expect(pastedData.openHref).toBeNull();
+    expect(describePublicArtifact({ kind: "pdf", url: "/generated/x/pdf-1.pdf", createdAt: "" }).openHref).toBe("/generated/x/pdf-1.pdf");
     // Unsafe schemes never become links.
     expect(describePublicArtifact({ kind: "proof_link", url: "javascript:alert(1)", createdAt: "" }).href).toBeNull();
   });

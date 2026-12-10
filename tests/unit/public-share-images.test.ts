@@ -179,6 +179,37 @@ describe("project share image", () => {
     expect(foreign.status).toBe(404);
   });
 
+  test("the builder line uses the public title, not the onboarding job title", async () => {
+    const { profile, project } = seed();
+    latestMapMock.mockResolvedValue({ map: { primary: {} } });
+    mapTitleMock.mockReturnValue("AI Support Operations Manager");
+    const res = await projectImage(new Request("http://localhost/x"), {
+      params: Promise.resolve({ handle: profile.handle, projectSlug: project.slug }),
+    });
+    expect(res.status).toBe(200);
+    // The route asked for the learner's public title (their Career Map's posted title here).
+    expect(latestMapMock).toHaveBeenCalledWith(profile.id);
+    expect(mapTitleMock).toHaveBeenCalled();
+  }, 30_000);
+
+  test("two learners with the same project slug each get their own image", async () => {
+    const { profile, project } = seed();
+    const other = upsertUserProfile({ id: "user-share-3", handle: "same-slug-builder", name: "Same Slug", published: true, skills: [] });
+    const twin = createProject({ userId: other.id, title: project.title, description: "Another learner's build with the same name." });
+    if (!twin) throw new Error("TEST_PROJECT_CREATE_FAILED");
+    for (const [handle, slug] of [[profile.handle, project.slug], [other.handle, twin.slug]] as const) {
+      const res = await projectImage(new Request("http://localhost/x"), { params: Promise.resolve({ handle, projectSlug: slug }) });
+      expect(res.status, handle).toBe(200);
+    }
+  }, 30_000);
+
+  test("a stray percent sign in the address is a 404, not a server error", async () => {
+    const bad = await projectImage(new Request("http://localhost/x"), { params: Promise.resolve({ handle: "a%b", projectSlug: "%E0%A4%A" }) });
+    expect(bad.status).toBe(404);
+    const badProfile = await profileImage(new Request("http://localhost/x"), { params: Promise.resolve({ handle: "%E0%A4%A" }) });
+    expect(badProfile.status).toBe(404);
+  });
+
   test("shows the project title, one line and the builder", () => {
     const html = renderToStaticMarkup(
       projectShareImageElement({

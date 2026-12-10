@@ -93,12 +93,23 @@ export function projectShareImageElement(input: { title: string; line: string; b
   );
 }
 
-/** Renders a share image; fonts load from Google Fonts and fall back to the built-in font on any failure. */
-export async function renderShareImage(element: React.ReactElement): Promise<ImageResponse> {
+/**
+ * Renders a share image to PNG bytes; fonts load from Google Fonts and fall
+ * back to the built-in font on any failure. The image is drawn here, not
+ * while the response streams, so a drawing failure throws to the caller and
+ * can never go out as a cacheable 200 with a broken body.
+ */
+export async function renderShareImage(element: React.ReactElement): Promise<Response> {
   const fonts = await loadCareerMapOgFonts();
-  return new ImageResponse(element, {
-    ...SHARE_IMAGE_SIZE,
-    fonts: fonts.length ? fonts : undefined,
-    headers: { "cache-control": "public, max-age=300, s-maxage=300" },
+  const drawn = new ImageResponse(element, { ...SHARE_IMAGE_SIZE, fonts: fonts.length ? fonts : undefined });
+  const png = await drawn.arrayBuffer();
+  if (!png.byteLength) throw new Error("SHARE_IMAGE_EMPTY");
+  return new Response(png, {
+    status: 200,
+    headers: {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=300, s-maxage=300",
+      "x-content-type-options": "nosniff",
+    },
   });
 }

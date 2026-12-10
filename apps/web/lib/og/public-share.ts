@@ -37,3 +37,13 @@ export function publicShareDisplayUrl(input: { handle: string; path?: string }):
     `${getSiteUrl()}/u/${input.handle}${input.path ?? ""}`;
   return canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
+
+/** A route segment as text. Next has already decoded it; a stray "%" must not throw. */
+export function shareRouteParam(raw: string | undefined): string {
+  const value = (raw ?? "").trim();
+  try {
+    return decodeURIComponent(value).trim();
+  } catch {
+    return value;
+  }
+}

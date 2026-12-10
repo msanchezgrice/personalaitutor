@@ -7,6 +7,7 @@ import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { isPublicArtifact } from "@/lib/public-profile-proof";
 import { describePublicArtifact } from "@/lib/public-artifact-display";
+import { publicProfileShareTitle } from "@/lib/og/public-share";
 import { publicBuildLogEntries } from "@/lib/proof/public-build-log";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import {
@@ -136,6 +137,10 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
 
   const profile = view.profile;
   const project = view.project;
+  // The same public title as the profile page and the share images (the example profile has no stored title).
+  const builderRole = view.isExample
+    ? resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId })
+    : await publicProfileShareTitle(profile);
   // Only shipped-work entries are public; private tutor-chat traffic never renders here.
   const publicBuildLog = publicBuildLogEntries(project?.buildLog);
   // Trust surface: only artifacts with persisted generated content or
@@ -208,7 +213,7 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                   <div>
                     <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Builder</div>
                     <h2 className="font-[Outfit] text-2xl text-white">{profile.name}</h2>
-                    <p className="text-emerald-400">{resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId })}</p>
+                    <p className="text-emerald-400">{builderRole}</p>
                   </div>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-1">
@@ -279,9 +284,11 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                           />
                           <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span className="min-w-0 break-words text-gray-300">{display.name}</span>
-                            <a href={display.href} target="_blank" rel="noreferrer" className="font-semibold text-emerald-400 hover:underline">
-                              Open full image <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
-                            </a>
+                            {display.openHref ? (
+                              <a href={display.openHref} target="_blank" rel="noreferrer" className="font-semibold text-emerald-400 hover:underline">
+                                Open full image <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+                              </a>
+                            ) : null}
                           </figcaption>
                         </figure>
                       );
@@ -293,13 +300,13 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                           {kicker ? <span className="mb-1 block text-xs uppercase tracking-[0.18em] text-gray-500">{kicker}</span> : null}
                           <span className="block break-words text-sm font-semibold text-white">{display.name}</span>
                         </span>
-                        {display.href ? <i className="fa-solid fa-arrow-up-right-from-square text-gray-500" aria-hidden="true"></i> : null}
+                        {display.openHref ? <i className="fa-solid fa-arrow-up-right-from-square text-gray-500" aria-hidden="true"></i> : null}
                       </>
                     );
-                    return display.href ? (
+                    return display.openHref ? (
                       <a
                         key={key}
-                        href={display.href}
+                        href={display.openHref}
                         target="_blank"
                         rel="noreferrer"
                         className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4 transition hover:bg-white/5 hover:border-emerald-500/30"
