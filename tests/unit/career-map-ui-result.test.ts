@@ -27,8 +27,8 @@ import {
   CareerMapNotFoundState,
   CAREER_MAP_OFFER_NAME,
   CAREER_MAP_OFFER_PRICE_SENTENCE,
+  CAREER_MAP_VISITOR_FROM_LABEL,
   CareerMapResult,
-  careerMapRouteLabel,
   resolveCareerMap,
 } from "../../apps/web/components/career-map/career-map-result";
 import { careerMapEvidenceLabel } from "../../apps/web/components/career-map/input-helpers";
@@ -308,8 +308,33 @@ describe("career map catalog lookups", () => {
     expect(resolveCareerMap({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, titleId: "nope" } })).toBeNull();
   });
 
-  test("route label uses a real arrow", () => {
-    expect(careerMapRouteLabel(EXAMPLE_CAREER_MAP)).toBe("Senior Marketing Manager → Marketing Manager");
+  test("a visitor on a shared link never sees the previous job title; the owner does", () => {
+    // Distinctive values so a substring check means something; the posted title does not contain them.
+    const PREVIOUS_TITLE = "Zephyrine Ledger Wrangler";
+    const map: CareerMap = { ...EXAMPLE_CAREER_MAP, person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: PREVIOUS_TITLE } };
+    const posted = resolveCareerMap(map)!.primary.postedTitle;
+    expect(posted).not.toContain(PREVIOUS_TITLE);
+
+    const visitor = render({ map, viewer: "visitor" });
+    expect(visitor).not.toContain(PREVIOUS_TITLE);
+    expect(visitor).not.toContain("Zephyrine");
+    expect(visitor).toContain(CAREER_MAP_VISITOR_FROM_LABEL);
+    // The field label stays, and the drawing's accessible description uses the neutral label.
+    expect(visitor).toContain("Game Studio");
+    expect(visitor).toContain(`aria-label="Route map. From ${CAREER_MAP_VISITOR_FROM_LABEL} on the grey Game Studio line`);
+    expect(visitor).toContain(posted);
+
+    const owner = render({ map, viewer: "owner" });
+    expect(owner).toContain(PREVIOUS_TITLE);
+    expect(owner).toContain(`aria-label="Route map. From ${PREVIOUS_TITLE} on the grey Game Studio line`);
+    expect(owner).not.toContain(CAREER_MAP_VISITOR_FROM_LABEL);
+  });
+
+  test("a visitor still sees the quotes, translations, gaps and plan", () => {
+    const visitor = render({ viewer: "visitor" });
+    for (const row of EXAMPLE_CAREER_MAP.translations) expect(visitor).toContain(row.now);
+    for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(visitor).toContain(gap.closeWith);
+    expect(visitor).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.summary);
   });
 });
 

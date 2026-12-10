@@ -78,6 +78,9 @@ describe("Remapped pages", () => {
     const html = renderToStaticMarkup(await RemappedRoutePage({ params: Promise.resolve({ slug: "qa-tester-to-ai-trainer" }) }));
     const body = text(html);
     expect(body).toContain("QA Tester to AI Trainer");
+    // Example routes keep the previous title on the route drawing: only a person's own map hides it from visitors.
+    expect(html).toMatch(/aria-label="Route map\. From QA Tester on the grey /);
+    expect(html).not.toContain("Earlier experience");
     expect(body).toContain("What an AI Trainer does");
     expect(body).toContain("November 16, 2026");
     expect(body).toContain("Writes, rates and corrects AI model responses"); // catalog blurb

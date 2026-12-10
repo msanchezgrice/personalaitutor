@@ -89,3 +89,14 @@ describe("route map labels on phones", () => {
     expect(lastBaseline + 4).toBeLessThan(routeReachesLabels);
   });
 });
+
+describe("route map previous title", () => {
+  test("draws and describes whatever fromTitle it is given (the /remapped pages pass the real title)", () => {
+    const html = renderToStaticMarkup(
+      createElement(RouteMap, { fromTitle: "QA Tester", fromField: "Game Studio", toTitle: "AI Trainer", toLineId: "operations" }),
+    );
+    expect(html).toContain('aria-label="Route map. From QA Tester on the grey Game Studio line, a green route crosses to AI Trainer on the green ');
+    expect((html.match(/>QA Tester</g) ?? []).length).toBe(2); // wide and phone drawings
+    expect(html).not.toContain("Earlier experience");
+  });
+});

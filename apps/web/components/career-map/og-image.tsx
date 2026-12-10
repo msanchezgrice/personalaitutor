@@ -5,16 +5,15 @@ import { BRAND_NAME } from "@/lib/site";
 
 /**
  * Share image for a career map (used by GET /api/og/map/[token]): 1200x630 PNG
- * with the old title on a grey station, the green route and the new title, in
- * the remap look. Maps that are not completed get the plain brand card.
+ * with the posted title of the top match on a green station and its line, in
+ * the remap look. The person's previous title and field are private and are
+ * never drawn. Maps that are not completed get the plain brand card.
  */
 
 export const CAREER_MAP_OG_SIZE = { width: 1200, height: 630 };
 
 const INK = "#0F172A";
 const MUTED = "#475569";
-const FAINT = "#64748B";
-const OLD = "#7C8794";
 const GREEN = "#10B981";
 const GREEN_DEEP = "#047857";
 const GROUND = "#F6F8F7";
@@ -103,13 +102,16 @@ function Brand() {
 
 /**
  * The element tree for a completed map, or null when the primary title is in
- * no catalog. Shows the posted title (old maps with retired ids resolve too).
+ * no catalog. Shows only the destination: the posted title (old maps with
+ * retired ids resolve too), its line, the brand and the address. The person's
+ * previous title and field are private and never drawn.
  */
 export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
-  const role = describeCareerMapRole(map.primary, { previousTitle: map.person?.previousTitle ?? null });
+  const role = describeCareerMapRole(map.primary);
   if (!role) return null;
-  const primary = { title: role.postedTitle, line: role.line };
-  const line = getCareerMapLine(primary.line);
+  const title = role.postedTitle;
+  const line = getCareerMapLine(role.line);
+  const textLeft = CAREER_MAP_OG_TITLE_LEFT - 72;
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "Inter", padding: "56px 72px 52px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -117,26 +119,18 @@ export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
         <div style={{ display: "flex", fontWeight: 600, fontSize: 24, color: MUTED }}>Career map</div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: "#FFFFFF", border: `8px solid ${OLD}` }} />
-          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 600, fontSize: 40, color: FAINT, letterSpacing: -0.5 }}>{map.person.previousTitle}</div>
-        </div>
-        <div style={{ display: "flex", alignItems: "stretch", height: 92, paddingLeft: 12 }}>
-          <div style={{ display: "flex", width: 10, background: GREEN, borderRadius: 5 }} />
-          <div style={{ display: "flex", alignItems: "center", paddingLeft: 38, fontWeight: 600, fontSize: 24, color: GREEN_DEEP }}>
-            {role.moveType === "same-title" ? "Same title, updated work" : "Your route"}
-          </div>
-        </div>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 22 }}>
+        <div style={{ display: "flex", paddingLeft: textLeft, fontWeight: 600, fontSize: 30, color: GREEN_DEEP }}>Top match</div>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: GREEN }} />
-          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: careerMapOgTitleSize(primary.title), lineHeight: 1.02, color: INK, letterSpacing: -2, maxWidth: CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_LEFT - CAREER_MAP_OG_TITLE_RIGHT_MARGIN }}>{primary.title}</div>
+          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: careerMapOgTitleSize(title), lineHeight: 1.02, color: INK, letterSpacing: -2, maxWidth: CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_LEFT - CAREER_MAP_OG_TITLE_RIGHT_MARGIN }}>{title}</div>
+        </div>
+        <div style={{ display: "flex", paddingLeft: textLeft }}>
+          <div style={{ display: "flex", height: 10, width: 280, background: GREEN, borderRadius: 5 }} />
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, borderTop: `2px solid ${HAIRLINE}`, paddingTop: 26 }}>
-        <div style={{ display: "flex", background: OLD, color: "#FFFFFF", fontWeight: 600, fontSize: 22, borderRadius: 10, padding: "8px 16px" }}>{map.person.previousField}</div>
-        <div style={{ display: "flex", height: 6, width: 56, background: GREEN, borderRadius: 3 }} />
         <div style={{ display: "flex", background: GREEN_DEEP, color: "#FFFFFF", fontWeight: 600, fontSize: 22, borderRadius: 10, padding: "8px 16px" }}>{`${line.label} line`}</div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", fontSize: 22, fontWeight: 600, color: MUTED }}>myaiskilltutor.com/map</div>

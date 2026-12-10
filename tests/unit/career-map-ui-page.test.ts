@@ -52,6 +52,9 @@ vi.mock("@/lib/analytics", () => ({
 const NOT_FOUND = /NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/;
 
 const TOKEN = "tok_abcdefghijklmnopqrstuvwx";
+/** Distinctive previous title and field: neither appears in the posted title "Marketing Manager". */
+const PREVIOUS_TITLE = "Zephyrine Ledger Wrangler";
+const PREVIOUS_FIELD = "Quillmoor Foundry";
 
 function record(overrides: Partial<CareerMapRecord> = {}): CareerMapRecord {
   return {
@@ -131,6 +134,21 @@ describe("/map/[token] page", () => {
     expect(ownerHtml).toContain("Delete my map and résumé");
   });
 
+  test("a visitor on a shared link does not see the previous title; the owner does", async () => {
+    const map = { ...EXAMPLE_CAREER_MAP, person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: PREVIOUS_TITLE } };
+    mockFind.mockResolvedValue(record({ map }));
+    mockCookieMap.current = {};
+    const visitorHtml = await renderPage(TOKEN);
+    expect(visitorHtml).toContain("Marketing Manager");
+    expect(visitorHtml).not.toContain(PREVIOUS_TITLE);
+    expect(visitorHtml).toContain("Earlier experience");
+
+    mockCookieMap.current = { mast_cm: TOKEN };
+    const ownerHtml = await renderPage(TOKEN);
+    expect(ownerHtml).toContain(PREVIOUS_TITLE);
+    expect(ownerHtml).not.toContain("Earlier experience");
+  });
+
   test("a visitor on a shared link sees the map but cannot save it by email", async () => {
     mockFind.mockResolvedValue(record());
     mockCookieMap.current = {};
@@ -165,16 +183,30 @@ describe("/map/[token] page", () => {
     expect(failed).not.toContain("UNGROUNDED");
   });
 
-  test("metadata: route title with an arrow, noindex, OG image route", async () => {
+  test("metadata: one title form naming the posted title, noindex, OG image route", async () => {
     mockFind.mockResolvedValue(record());
     const { generateMetadata } = await import("../../apps/web/app/map/[token]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ token: TOKEN }) });
-    expect(metadata.title).toBe("Senior Marketing Manager → Marketing Manager | My AI Skill Tutor");
+    expect(metadata.title).toBe("Marketing Manager: career map | My AI Skill Tutor");
     expect(metadata.robots).toEqual({ index: false, follow: false });
-    const images = metadata.openGraph?.images as Array<{ url: string; width: number; height: number }>;
+    const images = metadata.openGraph?.images as Array<{ url: string; width: number; height: number; alt: string }>;
     expect(images[0].url).toMatch(new RegExp(`/api/og/map/${TOKEN}$`));
-    expect(images[0]).toMatchObject({ width: 1200, height: 630 });
+    expect(images[0]).toMatchObject({ width: 1200, height: 630, alt: "Career map for Marketing Manager" });
     expect((metadata.twitter as { card?: string }).card).toBe("summary_large_image");
+  });
+
+  test("metadata for a completed map never names the previous title or field", async () => {
+    const map = { ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, moveType: "adjacent" as const }, person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: PREVIOUS_TITLE, previousField: PREVIOUS_FIELD } };
+    mockFind.mockResolvedValue(record({ map }));
+    const { generateMetadata } = await import("../../apps/web/app/map/[token]/page");
+    const metadata = await generateMetadata({ params: Promise.resolve({ token: TOKEN }) });
+    expect(metadata.title).toBe("Marketing Manager: career map | My AI Skill Tutor");
+    const serialized = JSON.stringify(metadata);
+    expect(serialized).not.toContain(PREVIOUS_TITLE);
+    expect(serialized).not.toContain("Zephyrine");
+    expect(serialized).not.toContain(PREVIOUS_FIELD);
+    expect(serialized).not.toContain("→");
+    expect(serialized).not.toContain("Career route from");
   });
 
   test("metadata for missing and unfinished maps stays noindex", async () => {
@@ -199,20 +231,42 @@ describe("GET /api/og/map/[token]", () => {
 });
 
 describe("og image element", () => {
-  test("shows the old title, the route and the new title from the catalog", async () => {
+  test("shows only the destination: the posted title, its line, the brand and the address", async () => {
     const { careerMapOgElement, genericCareerMapOgElement } = await import("../../apps/web/components/career-map/og-image");
     const element = careerMapOgElement(EXAMPLE_CAREER_MAP);
     expect(element).not.toBeNull();
     const html = renderToStaticMarkup(element!);
-    expect(html).toContain("Senior Marketing Manager");
     expect(html).toContain("Marketing Manager");
-    // The example keeps the person's title family, so the label says so.
-    expect(html).toContain("Same title, updated work");
-    const moved = renderToStaticMarkup(careerMapOgElement({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, moveType: "adjacent" } })!);
-    expect(moved).toContain("Your route");
+    expect(html).toContain("Top match");
     expect(html).toContain("Growth line");
-    expect(html).toContain("Game Studio");
+    expect(html).toContain("My AI Skill Tutor");
+    expect(html).toContain("myaiskilltutor.com/map");
+    expect(html).not.toContain("Senior Marketing Manager");
+    expect(html).not.toContain("Game Studio");
+    expect(html).not.toContain("Same title, updated work");
+    expect(html).not.toContain("Your route");
     expect(careerMapOgElement({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, titleId: "nope" } })).toBeNull();
     expect(renderToStaticMarkup(genericCareerMapOgElement())).toContain("Find your new job title");
+  });
+
+  test("the element tree never carries the previous title or field", async () => {
+    const { careerMapOgElement } = await import("../../apps/web/components/career-map/og-image");
+    for (const moveType of ["same-title", "adjacent", "new-title"] as const) {
+      const map = { ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, moveType }, person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: PREVIOUS_TITLE, previousField: PREVIOUS_FIELD } };
+      const element = careerMapOgElement(map)!;
+      const html = renderToStaticMarkup(element);
+      expect(html).toContain("Marketing Manager");
+      for (const secret of [PREVIOUS_TITLE, "Zephyrine", PREVIOUS_FIELD]) {
+        expect(html).not.toContain(secret);
+        expect(JSON.stringify(element.props)).not.toContain(secret);
+      }
+    }
+  });
+
+  test("the title still steps down by length", async () => {
+    const { careerMapOgTitleSize, estimateCareerMapOgTitleRight, CAREER_MAP_OG_SIZE, CAREER_MAP_OG_TITLE_RIGHT_MARGIN } = await import("../../apps/web/components/career-map/og-image");
+    expect(careerMapOgTitleSize("Marketing Manager")).toBe(88);
+    expect(careerMapOgTitleSize("Legal AI Operations Specialist")).toBe(60);
+    expect(estimateCareerMapOgTitleRight("Legal AI Operations Specialist")).toBeLessThanOrEqual(CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_RIGHT_MARGIN);
   });
 });

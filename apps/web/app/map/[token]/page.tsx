@@ -47,18 +47,15 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     return { title: `Your career map | ${BRAND_NAME}`, robots: NOINDEX };
   }
 
-  // A map that keeps the person's title does not read "X → X".
-  const sameTitle = (record.map.person.previousTitle ?? "").trim().toLowerCase() === primary.title.trim().toLowerCase();
-  const title = sameTitle
-    ? `${primary.title}: same title, updated work | ${BRAND_NAME}`
-    : `${record.map.person.previousTitle} → ${primary.title} | ${BRAND_NAME}`;
+  // The person's previous title and field are private: a shared link names only the posted title.
+  const title = `${primary.title}: career map | ${BRAND_NAME}`;
   const description = record.map.primary.summary;
   const pageUrl = `${getSiteUrl()}/map/${encodeURIComponent(record.token)}`;
   const image = {
     url: `${getSiteUrl()}/api/og/map/${encodeURIComponent(record.token)}`,
     width: 1200,
     height: 630,
-    alt: sameTitle ? `Career map for ${primary.title}` : `Career route from ${record.map.person.previousTitle} to ${primary.title}`,
+    alt: `Career map for ${primary.title}`,
   };
   return {
     title,

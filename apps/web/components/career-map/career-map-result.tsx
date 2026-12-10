@@ -134,11 +134,15 @@ export function formatCareerMapFieldLabel(raw: string): string {
     .join(" ");
 }
 
-/** "Senior Marketing Manager → Marketing Manager", with the posted title of the top match. */
-export function careerMapRouteLabel(map: CareerMap): string | null {
-  const primary = resolveCareerMap(map)?.primary;
-  if (!primary) return null;
-  return `${map.person.previousTitle} → ${primary.postedTitle}`;
+/**
+ * Shown in place of the previous job title on the route drawing for anyone but
+ * the person who drew the map: their previous title is private.
+ */
+export const CAREER_MAP_VISITOR_FROM_LABEL = "Earlier experience";
+
+/** The previous job title for the map's owner; a neutral label for everyone else. */
+export function careerMapFromTitle(map: CareerMap, viewer: CareerMapViewer): string {
+  return viewer === "owner" ? map.person.previousTitle : CAREER_MAP_VISITOR_FROM_LABEL;
 }
 
 function kicker(map: CareerMap, source: CareerMapSource) {
@@ -307,7 +311,7 @@ export function CareerMapResult({
         <section className={`rm-container ${styles.wrap} ${styles.routeSection}`} aria-label="Your route">
           <div className={styles.routeCard}>
             <RouteMap
-              fromTitle={map.person.previousTitle}
+              fromTitle={careerMapFromTitle(map, viewer)}
               fromField={formatCareerMapFieldLabel(map.person.previousField)}
               toTitle={primary.postedTitle}
               toLineId={primary.line}
