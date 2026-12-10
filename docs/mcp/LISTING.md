@@ -47,9 +47,9 @@ Package: `docs/mcp/job-titles-chatgpt-plugin.zip` (source in `docs/mcp/chatgpt-p
 
 Still needed from the owner:
 
-1. Individual or business verification at platform.openai.com/settings/organization/general.
+1. Developer identity check at platform.openai.com/settings/organization/general: under Verifications, press Start next to Individual (or Business). On 2026-12-10 the organisation showed "Verified", yet the upload still asked for a verified developer identity, and both Start buttons were still offered.
 2. Upload the ZIP (Upload new or existing plugin, pick the verified developer identity, Upload plugin).
-3. The portal shows a domain token. It has to be served as plain text at `https://www.myaiskilltutor.com/.well-known/openai-apps-challenge`. Send the token and it gets deployed; then press Verify Domain.
+3. The portal shows a domain token. The address `https://www.myaiskilltutor.com/.well-known/openai-apps-challenge` is live (since 2026-12-10) and answers with whatever the Vercel production setting `OPENAI_APPS_CHALLENGE` holds, as plain text; it is a 404 until that is set. Set the token there, redeploy, then press Verify Domain.
 4. A short screen recording of the five test prompts running in ChatGPT, at a link reviewers can open. Add it under Review details.
 5. Tick the policy attestations and submit.
 
