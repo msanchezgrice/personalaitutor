@@ -38,7 +38,7 @@ import {
  * Pipeline: prompt (candidate role families from the real-title catalog +
  * JSON shape + grounding rules, résumé delimited as untrusted data) -> tolerant
  * JSON parse -> per-translation validation and grounding filter (verbatim
- * evidence, no invented numbers, résumé-updater guards) -> role gates in code
+ * evidence, no invented numbers, résumé lookup vocabulary) -> role gates in code
  * (same title kept, stretch/advanced primaries demoted, posted title and move
  * type set) -> full zod parse.
  * If the first answer fails, we retry once with a stricter instruction that
@@ -60,8 +60,12 @@ export const CAREER_MAP_WHAT_COUNTED_MAX_CHARS = 240;
 export const CAREER_MAP_WHAT_COUNTED_MIN_WORDS = 3;
 const MAX_TRANSLATIONS = 6;
 const REQUIRED_ALTERNATES = 3;
-/** Output budget: 4 roles + up to 6 translations with the three résumé-updater fields. Was 3400 before those fields. */
-export const CAREER_MAP_MAX_OUTPUT_TOKENS = 4500;
+/**
+ * Output budget: 4 roles + up to 6 translations with the two résumé lookup
+ * fields (postedAs, expectedTool). Was 3400 before those fields and 4500 while a
+ * reworded line (up to 160 characters per translation) was also asked for.
+ */
+export const CAREER_MAP_MAX_OUTPUT_TOKENS = 4100;
 
 export const CAREER_MAP_UNGROUNDED_ERROR = "CAREER_MAP_INVALID_OUTPUT:UNGROUNDED";
 /** The text is not about work (a recipe, lyrics, a question...). Never retried. */
@@ -108,7 +112,6 @@ const JSON_SHAPE = `{
       "now": string,                   // where the work goes, as a gerund phrase of 3 to 7 words, e.g. "Planning go-to-market launches" (max 60 chars)
       "explanation": string,           // 1-2 sentences on why the old work is groundwork for the new skill (12-260 chars)
       "postedAs": string,              // OPTIONAL: one "postedAs" phrase from the task vocabulary of the four families you chose, copied exactly; omit when none fits
-      "updatedBullet": string,         // OPTIONAL: the quoted line rewritten in current wording, same facts only (8-160 chars); omit when you cannot
       "expectedTool": string           // OPTIONAL: one tool from that vocabulary's expectedTools lists, copied exactly; omit when none fits
     }
   ],
@@ -153,7 +156,7 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
         "- Before you answer, check every evidence and whatCounted string against the text. Drop any translation you cannot back with an exact quote.",
         "- Use only numbers that appear in the text. Do not compute durations, totals or percentages. Never include pay or salary ranges.",
         "- Use only titleId values from CANDIDATE ROLE FAMILIES: FOUR different ones across primary + 3 alternates.",
-        "- In every translation's now and updatedBullet: no AI word and no led/managed/owned/headed/built/automated/launched/scaled unless the quoted line itself has it.",
+        "- In every translation's now: no AI word and no led/managed/owned/headed/built/automated/launched/scaled unless the quoted line itself has it.",
         "- Write primary.summary, alternates[].reason, every explanation and every proofPlan field as direction (\"Your X is the groundwork for Y\", \"This carries over to ...\"). Never say or imply that the person already uses AI, already holds the new title or already does the new work.",
         `- proofPlan.site.summary starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}".`,
         "",
@@ -188,14 +191,14 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     "4. translations[].now names where that work goes, in the wording postings use now, as a gerund phrase of 3 to 7 words, e.g. \"Planning go-to-market launches\" or \"Reconciling accounts in the ERP\". It never states something about the person (not \"Runs ...\", \"Owns ...\"). No numbers. No AI word (AI, machine learning, LLM, prompts, generative...) unless the quoted line has one. No led/leading, managed/managing, owned, headed, built/building, automated/automating, launched/launching or scaled/scaling unless the quoted line uses that verb.",
     "5. translations[].explanation says, specifically for this person, why that old work is groundwork for the new skill: what part of the old job carries over. No generic praise.",
     "",
-    "RÉSUMÉ UPDATER (optional fields on each translation; omit any you are unsure of):",
+    "RÉSUMÉ LOOKUP (optional fields on each translation; omit any you are unsure of):",
     "R1. postedAs is one \"postedAs\" phrase, copied exactly, from the task vocabulary of the four families you chose, for the same task as the quoted line. expectedTool is one tool copied exactly from that vocabulary's expectedTools. Nothing outside those lists.",
-    "R2. updatedBullet rewrites the quoted line in current wording and changes wording only. Keep at least half of its words and every number the line states, and swap in the current term for the task (the postedAs wording or its key words) where it names what the line describes. If the line already uses the current term, omit updatedBullet. Do not add a tool, a number, a scope, a team size, a seniority, an outcome or AI use the line does not state. No led/managed/owned/headed/built/automated/launched/scaled unless the line uses that verb.",
+    "R2. Do not rewrite or reword the quoted line. postedAs names the task; the person's line stays as they wrote it.",
     "R3. expectedTool is what postings expect for that task. It is never something the person used, and no other field may say they used it.",
     "",
     "HONESTY RULES:",
     "6. Never invent employers, products, tools, numbers, team sizes, dates, results, pay ranges or credentials. Name a tool, company or product only if the text names it (expectedTool is the one exception, and only from the vocabulary).",
-    "7. Every number you write in before, now, explanation, updatedBullet, primary.summary or alternates[].reason must appear in the text. Do not turn date ranges into durations anywhere (write \"years of\", not \"7 years of\"), and never write a number of years the text does not state, in digits or in words.",
+    "7. Every number you write in before, now, explanation, primary.summary or alternates[].reason must appear in the text. Do not turn date ranges into durations anywhere (write \"years of\", not \"7 years of\"), and never write a number of years the text does not state, in digits or in words.",
     "8. person.displayName: only a name the text clearly gives (usually the first line of a résumé). Otherwise null. person.yearsExperience: only when the text itself states the duration in years (for example \"7 years\" or \"seven years of experience\"); copy that duration. Never add up dates or date ranges. Otherwise null.",
     "9. Direction, not achievement: primary.summary, alternates[].reason, translations[].explanation and every proofPlan field must never say or imply that the person already uses AI, already holds a new title or already does the new work, unless the text itself says so. Write them as direction: \"Your X is the groundwork for Y\", \"This carries over to ...\". Never \"You run AI ...\", \"You use AI to ...\", \"your work is now ...\" or \"now enhanced with AI\".",
     "",
@@ -643,7 +646,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
   const seenNow = new Set<string>();
   let dropped = 0;
   for (const entry of rawTranslations) {
-    // The résumé-updater fields are checked on their own below: a bad one is dropped, never the row.
+    // The résumé lookup fields are checked on their own below: a bad one is dropped, never the row.
     const core = isRecord(entry) ? { before: entry.before, evidence: entry.evidence, now: entry.now, explanation: entry.explanation } : entry;
     const result = careerMapTranslationSchema.safeParse(clampFields(core, { explanation: 420 }));
     if (!result.success) {
@@ -680,7 +683,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
       problems.push(`the translation for "${shorten(translation.evidence)}" said "${years[0]}", a number of years the text does not state.`);
       continue;
     }
-    // Résumé-updater guards 3 and 4 also hold for `now`: no leadership/scale verb and no AI word the quote lacks.
+    // The claim-word guards (3 and 4 in resume-update.ts) hold for `now`: no leadership/scale verb and no AI word the quote lacks.
     const nowClaims = checkClaimWords(translation.now, translation.evidence);
     if (nowClaims.length) {
       dropped += 1;
@@ -747,7 +750,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     };
   };
 
-  // Résumé updater: postedAs and expectedTool from the four chosen families' vocabulary only.
+  // Résumé lookup: postedAs and expectedTool from the four chosen families' vocabulary only. The line itself is never reworded.
   const vocabulary: ResumeUpdateVocabularyEntry[] = [primaryRole, ...alternateRoles].flatMap((role) =>
     typeof role.titleId === "string" ? (getFamily(role.titleId)?.taskVocabulary ?? []) : [],
   );
@@ -755,7 +758,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     const update = guardResumeUpdate({
       lines: translation.evidence,
       before: translation.before,
-      proposed: { postedAs: proposal.postedAs, updatedBullet: proposal.updatedBullet, expectedTool: proposal.expectedTool },
+      proposed: { postedAs: proposal.postedAs, expectedTool: proposal.expectedTool },
       vocabulary,
     });
     return { ...translation, ...update.fields };

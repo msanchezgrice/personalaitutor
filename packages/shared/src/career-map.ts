@@ -292,8 +292,13 @@ export const careerMapTranslationSchema = z.object({
   explanation: trimmed(12, 420),
   /** Résumé updater (optional; absent on maps before 2026-12-10): what postings call this task now, from the chosen families' vocabulary. */
   postedAs: trimmed(3, 60).optional(),
-  /** Résumé updater: the quoted line in current wording. Same facts only (see resume-update.ts guards). */
-  updatedBullet: trimmed(8, 200).optional(),
+  /**
+   * Retired 2026-12-10: maps once carried the quoted line reworded in newer
+   * vocabulary. Rewording old work for employers to read is misleading, so it
+   * is no longer asked for, kept or shown. Stored maps may still hold it;
+   * `withoutRewordedLines` drops it when they are read.
+   */
+  updatedBullet: z.undefined().optional(),
   /** Résumé updater: one tool or skill postings expect for this task, from the same vocabulary. An expectation, never a claim. */
   expectedTool: trimmed(2, 60).optional(),
 });
@@ -381,6 +386,23 @@ export type CareerMap = Omit<GeneratedCareerMap, "primary" | "alternates"> & {
   >;
 };
 export type CareerMapTranslation = z.infer<typeof careerMapTranslationSchema>;
+
+/**
+ * A stored map without the retired `updatedBullet` field on its translations
+ * (maps made before 2026-12-10 may have it). Returns the same object when there
+ * is nothing to drop.
+ */
+export function withoutRewordedLines<T extends { translations?: unknown }>(map: T): T {
+  if (!Array.isArray(map.translations) || !map.translations.some((row) => row && typeof row === "object" && "updatedBullet" in row)) return map;
+  return {
+    ...map,
+    translations: map.translations.map((row) => {
+      if (!row || typeof row !== "object" || !("updatedBullet" in row)) return row;
+      const { updatedBullet: _dropped, ...rest } = row as Record<string, unknown>;
+      return rest;
+    }),
+  };
+}
 
 
 // ---------------------------------------------------------------------------
@@ -633,8 +655,7 @@ export const EXAMPLE_CAREER_MAP_INPUT = [
  * Maya's map (2026-12-10, real titles). Her own title is Marketing Manager, so
  * that family is on the map as "same title, updated work"; the alternates are
  * real posted titles her lines lean on. No translation adds an AI word or a
- * leadership verb her line does not have, and the résumé-updater lines keep her
- * facts. The first row's vocabulary fields (postedAs, expectedTool) are copied
+ * leadership verb her line does not have. The first row's vocabulary fields (postedAs, expectedTool) are copied
  * from product-marketing-manager's authored taskVocabulary and pass
  * guardResumeUpdate and the engine's checks; a unit test re-checks them, so a
  * vocabulary edit that drops them fails loudly instead of showing stale words.
@@ -681,7 +702,6 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
       evidence: "Planned 4 global game launches",
       now: "Planning go-to-market launches",
       explanation: "A launch plan is a sequence of briefs, assets and approvals. Postings now call that go-to-market planning, and it is the core of the job you are moving into.",
-      updatedBullet: "Planned go-to-market for 4 global game launches",
       postedAs: "go-to-market launch planning",
       expectedTool: "Asana",
     },
@@ -690,7 +710,6 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
       evidence: "Wrote player emails to 12M players",
       now: "Writing lifecycle email programs",
       explanation: "Postings group player emails under lifecycle marketing: the messages a customer gets from sign-up to renewal. Your writing is the groundwork for it.",
-      updatedBullet: "Wrote lifecycle emails to 12M players",
       postedAs: "email campaign execution",
       expectedTool: "HubSpot",
     },
@@ -705,7 +724,6 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
       evidence: "Ran paid campaigns on 6 ad networks",
       now: "Running paid media across channels",
       explanation: "Running campaigns on several networks is the daily work of performance marketing. Your campaign work is the groundwork for it.",
-      updatedBullet: "Ran paid media campaigns on 6 ad networks",
     },
   ],
   gaps: [

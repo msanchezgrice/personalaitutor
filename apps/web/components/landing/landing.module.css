@@ -222,26 +222,7 @@
   text-align: center;
 }
 
-/* Launch film */
-.film {
-  padding-block: var(--rm-section);
-}
-.filmHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--rm-space-2) var(--rm-space-5);
-  align-items: baseline;
-  margin-bottom: var(--rm-space-5);
-}
-.filmTitle {
-  margin: 0;
-  font-family: var(--rm-display);
-  font-weight: 700;
-  font-size: var(--rm-fs-h2);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--rm-ink);
-}
+/* Launch film player (components/landing/launch-film.tsx; not on the landing page) */
 .filmFrame {
   position: relative;
   border-radius: var(--rm-radius);
@@ -281,9 +262,6 @@
 .filmFrame .filmPlay:focus-visible {
   outline: 3px solid #ffffff;
   box-shadow: 0 0 0 6px var(--rm-green-deep);
-}
-.filmNote {
-  margin-top: var(--rm-space-3);
 }
 @media (max-width: 520px) {
   .filmFrame .filmPlay {

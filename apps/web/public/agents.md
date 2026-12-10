@@ -63,11 +63,11 @@ Home page calls to action carry `data-testid` attributes, and primary CTAs also 
 - `cta-start-trial-pricing` — paid plan card, starts sign-up for the 7-day free trial.
 - `cta-map-career-bottom` — final call to action, to the career map.
 
-Remapped pages also carry `cta-map-career-remapped` (index) and `cta-map-career-route` (route pages), both linking to `/map`.
+Weekly career route pages (`/remapped`) also carry `cta-map-career-remapped` (index) and `cta-map-career-route` (route pages), both linking to `/map`.
 
 ## Safe Actions
 
-- Reading and citing any public route listed above, including Remapped routes and published proof pages.
+- Reading and citing any public route listed above, including weekly career routes and published proof pages.
 - Calling the read-only MCP server at /api/mcp and downloading /roles.json or /roles.csv.
 - Following links in the sitemap and robots-allowed paths.
 - Opening `/map` and helping the user prepare their text, then submitting it only after the user confirms.

@@ -213,6 +213,7 @@ export function CareerMapResult({
   const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
   const plan = map.proofPlan;
   const words = careerMapSourceWords(source);
+  const mapTitleIds = [map.primary.titleId, ...(map.alternates ?? []).map((entry) => entry.titleId)];
   const primaryWhatCounted = map.primary.whatCounted?.length
     ? map.primary.whatCounted
     : map.translations.map((row) => row.evidence);
@@ -424,7 +425,7 @@ export function CareerMapResult({
                   <span className={styles.fieldLabelNew}>{CAREER_MAP_DESTINATION_LABEL}</span>
                   <span className={styles.now}>{row.now}</span>
                   <p className={styles.explanation}>{row.explanation}</p>
-                  <ResumeUpdateBlock row={row} index={index} />
+                  <ResumeUpdateBlock row={row} index={index} titleIds={mapTitleIds} />
                 </div>
               </li>
             ))}

@@ -435,3 +435,23 @@ describe("C2 owner key security (DELETE & email) and C6 trial_will_end reminder 
     expect(sentEmails[1].text).not.toContain("49.99");
   });
 });
+
+describe("career map: no reworded résumé lines", () => {
+  test("the prompt never asks for a reworded line and the output budget shrank with it", async () => {
+    const { CAREER_MAP_MAX_OUTPUT_TOKENS } = await import("@/lib/career-map/generate");
+    const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
+    expect(prompt).not.toMatch(/updatedBullet|current wording/);
+    expect(prompt).toContain("Do not rewrite or reword the quoted line.");
+    expect(CAREER_MAP_MAX_OUTPUT_TOKENS).toBe(4100);
+  });
+
+  test("a reworded line the model sends anyway is not kept on the map", () => {
+    const raw = structuredClone(HONEST_EXAMPLE_MAP) as unknown as { inputKind: string; translations: Array<Record<string, unknown>> };
+    raw.inputKind = "work";
+    raw.translations = raw.translations.map((row) => ({ ...row, updatedBullet: `${String(row.evidence)} in current wording` }));
+    const evaluation = evaluateCareerMapOutput(JSON.stringify(raw), EXAMPLE_CAREER_MAP_INPUT);
+    expect(evaluation.ok).toBe(true);
+    if (!evaluation.ok) return;
+    for (const row of evaluation.map.translations) expect(row).not.toHaveProperty("updatedBullet");
+  });
+});

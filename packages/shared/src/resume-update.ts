@@ -1,28 +1,28 @@
 import { normalizeForGrounding } from "./career-map";
 
 /**
- * Résumé updater guards (build spec §4, 2026-12-10). Pure, no I/O.
+ * Résumé lookup guards (build spec §4, 2026-12-10). Pure, no I/O.
  *
- * A model proposes, for one old résumé line, three fields: `postedAs` (what
- * postings call the task now), `updatedBullet` (the line in current wording)
- * and `expectedTool` (a tool or skill postings expect). Each field is kept only
- * when it passes every guard that applies to it; a failing field is dropped and
- * the row survives. The same guards serve the Career Map and the free public
- * résumé-updater tool, so the API knows nothing about maps: the person's own
- * line(s), the proposed fields and the allowed vocabulary go in; the cleaned
- * fields and a list of what was dropped, and why, come out.
+ * For one old résumé line a model may propose two fields: `postedAs` (what
+ * postings call the task now) and `expectedTool` (a tool or skill postings
+ * expect for it). Each is kept only when it names a term in the allowed
+ * vocabulary; a failing field is dropped and the row survives. The same guard
+ * serves the Career Map and the free public lookup tool.
  *
- * The five guards:
- *   1. no number (or "N years") that is not in the person's line(s);
- *   2. at least 50% of `updatedBullet`'s content words appear in the line(s) plus `before`;
- *   3. leadership/scale verbs (led, managed, owned, headed, built, automated,
- *      launched, scaled) only when the line(s) use the same verb;
- *   4. no AI word unless the line(s) have one;
- *   5. `postedAs` and `expectedTool` match the allowed vocabulary after normalisation.
+ * The person's line is never reworded. A reworded line (`updatedBullet`) was
+ * asked for until 2026-12-10 and is no longer generated, checked or shown:
+ * old work restated in newer vocabulary for employers to read is misleading.
+ *
+ * Helpers kept for other text checks:
+ *   - numbers (or "N years") and names that are not in the person's line(s);
+ *   - content-word overlap (shared with the proof site draft check);
+ *   - leadership/scale verbs (led, managed, owned, headed, built, automated,
+ *     launched, scaled) and AI words the line(s) do not use (`checkClaimWords`,
+ *     used for the Career Map's `now` field).
  */
 
 // ---------------------------------------------------------------------------
-// Guard 2: content-word overlap (shared with the proof site draft check)
+// Content-word overlap (shared with the proof site draft check)
 // ---------------------------------------------------------------------------
 
 const STOP_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "with", "at", "by", "from", "into", "as", "is", "my", "i"]);
@@ -43,10 +43,8 @@ export function overlapRatio(candidate: string, reference: string): number {
   return words.filter((word) => ref.has(word)).length / words.length;
 }
 
-export const RESUME_UPDATE_MIN_OVERLAP = 0.5;
-
 // ---------------------------------------------------------------------------
-// Guard 1: numbers
+// Numbers and names not in the line
 // ---------------------------------------------------------------------------
 
 const NUMBER_WORD_VALUES: Record<string, number> = {
@@ -129,7 +127,7 @@ export function findNewNames(text: string, evidence: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Guard 3: leadership and scale verbs
+// Leadership and scale verbs
 // ---------------------------------------------------------------------------
 
 /** Verb (by stem) and every form of it that counts, nouns included ("manager", "ownership"). */
@@ -145,7 +143,7 @@ const LEADERSHIP_FORMS: Record<string, readonly string[]> = {
   scale: ["scale", "scales", "scaling", "scaled"],
 };
 
-/** The leadership/scale verbs guard 3 watches, in their base form. */
+/** The leadership/scale verbs checked, in their base form. */
 export const LEADERSHIP_VERBS: readonly string[] = Object.keys(LEADERSHIP_FORMS);
 
 const LEADERSHIP_PATTERNS = Object.entries(LEADERSHIP_FORMS).map(
@@ -164,7 +162,7 @@ export function findNewLeadershipVerbs(text: string, evidence: string): string[]
 }
 
 // ---------------------------------------------------------------------------
-// Guard 4: AI words
+// AI words
 // ---------------------------------------------------------------------------
 
 const AI_WORD_SOURCE =
@@ -184,7 +182,7 @@ export function findNewAiWords(text: string, evidence: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Guard 5: closed vocabulary
+// Closed vocabulary
 // ---------------------------------------------------------------------------
 
 function vocabularyKey(value: string): string {
@@ -215,31 +213,9 @@ export function matchVocabularyTerm(value: unknown, allowed: readonly string[]):
 /** What the updater may choose from: the `taskVocabulary` entries of the chosen role families. */
 export type ResumeUpdateVocabularyEntry = { postedAs: string; expectedTools: readonly string[] };
 
-export type ResumeUpdateFields = { postedAs?: string; updatedBullet?: string; expectedTool?: string };
+export type ResumeUpdateFields = { postedAs?: string; expectedTool?: string };
 
-export type ResumeUpdateGuardName =
-  | "shape"
-  | "new-number"
-  | "new-name"
-  | "low-overlap"
-  | "leadership-verb"
-  | "ai-word"
-  | "not-in-vocabulary"
-  | "lost-number"
-  | "same-wording";
-
-/** True when `text` is `original` word for word with something tacked on the end ("… as part of omnichannel support"). */
-export function onlyAppends(text: string, original: string): boolean {
-  const norm = (value: string) => (typeof value === "string" ? value : "").toLowerCase().replace(/[^a-z0-9+#]+/g, " ").trim();
-  const base = norm(original);
-  return base !== "" && norm(text).startsWith(`${base} `);
-}
-
-/** True when two lines use the same words in the same order, ignoring case and punctuation. */
-export function sameWords(a: string, b: string): boolean {
-  const norm = (value: string) => (typeof value === "string" ? value : "").toLowerCase().replace(/[^a-z0-9+#]+/g, " ").trim();
-  return norm(a) !== "" && norm(a) === norm(b);
-}
+export type ResumeUpdateGuardName = "shape" | "leadership-verb" | "ai-word" | "not-in-vocabulary";
 
 export type ResumeUpdateDrop = { field: keyof ResumeUpdateFields; guard: ResumeUpdateGuardName; detail: string };
 
@@ -247,7 +223,6 @@ export type ResumeUpdateResult = { fields: ResumeUpdateFields; dropped: ResumeUp
 
 export const RESUME_UPDATE_LIMITS = {
   postedAs: { min: 3, max: 60 },
-  updatedBullet: { min: 8, max: 200 },
   expectedTool: { min: 2, max: 60 },
 } as const;
 
@@ -269,19 +244,18 @@ function cleanText(value: unknown): string | null {
 }
 
 /**
- * Runs the five guards over one proposed update. `lines` is what the person
- * wrote (one line, or the few lines the update rewrites); `before` is an
- * optional plain restatement of it that only widens the overlap reference.
- * Fields absent from `proposed` are simply absent from the result.
+ * Checks one proposed lookup against the allowed vocabulary. `lines` and
+ * `before` (what the person wrote, and a plain restatement of it) are accepted
+ * for callers that pass them; the vocabulary check does not need them. Any
+ * other proposed field, such as a reworded line, is ignored. Fields absent
+ * from `proposed` are simply absent from the result.
  */
 export function guardResumeUpdate(input: {
   lines: string | readonly string[];
   before?: string | null;
-  proposed: { postedAs?: unknown; updatedBullet?: unknown; expectedTool?: unknown };
+  proposed: { postedAs?: unknown; expectedTool?: unknown };
   vocabulary: readonly ResumeUpdateVocabularyEntry[];
 }): ResumeUpdateResult {
-  const evidence = (Array.isArray(input.lines) ? input.lines : [input.lines]).filter((line): line is string => typeof line === "string").join("\n");
-  const before = typeof input.before === "string" ? input.before : "";
   const vocabulary = resumeUpdateVocabulary(input.vocabulary ?? []);
   const fields: ResumeUpdateFields = {};
   const dropped: ResumeUpdateDrop[] = [];
@@ -297,7 +271,7 @@ export function guardResumeUpdate(input: {
     return true;
   };
 
-  // postedAs and expectedTool: closed lists only (guard 5).
+  // postedAs and expectedTool: closed lists only.
   for (const [field, allowed] of [["postedAs", vocabulary.postedAs], ["expectedTool", vocabulary.expectedTools]] as const) {
     const raw = input.proposed?.[field];
     if (raw === undefined || raw === null || raw === "") continue;
@@ -311,47 +285,12 @@ export function guardResumeUpdate(input: {
     fields[field] = match;
   }
 
-  // updatedBullet: guards 1-4.
-  const rawBullet = input.proposed?.updatedBullet;
-  if (rawBullet !== undefined && rawBullet !== null && rawBullet !== "") {
-    const bullet = cleanText(rawBullet);
-    if (withinLimits("updatedBullet", bullet)) {
-      // The current term is vetted catalog wording, so its own words, numbers
-      // ("three-way matching") and names ("CSAT") are not additions.
-      const problems = checkRewrittenLine(bullet, evidence, before, fields.postedAs ?? "");
-      // The line being reworded: the stated "before" when there is one, else the quoted evidence.
-      const original = before || evidence;
-      const lost = findNewNumbers(original, bullet);
-      if (lost.length) problems.push({ guard: "lost-number", detail: `leaves out ${lost.join(", ")}, which the line states` });
-      // Saying the same words back is not an update; nothing is shown for it.
-      if (!problems.length && (sameWords(bullet, original) || sameWords(bullet, evidence) || onlyAppends(bullet, evidence.length >= before.length ? evidence : before))) {
-        problems.push({ guard: "same-wording", detail: "repeats the line as written" });
-      }
-      if (problems.length) for (const problem of problems) drop("updatedBullet", problem.guard, problem.detail);
-      else fields.updatedBullet = bullet;
-    }
-  }
-
   return { fields, dropped };
 }
 
-/** Guards 1-4 for a rewritten line. Empty when it may be shown. */
-export function checkRewrittenLine(text: string, evidence: string, before = "", currentTerm = ""): Array<{ guard: ResumeUpdateGuardName; detail: string }> {
-  const problems: Array<{ guard: ResumeUpdateGuardName; detail: string }> = [];
-  const numbers = findNewNumbers(text, `${evidence} ${currentTerm}`);
-  if (numbers.length) problems.push({ guard: "new-number", detail: `uses ${numbers.join(", ")}, which the line does not` });
-  const names = findNewNames(text, `${evidence} ${before} ${currentTerm}`);
-  if (names.length) problems.push({ guard: "new-name", detail: `names ${names.join(", ")}, which the line does not` });
-  const ratio = overlapRatio(text, `${evidence} ${before} ${currentTerm}`);
-  if (ratio < RESUME_UPDATE_MIN_OVERLAP) problems.push({ guard: "low-overlap", detail: `shares ${Math.round(ratio * 100)}% of its words with the line (needs ${RESUME_UPDATE_MIN_OVERLAP * 100}%)` });
-  problems.push(...checkClaimWords(text, evidence));
-  return problems;
-}
-
 /**
- * Guards 3 and 4 alone, for text that names a direction rather than rewording
- * the line (the Career Map's `now` field): no leadership/scale verb and no AI
- * word the evidence does not have.
+ * For text that names a direction (the Career Map's `now` field): no
+ * leadership/scale verb and no AI word the evidence does not have.
  */
 export function checkClaimWords(text: string, evidence: string): Array<{ guard: ResumeUpdateGuardName; detail: string }> {
   const problems: Array<{ guard: ResumeUpdateGuardName; detail: string }> = [];

@@ -10,7 +10,7 @@ import RemappedRoutePage, { generateMetadata, generateStaticParams, revalidate }
 import { getRemappedDestinationRole, listRemappedRoutes } from "@/lib/remapped/routes";
 import { formatPostingCount } from "@aitutor/shared";
 import { COUNT_METHOD_LINE } from "@/lib/career-catalog/pages";
-import { revalidate as indexRevalidate } from "@/app/remapped/page";
+import { metadata as indexMetadata, revalidate as indexRevalidate } from "@/app/remapped/page";
 
 vi.stubGlobal("React", React);
 
@@ -41,6 +41,12 @@ describe("Remapped pages", () => {
     expect(body.toLowerCase()).not.toContain("coming soon");
     expect(html).toContain('"@type":"CollectionPage"');
     expect(body).toContain("Weekly career routes");
+    // The URL stays /remapped; titles, metadata and structured data use the plain name.
+    expect(html).toContain('"@type":"CollectionPage","name":"Weekly career routes"');
+    expect(String(indexMetadata.title)).toMatch(/^Weekly career routes: /);
+    expect(String(indexMetadata.openGraph?.title)).toMatch(/^Weekly career routes: /);
+    expect(indexMetadata.alternates?.canonical).toBe("/remapped");
+    expect(html).not.toMatch(/"name":"Remapped"|>Remapped</);
   });
 
   test("index shows each destination's dated US posting count in the /roles wording, with the method line", async () => {
@@ -91,6 +97,9 @@ describe("Remapped pages", () => {
     expect(html).not.toContain('aria-current="page"');
     expect(html).toMatch(/<p class="rm-kicker"><a href="\/remapped"[^>]*>Weekly career routes<\/a>/);
     expect(html).toContain('"@type":"Article"');
+    expect(html).toContain('"isPartOf":{"@type":"CollectionPage","name":"Weekly career routes"');
+    expect(html).toMatch(/"position":2,"name":"Weekly career routes","item":"[^"]*\/remapped"/);
+    expect(html).not.toContain('"name":"Remapped"');
     expect(html).toContain("rm-routemap");
     expect((html.match(/<li class="[^"]*step/g) ?? []).length).toBe(6);
     const relatedLinks = html.match(/href="\/remapped\/[a-z0-9-]+"/g) ?? [];

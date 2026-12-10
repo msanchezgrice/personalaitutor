@@ -349,7 +349,7 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
                   Map my career, free
                 </a>
                 <a href="/remapped" className="rm-btn rm-btn--secondary" data-learn-cta="article-sidebar-remapped">
-                  Browse Remapped routes
+                  Browse weekly career routes
                 </a>
               </div>
               <p className={styles.textLinks}>

@@ -1,48 +1,60 @@
-/* Résumé updater rows inside a map's translation list. rm- tokens only. */
+/* Résumé lookup rows inside a map's translation list. rm- tokens only. */
 .block {
-  margin-top: 10px;
-  padding: 12px 14px;
+  margin-top: var(--rm-space-3);
+  padding: var(--rm-space-3) var(--rm-space-4);
   border-radius: var(--rm-radius-sm);
-  border: 1px solid var(--rm-hairline);
+  border: var(--rm-line) solid var(--rm-hairline);
   background: var(--rm-ground);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--rm-space-3);
   min-width: 0;
 }
 .line {
   margin: 0;
+  font-size: var(--rm-fs-small);
   color: var(--rm-body);
   overflow-wrap: anywhere;
 }
 .label {
-  font-size: 0.875rem;
+  font-size: var(--rm-fs-caption);
   font-weight: 600;
-  color: var(--rm-green-deep);
+  color: var(--rm-muted);
 }
-.bulletRow {
+.termRow {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--rm-space-1);
   min-width: 0;
 }
-.bullet {
+.term {
   margin: 0;
   font-weight: 600;
   color: var(--rm-ink);
   overflow-wrap: anywhere;
 }
+/* What postings ask for sits apart from the person's own work. */
+.asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rm-space-1);
+  padding: var(--rm-space-3);
+  border-radius: var(--rm-radius-sm);
+  border: var(--rm-line) solid var(--rm-hairline);
+  background: var(--rm-surface);
+}
 .copy {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 2px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--rm-border);
+  min-height: var(--rm-control);
+  margin-top: var(--rm-space-1);
+  padding: 0 var(--rm-space-3);
+  border-radius: var(--rm-radius-sm);
+  border: var(--rm-line) solid var(--rm-border);
   background: var(--rm-surface);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--rm-fs-caption);
   font-weight: 600;
   color: var(--rm-ink);
   cursor: pointer;
@@ -62,12 +74,9 @@
   white-space: nowrap;
 }
 @media (max-width: 640px) {
-  .copy,
-  .toolLink {
-    min-height: 44px;
-  }
   .toolLink {
     display: inline-flex;
     align-items: center;
+    min-height: var(--rm-control);
   }
 }

@@ -129,7 +129,7 @@ export const LANDING_PROOF = {
 } as const;
 
 export const LANDING_REMAPPED = {
-  kicker: "Remapped",
+  kicker: "Weekly career routes",
   heading: "One new career, remapped every week",
   body: "Each week we take one job that is shrinking and draw its route: which skills carry over, what the new title is, and what to build first.",
   cta: "See every route",

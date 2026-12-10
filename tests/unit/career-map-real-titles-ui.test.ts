@@ -189,45 +189,71 @@ describe("an old saved map (LEGACY_STORED_MAP) renders real titles", () => {
   });
 });
 
-describe("résumé updater rows", () => {
+describe("résumé lookup rows", () => {
   test("EXAMPLE vocabulary fields pass guardResumeUpdate against the chosen families", () => {
     const ids = [EXAMPLE_CAREER_MAP.primary.titleId, ...EXAMPLE_CAREER_MAP.alternates.map((role) => role.titleId)];
     const vocabulary = ids.flatMap((id) => getFamily(id)?.taskVocabulary ?? []);
     for (const row of EXAMPLE_CAREER_MAP.translations) {
-      if (!row.postedAs && !row.updatedBullet && !row.expectedTool) continue;
+      expect(row, row.before).not.toHaveProperty("updatedBullet");
+      if (!row.postedAs && !row.expectedTool) continue;
       const result = guardResumeUpdate({
         lines: row.evidence,
         before: row.before,
-        proposed: { postedAs: row.postedAs, updatedBullet: row.updatedBullet, expectedTool: row.expectedTool },
+        proposed: { postedAs: row.postedAs, expectedTool: row.expectedTool },
         vocabulary,
       });
       expect(result.dropped, row.before).toEqual([]);
     }
   });
 
-  test("rows with the fields show postedAs, a copyable line and what postings expect", () => {
+  test("rows with the fields show the task name, its job title and a separate box for what employers ask for", () => {
     const row = EXAMPLE_CAREER_MAP.translations[0];
     const html = renderToStaticMarkup(createElement(TranslationList, { rows: [row] }));
     const body = text(html);
     expect(html).toContain('data-testid="resume-update"');
+    expect(body).toContain("What this task is called now");
     expect(body).toContain(row.postedAs!);
-    expect(body).toContain(row.updatedBullet!);
-    expect(body).toContain(`Postings for this role often ask for: ${row.expectedTool}`);
-    expect(body).toContain("Copy line");
-    expect(body).not.toMatch(/you used|you know/i);
+    expect(body).toContain("A task in postings for Product Marketing Manager.");
+    expect(body).toContain("Copy task name");
+    expect(body).toContain("What employers ask for, not something you did");
+    expect(body).toContain(`Postings for this job often ask for ${row.expectedTool}. Only put it on your résumé if you have used it.`);
+    expect(body).not.toMatch(/current wording|Copy line|you know/i);
+  });
+
+  test("a stored map with the old reworded line renders without it", () => {
+    const reworded = "Planned go-to-market for 4 global game launches";
+    const legacy = { ...EXAMPLE_CAREER_MAP.translations[0], updatedBullet: reworded } as unknown as (typeof EXAMPLE_CAREER_MAP.translations)[number];
+    const html = renderToStaticMarkup(createElement(TranslationList, { rows: [legacy] }));
+    expect(html).toContain('data-testid="resume-update"');
+    expect(html).not.toContain(reworded);
+    expect(html).not.toContain("current wording");
+    const page = renderResult({ ...EXAMPLE_CAREER_MAP, translations: [legacy, ...EXAMPLE_CAREER_MAP.translations.slice(1)] } as CareerMap);
+    expect(page).not.toContain(reworded);
+    expect(page).not.toContain("current wording");
+    expect(page).toContain(EXAMPLE_CAREER_MAP.translations[0].evidence);
+  });
+
+  test("withoutRewordedLines drops the old field from stored maps and leaves new ones alone", async () => {
+    const { withoutRewordedLines } = await import("@aitutor/shared");
+    expect(withoutRewordedLines(EXAMPLE_CAREER_MAP)).toBe(EXAMPLE_CAREER_MAP);
+    const legacy = { ...EXAMPLE_CAREER_MAP, translations: [{ ...EXAMPLE_CAREER_MAP.translations[0], updatedBullet: "Reworded" }] };
+    const cleaned = withoutRewordedLines(legacy);
+    expect(cleaned.translations[0]).not.toHaveProperty("updatedBullet");
+    expect(cleaned.translations[0].postedAs).toBe(EXAMPLE_CAREER_MAP.translations[0].postedAs);
   });
 
   test("rows without the fields render unchanged", () => {
-    const { postedAs: _p, updatedBullet: _u, expectedTool: _e, ...plain } = EXAMPLE_CAREER_MAP.translations[0];
+    const { postedAs: _p, expectedTool: _e, ...plain } = EXAMPLE_CAREER_MAP.translations[0];
     const html = renderToStaticMarkup(createElement(TranslationList, { rows: [plain] }));
     expect(html).not.toContain('data-testid="resume-update"');
-    expect(html).not.toContain("Postings for this role often ask for");
+    expect(html).not.toContain("Postings for this job often ask for");
     expect(text(html)).toContain(plain.now);
   });
 
-  test("the result page adds one intro sentence and the updater tool link", () => {
+  test("the result page adds one intro sentence and the lookup tool link", () => {
     const html = renderResult(EXAMPLE_CAREER_MAP);
     expect((html.match(/data-testid="resume-update-intro"/g) ?? []).length).toBe(1);
+    expect(html).toContain("Your line stays as you wrote it.");
     expect(html).toMatch(/<a[^>]*href="\/tools\/resume-updater"[^>]*>[^<]*Look up more résumé lines/);
   });
 });

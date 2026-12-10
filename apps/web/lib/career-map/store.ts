@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import type { CareerMap, CareerMapRecord, CareerMapSource, CareerMapStatus } from "@aitutor/shared";
+import { withoutRewordedLines, type CareerMap, type CareerMapRecord, type CareerMapSource, type CareerMapStatus } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 /**
@@ -143,7 +143,8 @@ const SELECT_FIELDS =
 function fromRow(row: CareerMapRow): CareerMapRecord {
   const status = STATUSES.includes(row.status as CareerMapStatus) ? (row.status as CareerMapStatus) : "failed";
   const source = SOURCES.includes(row.source as CareerMapSource) ? (row.source as CareerMapSource) : "paste";
-  const map = row.map && typeof row.map === "object" ? (row.map as CareerMap) : null;
+  // Older maps may hold a reworded line per translation; it is dropped on read and never shown.
+  const map = row.map && typeof row.map === "object" ? withoutRewordedLines(row.map as CareerMap) : null;
   return {
     id: row.id,
     token: row.token,

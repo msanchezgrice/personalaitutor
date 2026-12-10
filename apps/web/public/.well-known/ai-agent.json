@@ -1,6 +1,6 @@
 {
   "name": "My AI Skill Tutor",
-  "description": "Helps working professionals find the AI-era job their experience fits and prove it in public: a free career map, the Remapped library of career routes, Proof Studio (public site, voice model tuned in context, build log), learning modules, a 24/7 AI tutor and daily AI news.",
+  "description": "Helps working professionals find the AI-era job their experience fits and prove it in public: a free career map, a weekly library of career routes, Proof Studio (public site, voice model tuned in context, build log), learning modules, a 24/7 AI tutor and daily AI news.",
   "url": "https://www.myaiskilltutor.com",
   "version": "2.0.0",
   "capabilities": [

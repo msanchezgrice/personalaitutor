@@ -165,8 +165,9 @@ describe("matching", () => {
     expect(twoNew.problems.join(" ")).toContain("At most one advanced role per map");
   });
 
-  test("the output budget was raised for the longer answer", () => {
+  test("the output budget covers the longer answer without a reworded line per row", () => {
     expect(CAREER_MAP_MAX_OUTPUT_TOKENS).toBeGreaterThan(3400);
+    expect(CAREER_MAP_MAX_OUTPUT_TOKENS).toBeLessThan(4500);
   });
 });
 

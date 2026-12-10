@@ -18,7 +18,7 @@ import styles from "./remapped.module.css";
 // The list shows posting counts, which change at most daily; rebuild hourly like /roles.
 export const revalidate = 3600;
 
-const PAGE_TITLE = `Remapped: one new career route every week | ${BRAND_NAME}`;
+const PAGE_TITLE = `Weekly career routes: from one job to a title employers post | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
   "Each week we take one job and draw its route to a job title employers post: which skills carry over, what is missing, and a first project you can finish in a week.";
 
@@ -50,7 +50,7 @@ export default async function RemappedIndexPage() {
   const listLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Remapped",
+    name: "Weekly career routes",
     description: PAGE_DESCRIPTION,
     url: `${appBaseUrl}/remapped`,
     publisher: { "@type": "Organization", name: BRAND_NAME, url: appBaseUrl },

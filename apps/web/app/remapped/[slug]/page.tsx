@@ -101,7 +101,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     image: [`${appBaseUrl}${DEFAULT_OG_IMAGE_PATH}`],
-    isPartOf: { "@type": "CollectionPage", name: "Remapped", url: `${appBaseUrl}/remapped` },
+    isPartOf: { "@type": "CollectionPage", name: "Weekly career routes", url: `${appBaseUrl}/remapped` },
     about: [
       { "@type": "Occupation", name: route.fromTitle },
       { "@type": "Occupation", name: destination.postedTitle, description: destination.blurb },
@@ -119,7 +119,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: appBaseUrl },
-      { "@type": "ListItem", position: 2, name: "Remapped", item: `${appBaseUrl}/remapped` },
+      { "@type": "ListItem", position: 2, name: "Weekly career routes", item: `${appBaseUrl}/remapped` },
       { "@type": "ListItem", position: 3, name: headline, item: url },
     ],
   };
