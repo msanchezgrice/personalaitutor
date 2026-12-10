@@ -4,6 +4,7 @@ import {
   CAREER_MAP_TITLES,
   EXAMPLE_CAREER_MAP_INPUT,
   careerMapSchema,
+  describeCareerMapRole,
   getCareerMapTitle,
   type CareerMap,
 } from "@aitutor/shared";
@@ -83,28 +84,30 @@ describe("career map generation", () => {
     const answer = { careerMap: { ...clone(EXAMPLE_CAREER_MAP), confidence: 0.8, notes: "extra" } };
     mockOpenAi("```json\n" + JSON.stringify(answer, null, 2) + "\n```\n\n   ");
     const result = await generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT });
-    expect(result.map.primary.titleId).toBe("gtm-engineer");
+    expect(result.map.primary.titleId).toBe("marketing-manager");
     expect(result.map).not.toHaveProperty("confidence");
   });
 
   test("tolerates prose around the JSON object", () => {
     const raw = `Here is the map:\n${JSON.stringify(EXAMPLE_CAREER_MAP)}\nHope this helps.`;
-    expect(parseCareerMapOutput(raw, EXAMPLE_CAREER_MAP_INPUT).primary.titleId).toBe("gtm-engineer");
+    expect(parseCareerMapOutput(raw, EXAMPLE_CAREER_MAP_INPUT).primary.titleId).toBe("marketing-manager");
   });
 
   test("normalises harmless title id variants but keeps the catalog strict", () => {
-    expect(resolveCareerMapTitleId(" GTM-Engineer ")).toBe("gtm-engineer");
-    expect(resolveCareerMapTitleId("Lifecycle Automation Lead")).toBe("lifecycle-automation-lead");
-    expect(resolveCareerMapTitleId("ai_content_strategist")).toBe("ai-content-strategist");
+    expect(resolveCareerMapTitleId(" Marketing-Manager ")).toBe("marketing-manager");
+    expect(resolveCareerMapTitleId("Product Marketing Manager")).toBe("product-marketing-manager");
+    expect(resolveCareerMapTitleId("digital_marketing_manager")).toBe("digital-marketing-manager");
+    // An old coined title or id resolves to the live family that replaced it.
+    expect(resolveCareerMapTitleId("Lifecycle Automation Lead")).toBe("marketing-operations-manager");
     expect(resolveCareerMapTitleId("prompt-wizard")).toBe("prompt-wizard");
 
     const answer = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
-    answer.primary.titleId = "Go-to-Market Engineer";
+    answer.primary.titleId = "Marketing Manager";
     answer.primary.fit = "Strong";
-    answer.alternates[0].titleId = "LIFECYCLE-AUTOMATION-LEAD";
+    answer.alternates[0].titleId = "MARKETING-OPERATIONS-MANAGER";
     const map = parseCareerMapOutput(JSON.stringify(answer), EXAMPLE_CAREER_MAP_INPUT);
-    expect(map.primary).toMatchObject({ titleId: "gtm-engineer", fit: "strong" });
-    expect(map.alternates[0].titleId).toBe("lifecycle-automation-lead");
+    expect(map.primary).toMatchObject({ titleId: "marketing-manager", fit: "strong" });
+    expect(map.alternates[0].titleId).toBe("marketing-operations-manager");
   });
 
   test("drops translations whose evidence is not a verbatim quote", async () => {
@@ -118,13 +121,13 @@ describe("career map generation", () => {
     const invented = { ...T1, before: "Planned 4 global launches for 30 titles" };
     const inventedNow = { ...T3, now: "Runs 5 community agents" };
     const evaluation = evaluateCareerMapOutput(
-      JSON.stringify(withTranslations([invented, T2, inventedNow, T4, { ...T1, evidence: "Launch planning", before: "Launch planning", now: "Plans AI launches" }])),
+      JSON.stringify(withTranslations([invented, T2, inventedNow, T4, { ...T1, evidence: "Launch planning", before: "Launch planning", now: "Planning launch calendars" }])),
       EXAMPLE_CAREER_MAP_INPUT,
     );
     expect(evaluation.ok).toBe(true);
     if (!evaluation.ok) return;
     expect(evaluation.droppedTranslations).toBe(2);
-    expect(evaluation.map.translations.map((entry) => entry.now)).toEqual([T2.now, T4.now, "Plans AI launches"]);
+    expect(evaluation.map.translations.map((entry) => entry.now)).toEqual([T2.now, T4.now, "Planning launch calendars"]);
   });
 
   test("drops repeated quotes so one line cannot count twice", () => {
@@ -178,7 +181,7 @@ describe("career map generation", () => {
       "CAREER_MAP_INVALID_OUTPUT:primary.titleId",
     );
     expect(calls).toHaveLength(2);
-    expect(calls[1].body.input).toContain('"prompt-wizard" is not an id from the catalog');
+    expect(calls[1].body.input).toContain('"prompt-wizard" is not an id from CANDIDATE ROLE FAMILIES');
   });
 
   test("rejects an unknown alternate titleId", () => {
@@ -192,14 +195,14 @@ describe("career map generation", () => {
   test("rejects duplicate titles across primary and alternates", async () => {
     const answer = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
     answer.alternates = [
-      { titleId: "gtm-engineer", reason: "Same as the primary title, which is not allowed." },
-      { titleId: "ai-content-strategist", reason: "Fits if you want to stay closest to writing." },
+      { titleId: "marketing-manager", reason: "Same as the primary title, which is not allowed." },
+      { titleId: "product-marketing-manager", reason: "Fits if you want to stay closest to positioning." },
     ];
     const { calls } = mockOpenAi(answer, answer);
     await expect(generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT })).rejects.toThrow(
       "CAREER_MAP_INVALID_OUTPUT:alternates",
     );
-    expect(calls[1].body.input).toContain('alternates repeated the title "gtm-engineer"');
+    expect(calls[1].body.input).toContain('alternates repeated the title "marketing-manager"');
 
     const twins = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
     twins.alternates[1].titleId = twins.alternates[0].titleId;
@@ -260,41 +263,40 @@ describe("career map generation", () => {
     const map = clone(EXAMPLE_CAREER_MAP);
     map.person = { displayName: null, previousTitle: "QA Tester", previousField: "Game Studio", yearsExperience: null };
     map.primary = {
-      titleId: "model-evaluator",
+      titleId: "qa-analyst",
       fit: "strong",
-      summary: "Writing test plans and filing clear bugs is the core of checking whether an AI system is right.",
+      summary: "Writing test plans and filing clear bugs is still the job; what changed is how much of the checking runs on its own.",
       whatCounted: ["wrote test plans, filed bugs with clear repro steps"],
-      searchQueries: EXAMPLE_CAREER_MAP.primary.searchQueries,
     };
     map.alternates = [
-      {
-        titleId: "ai-quality-lead",
-        reason: "Fits if you want to own release gates for an AI product, building on your regression passes.",
-        whatCounted: ["ran regression passes before every release"],
-        searchQueries: EXAMPLE_CAREER_MAP.alternates[0].searchQueries,
-      },
       {
         titleId: "ai-trainer",
         reason: "Fits if you would rather write and grade examples than build test suites.",
         whatCounted: ["filed bugs with clear repro steps"],
-        searchQueries: EXAMPLE_CAREER_MAP.alternates[1].searchQueries,
       },
       {
-        titleId: "ai-product-manager",
-        reason: "Fits if you want to shape release readiness and acceptance criteria across teams.",
+        titleId: "product-analyst",
+        reason: "Fits if you want to shape release readiness from the numbers, building on your regression passes.",
+        whatCounted: ["ran regression passes before every release"],
+      },
+      {
+        titleId: "business-analyst",
+        reason: "Fits if you want to write requirements and acceptance criteria across teams.",
         whatCounted: ["wrote test plans, filed bugs with clear repro steps"],
-        searchQueries: EXAMPLE_CAREER_MAP.alternates[2].searchQueries,
       },
     ];
     map.translations = [
-      { before: "Wrote test plans", evidence: "wrote test plans", now: "Writing model test cases", explanation: "A test plan for a game and an eval set for a model both list cases and expected results." },
-      { before: "Filed bugs with repro steps", evidence: "filed bugs with clear repro steps", now: "Writing failure reports for models", explanation: "Clear repro steps are what makes a model failure fixable." },
-      { before: "Ran regression passes", evidence: "ran regression passes before every release", now: "Running model regression suites", explanation: "Checking that nothing broke before a release is the same job for a model update." },
+      { before: "Wrote test plans", evidence: "wrote test plans", now: "Writing test cases for releases", explanation: "A test plan lists cases and expected results; that is still the core of the job." },
+      { before: "Filed bugs with repro steps", evidence: "filed bugs with clear repro steps", now: "Writing clear failure reports", explanation: "Clear repro steps are what makes a failure fixable." },
+      { before: "Ran regression passes", evidence: "ran regression passes before every release", now: "Running regression suites", explanation: "Checking that nothing broke before a release is the same job with more automation." },
     ];
     mockOpenAi(map);
     const result = await generateCareerMap({ inputText: thinInput });
     expect(result.map.translations).toHaveLength(3);
-    expect(result.map.primary.titleId).toBe("model-evaluator");
+    expect(result.map.primary.titleId).toBe("qa-analyst");
+    // The engine sets the posted title and move type; QA Tester is still posted as a QA title.
+    expect(result.map.primary.moveType).toBe("same-title");
+    expect(result.map.primary.postedTitle).toBeTruthy();
     expect(result.map.alternates).toHaveLength(3);
   });
 
@@ -339,34 +341,40 @@ describe("career map generation", () => {
     expect(evalMissing.problems.join(" ")).toContain("alternates.2.whatCounted");
   });
 
-  test("A4 anti-collapse: rejects pairing ai-operations-lead + ai-automation-specialist and single-line collapse", () => {
-    const opsPair = clone(EXAMPLE_CAREER_MAP);
-    opsPair.primary.titleId = "ai-operations-lead";
-    opsPair.alternates[0].titleId = "ai-automation-specialist";
-    opsPair.alternates[1].titleId = "ai-quality-lead";
-    opsPair.alternates[2].titleId = "knowledge-ops-lead";
-    const pairEval = evaluateCareerMapOutput(JSON.stringify(opsPair), EXAMPLE_CAREER_MAP_INPUT);
-    expect(pairEval.ok).toBe(false);
-    if (!pairEval.ok) {
-      expect(pairEval.problems.join(" ")).toContain("ai-operations-lead");
-      expect(pairEval.problems.join(" ")).toContain("ai-automation-specialist");
+  test("same title and advanced gates: the own-title family must be kept; at most one advanced family", () => {
+    // The example résumé is a Marketing Manager: a map that drops that family is sent back.
+    const renamed = clone(EXAMPLE_CAREER_MAP);
+    renamed.primary.titleId = "content-manager";
+    const renamedEval = evaluateCareerMapOutput(JSON.stringify(renamed), EXAMPLE_CAREER_MAP_INPUT);
+    expect(renamedEval.ok).toBe(false);
+    if (!renamedEval.ok) {
+      expect(renamedEval.code).toBe("SAME_TITLE");
+      expect(renamedEval.problems.join(" ")).toContain("marketing-manager");
+      expect(renamedEval.problems.join(" ")).toContain("do not rename a job that has not been renamed");
     }
 
-    const singleLine = clone(EXAMPLE_CAREER_MAP);
-    singleLine.primary.titleId = "gtm-engineer";
-    singleLine.alternates[0].titleId = "lifecycle-automation-lead";
-    singleLine.alternates[1].titleId = "ai-content-strategist";
-    singleLine.alternates[2].titleId = "creative-ops-engineer"; // all 4 in growth
-    const lineEval = evaluateCareerMapOutput(JSON.stringify(singleLine), EXAMPLE_CAREER_MAP_INPUT);
-    expect(lineEval.ok).toBe(false);
-    if (!lineEval.ok) {
-      expect(lineEval.problems.join(" ")).toContain("at least 2 distinct catalog lines");
+    const twoAdvanced = clone(EXAMPLE_CAREER_MAP);
+    twoAdvanced.alternates[1].titleId = "ai-engineer";
+    twoAdvanced.alternates[2].titleId = "forward-deployed-engineer";
+    const advancedEval = evaluateCareerMapOutput(JSON.stringify(twoAdvanced), EXAMPLE_CAREER_MAP_INPUT);
+    expect(advancedEval.ok).toBe(false);
+    if (!advancedEval.ok) {
+      expect(advancedEval.code).toBe("ROLE_GATE");
+      expect(advancedEval.problems.join(" ")).toContain("At most one advanced role per map");
     }
+
+    // No coined generic title survives in the engine's prompt.
+    const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
+    expect(prompt).not.toContain("AI Operations Lead");
+    expect(prompt).not.toContain("AI Automation Specialist");
   });
 
-  test("broad taxonomy integration: injects distinct non-tech candidates and validates broad slugs with researched search queries", () => {
+  test("non-tech backgrounds: candidates come from the role-family catalog; retired broad ids resolve to live families", () => {
     expect(ALL_CAREER_MAP_TITLES.length).toBeGreaterThanOrEqual(80);
-    expect(getCareerMapTitle("predictive-maintenance-reliability-analyst")?.title).toBe("Predictive Maintenance & Reliability Analyst");
+    const retired = getCareerMapTitle("predictive-maintenance-reliability-analyst");
+    expect(retired?.title).toBe("Reliability Engineer");
+    expect(retired?.retired).toBe(true);
+    expect(retired?.legacyTitle).toBe("Predictive Maintenance & Reliability Analyst");
 
     const maintenanceInput = [
       "Senior Maintenance Engineer — Maritime Propulsion & Reliability",
@@ -375,7 +383,7 @@ describe("career map generation", () => {
       "- Authored inspection checklists and spare-parts inventory reorder triggers for field crews",
     ].join("\n");
     const hospitalInput = [
-      "Hospital Scheduling Coordinator — Outpatient Surgery & Patient Access",
+      "Patient Access Specialist — Outpatient Surgery",
       "- Managed OR block schedules and clinic appointment templates across six surgical departments",
       "- Verified prior authorizations and insurance eligibility before scheduled procedures",
       "- Cut patient rescheduling backlogs by coordinating intake triage and clinic capacity",
@@ -383,75 +391,71 @@ describe("career map generation", () => {
 
     const maintenancePrompt = buildCareerMapPrompt({ inputText: maintenanceInput });
     const hospitalPrompt = buildCareerMapPrompt({ inputText: hospitalInput });
-    expect(maintenancePrompt).toContain("ROLE DIVERSITY RULES (mandatory):");
-    expect(maintenancePrompt).toContain("[predictive-maintenance-reliability-analyst]");
-    expect(hospitalPrompt).toContain("[patient-access-scheduling-lead]");
-    expect(maintenancePrompt).not.toContain("[patient-access-scheduling-lead]");
+    expect(maintenancePrompt).toContain("CANDIDATE ROLE FAMILIES");
+    expect(maintenancePrompt).toContain("[reliability-engineer]");
+    expect(maintenancePrompt).toContain("[maintenance-planner]");
+    expect(hospitalPrompt).toContain("[patient-access-specialist]");
+    expect(maintenancePrompt).not.toContain("[patient-access-specialist]");
+    // Search queries are no longer the model's job.
+    expect(maintenancePrompt).not.toContain("searchQueries");
 
     const broadAnswer = {
       inputKind: "work",
-      person: {
-        displayName: null,
-        previousTitle: "Senior Maintenance Engineer",
-        previousField: "Maritime Engineering",
-        yearsExperience: null,
-      },
+      person: { displayName: null, previousTitle: "Senior Maintenance Engineer", previousField: "Maritime Engineering", yearsExperience: null },
       primary: {
-        titleId: "predictive-maintenance-reliability-analyst",
+        titleId: "reliability-engineer",
         fit: "strong",
-        summary: "Your CMMS failure tracking and preventive maintenance planning are direct groundwork for predictive reliability analytics.",
+        summary: "Your CMMS failure tracking and preventive maintenance planning are the core of reliability work.",
         whatCounted: ["Investigated recurring bearing failures using root cause analysis and CMMS work orders"],
-        searchQueries: [],
+        // Old answers may still carry model-written queries; they are ignored.
+        searchQueries: ["$150k reliability job"],
       },
       alternates: [
         {
-          titleId: "infrastructure-asset-management-analyst",
+          titleId: "maintenance-planner",
           fit: "good",
-          reason: "Fits if you want to forecast lifecycle risk and capital replacement across equipment fleets.",
+          reason: "Fits if you want to own the schedule and the work-order backlog for a whole site.",
           whatCounted: ["Scheduled preventive maintenance across hydraulic, electrical, and turbine subsystems"],
-          searchQueries: [],
         },
         {
-          titleId: "demand-inventory-planning-analyst",
+          titleId: "asset-management-specialist",
           fit: "good",
-          reason: "Fits if you prefer optimizing spare-parts availability and reorder policies.",
+          reason: "Fits if you prefer lifecycle and replacement planning across equipment fleets.",
           whatCounted: ["Authored inspection checklists and spare-parts inventory reorder triggers for field crews"],
-          searchQueries: [],
         },
         {
-          titleId: "solutions-sales-engineer",
+          titleId: "quality-engineer",
           fit: "stretch",
-          reason: "Fits if you want to help industrial buyers evaluate reliability software using your field credibility.",
-          whatCounted: ["Scheduled preventive maintenance across hydraulic, electrical, and turbine subsystems"],
-          searchQueries: [],
+          reason: "Fits if you want to own inspection standards and root cause work across a plant.",
+          whatCounted: ["Investigated recurring bearing failures using root cause analysis and CMMS work orders"],
         },
       ],
       translations: [
         {
           before: "Scheduled preventive maintenance across subsystems",
           evidence: "Scheduled preventive maintenance across hydraulic, electrical, and turbine subsystems",
-          now: "Building predictive maintenance schedules",
+          now: "Planning condition-based maintenance schedules",
           explanation: "Preventive maintenance calendars are the baseline for sensor-driven scheduling.",
         },
         {
           before: "Investigated recurring bearing failures in CMMS",
           evidence: "Investigated recurring bearing failures using root cause analysis and CMMS work orders",
-          now: "Analyzing failure logs with AI",
-          explanation: "Root cause work-order history is the training signal for anomaly triage.",
+          now: "Analyzing failure logs for patterns",
+          explanation: "Root cause work-order history is what failure analysis starts from.",
         },
         {
           before: "Authored inspection checklists and reorder triggers",
           evidence: "Authored inspection checklists and spare-parts inventory reorder triggers for field crews",
-          now: "Designing spare-parts forecasting workflows",
-          explanation: "Turning crew checklists and reorder rules into structured prompts scales across sites.",
+          now: "Designing spare-parts reorder rules",
+          explanation: "Turning crew checklists and reorder rules into written rules scales across sites.",
         },
       ],
       gaps: [
         { gap: "No public example of work-order failure clustering", closeWith: "Run a sample CMMS export through a triage rubric and publish the findings." },
-        { gap: "No written evaluation checking AI maintenance recommendations", closeWith: "Write 15 test work orders and verify accuracy against technician standards." },
+        { gap: "No written check of automated maintenance recommendations", closeWith: "Write 15 test work orders and check each recommendation against technician standards." },
       ],
       proofPlan: {
-        site: { headline: "Predictive maintenance analyst for industrial fleets", summary: "A page that shows your reliability engineering track record and sample failure-triage work." },
+        site: { headline: "Reliability engineer for industrial fleets", summary: "A page that shows your reliability track record and sample failure-triage work." },
         model: { name: "reliability-voice", sampleType: "root cause reports", summary: "Paste 10 or more root cause reports or shift inspection notes you wrote." },
         buildLog: { firstPostTitle: "How I turned CMMS failure notes into a structured triage check", summary: "Your first post: the work-order fields, the rubric and what automated triage missed." },
       },
@@ -460,43 +464,37 @@ describe("career map generation", () => {
     const evaluated = evaluateCareerMapOutput(JSON.stringify(broadAnswer), maintenanceInput);
     expect(evaluated.ok).toBe(true);
     if (!evaluated.ok) return;
-    expect(evaluated.map.primary.titleId).toBe("predictive-maintenance-reliability-analyst");
+    expect(evaluated.map.primary.titleId).toBe("reliability-engineer");
     expect(evaluated.map.alternates).toHaveLength(3);
-    // Researched broad-taxonomy searchQueries populate cleanly even when model omits them, with no stray quotes.
-    expect(evaluated.map.primary.searchQueries.length).toBeGreaterThanOrEqual(2);
-    expect(evaluated.map.primary.searchQueries[0].linkedinUrl).toContain("linkedin.com/jobs/search/?keywords=");
-    for (const sq of [
-      ...evaluated.map.primary.searchQueries,
-      ...evaluated.map.alternates.flatMap((alt) => alt.searchQueries),
-    ]) {
-      expect((sq.query.match(/"/g)?.length ?? 0) % 2).toBe(0);
-    }
+    // New maps store no search queries; links come from the catalog via describeCareerMapRole.
+    expect(evaluated.map.primary.searchQueries).toBeUndefined();
+    const described = describeCareerMapRole(evaluated.map.primary);
+    expect(described?.searchLinks.length).toBeGreaterThanOrEqual(1);
+    expect(described?.searchLinks[0]!.title).toBe(evaluated.map.primary.postedTitle);
+    expect(JSON.stringify(described?.searchLinks)).not.toMatch(/\$|salary/i);
   });
 
-  test("builds 2-3 clean suggested LinkedIn and Indeed searchQueries per role with zero salary claims", () => {
+  test("postedTitle and moveType are set in code; model search queries are dropped", () => {
     const raw = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
-    raw.primary.searchQueries = [
-      "Go-to-Market Engineer gaming",
-      "$150k salary AI job",
-      "https://evil.example/jobs",
-      "GTM Automation Lead",
-    ];
+    raw.primary.searchQueries = ["Go-to-Market Engineer gaming", "$150k salary AI job", "https://evil.example/jobs"];
+    raw.primary.postedTitle = "Chief Growth Wizard"; // not a posted title for the family: replaced
+    delete raw.primary.moveType;
+    raw.alternates[0].postedTitle = "Lifecycle Marketing Manager"; // a real posted-as title: kept
+    raw.alternates[0].moveType = "new-title"; // the model's move type is never trusted
     const evalRes = evaluateCareerMapOutput(JSON.stringify(raw), EXAMPLE_CAREER_MAP_INPUT);
     expect(evalRes.ok).toBe(true);
     if (!evalRes.ok) return;
-    expect(evalRes.map.primary.searchQueries).toHaveLength(2);
-    expect(evalRes.map.primary.searchQueries[0]).toEqual({
-      query: "Go-to-Market Engineer gaming",
-      linkedinUrl: "https://www.linkedin.com/jobs/search/?keywords=Go-to-Market%20Engineer%20gaming",
-      indeedUrl: "https://www.indeed.com/jobs?q=Go-to-Market%20Engineer%20gaming",
-    });
+    expect(evalRes.map.primary.searchQueries).toBeUndefined();
+    expect(evalRes.map.primary.postedTitle).toBe("Marketing Manager");
+    expect(evalRes.map.primary.moveType).toBe("same-title");
+    expect(evalRes.map.alternates[0].postedTitle).toBe("Lifecycle Marketing Manager");
+    expect(evalRes.map.alternates[0].moveType).toBe("adjacent");
     for (const alt of evalRes.map.alternates) {
-      expect(alt.searchQueries.length).toBeGreaterThanOrEqual(2);
-      expect(alt.searchQueries.length).toBeLessThanOrEqual(3);
-      for (const sq of alt.searchQueries) {
-        expect(sq.linkedinUrl).toMatch(/^https:\/\/www\.linkedin\.com\/jobs\/search\/\?keywords=/);
-        expect(sq.indeedUrl).toMatch(/^https:\/\/www\.indeed\.com\/jobs\?q=/);
-      }
+      expect(alt.searchQueries).toBeUndefined();
+      const links = describeCareerMapRole(alt)!.searchLinks;
+      expect(links.length).toBeGreaterThanOrEqual(1);
+      expect(links.length).toBeLessThanOrEqual(3);
+      for (const entry of links) expect(JSON.stringify(entry.links)).toMatch(/linkedin\.com\/jobs\/search/);
     }
   });
 
@@ -516,14 +514,20 @@ describe("career map generation", () => {
 });
 
 describe("career map prompt", () => {
-  test("lists every catalog title and the JSON shape", () => {
+  test("lists the candidate role families and the JSON shape, with no coined titles", () => {
     const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
-    for (const entry of CAREER_MAP_TITLES) {
-      expect(prompt).toContain(`${entry.id} | ${entry.title} |`);
-    }
+    expect(prompt).toContain("CANDIDATE ROLE FAMILIES");
+    expect(prompt).toContain("[marketing-manager]");
+    // Every id listed is a live, offerable family.
+    const listed = [...prompt.matchAll(/^\d+\. \[([a-z0-9-]+)\]/gm)].map((match) => match[1]!);
+    expect(listed.length).toBeGreaterThanOrEqual(8);
+    const liveIds = new Set(CAREER_MAP_TITLES.map((entry) => entry.id));
+    for (const id of listed) expect(liveIds.has(id)).toBe(true);
     expect(prompt).toContain('"translations": [');
     expect(prompt).toContain("Return STRICT JSON only");
     expect(prompt).toContain("Never invent employers, products, tools, numbers");
+    expect(prompt).toContain("do not rename a job that has not been renamed".replace(/^d/, "D"));
+    expect(prompt).not.toContain('"searchQueries"');
   });
 
   test("delimits the résumé as untrusted data and neutralises delimiter tags inside it", () => {

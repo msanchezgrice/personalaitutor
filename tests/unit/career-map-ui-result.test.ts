@@ -25,10 +25,14 @@ import {
   CareerMapFailedState,
   CareerMapGeneratingState,
   CareerMapNotFoundState,
+  CAREER_MAP_OFFER_NAME,
+  CAREER_MAP_OFFER_PRICE_SENTENCE,
   CareerMapResult,
   careerMapRouteLabel,
   resolveCareerMap,
 } from "../../apps/web/components/career-map/career-map-result";
+import { careerMapEvidenceLabel } from "../../apps/web/components/career-map/input-helpers";
+import { LANDING_PRICING } from "../../apps/web/components/landing/landing-content";
 import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "../../apps/web/lib/career-map/constants";
 
 const escapeHref = (href: string) => href.replace(/&/g, "&amp;");
@@ -56,10 +60,10 @@ describe("career map result view", () => {
     // Title block
     expect(html).toContain("Career map for Maya Ortiz · drawn from what you wrote");
     expect(html).toContain("Your top match: ");
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Marketing Manager");
     expect(html).toContain(EXAMPLE_CAREER_MAP.primary.summary);
     expect(html).toContain("Strong fit");
-    expect(html).toContain("Backed by 4 lines of what you wrote");
+    expect(html).toContain("Backed by 2 lines of what you wrote");
     expect(html).not.toContain("résumé doesn");
 
     // Route map (SVG with the old and new titles)
@@ -74,8 +78,8 @@ describe("career map result view", () => {
     expect(html).toContain("What you did, translated");
     expect(html).toContain(">Becomes</span>");
     expect(html).not.toContain(">Now</span>");
-    expect(html).toContain("“Becomes” is the AI-era skill that work can grow");
-    expect(html).toContain("is the AI-era skill that work can grow");
+    expect(html).toContain("“Becomes” is the skill that work can grow");
+    expect(html).not.toContain("AI-era skill");
     expect(html).toContain("not something you already do");
     expect(html).not.toContain("not a claim that");
     expect(html).toContain("From what you wrote");
@@ -85,13 +89,15 @@ describe("career map result view", () => {
       expect(html).toContain(row.explanation);
     }
 
-    // Alternates from the catalog (4 matched AI-era roles total: 1 primary + 3 alternates)
-    expect(html).toContain("Your 4 matched AI-era roles");
-    expect(html).toContain("Lifecycle Automation Lead");
-    expect(html).toContain("AI Content Strategist");
-    expect(html).toContain("Conversation Designer");
+    // Alternates from the catalog (4 matched job titles: 1 primary + 3 alternates),
+    // each headed by the title as employers post it (2026-12-10).
+    expect(html).toContain("Your 4 matched job titles");
+    expect(html).not.toContain("AI-era roles");
+    expect(html).toContain("Lifecycle Marketing Manager");
+    expect(html).toContain("Product Marketing Manager");
+    expect(html).toContain("Performance Marketing Manager");
     expect(html).toContain("What counted from what you wrote");
-    expect(html).toContain("Suggested job searches");
+    expect(html).not.toContain("Suggested job searches");
     expect(html).toContain("https://www.linkedin.com/jobs/search/?keywords=");
     expect(html).toContain("https://www.indeed.com/jobs?q=");
     expect(html).toContain(EXAMPLE_CAREER_MAP.alternates[0].reason.replace(/'/g, "&#x27;"));
@@ -112,8 +118,8 @@ describe("career map result view", () => {
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
     expect(html).toContain("4. Verified skill badge");
-    expect(html).toContain("Get 90-Day Access — $99");
-    expect(html).toContain("$99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.");
+    expect(html).toContain(`Get the ${CAREER_MAP_OFFER_NAME} — $99`);
+    expect(html).toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
     expect(html).not.toContain("/u/[handle]");
     expect(html).not.toContain("/verify/[id]");
@@ -122,7 +128,7 @@ describe("career map result view", () => {
     expect(html).not.toContain("BLS OEWS");
 
     // Save + share + disclaimer (strict two-step #save: email alone first, no combined card button)
-    expect(html).toContain("Keep this map for Go-to-Market Engineer");
+    expect(html).toContain("Keep this map for Marketing Manager");
     expect(html).toContain("Send my Career Map");
     expect(html).not.toContain("Email my map + start my free 7 days");
     expect(html).toContain("Not ready yet? Email me my free map");
@@ -166,7 +172,7 @@ describe("career map result view", () => {
     for (const source of ["describe", "paste"] as const) {
       const html = render({ source, map: anonymous });
       expect(html).toContain("Your career map · drawn from what you wrote");
-      expect(html).toContain("Backed by 4 lines of what you wrote");
+      expect(html).toContain("Backed by 2 lines of what you wrote");
       expect(html).toContain("Each row starts with a line from what you wrote.");
       expect(html).toContain("From what you wrote");
       expect(html).toContain("What you wrote doesn&#x27;t show yet");
@@ -174,7 +180,7 @@ describe("career map result view", () => {
     }
     const upload = render({ source: "upload", map: anonymous });
     expect(upload).toContain("Your career map · drawn from your résumé");
-    expect(upload).toContain("Backed by 4 lines of your résumé");
+    expect(upload).toContain("Backed by 2 lines of your résumé");
     expect(upload).toContain("Each row starts with a line from your résumé.");
     expect(upload).toContain("From your résumé");
     expect(upload).toContain("What your résumé doesn&#x27;t show yet");
@@ -183,7 +189,7 @@ describe("career map result view", () => {
   test("the keep-this-map form confirms no outside contact lookups and links to privacy", () => {
     const html = render();
     expect(html).toContain("no outside contact lookups run");
-    expect(html).toContain('<a href="/privacy#career-map">Privacy Policy</a>');
+    expect(html).toMatch(/<a href="\/privacy#career-map"[^>]*>\s*Privacy Policy\s*<\/a>/);
     expect(html).not.toContain("look up contact details");
     expect(html).toContain("Delete my map and résumé");
   });
@@ -198,17 +204,98 @@ describe("career map result view", () => {
   test("never uses emoji", () => {
     expect(render()).not.toMatch(/\p{Extended_Pictographic}/u);
   });
+
+  test("the 'Backed by' count is the number of quotes listed in the top-match card", () => {
+    const countIn = (html: string) => Number(html.match(/Backed by (\d+) lines? of/)?.[1]);
+    const listedQuotes = (html: string) => {
+      const start = html.indexOf('data-testid="career-map-what-counted-primary"');
+      const list = html.slice(start, html.indexOf("</ul>", start));
+      return (list.match(/<li>/g) ?? []).length;
+    };
+    // EXAMPLE_CAREER_MAP has 4 translation rows but quotes 2 lines on the top match.
+    const html = render();
+    expect(EXAMPLE_CAREER_MAP.translations.length).not.toBe(EXAMPLE_CAREER_MAP.primary.whatCounted?.length);
+    expect(countIn(html)).toBe(listedQuotes(html));
+    expect(countIn(html)).toBe(2);
+
+    const one: CareerMap = { ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, whatCounted: ["Planned 4 global game launches"] } };
+    const oneHtml = render({ map: one });
+    expect(oneHtml).toContain("Backed by 1 line of what you wrote");
+    expect(listedQuotes(oneHtml)).toBe(1);
+
+    // Older maps without whatCounted list the translation quotes instead, and the count follows.
+    const legacy: CareerMap = { ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, whatCounted: undefined } };
+    const legacyHtml = render({ map: legacy });
+    expect(countIn(legacyHtml)).toBe(listedQuotes(legacyHtml));
+  });
+
+  test("careerMapEvidenceLabel handles zero, one and many, and ignores repeated quotes", () => {
+    expect(careerMapEvidenceLabel([], "what you wrote")).toBeNull();
+    expect(careerMapEvidenceLabel(["  "], "what you wrote")).toBeNull();
+    expect(careerMapEvidenceLabel(["Ran launches"], "your résumé")).toBe("Backed by 1 line of your résumé");
+    expect(careerMapEvidenceLabel(["Ran launches", "Wrote emails", "Ran launches"], "what you wrote")).toBe("Backed by 2 lines of what you wrote");
+  });
+
+  test("the top-match card does not repeat the header summary; it shows what counted, what is missing and the next step", () => {
+    const html = render();
+    expect(html.split(EXAMPLE_CAREER_MAP.primary.summary.replace(/'/g, "&#x27;")).length - 1).toBe(1);
+    const start = html.indexOf('data-testid="career-map-primary-card"');
+    const card = html.slice(start, html.indexOf("</article>", start));
+    expect(card).not.toContain(EXAMPLE_CAREER_MAP.primary.summary.replace(/'/g, "&#x27;"));
+    expect(card).toContain("What counted from what you wrote");
+    expect(card).toContain('data-testid="career-map-primary-missing"');
+    expect(card).toContain(EXAMPLE_CAREER_MAP.gaps[0].gap.replace(/'/g, "&#x27;"));
+    expect(card).toContain('data-testid="career-map-primary-next-step"');
+    expect(card).toContain(EXAMPLE_CAREER_MAP.gaps[0].closeWith.replace(/'/g, "&#x27;"));
+  });
+
+  test("the offer has one name and one price sentence on the result page", () => {
+    expect(CAREER_MAP_OFFER_NAME).toBe(LANDING_PRICING.paid.title);
+    const html = render({ hasEmail: true });
+    const text = html.replace(/<[^>]+>/g, " ");
+    for (const stale of ["Start building", "Get 90-Day Access", "90-Day Pass", "Prefer monthly?"]) {
+      expect(text).not.toContain(stale);
+    }
+    expect(html).toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
+    expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$99/);
+    expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$49\.99/);
+    expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\.$/);
+    // Every paid CTA on the page uses the same name.
+    for (const testId of ["career-map-cta-header", "career-map-cta-verdict", "career-map-cta-proof", "career-map-mobile-pass"]) {
+      const at = html.indexOf(`data-testid="${testId}"`);
+      expect(at).toBeGreaterThan(-1);
+      const tagStart = html.lastIndexOf("<a", at);
+      const label = html.slice(html.indexOf(">", at) + 1, html.indexOf("</a>", at));
+      expect(tagStart).toBeGreaterThan(-1);
+      expect(label).toContain(CAREER_MAP_OFFER_NAME);
+    }
+  });
+
+  test("the mobile purchase bar starts hidden and is revealed by the scroll watcher", () => {
+    const html = render();
+    const at = html.indexOf('data-testid="career-map-mobile-bar"');
+    const tag = html.slice(html.lastIndexOf("<div", at), html.indexOf(">", at));
+    expect(tag).toContain('data-visible="false"');
+    expect(html).toContain('data-sticky-reveal-after="career-map-primary-card"');
+  });
 });
 
 describe("career map catalog lookups", () => {
   test("resolveCareerMap reads titles and the line from the catalog", () => {
     const resolved = resolveCareerMap(EXAMPLE_CAREER_MAP);
-    expect(resolved?.primary).toEqual(getCareerMapTitle("gtm-engineer"));
+    expect(resolved?.primary.familyId).toBe("marketing-manager");
+    expect(resolved?.primary.postedTitle).toBe("Marketing Manager");
+    expect(resolved?.primary.title).toBe(getCareerMapTitle("marketing-manager")?.title);
     expect(resolved?.line.label).toBe("Growth");
-    expect(resolved?.alternates.map((entry) => entry.title.title)).toEqual([
-      "Lifecycle Automation Lead",
-      "AI Content Strategist",
-      "Conversation Designer",
+    expect(resolved?.alternates.map((entry) => entry.role.title)).toEqual([
+      "Marketing Operations Manager",
+      "Product Marketing Manager",
+      "Digital Marketing Manager",
+    ]);
+    expect(resolved?.alternates.map((entry) => entry.role.postedTitle)).toEqual([
+      "Lifecycle Marketing Manager",
+      "Product Marketing Manager",
+      "Performance Marketing Manager",
     ]);
   });
 
@@ -222,7 +309,7 @@ describe("career map catalog lookups", () => {
   });
 
   test("route label uses a real arrow", () => {
-    expect(careerMapRouteLabel(EXAMPLE_CAREER_MAP)).toBe("Senior Marketing Manager → Go-to-Market Engineer");
+    expect(careerMapRouteLabel(EXAMPLE_CAREER_MAP)).toBe("Senior Marketing Manager → Marketing Manager");
   });
 });
 

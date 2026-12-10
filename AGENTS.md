@@ -33,7 +33,8 @@ There is one plan ("Career Builder", $49.99/month or $299/year) with a 7-day fre
 - `/gallery` — "Sites learners built": published, non-test learners whose proof site is live (`lib/gallery.ts`), linked at their subdomain; the fictional example is shown apart and labelled.
 - `/sign-in`, `/sign-up` — Clerk authentication. `/sign-up?from=map` explains what happens to a saved map.
 - `/dashboard/*`, `/onboarding/*` — authenticated and billing-gated; disallowed in robots.txt. Includes `/dashboard/map` (the learner's career map) and `/dashboard/proof` (Proof Studio hub) with `/dashboard/proof/site`, `/dashboard/proof/model` and `/dashboard/proof/log`.
-- `/api/career-map/*` — anonymous career map API (rate limited per hashed IP); `/api/voice-models/public/*` — public voice model runs (rate limited). Every other `/api/*` route needs a signed-in user.
+- `/api/career-map/*` — anonymous career map API (rate limited per hashed IP); `/api/voice-models/public/*` — public voice model runs (rate limited); `/api/mcp` — public read-only MCP server (see below). Every other `/api/*` route needs a signed-in user.
+- `/mcp` — human docs for the MCP server.
 
 ## How agents should interact
 
@@ -65,3 +66,9 @@ There is one plan ("Career Builder", $49.99/month or $299/year) with a 7-day fre
   - **Opt-out and GPC before lookup.** `Sec-GPC: 1` records `skipped_gpc` and never looks the address up; an opted-out email (salted hash in `contact_enrichment_optouts`) gets no provider call and nothing stored. Adding an opt-out deletes stored data.
   - **One lookup per email, ever** (an `error` may be retried after 24 hours), under a global daily cap (`CONTACT_ENRICHMENT_DAILY_CAP`). Runs after the response via `after()`; never throws to the caller.
   - **Provider endpoints limited to `POST /PersonSearch`** with `galaxy-search-type: Person`. No criminal, property, bankruptcy, business or other Enformion searches. Results must not be used for eligibility decisions (employment, credit, insurance, housing); the privacy policy section `contact-enrichment` says so.
+- **Public MCP server (2026-12-10, build spec §8).** `POST /api/mcp` (`app/api/mcp/route.ts`) is a hand-written, stateless Streamable HTTP server (`lib/mcp/protocol.ts`, no SDK dependency) that answers revision 2026-07-28 (`server/discover`, `_meta` + `MCP-Protocol-Version`/`Mcp-Method`/`Mcp-Name` checks) and the `initialize` era (2025-11-25, 2025-06-18, 2025-03-26). Five read-only tools in `lib/mcp/tools.ts` (`list_role_families`, `get_role_family`, `translate_job_title`, `match_background`, `build_job_search_links`) read the role-family catalog through `lib/career-catalog/pages.ts`; `tools/call` awaits `ensureLiveTitleCounts()`, `tools/list` touches nothing. Rate limit is in memory per instance (`lib/mcp/rate-limit.ts`, `MCP_RATE_LIMIT_PER_MINUTE`, default 120). Docs page `/mcp`; registry metadata `docs/mcp/server.json`; owner listing steps `docs/mcp/PUBLISHING.md`. Rules:
+  - Read-only, no account, no key. Never add a tool that writes, sends, calls a model or another service; keep every annotation `readOnlyHint: true`, `openWorldHint: false`.
+  - Never log or store request bodies or tool arguments (`match_background` takes free text about a person's work).
+  - Every result carries the count source line, the check date and the role page URL on https://www.myaiskilltutor.com. Counts follow the catalog honesty rules: dated, described as title-word matches in one index, never "open jobs" or "demand"; posted strings under 10 are not shown.
+  - `translate_job_title` never guesses: posted title, then an older title this site used (marked `old-name`), then keyword candidates marked `closest` only above `CLOSEST_MIN_SCORE`, else `none`.
+  - Keep the tool list order stable and the definitions free of instructions to call other tools.

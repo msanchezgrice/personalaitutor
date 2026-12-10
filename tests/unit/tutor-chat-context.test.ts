@@ -87,7 +87,8 @@ describe("summarizeCareerMapForTutor", () => {
     expect(summary.fitLabel).toBe("strong match");
     expect(summary.topSkills).toEqual(["Writing eval test cases", "Scoping AI features", "Briefing AI agents"]);
     expect(summary.gaps).toHaveLength(2);
-    expect(summary.alternates).toEqual(["Agent Operations Lead", "Model Evaluator"]);
+    // Retired ids show the live family that replaced them (2026-12-10).
+    expect(summary.alternates).toEqual(["AI Specialist", "AI Trainer"]);
   });
 
   test("no map means no map context", () => {

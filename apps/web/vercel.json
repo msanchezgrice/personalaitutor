@@ -8,6 +8,10 @@
   },
   "crons": [
     {
+      "path": "/api/scheduler/career-title-counts",
+      "schedule": "30 8 * * *"
+    },
+    {
       "path": "/api/scheduler/news-refresh",
       "schedule": "0 10 * * *"
     },

@@ -3,12 +3,14 @@ import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 import { RouteCareerMapEmpty, RouteCareerMapUnavailable, RouteCareerMapView } from "@/components/dashboard/route-career-map-view";
 import { loadLearnerCareerMap, loadProofStatuses } from "@/components/dashboard/route-data";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 
 export default async function DashboardCareerMapPage() {
   const state = await getDashboardServerState();
   const user = state.user;
   const learnerProfileId = user?.id ?? null;
-  const mapResult = await loadLearnerCareerMap(learnerProfileId);
+  // The map's role cards show posting counts: load the latest stored counts first (never throws).
+  const [mapResult] = await Promise.all([loadLearnerCareerMap(learnerProfileId), ensureLiveTitleCounts()]);
   const statuses =
     mapResult.status === "ok" && learnerProfileId
       ? await loadProofStatuses({ learnerProfileId, published: Boolean(user?.published) })
@@ -22,7 +24,7 @@ export default async function DashboardCareerMapPage() {
           <i className="fa-solid fa-route text-emerald-400"></i> Career Map
         </span>
       )}
-      headerSubtitle="Your new title, the skills that carry over and the proof plan behind it."
+      headerSubtitle="Your matched job titles, the skills that carry over and the proof plan behind it."
       operatorToolsHref={state.operatorToolsUrl}
       billingPortalEnabled={Boolean(state.billing.subscription)}
       runtimeBootstrap={buildDashboardRuntimeBootstrap(state)}

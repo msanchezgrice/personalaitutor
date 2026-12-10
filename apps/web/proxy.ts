@@ -23,7 +23,20 @@ const isPublicRoute = createRouteMatcher([
   "/learn(.*)",
   "/privacy",
   "/terms",
+  "/tools",
   "/tools/career-remapping",
+  // Role catalog pages and free tools (2026-12-10, build spec §6). "/roles(.*)"
+  // also covers /roles.json and /roles.csv. /api/tools/* and /api/mcp are
+  // anonymous, read-only or rate-limited inside their handlers.
+  "/roles(.*)",
+  "/careers-after(.*)",
+  "/tools/job-title-translator",
+  "/tools/job-search",
+  "/tools/resume-updater",
+  "/api/tools/(.*)",
+  "/api/mcp",
+  // Human docs page for the public MCP server.
+  "/mcp",
   // Career Map + Proof Studio public surfaces (2026-11-25). Route handlers
   // under /api/career-map and /api/voice-models/public enforce their own
   // limits; anything owner-only checks auth inside the handler.

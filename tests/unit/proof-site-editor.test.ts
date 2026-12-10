@@ -52,7 +52,7 @@ describe("proof site editor states", () => {
     const html = render({ map: MAP_VIEW });
     expect(html).toContain('data-testid="proof-site-draft-offer"');
     expect(html).toContain("Draft it from my map");
-    expect(html).toContain("Your map points to Go-to-Market Engineer.");
+    expect(html).toContain("Your map points to Marketing Manager.");
   });
 
   test("saved draft: form, preview and publish", () => {

@@ -1,0 +1,3794 @@
+{
+ "checkedAt": "2026-12-10",
+ "source": "Hirebase via treg, US, last 30 days, titles containing every word",
+ "families": [
+  {
+   "id": "ai-trainer",
+   "field": "ai",
+   "headline": "AI Trainer",
+   "headlinePostings30d": 1356,
+   "alsoPostedAs": [
+    {
+     "title": "Data Annotator",
+     "postings30d": 38
+    },
+    {
+     "title": "AI Data Trainer",
+     "postings30d": 55
+    },
+    {
+     "title": "AI Tutor",
+     "postings30d": 10
+    },
+    {
+     "title": "AI Evaluator",
+     "postings30d": 29
+    },
+    {
+     "title": "AI Evaluation Specialist",
+     "postings30d": 22
+    }
+   ],
+   "kind": "new",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-trainer",
+    "model-evaluator",
+    "annotation-program-lead",
+    "ai-quality-lead",
+    "ai-environment-designer"
+   ]
+  },
+  {
+   "id": "ai-specialist",
+   "field": "ai",
+   "headline": "AI Specialist",
+   "headlinePostings30d": 432,
+   "alsoPostedAs": [
+    {
+     "title": "AI Operations Manager",
+     "postings30d": 52
+    },
+    {
+     "title": "AI Operations Lead",
+     "postings30d": 21
+    },
+    {
+     "title": "AI Operations Specialist",
+     "postings30d": 11
+    }
+   ],
+   "kind": "new",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-operations-lead",
+    "agent-ops-lead"
+   ]
+  },
+  {
+   "id": "automation-specialist",
+   "field": "ai",
+   "headline": "Automation Specialist",
+   "headlinePostings30d": 277,
+   "alsoPostedAs": [
+    {
+     "title": "AI Automation Engineer",
+     "postings30d": 113
+    },
+    {
+     "title": "AI Automation Specialist",
+     "postings30d": 26
+    },
+    {
+     "title": "Process Automation Specialist",
+     "postings30d": 6
+    }
+   ],
+   "kind": "new",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-automation-specialist"
+   ]
+  },
+  {
+   "id": "ai-enablement-manager",
+   "field": "ai",
+   "headline": "AI Enablement Manager",
+   "headlinePostings30d": 39,
+   "alsoPostedAs": [
+    {
+     "title": "AI Enablement Lead",
+     "postings30d": 30
+    },
+    {
+     "title": "AI Enablement Specialist",
+     "postings30d": 22
+    },
+    {
+     "title": "AI Transformation Manager",
+     "postings30d": 43
+    },
+    {
+     "title": "AI Transformation Lead",
+     "postings30d": 29
+    }
+   ],
+   "kind": "new",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-enablement-lead",
+    "ai-community-lead"
+   ]
+  },
+  {
+   "id": "ai-governance-manager",
+   "field": "ai",
+   "headline": "AI Governance Manager",
+   "headlinePostings30d": 27,
+   "alsoPostedAs": [
+    {
+     "title": "AI Governance Lead",
+     "postings30d": 20
+    },
+    {
+     "title": "AI Governance Analyst",
+     "postings30d": 10
+    },
+    {
+     "title": "AI Governance Specialist",
+     "postings30d": 9
+    }
+   ],
+   "kind": "new",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-policy-analyst"
+   ]
+  },
+  {
+   "id": "ai-program-manager",
+   "field": "ai",
+   "headline": "AI Program Manager",
+   "headlinePostings30d": 175,
+   "alsoPostedAs": [
+    {
+     "title": "AI Project Manager",
+     "postings30d": 44
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": "program-manager",
+   "legacyIds": []
+  },
+  {
+   "id": "ai-product-manager",
+   "field": "ai",
+   "headline": "AI Product Manager",
+   "headlinePostings30d": 373,
+   "alsoPostedAs": [
+    {
+     "title": "AI Product Owner",
+     "postings30d": 54
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": "product-manager",
+   "legacyIds": [
+    "ai-product-manager"
+   ]
+  },
+  {
+   "id": "ai-consultant",
+   "field": "ai",
+   "headline": "AI Consultant",
+   "headlinePostings30d": 211,
+   "alsoPostedAs": [
+    {
+     "title": "AI Strategist",
+     "postings30d": 48
+    },
+    {
+     "title": "AI Advisor",
+     "postings30d": 103
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "ai-analyst",
+   "field": "ai",
+   "headline": "AI Analyst",
+   "headlinePostings30d": 356,
+   "alsoPostedAs": [
+    {
+     "title": "AI Business Analyst",
+     "postings30d": 46
+    },
+    {
+     "title": "AI Data Analyst",
+     "postings30d": 70
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": "business-analyst",
+   "legacyIds": []
+  },
+  {
+   "id": "gtm-engineer",
+   "field": "ai",
+   "headline": "Go-to-Market Engineer",
+   "headlinePostings30d": 182,
+   "alsoPostedAs": [
+    {
+     "title": "GTM Engineer",
+     "postings30d": 106
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": "revenue-operations-manager",
+   "legacyIds": [
+    "gtm-engineer"
+   ]
+  },
+  {
+   "id": "ai-solutions-engineer",
+   "field": "ai",
+   "headline": "AI Solutions Engineer",
+   "headlinePostings30d": 98,
+   "alsoPostedAs": [
+    {
+     "title": "AI Solutions Architect",
+     "postings30d": 94
+    }
+   ],
+   "kind": "new",
+   "reach": "stretch",
+   "baseFamily": "solutions-engineer",
+   "legacyIds": [
+    "ai-sales-engineer",
+    "ai-solutions-architect"
+   ]
+  },
+  {
+   "id": "forward-deployed-engineer",
+   "field": "engineering",
+   "headline": "Forward Deployed Engineer",
+   "headlinePostings30d": 651,
+   "alsoPostedAs": [],
+   "kind": "new",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": [
+    "forward-deployed-engineer"
+   ]
+  },
+  {
+   "id": "ai-engineer",
+   "field": "engineering",
+   "headline": "AI Engineer",
+   "headlinePostings30d": 3581,
+   "alsoPostedAs": [
+    {
+     "title": "AI Developer",
+     "postings30d": 442
+    },
+    {
+     "title": "Applied AI Engineer",
+     "postings30d": 178
+    },
+    {
+     "title": "Agentic AI Engineer",
+     "postings30d": 191
+    },
+    {
+     "title": "Machine Learning Engineer",
+     "postings30d": 670
+    }
+   ],
+   "kind": "new",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-engineer"
+   ]
+  },
+  {
+   "id": "software-engineer",
+   "field": "engineering",
+   "headline": "Software Engineer",
+   "headlinePostings30d": 10947,
+   "alsoPostedAs": [
+    {
+     "title": "Software Developer",
+     "postings30d": 924
+    },
+    {
+     "title": "Full Stack Engineer",
+     "postings30d": 1090
+    },
+    {
+     "title": "Full Stack Developer",
+     "postings30d": 600
+    },
+    {
+     "title": "Backend Engineer",
+     "postings30d": 440
+    },
+    {
+     "title": "Java Developer",
+     "postings30d": 561
+    },
+    {
+     "title": "Application Developer",
+     "postings30d": 465
+    },
+    {
+     "title": "Web Developer",
+     "postings30d": 227
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "devops-engineer",
+   "field": "engineering",
+   "headline": "DevOps Engineer",
+   "headlinePostings30d": 933,
+   "alsoPostedAs": [
+    {
+     "title": "Cloud Engineer",
+     "postings30d": 1474
+    },
+    {
+     "title": "Platform Engineer",
+     "postings30d": 1744
+    },
+    {
+     "title": "Site Reliability Engineer",
+     "postings30d": 426
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "stretch",
+   "baseFamily": "software-engineer",
+   "legacyIds": []
+  },
+  {
+   "id": "mechanical-engineer",
+   "field": "engineering",
+   "headline": "Mechanical Engineer",
+   "headlinePostings30d": 3863,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "electrical-engineer",
+   "field": "engineering",
+   "headline": "Electrical Engineer",
+   "headlinePostings30d": 4425,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "manufacturing-engineer",
+   "field": "engineering",
+   "headline": "Manufacturing Engineer",
+   "headlinePostings30d": 2976,
+   "alsoPostedAs": [
+    {
+     "title": "Process Engineer",
+     "postings30d": 2303
+    },
+    {
+     "title": "Industrial Engineer",
+     "postings30d": 842
+    }
+   ],
+   "kind": "growth",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "head-of-ai",
+   "field": "engineering",
+   "headline": "Head of AI",
+   "headlinePostings30d": 88,
+   "alsoPostedAs": [
+    {
+     "title": "Director of AI",
+     "postings30d": 82
+    }
+   ],
+   "kind": "new",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "product-manager",
+   "field": "product",
+   "headline": "Product Manager",
+   "headlinePostings30d": 5789,
+   "alsoPostedAs": [
+    {
+     "title": "Senior Product Manager",
+     "postings30d": 1645
+    },
+    {
+     "title": "Technical Product Manager",
+     "postings30d": 414
+    },
+    {
+     "title": "Associate Product Manager",
+     "postings30d": 162
+    },
+    {
+     "title": "Product Owner",
+     "postings30d": 803
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "product-analyst",
+   "field": "product",
+   "headline": "Product Analyst",
+   "headlinePostings30d": 392,
+   "alsoPostedAs": [],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "product-operations-manager",
+   "field": "product",
+   "headline": "Product Operations Manager",
+   "headlinePostings30d": 102,
+   "alsoPostedAs": [
+    {
+     "title": "Product Operations Specialist",
+     "postings30d": 12
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "project-manager",
+   "field": "product",
+   "headline": "Project Manager",
+   "headlinePostings30d": 16354,
+   "alsoPostedAs": [
+    {
+     "title": "Project Coordinator",
+     "postings30d": 1398
+    },
+    {
+     "title": "IT Project Manager",
+     "postings30d": 394
+    },
+    {
+     "title": "Scrum Master",
+     "postings30d": 217
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "program-manager",
+   "field": "product",
+   "headline": "Program Manager",
+   "headlinePostings30d": 6521,
+   "alsoPostedAs": [
+    {
+     "title": "Technical Program Manager",
+     "postings30d": 1134
+    },
+    {
+     "title": "Program Coordinator",
+     "postings30d": 1415
+    },
+    {
+     "title": "Program Analyst",
+     "postings30d": 831
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "business-analyst",
+   "field": "product",
+   "headline": "Business Analyst",
+   "headlinePostings30d": 3059,
+   "alsoPostedAs": [
+    {
+     "title": "Business Systems Analyst",
+     "postings30d": 514
+    },
+    {
+     "title": "Business Process Analyst",
+     "postings30d": 105
+    },
+    {
+     "title": "Management Analyst",
+     "postings30d": 1283
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "marketing-manager",
+   "field": "marketing",
+   "headline": "Marketing Manager",
+   "headlinePostings30d": 3549,
+   "alsoPostedAs": [
+    {
+     "title": "Marketing Coordinator",
+     "postings30d": 814
+    },
+    {
+     "title": "Marketing Specialist",
+     "postings30d": 1173
+    },
+    {
+     "title": "Brand Manager",
+     "postings30d": 578
+    },
+    {
+     "title": "Field Marketing Manager",
+     "postings30d": 210
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "digital-marketing-manager",
+   "field": "marketing",
+   "headline": "Digital Marketing Manager",
+   "headlinePostings30d": 160,
+   "alsoPostedAs": [
+    {
+     "title": "Growth Marketing Manager",
+     "postings30d": 142
+    },
+    {
+     "title": "Performance Marketing Manager",
+     "postings30d": 71
+    },
+    {
+     "title": "Demand Generation Manager",
+     "postings30d": 98
+    },
+    {
+     "title": "Paid Media Manager",
+     "postings30d": 90
+    },
+    {
+     "title": "Digital Marketing Specialist",
+     "postings30d": 136
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "product-marketing-manager",
+   "field": "marketing",
+   "headline": "Product Marketing Manager",
+   "headlinePostings30d": 704,
+   "alsoPostedAs": [
+    {
+     "title": "Product Marketing Specialist",
+     "postings30d": 41
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "marketing-operations-manager",
+   "field": "marketing",
+   "headline": "Marketing Operations Manager",
+   "headlinePostings30d": 123,
+   "alsoPostedAs": [
+    {
+     "title": "Lifecycle Marketing Manager",
+     "postings30d": 99
+    },
+    {
+     "title": "Marketing Operations Specialist",
+     "postings30d": 34
+    },
+    {
+     "title": "Email Marketing Specialist",
+     "postings30d": 33
+    },
+    {
+     "title": "Marketing Automation Specialist",
+     "postings30d": 28
+    },
+    {
+     "title": "Email Marketing Manager",
+     "postings30d": 14
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "marketing-operations-automation-specialist",
+    "lifecycle-automation-lead"
+   ]
+  },
+  {
+   "id": "content-manager",
+   "field": "marketing",
+   "headline": "Content Manager",
+   "headlinePostings30d": 322,
+   "alsoPostedAs": [
+    {
+     "title": "Copywriter",
+     "postings30d": 204
+    },
+    {
+     "title": "Content Marketing Manager",
+     "postings30d": 79
+    },
+    {
+     "title": "Content Strategist",
+     "postings30d": 78
+    },
+    {
+     "title": "SEO Manager",
+     "postings30d": 54
+    },
+    {
+     "title": "SEO Specialist",
+     "postings30d": 38
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "seo-ai-search-content-strategist",
+    "ai-content-strategist",
+    "ai-narrative-designer"
+   ]
+  },
+  {
+   "id": "social-media-manager",
+   "field": "marketing",
+   "headline": "Social Media Manager",
+   "headlinePostings30d": 247,
+   "alsoPostedAs": [
+    {
+     "title": "Content Creator",
+     "postings30d": 185
+    },
+    {
+     "title": "Social Media Specialist",
+     "postings30d": 125
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "communications-specialist",
+   "field": "marketing",
+   "headline": "Communications Specialist",
+   "headlinePostings30d": 467,
+   "alsoPostedAs": [
+    {
+     "title": "Public Relations Specialist",
+     "postings30d": 47
+    },
+    {
+     "title": "Internal Communications Manager",
+     "postings30d": 37
+    },
+    {
+     "title": "Public Affairs Specialist",
+     "postings30d": 28
+    },
+    {
+     "title": "Communications Manager",
+     "postings30d": 646
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "communications-public-affairs-specialist"
+   ]
+  },
+  {
+   "id": "marketing-analyst",
+   "field": "marketing",
+   "headline": "Marketing Analyst",
+   "headlinePostings30d": 266,
+   "alsoPostedAs": [
+    {
+     "title": "Insights Analyst",
+     "postings30d": 102
+    },
+    {
+     "title": "Market Research Analyst",
+     "postings30d": 20
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "business-development-representative",
+   "field": "sales",
+   "headline": "Business Development Representative",
+   "headlinePostings30d": 1025,
+   "alsoPostedAs": [
+    {
+     "title": "Sales Development Representative",
+     "postings30d": 879
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "account-executive",
+   "field": "sales",
+   "headline": "Account Executive",
+   "headlinePostings30d": 7472,
+   "alsoPostedAs": [
+    {
+     "title": "Sales Representative",
+     "postings30d": 13430
+    },
+    {
+     "title": "Territory Manager",
+     "postings30d": 2304
+    },
+    {
+     "title": "Outside Sales Representative",
+     "postings30d": 2363
+    },
+    {
+     "title": "Technical Sales Representative",
+     "postings30d": 160
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "technical-key-account-manager"
+   ]
+  },
+  {
+   "id": "revenue-operations-manager",
+   "field": "sales",
+   "headline": "Revenue Operations Manager",
+   "headlinePostings30d": 117,
+   "alsoPostedAs": [
+    {
+     "title": "Sales Operations Manager",
+     "postings30d": 203
+    },
+    {
+     "title": "Sales Operations Analyst",
+     "postings30d": 89
+    },
+    {
+     "title": "Revenue Operations Analyst",
+     "postings30d": 67
+    },
+    {
+     "title": "Salesforce Administrator",
+     "postings30d": 91
+    },
+    {
+     "title": "Deal Desk Analyst",
+     "postings30d": 29
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "revenue-operations-analyst",
+    "revops-automation-lead"
+   ]
+  },
+  {
+   "id": "proposal-manager",
+   "field": "sales",
+   "headline": "Proposal Manager",
+   "headlinePostings30d": 170,
+   "alsoPostedAs": [
+    {
+     "title": "Proposal Writer",
+     "postings30d": 62
+    },
+    {
+     "title": "Bid Manager",
+     "postings30d": 14
+    },
+    {
+     "title": "RFP Specialist",
+     "postings30d": 10
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "sales-enablement-proposal-specialist"
+   ]
+  },
+  {
+   "id": "enablement-manager",
+   "field": "sales",
+   "headline": "Enablement Manager",
+   "headlinePostings30d": 349,
+   "alsoPostedAs": [
+    {
+     "title": "Sales Enablement Manager",
+     "postings30d": 82
+    },
+    {
+     "title": "Sales Enablement Specialist",
+     "postings30d": 35
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "solutions-engineer",
+   "field": "sales",
+   "headline": "Sales Engineer",
+   "headlinePostings30d": 1097,
+   "alsoPostedAs": [
+    {
+     "title": "Solutions Engineer",
+     "postings30d": 866
+    },
+    {
+     "title": "Solutions Consultant",
+     "postings30d": 301
+    },
+    {
+     "title": "Technical Sales Engineer",
+     "postings30d": 85
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "solutions-sales-engineer"
+   ]
+  },
+  {
+   "id": "partnerships-manager",
+   "field": "sales",
+   "headline": "Partnerships Manager",
+   "headlinePostings30d": 443,
+   "alsoPostedAs": [
+    {
+     "title": "Partner Manager",
+     "postings30d": 664
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "customer-success-manager",
+   "field": "customer",
+   "headline": "Customer Success Manager",
+   "headlinePostings30d": 821,
+   "alsoPostedAs": [
+    {
+     "title": "Client Success Manager",
+     "postings30d": 177
+    },
+    {
+     "title": "Technical Account Manager",
+     "postings30d": 221
+    },
+    {
+     "title": "Customer Success Specialist",
+     "postings30d": 95
+    },
+    {
+     "title": "Renewals Manager",
+     "postings30d": 30
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "customer-success-retention-manager"
+   ]
+  },
+  {
+   "id": "account-manager",
+   "field": "customer",
+   "headline": "Account Manager",
+   "headlinePostings30d": 8070,
+   "alsoPostedAs": [
+    {
+     "title": "Account Coordinator",
+     "postings30d": 269
+    },
+    {
+     "title": "Key Account Manager",
+     "postings30d": 517
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "implementation-specialist",
+   "field": "customer",
+   "headline": "Implementation Specialist",
+   "headlinePostings30d": 216,
+   "alsoPostedAs": [
+    {
+     "title": "Implementation Consultant",
+     "postings30d": 238
+    },
+    {
+     "title": "Implementation Manager",
+     "postings30d": 320
+    },
+    {
+     "title": "Onboarding Specialist",
+     "postings30d": 188
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "implementation-onboarding-specialist"
+   ]
+  },
+  {
+   "id": "customer-support-specialist",
+   "field": "customer",
+   "headline": "Customer Service Representative",
+   "headlinePostings30d": 8453,
+   "alsoPostedAs": [
+    {
+     "title": "Customer Support Specialist",
+     "postings30d": 287
+    },
+    {
+     "title": "Customer Experience Specialist",
+     "postings30d": 147
+    },
+    {
+     "title": "Customer Service Agent",
+     "postings30d": 537
+    },
+    {
+     "title": "Call Center Representative",
+     "postings30d": 424
+    },
+    {
+     "title": "Call Center Agent",
+     "postings30d": 132
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "support-operations-specialist",
+   "field": "customer",
+   "headline": "Support Operations Specialist",
+   "headlinePostings30d": 134,
+   "alsoPostedAs": [
+    {
+     "title": "Customer Experience Manager",
+     "postings30d": 213
+    },
+    {
+     "title": "Support Operations Manager",
+     "postings30d": 71
+    },
+    {
+     "title": "Support Operations Analyst",
+     "postings30d": 52
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "support-operations-qa-lead",
+    "ai-support-ops-lead"
+   ]
+  },
+  {
+   "id": "customer-service-manager",
+   "field": "customer",
+   "headline": "Customer Service Manager",
+   "headlinePostings30d": 921,
+   "alsoPostedAs": [
+    {
+     "title": "Customer Support Manager",
+     "postings30d": 63
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "stretch",
+   "baseFamily": "customer-support-specialist",
+   "legacyIds": []
+  },
+  {
+   "id": "technical-writer",
+   "field": "customer",
+   "headline": "Technical Writer",
+   "headlinePostings30d": 396,
+   "alsoPostedAs": [
+    {
+     "title": "Documentation Specialist",
+     "postings30d": 239
+    },
+    {
+     "title": "Knowledge Manager",
+     "postings30d": 81
+    },
+    {
+     "title": "Knowledge Management Specialist",
+     "postings30d": 14
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "support-knowledge-content-specialist",
+    "knowledge-ops-lead"
+   ]
+  },
+  {
+   "id": "operations-manager",
+   "field": "operations",
+   "headline": "Operations Manager",
+   "headlinePostings30d": 8290,
+   "alsoPostedAs": [
+    {
+     "title": "Business Operations Manager",
+     "postings30d": 200
+    },
+    {
+     "title": "Operations Coordinator",
+     "postings30d": 1301
+    },
+    {
+     "title": "Operations Supervisor",
+     "postings30d": 2101
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "operations-analyst",
+   "field": "operations",
+   "headline": "Operations Analyst",
+   "headlinePostings30d": 1441,
+   "alsoPostedAs": [
+    {
+     "title": "Process Improvement Specialist",
+     "postings30d": 33
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "executive-assistant",
+   "field": "operations",
+   "headline": "Executive Assistant",
+   "headlinePostings30d": 2174,
+   "alsoPostedAs": [],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "administrative-assistant",
+   "field": "operations",
+   "headline": "Administrative Assistant",
+   "headlinePostings30d": 4497,
+   "alsoPostedAs": [
+    {
+     "title": "Receptionist",
+     "postings30d": 4446
+    },
+    {
+     "title": "Data Entry Clerk",
+     "postings30d": 109
+    },
+    {
+     "title": "Office Manager",
+     "postings30d": 1929
+    },
+    {
+     "title": "Office Assistant",
+     "postings30d": 1858
+    },
+    {
+     "title": "Office Administrator",
+     "postings30d": 589
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "supply-chain-analyst",
+   "field": "supply-chain",
+   "headline": "Supply Chain Analyst",
+   "headlinePostings30d": 306,
+   "alsoPostedAs": [
+    {
+     "title": "Supply Planner",
+     "postings30d": 168
+    },
+    {
+     "title": "Inventory Analyst",
+     "postings30d": 174
+    },
+    {
+     "title": "Demand Planner",
+     "postings30d": 129
+    },
+    {
+     "title": "S&OP Analyst",
+     "postings30d": 71
+    },
+    {
+     "title": "Supply Chain Planner",
+     "postings30d": 72
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "demand-inventory-planning-analyst"
+   ]
+  },
+  {
+   "id": "procurement-specialist",
+   "field": "supply-chain",
+   "headline": "Procurement Specialist",
+   "headlinePostings30d": 485,
+   "alsoPostedAs": [
+    {
+     "title": "Buyer",
+     "postings30d": 1854
+    },
+    {
+     "title": "Category Manager",
+     "postings30d": 524
+    },
+    {
+     "title": "Vendor Manager",
+     "postings30d": 123
+    },
+    {
+     "title": "Procurement Manager",
+     "postings30d": 667
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "logistics-coordinator",
+   "field": "supply-chain",
+   "headline": "Logistics Coordinator",
+   "headlinePostings30d": 593,
+   "alsoPostedAs": [
+    {
+     "title": "Transportation Planner",
+     "postings30d": 87
+    },
+    {
+     "title": "Fleet Coordinator",
+     "postings30d": 82
+    },
+    {
+     "title": "Dispatch Supervisor",
+     "postings30d": 43
+    },
+    {
+     "title": "Transportation Coordinator",
+     "postings30d": 199
+    },
+    {
+     "title": "Dispatcher",
+     "postings30d": 1149
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "fleet-dispatch-optimization-coordinator"
+   ]
+  },
+  {
+   "id": "warehouse-supervisor",
+   "field": "supply-chain",
+   "headline": "Warehouse Supervisor",
+   "headlinePostings30d": 982,
+   "alsoPostedAs": [
+    {
+     "title": "Warehouse Operations Manager",
+     "postings30d": 89
+    },
+    {
+     "title": "Inventory Control Supervisor",
+     "postings30d": 65
+    },
+    {
+     "title": "WMS Analyst",
+     "postings30d": 39
+    },
+    {
+     "title": "Distribution Center Operations Manager",
+     "postings30d": 35
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "distribution-center-operations-lead"
+   ]
+  },
+  {
+   "id": "logistics-engineer",
+   "field": "supply-chain",
+   "headline": "Logistics Engineer",
+   "headlinePostings30d": 83,
+   "alsoPostedAs": [
+    {
+     "title": "Logistics Management Specialist",
+     "postings30d": 42
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "integrated-logistics-support-analyst"
+   ]
+  },
+  {
+   "id": "accountant",
+   "field": "finance",
+   "headline": "Accountant",
+   "headlinePostings30d": 5124,
+   "alsoPostedAs": [
+    {
+     "title": "Senior Accountant",
+     "postings30d": 1751
+    },
+    {
+     "title": "Staff Accountant",
+     "postings30d": 1215
+    },
+    {
+     "title": "Bookkeeper",
+     "postings30d": 355
+    },
+    {
+     "title": "General Ledger Accountant",
+     "postings30d": 34
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "accounting-close-automation-analyst"
+   ]
+  },
+  {
+   "id": "financial-analyst",
+   "field": "finance",
+   "headline": "Financial Analyst",
+   "headlinePostings30d": 2360,
+   "alsoPostedAs": [
+    {
+     "title": "Senior Financial Analyst",
+     "postings30d": 757
+    },
+    {
+     "title": "FP&A Analyst",
+     "postings30d": 381
+    },
+    {
+     "title": "Budget Analyst",
+     "postings30d": 199
+    },
+    {
+     "title": "Treasury Analyst",
+     "postings30d": 163
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "fpa-forecasting-analyst"
+   ]
+  },
+  {
+   "id": "accounts-payable-specialist",
+   "field": "finance",
+   "headline": "Accounts Payable Specialist",
+   "headlinePostings30d": 583,
+   "alsoPostedAs": [
+    {
+     "title": "Billing Specialist",
+     "postings30d": 767
+    },
+    {
+     "title": "Collections Specialist",
+     "postings30d": 321
+    },
+    {
+     "title": "Accounts Receivable Specialist",
+     "postings30d": 380
+    },
+    {
+     "title": "Accounts Receivable Analyst",
+     "postings30d": 62
+    },
+    {
+     "title": "Procure-to-Pay Analyst",
+     "postings30d": 59
+    },
+    {
+     "title": "Accounts Payable Clerk",
+     "postings30d": 175
+    },
+    {
+     "title": "Accounting Clerk",
+     "postings30d": 275
+    },
+    {
+     "title": "Billing Clerk",
+     "postings30d": 70
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ap-ar-process-automation-specialist"
+   ]
+  },
+  {
+   "id": "payroll-specialist",
+   "field": "finance",
+   "headline": "Payroll Specialist",
+   "headlinePostings30d": 663,
+   "alsoPostedAs": [
+    {
+     "title": "Payroll Manager",
+     "postings30d": 298
+    },
+    {
+     "title": "Payroll Clerk",
+     "postings30d": 74
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "financial-systems-analyst",
+   "field": "finance",
+   "headline": "Financial Systems Analyst",
+   "headlinePostings30d": 89,
+   "alsoPostedAs": [
+    {
+     "title": "Accounting Systems Analyst",
+     "postings30d": 13
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "finance-automation-analyst"
+   ]
+  },
+  {
+   "id": "internal-auditor",
+   "field": "finance",
+   "headline": "Internal Auditor",
+   "headlinePostings30d": 267,
+   "alsoPostedAs": [
+    {
+     "title": "IT Auditor",
+     "postings30d": 77
+    },
+    {
+     "title": "Internal Controls Analyst",
+     "postings30d": 11
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "internal-audit-controls-analytics-specialist"
+   ]
+  },
+  {
+   "id": "recruiter",
+   "field": "hr",
+   "headline": "Recruiter",
+   "headlinePostings30d": 2963,
+   "alsoPostedAs": [
+    {
+     "title": "Talent Acquisition Partner",
+     "postings30d": 254
+    },
+    {
+     "title": "Recruiting Coordinator",
+     "postings30d": 189
+    },
+    {
+     "title": "Talent Sourcer",
+     "postings30d": 60
+    },
+    {
+     "title": "Talent Acquisition Specialist",
+     "postings30d": 513
+    },
+    {
+     "title": "Technical Recruiter",
+     "postings30d": 309
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "talent-acquisition-operations-specialist",
+    "ai-talent-partner"
+   ]
+  },
+  {
+   "id": "hr-generalist",
+   "field": "hr",
+   "headline": "HR Generalist",
+   "headlinePostings30d": 617,
+   "alsoPostedAs": [
+    {
+     "title": "HR Business Partner",
+     "postings30d": 607
+    },
+    {
+     "title": "HR Manager",
+     "postings30d": 526
+    },
+    {
+     "title": "HR Coordinator",
+     "postings30d": 310
+    },
+    {
+     "title": "People Operations Manager",
+     "postings30d": 79
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "hris-analyst",
+   "field": "hr",
+   "headline": "HRIS Analyst",
+   "headlinePostings30d": 141,
+   "alsoPostedAs": [
+    {
+     "title": "Compensation Analyst",
+     "postings30d": 233
+    },
+    {
+     "title": "People Operations Specialist",
+     "postings30d": 23
+    },
+    {
+     "title": "HR Operations Analyst",
+     "postings30d": 16
+    },
+    {
+     "title": "People Analytics Analyst",
+     "postings30d": 16
+    },
+    {
+     "title": "Benefits Specialist",
+     "postings30d": 397
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "people-analytics-hr-operations-analyst"
+   ]
+  },
+  {
+   "id": "workforce-management-analyst",
+   "field": "hr",
+   "headline": "Workforce Management Analyst",
+   "headlinePostings30d": 29,
+   "alsoPostedAs": [
+    {
+     "title": "Real-Time Analyst",
+     "postings30d": 242
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "workforce-management-analyst"
+   ]
+  },
+  {
+   "id": "paralegal",
+   "field": "legal",
+   "headline": "Paralegal",
+   "headlinePostings30d": 1775,
+   "alsoPostedAs": [
+    {
+     "title": "Legal Assistant",
+     "postings30d": 873
+    },
+    {
+     "title": "Litigation Support Specialist",
+     "postings30d": 25
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "legal-ops-ediscovery-specialist",
+    "legal-ai-ops-specialist"
+   ]
+  },
+  {
+   "id": "contract-manager",
+   "field": "legal",
+   "headline": "Contract Manager",
+   "headlinePostings30d": 343,
+   "alsoPostedAs": [
+    {
+     "title": "Contract Analyst",
+     "postings30d": 176
+    },
+    {
+     "title": "Contracts Administrator",
+     "postings30d": 139
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "compliance-analyst",
+   "field": "legal",
+   "headline": "Compliance Analyst",
+   "headlinePostings30d": 494,
+   "alsoPostedAs": [
+    {
+     "title": "Compliance Manager",
+     "postings30d": 838
+    },
+    {
+     "title": "Risk Analyst",
+     "postings30d": 454
+    },
+    {
+     "title": "Compliance Officer",
+     "postings30d": 312
+    },
+    {
+     "title": "GRC Analyst",
+     "postings30d": 83
+    },
+    {
+     "title": "Data Governance Analyst",
+     "postings30d": 68
+    },
+    {
+     "title": "Privacy Analyst",
+     "postings30d": 34
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "fraud-analyst",
+   "field": "legal",
+   "headline": "Fraud Analyst",
+   "headlinePostings30d": 81,
+   "alsoPostedAs": [
+    {
+     "title": "AML Analyst",
+     "postings30d": 63
+    },
+    {
+     "title": "KYC Analyst",
+     "postings30d": 9
+    },
+    {
+     "title": "BSA/AML Investigator",
+     "postings30d": 11
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "fraud-strategy-detection-analyst",
+    "aml-kyc-compliance-analyst"
+   ]
+  },
+  {
+   "id": "underwriter",
+   "field": "legal",
+   "headline": "Underwriter",
+   "headlinePostings30d": 826,
+   "alsoPostedAs": [
+    {
+     "title": "Commercial Underwriter",
+     "postings30d": 135
+    },
+    {
+     "title": "Underwriting Assistant",
+     "postings30d": 88
+    },
+    {
+     "title": "Associate Underwriter",
+     "postings30d": 53
+    },
+    {
+     "title": "Underwriting Analyst",
+     "postings30d": 34
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "commercial-underwriting-analyst"
+   ]
+  },
+  {
+   "id": "claims-adjuster",
+   "field": "legal",
+   "headline": "Claims Adjuster",
+   "headlinePostings30d": 534,
+   "alsoPostedAs": [
+    {
+     "title": "Claims Examiner",
+     "postings30d": 211
+    },
+    {
+     "title": "Claims Analyst",
+     "postings30d": 157
+    },
+    {
+     "title": "SIU Investigator",
+     "postings30d": 50
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "claims-automation-quality-specialist"
+   ]
+  },
+  {
+   "id": "security-operations-analyst",
+   "field": "legal",
+   "headline": "Security Operations Analyst",
+   "headlinePostings30d": 55,
+   "alsoPostedAs": [
+    {
+     "title": "Investigations Analyst",
+     "postings30d": 17
+    },
+    {
+     "title": "Loss Prevention Analyst",
+     "postings30d": 8
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "loss-prevention-security-analyst"
+   ]
+  },
+  {
+   "id": "patient-access-specialist",
+   "field": "healthcare",
+   "headline": "Patient Access Specialist",
+   "headlinePostings30d": 515,
+   "alsoPostedAs": [
+    {
+     "title": "Patient Access Supervisor",
+     "postings30d": 86
+    },
+    {
+     "title": "Scheduling Supervisor",
+     "postings30d": 27
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "patient-access-scheduling-lead"
+   ]
+  },
+  {
+   "id": "revenue-cycle-specialist",
+   "field": "healthcare",
+   "headline": "Revenue Cycle Specialist",
+   "headlinePostings30d": 94,
+   "alsoPostedAs": [
+    {
+     "title": "Reimbursement Specialist",
+     "postings30d": 82
+    },
+    {
+     "title": "Prior Authorization Specialist",
+     "postings30d": 67
+    },
+    {
+     "title": "Revenue Cycle Analyst",
+     "postings30d": 64
+    },
+    {
+     "title": "Medical Biller",
+     "postings30d": 54
+    },
+    {
+     "title": "Revenue Integrity Analyst",
+     "postings30d": 28
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "revenue-cycle-denials-analyst"
+   ]
+  },
+  {
+   "id": "medical-coder",
+   "field": "healthcare",
+   "headline": "Medical Coder",
+   "headlinePostings30d": 153,
+   "alsoPostedAs": [
+    {
+     "title": "Clinical Documentation Specialist",
+     "postings30d": 84
+    },
+    {
+     "title": "Coding Auditor",
+     "postings30d": 73
+    },
+    {
+     "title": "CDI Specialist",
+     "postings30d": 18
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "clinical-documentation-integrity-specialist"
+   ]
+  },
+  {
+   "id": "health-information-specialist",
+   "field": "healthcare",
+   "headline": "Health Information Specialist",
+   "headlinePostings30d": 146,
+   "alsoPostedAs": [
+    {
+     "title": "Health Information Technician",
+     "postings30d": 52
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "medical-assistant",
+   "field": "healthcare",
+   "headline": "Medical Assistant",
+   "headlinePostings30d": 14839,
+   "alsoPostedAs": [
+    {
+     "title": "Medical Scribe",
+     "postings30d": 199
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "care-coordinator",
+   "field": "healthcare",
+   "headline": "Care Coordinator",
+   "headlinePostings30d": 2854,
+   "alsoPostedAs": [
+    {
+     "title": "Patient Navigator",
+     "postings30d": 245
+    },
+    {
+     "title": "Care Navigator",
+     "postings30d": 172
+    },
+    {
+     "title": "Care Management Specialist",
+     "postings30d": 24
+    },
+    {
+     "title": "Case Manager",
+     "postings30d": 5192
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "care-coordination-program-specialist"
+   ]
+  },
+  {
+   "id": "clinical-research-coordinator",
+   "field": "healthcare",
+   "headline": "Clinical Research Coordinator",
+   "headlinePostings30d": 693,
+   "alsoPostedAs": [
+    {
+     "title": "Clinical Research Associate",
+     "postings30d": 225
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "practice-manager",
+   "field": "healthcare",
+   "headline": "Practice Manager",
+   "headlinePostings30d": 766,
+   "alsoPostedAs": [],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "pharmacy-technician",
+   "field": "healthcare",
+   "headline": "Pharmacy Technician",
+   "headlinePostings30d": 12107,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "behavior-technician",
+   "field": "healthcare",
+   "headline": "Behavior Technician",
+   "headlinePostings30d": 5341,
+   "alsoPostedAs": [
+    {
+     "title": "Registered Behavior Technician",
+     "postings30d": 2927
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "phlebotomist",
+   "field": "healthcare",
+   "headline": "Phlebotomist",
+   "headlinePostings30d": 4215,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "dental-assistant",
+   "field": "healthcare",
+   "headline": "Dental Assistant",
+   "headlinePostings30d": 3279,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "patient-care-technician",
+   "field": "healthcare",
+   "headline": "Patient Care Technician",
+   "headlinePostings30d": 3955,
+   "alsoPostedAs": [
+    {
+     "title": "Certified Nursing Assistant",
+     "postings30d": 5548
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "sterile-processing-technician",
+   "field": "healthcare",
+   "headline": "Sterile Processing Technician",
+   "headlinePostings30d": 598,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "caregiver",
+   "field": "healthcare",
+   "headline": "Caregiver",
+   "headlinePostings30d": 9913,
+   "alsoPostedAs": [
+    {
+     "title": "Home Health Aide",
+     "postings30d": 2095
+    },
+    {
+     "title": "Personal Care Aide",
+     "postings30d": 476
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "registered-nurse",
+   "field": "healthcare",
+   "headline": "Registered Nurse",
+   "headlinePostings30d": 43167,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "licensed-practical-nurse",
+   "field": "healthcare",
+   "headline": "Licensed Practical Nurse",
+   "headlinePostings30d": 7135,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "advanced",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "instructional-designer",
+   "field": "education",
+   "headline": "Instructional Designer",
+   "headlinePostings30d": 238,
+   "alsoPostedAs": [
+    {
+     "title": "Training Specialist",
+     "postings30d": 720
+    },
+    {
+     "title": "Curriculum Developer",
+     "postings30d": 37
+    },
+    {
+     "title": "Learning Experience Designer",
+     "postings30d": 18
+    },
+    {
+     "title": "Corporate Trainer",
+     "postings30d": 25
+    },
+    {
+     "title": "Learning Designer",
+     "postings30d": 37
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-enabled-instructional-designer"
+   ]
+  },
+  {
+   "id": "teacher",
+   "field": "education",
+   "headline": "Teacher",
+   "headlinePostings30d": 16085,
+   "alsoPostedAs": [
+    {
+     "title": "Substitute Teacher",
+     "postings30d": 1242
+    },
+    {
+     "title": "Curriculum Specialist",
+     "postings30d": 38
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "career-coach",
+   "field": "education",
+   "headline": "Career Coach",
+   "headlinePostings30d": 58,
+   "alsoPostedAs": [
+    {
+     "title": "Academic Advisor",
+     "postings30d": 94
+    },
+    {
+     "title": "Instructional Coach",
+     "postings30d": 65
+    },
+    {
+     "title": "Workforce Development Specialist",
+     "postings30d": 37
+    },
+    {
+     "title": "Adult Education Instructor",
+     "postings30d": 30
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "adult-learning-workforce-tutoring-specialist"
+   ]
+  },
+  {
+   "id": "eligibility-specialist",
+   "field": "public-sector",
+   "headline": "Eligibility Specialist",
+   "headlinePostings30d": 173,
+   "alsoPostedAs": [
+    {
+     "title": "Eligibility Worker",
+     "postings30d": 29
+    },
+    {
+     "title": "Case Worker",
+     "postings30d": 191
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "benefits-eligibility-case-workflow-specialist"
+   ]
+  },
+  {
+   "id": "grants-manager",
+   "field": "public-sector",
+   "headline": "Grants Manager",
+   "headlinePostings30d": 112,
+   "alsoPostedAs": [
+    {
+     "title": "Grant Administrator",
+     "postings30d": 24
+    },
+    {
+     "title": "Grant Writer",
+     "postings30d": 44
+    },
+    {
+     "title": "Grants Management Specialist",
+     "postings30d": 7
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "grants-management-compliance-analyst"
+   ]
+  },
+  {
+   "id": "emergency-management-specialist",
+   "field": "public-sector",
+   "headline": "Emergency Management Specialist",
+   "headlinePostings30d": 27,
+   "alsoPostedAs": [],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "disaster-recovery-program-analyst"
+   ]
+  },
+  {
+   "id": "policy-analyst",
+   "field": "public-sector",
+   "headline": "Policy Analyst",
+   "headlinePostings30d": 152,
+   "alsoPostedAs": [],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "data-analyst",
+   "field": "it-data",
+   "headline": "Data Analyst",
+   "headlinePostings30d": 1835,
+   "alsoPostedAs": [
+    {
+     "title": "Business Intelligence Analyst",
+     "postings30d": 170
+    },
+    {
+     "title": "Analytics Engineer",
+     "postings30d": 317
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "data-engineer",
+   "field": "it-data",
+   "headline": "Data Engineer",
+   "headlinePostings30d": 3493,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": "data-analyst",
+   "legacyIds": []
+  },
+  {
+   "id": "data-scientist",
+   "field": "it-data",
+   "headline": "Data Scientist",
+   "headlinePostings30d": 1447,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": "data-analyst",
+   "legacyIds": []
+  },
+  {
+   "id": "it-support-specialist",
+   "field": "it-data",
+   "headline": "IT Support Specialist",
+   "headlinePostings30d": 362,
+   "alsoPostedAs": [
+    {
+     "title": "Technical Support Specialist",
+     "postings30d": 236
+    },
+    {
+     "title": "Help Desk Technician",
+     "postings30d": 162
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "systems-administrator",
+   "field": "it-data",
+   "headline": "Systems Administrator",
+   "headlinePostings30d": 1037,
+   "alsoPostedAs": [
+    {
+     "title": "Network Administrator",
+     "postings30d": 375
+    },
+    {
+     "title": "Network Engineer",
+     "postings30d": 1785
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "stretch",
+   "baseFamily": "it-support-specialist",
+   "legacyIds": []
+  },
+  {
+   "id": "cybersecurity-analyst",
+   "field": "it-data",
+   "headline": "Cybersecurity Analyst",
+   "headlinePostings30d": 211,
+   "alsoPostedAs": [
+    {
+     "title": "Information Security Analyst",
+     "postings30d": 137
+    },
+    {
+     "title": "SOC Analyst",
+     "postings30d": 86
+    },
+    {
+     "title": "Security Analyst",
+     "postings30d": 719
+    },
+    {
+     "title": "Security Engineer",
+     "postings30d": 2287
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "qa-analyst",
+   "field": "it-data",
+   "headline": "Quality Assurance Analyst",
+   "headlinePostings30d": 148,
+   "alsoPostedAs": [
+    {
+     "title": "QA Analyst",
+     "postings30d": 94
+    },
+    {
+     "title": "QA Tester",
+     "postings30d": 44
+    },
+    {
+     "title": "Quality Assurance Specialist",
+     "postings30d": 364
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "gis-analyst",
+   "field": "it-data",
+   "headline": "GIS Analyst",
+   "headlinePostings30d": 51,
+   "alsoPostedAs": [
+    {
+     "title": "GIS Technician",
+     "postings30d": 68
+    },
+    {
+     "title": "GIS Specialist",
+     "postings30d": 41
+    },
+    {
+     "title": "Geospatial Analyst",
+     "postings30d": 34
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "gis-digital-twin-analyst"
+   ]
+  },
+  {
+   "id": "graphic-designer",
+   "field": "creative",
+   "headline": "Graphic Designer",
+   "headlinePostings30d": 443,
+   "alsoPostedAs": [
+    {
+     "title": "Art Director",
+     "postings30d": 254
+    },
+    {
+     "title": "Brand Designer",
+     "postings30d": 89
+    },
+    {
+     "title": "Motion Designer",
+     "postings30d": 78
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "generative-brand-designer",
+    "ai-art-director",
+    "ai-technical-artist"
+   ]
+  },
+  {
+   "id": "product-designer",
+   "field": "creative",
+   "headline": "Product Designer",
+   "headlinePostings30d": 452,
+   "alsoPostedAs": [
+    {
+     "title": "UX Designer",
+     "postings30d": 254
+    },
+    {
+     "title": "UX Researcher",
+     "postings30d": 47
+    },
+    {
+     "title": "Content Designer",
+     "postings30d": 62
+    },
+    {
+     "title": "UX Writer",
+     "postings30d": 7
+    },
+    {
+     "title": "AI Product Designer",
+     "postings30d": 26
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-product-designer",
+    "conversation-designer"
+   ]
+  },
+  {
+   "id": "video-editor",
+   "field": "creative",
+   "headline": "Video Editor",
+   "headlinePostings30d": 116,
+   "alsoPostedAs": [
+    {
+     "title": "Content Producer",
+     "postings30d": 137
+    },
+    {
+     "title": "Video Producer",
+     "postings30d": 86
+    },
+    {
+     "title": "Creative Producer",
+     "postings30d": 85
+    },
+    {
+     "title": "Multimedia Specialist",
+     "postings30d": 36
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ai-assisted-video-creative-producer",
+    "ai-video-producer",
+    "creative-ops-engineer"
+   ]
+  },
+  {
+   "id": "maintenance-technician",
+   "field": "trades",
+   "headline": "Maintenance Technician",
+   "headlinePostings30d": 11768,
+   "alsoPostedAs": [
+    {
+     "title": "Industrial Electrician",
+     "postings30d": 266
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "manufacturing-technician",
+   "field": "trades",
+   "headline": "Manufacturing Technician",
+   "headlinePostings30d": 1124,
+   "alsoPostedAs": [
+    {
+     "title": "Process Technician",
+     "postings30d": 467
+    },
+    {
+     "title": "Battery Technician",
+     "postings30d": 359
+    },
+    {
+     "title": "Semiconductor Technician",
+     "postings30d": 40
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "reliability-engineer",
+   "field": "trades",
+   "headline": "Reliability Engineer",
+   "headlinePostings30d": 1012,
+   "alsoPostedAs": [
+    {
+     "title": "Maintenance Reliability Engineer",
+     "postings30d": 32
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "predictive-maintenance-reliability-analyst"
+   ]
+  },
+  {
+   "id": "maintenance-planner",
+   "field": "trades",
+   "headline": "Maintenance Planner",
+   "headlinePostings30d": 295,
+   "alsoPostedAs": [
+    {
+     "title": "Maintenance Planner/Scheduler",
+     "postings30d": 310
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "cmms-maintenance-planner"
+   ]
+  },
+  {
+   "id": "field-service-technician",
+   "field": "trades",
+   "headline": "Field Service Technician",
+   "headlinePostings30d": 2623,
+   "alsoPostedAs": [
+    {
+     "title": "Field Service Engineer",
+     "postings30d": 876
+    },
+    {
+     "title": "Field Engineer",
+     "postings30d": 2428
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "remote-diagnostics-field-service-engineer"
+   ]
+  },
+  {
+   "id": "quality-engineer",
+   "field": "trades",
+   "headline": "Quality Engineer",
+   "headlinePostings30d": 2893,
+   "alsoPostedAs": [
+    {
+     "title": "Continuous Improvement Engineer",
+     "postings30d": 90
+    },
+    {
+     "title": "Process Improvement Engineer",
+     "postings30d": 26
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "continuous-improvement-quality-engineer"
+   ]
+  },
+  {
+   "id": "ehs-specialist",
+   "field": "trades",
+   "headline": "EHS Specialist",
+   "headlinePostings30d": 261,
+   "alsoPostedAs": [
+    {
+     "title": "Safety Specialist",
+     "postings30d": 943
+    },
+    {
+     "title": "Safety Manager",
+     "postings30d": 1432
+    },
+    {
+     "title": "EHS Coordinator",
+     "postings30d": 95
+    },
+    {
+     "title": "Environmental Health and Safety Specialist",
+     "postings30d": 67
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "ehs-safety-data-specialist"
+   ]
+  },
+  {
+   "id": "environmental-specialist",
+   "field": "trades",
+   "headline": "Environmental Specialist",
+   "headlinePostings30d": 594,
+   "alsoPostedAs": [
+    {
+     "title": "Energy Analyst",
+     "postings30d": 126
+    },
+    {
+     "title": "Sustainability Manager",
+     "postings30d": 72
+    },
+    {
+     "title": "Environmental Compliance Specialist",
+     "postings30d": 57
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "environmental-compliance-data-specialist"
+   ]
+  },
+  {
+   "id": "asset-management-specialist",
+   "field": "trades",
+   "headline": "Asset Management Specialist",
+   "headlinePostings30d": 43,
+   "alsoPostedAs": [
+    {
+     "title": "Asset Management Engineer",
+     "postings30d": 21
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "infrastructure-asset-management-analyst",
+    "grid-modernization-analyst"
+   ]
+  },
+  {
+   "id": "data-center-technician",
+   "field": "trades",
+   "headline": "Data Center Technician",
+   "headlinePostings30d": 613,
+   "alsoPostedAs": [
+    {
+     "title": "Critical Facilities Technician",
+     "postings30d": 45
+    },
+    {
+     "title": "Data Center Operations Technician",
+     "postings30d": 30
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "controls-technician",
+   "field": "trades",
+   "headline": "Controls Technician",
+   "headlinePostings30d": 423,
+   "alsoPostedAs": [
+    {
+     "title": "Automation Technician",
+     "postings30d": 399
+    },
+    {
+     "title": "Robotics Technician",
+     "postings30d": 163
+    },
+    {
+     "title": "Mechatronics Technician",
+     "postings30d": 133
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "electrician",
+   "field": "trades",
+   "headline": "Electrician",
+   "headlinePostings30d": 2491,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "hvac-technician",
+   "field": "trades",
+   "headline": "HVAC Technician",
+   "headlinePostings30d": 2329,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "wind-solar-technician",
+   "field": "trades",
+   "headline": "Solar Technician",
+   "headlinePostings30d": 151,
+   "alsoPostedAs": [
+    {
+     "title": "Solar Installer",
+     "postings30d": 51
+    },
+    {
+     "title": "Wind Turbine Technician",
+     "postings30d": 46
+    }
+   ],
+   "kind": "growth",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "construction-project-manager",
+   "field": "trades",
+   "headline": "Construction Project Manager",
+   "headlinePostings30d": 2003,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "commissioning-engineer",
+   "field": "trades",
+   "headline": "Commissioning Engineer",
+   "headlinePostings30d": 263,
+   "alsoPostedAs": [
+    {
+     "title": "Commissioning Manager",
+     "postings30d": 146
+    },
+    {
+     "title": "Commissioning Technician",
+     "postings30d": 110
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "welder",
+   "field": "trades",
+   "headline": "Welder",
+   "headlinePostings30d": 2222,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "cnc-machinist",
+   "field": "trades",
+   "headline": "CNC Machinist",
+   "headlinePostings30d": 983,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "diesel-mechanic",
+   "field": "trades",
+   "headline": "Diesel Mechanic",
+   "headlinePostings30d": 1695,
+   "alsoPostedAs": [
+    {
+     "title": "Diesel Technician",
+     "postings30d": 1122
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "automotive-technician",
+   "field": "trades",
+   "headline": "Automotive Technician",
+   "headlinePostings30d": 3772,
+   "alsoPostedAs": [
+    {
+     "title": "EV Technician",
+     "postings30d": 66
+    }
+   ],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "plumber",
+   "field": "trades",
+   "headline": "Plumber",
+   "headlinePostings30d": 890,
+   "alsoPostedAs": [],
+   "kind": "growth",
+   "reach": "stretch",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "store-manager",
+   "field": "retail",
+   "headline": "Store Manager",
+   "headlinePostings30d": 12217,
+   "alsoPostedAs": [
+    {
+     "title": "District Manager",
+     "postings30d": 1445
+    },
+    {
+     "title": "Area Manager",
+     "postings30d": 1825
+    },
+    {
+     "title": "Retail Operations Manager",
+     "postings30d": 126
+    },
+    {
+     "title": "Field Operations Manager",
+     "postings30d": 111
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "retail-field-operations-performance-lead"
+   ]
+  },
+  {
+   "id": "revenue-manager",
+   "field": "retail",
+   "headline": "Revenue Manager",
+   "headlinePostings30d": 419,
+   "alsoPostedAs": [
+    {
+     "title": "Revenue Analyst",
+     "postings30d": 263
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "hospitality-operations-revenue-analyst"
+   ]
+  },
+  {
+   "id": "pricing-analyst",
+   "field": "retail",
+   "headline": "Pricing Analyst",
+   "headlinePostings30d": 317,
+   "alsoPostedAs": [
+    {
+     "title": "Merchandise Planner",
+     "postings30d": 56
+    },
+    {
+     "title": "Category Analyst",
+     "postings30d": 52
+    },
+    {
+     "title": "Allocation Analyst",
+     "postings30d": 13
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": [
+    "merchandise-planning-pricing-analyst"
+   ]
+  },
+  {
+   "id": "ecommerce-manager",
+   "field": "retail",
+   "headline": "E-commerce Manager",
+   "headlinePostings30d": 346,
+   "alsoPostedAs": [
+    {
+     "title": "Ecommerce Specialist",
+     "postings30d": 35
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  }
+ ],
+ "counts": {
+  "Go-to-Market Engineer": 182,
+  "Lifecycle Automation Lead": 2,
+  "AI Content Strategist": 4,
+  "Creative Ops Engineer": 0,
+  "Revenue Operations Automation Lead": 0,
+  "AI Sales Engineer": 8,
+  "AI Community Lead": 0,
+  "AI Product Manager": 373,
+  "Agent Operations Lead": 4,
+  "Forward-Deployed Engineer": 696,
+  "AI Solutions Architect": 94,
+  "Conversation Designer": 2,
+  "AI Product Designer": 26,
+  "AI Engineer": 3581,
+  "Model Evaluator": 0,
+  "AI Quality Lead": 4,
+  "AI Trainer": 1356,
+  "AI Environment Designer": 0,
+  "Annotation Program Lead": 0,
+  "AI Policy and Safety Analyst": 0,
+  "AI Operations Lead": 21,
+  "AI Automation Specialist": 26,
+  "Knowledge Operations Lead": 0,
+  "AI Support Operations Lead": 1,
+  "AI Talent Partner": 0,
+  "AI Enablement Lead": 30,
+  "Legal AI Operations Specialist": 1,
+  "Finance Automation Analyst": 2,
+  "AI Art Director": 3,
+  "Generative Brand Designer": 0,
+  "AI Video Producer": 3,
+  "AI Technical Artist": 0,
+  "AI Narrative Designer": 0,
+  "Predictive Maintenance & Reliability Analyst": 0,
+  "Reliability Engineer": 1012,
+  "Predictive Maintenance Analyst": 1,
+  "Condition Monitoring Analyst": 5,
+  "Asset Reliability Specialist": 0,
+  "Maintenance Reliability Engineer": 32,
+  "CMMS & Maintenance Planning Specialist": 0,
+  "Maintenance Planner": 295,
+  "Maintenance Planner/Scheduler": 310,
+  "CMMS Administrator": 6,
+  "CMMS Analyst": 3,
+  "Work Order Planner": 0,
+  "Remote Diagnostics & Field Service Engineer": 0,
+  "Field Service Engineer": 876,
+  "Remote Support Engineer": 22,
+  "Field Service Technician": 2623,
+  "Technical Support Engineer": 231,
+  "Service Engineer": 1368,
+  "Continuous Improvement & Quality Engineer": 5,
+  "Quality Engineer": 2893,
+  "Continuous Improvement Engineer": 90,
+  "Process Improvement Engineer": 26,
+  "Lean Six Sigma Engineer": 1,
+  "Manufacturing Engineer": 2976,
+  "EHS & Safety Data Specialist": 0,
+  "EHS Specialist": 261,
+  "Safety Specialist": 943,
+  "EHS Coordinator": 95,
+  "Environmental Health and Safety Specialist": 67,
+  "Safety Manager": 1432,
+  "Infrastructure Asset Management Analyst": 0,
+  "Asset Management Engineer": 21,
+  "Infrastructure Asset Analyst": 1,
+  "Capital Planning Analyst": 9,
+  "Asset Management Specialist": 43,
+  "Civil Engineer \u2013 Asset Management": 0,
+  "GIS & Digital Twin Analyst": 0,
+  "GIS Analyst": 51,
+  "GIS Specialist": 41,
+  "Geospatial Analyst": 34,
+  "Digital Twin Engineer": 9,
+  "GIS Technician": 68,
+  "Grid Modernization & Smart Grid Analyst": 0,
+  "Grid Modernization Analyst": 0,
+  "Smart Grid Engineer": 1,
+  "Distribution Planning Engineer": 16,
+  "DER Interconnection Analyst": 0,
+  "Utility Data Analyst": 3,
+  "Environmental Compliance & Monitoring Data Specialist": 0,
+  "Environmental Compliance Specialist": 57,
+  "Environmental Data Analyst": 1,
+  "Water Quality Specialist": 8,
+  "Permit Compliance Specialist": 0,
+  "Environmental Specialist": 594,
+  "Patient Access & Scheduling Optimization Lead": 0,
+  "Patient Access Supervisor": 86,
+  "Scheduling Supervisor": 27,
+  "Centralized Scheduling Lead": 0,
+  "Patient Access Specialist": 515,
+  "Capacity Management Analyst": 5,
+  "Revenue Cycle & Denials Automation Analyst": 0,
+  "Revenue Cycle Analyst": 64,
+  "Denials Management Specialist": 7,
+  "Medical Billing Analyst": 3,
+  "Revenue Integrity Analyst": 28,
+  "Prior Authorization Specialist": 67,
+  "Clinical Documentation Integrity Specialist": 20,
+  "Clinical Documentation Specialist": 84,
+  "CDI Specialist": 18,
+  "Clinical Documentation Improvement Specialist": 11,
+  "Coding Auditor": 73,
+  "Risk Adjustment Coder": 6,
+  "Care Coordination Program Specialist": 1,
+  "Care Coordinator": 2854,
+  "Care Navigator": 172,
+  "Patient Navigator": 245,
+  "Population Health Coordinator": 14,
+  "Care Management Specialist": 24,
+  "Fraud Strategy & Detection Analyst": 1,
+  "Fraud Strategy Analyst": 5,
+  "Fraud Analyst": 81,
+  "Fraud Detection Analyst": 2,
+  "Fraud Operations Specialist": 2,
+  "Financial Crimes Investigator": 5,
+  "AML / KYC Compliance Analyst": 0,
+  "AML Analyst": 63,
+  "KYC Analyst": 9,
+  "BSA/AML Investigator": 11,
+  "Transaction Monitoring Analyst": 3,
+  "Financial Crimes Compliance Analyst": 3,
+  "Underwriting Automation & Risk Analyst": 0,
+  "Commercial Underwriter": 135,
+  "Underwriting Analyst": 34,
+  "Associate Underwriter": 53,
+  "Underwriting Operations Specialist": 8,
+  "Underwriting Assistant": 88,
+  "Claims Automation & Quality Specialist": 0,
+  "Claims Analyst": 157,
+  "Claims Quality Auditor": 1,
+  "Claims Examiner": 211,
+  "Claims Operations Specialist": 6,
+  "SIU Investigator": 50,
+  "Loss Prevention & Security Analytics Analyst": 0,
+  "Loss Prevention Analyst": 8,
+  "Asset Protection Analyst": 1,
+  "Security Operations Analyst": 55,
+  "Organized Retail Crime Investigator": 0,
+  "Investigations Analyst": 17,
+  "Disaster Recovery & Resilience Program Analyst": 0,
+  "Disaster Recovery Specialist": 3,
+  "Emergency Management Specialist": 27,
+  "Recovery Program Analyst": 0,
+  "Hazard Mitigation Specialist": 0,
+  "Public Assistance Specialist": 4,
+  "Grants Management & Compliance Analyst": 0,
+  "Grants Management Specialist": 7,
+  "Grants Compliance Analyst": 0,
+  "Grant Administrator": 24,
+  "Post-Award Grants Specialist": 4,
+  "Federal Grants Analyst": 2,
+  "Benefits Eligibility & Case Workflow Specialist": 0,
+  "Eligibility Specialist": 173,
+  "Case Manager": 5192,
+  "Benefits Specialist": 397,
+  "Program Integrity Analyst": 1,
+  "Eligibility Worker": 29,
+  "Legal Operations & eDiscovery Specialist": 0,
+  "Legal Operations Specialist": 37,
+  "eDiscovery Analyst": 10,
+  "Litigation Support Specialist": 25,
+  "Contract Analyst": 176,
+  "Paralegal": 1775,
+  "Demand & Inventory Planning Analyst": 1,
+  "Demand Planner": 129,
+  "Inventory Analyst": 174,
+  "Supply Planner": 168,
+  "Inventory Control Analyst": 39,
+  "S&OP Analyst": 71,
+  "Fleet & Dispatch Optimization Coordinator": 0,
+  "Dispatch Supervisor": 43,
+  "Fleet Coordinator": 82,
+  "Transportation Planner": 87,
+  "Route Planner": 3,
+  "Load Planner": 26,
+  "Distribution Center Automation & Operations Lead": 0,
+  "Warehouse Operations Manager": 89,
+  "Distribution Center Operations Manager": 35,
+  "WMS Analyst": 39,
+  "Fulfillment Operations Manager": 15,
+  "Inventory Control Supervisor": 65,
+  "Integrated Logistics Support (ILS) Analyst": 2,
+  "ILS Analyst": 3,
+  "Logistics Management Specialist": 42,
+  "Product Support Analyst": 26,
+  "Logistics Engineer": 83,
+  "Provisioning Analyst": 5,
+  "Retail Field Operations & Performance Lead": 0,
+  "District Manager": 1445,
+  "Area Manager": 1825,
+  "Retail Operations Manager": 126,
+  "Field Operations Manager": 111,
+  "Store Operations Analyst": 10,
+  "Workforce Management (WFM) Analyst": 1,
+  "Workforce Management Analyst": 29,
+  "Labor Scheduling Analyst": 1,
+  "Workforce Planner": 4,
+  "Real-Time Analyst": 242,
+  "Labor Standards Analyst": 0,
+  "Hospitality Operations & Revenue Analyst": 0,
+  "Revenue Manager": 419,
+  "Revenue Analyst": 263,
+  "Guest Experience Manager": 64,
+  "Hotel Operations Analyst": 0,
+  "Reservations Manager": 7,
+  "Merchandise Planning & Pricing Analyst": 0,
+  "Merchandise Planner": 56,
+  "Allocation Analyst": 13,
+  "Pricing Analyst": 317,
+  "Assortment Planner": 3,
+  "Category Analyst": 52,
+  "Accounting Close Automation Analyst": 0,
+  "Senior Accountant": 1751,
+  "Accounting Systems Analyst": 13,
+  "Financial Systems Analyst": 89,
+  "General Ledger Accountant": 34,
+  "Close Process Analyst": 0,
+  "FP&A Forecasting & Modeling Analyst": 0,
+  "FP&A Analyst": 381,
+  "Financial Analyst": 2360,
+  "Budget Analyst": 199,
+  "Business Finance Analyst": 69,
+  "Senior Financial Analyst": 757,
+  "Internal Audit & Controls Analytics Specialist": 0,
+  "Internal Auditor": 267,
+  "IT Auditor": 77,
+  "SOX Compliance Analyst": 3,
+  "Audit Data Analyst": 7,
+  "Internal Controls Analyst": 11,
+  "AP/AR Process Automation Specialist": 0,
+  "Accounts Payable Specialist": 583,
+  "Accounts Receivable Analyst": 62,
+  "Procure-to-Pay Analyst": 59,
+  "Collections Analyst": 43,
+  "Billing Specialist": 767,
+  "People Analytics & HR Operations Analyst": 0,
+  "HR Operations Analyst": 16,
+  "People Analytics Analyst": 16,
+  "HRIS Analyst": 141,
+  "HR Data Analyst": 14,
+  "People Operations Specialist": 23,
+  "Talent Acquisition Operations Specialist": 12,
+  "Recruiting Coordinator": 189,
+  "Talent Sourcer": 60,
+  "Recruiting Operations Specialist": 11,
+  "Talent Acquisition Partner": 254,
+  "Recruiter": 2963,
+  "AI-Enabled Instructional Designer": 3,
+  "Instructional Designer": 238,
+  "Learning Experience Designer": 18,
+  "eLearning Developer": 8,
+  "Curriculum Developer": 37,
+  "Training and Development Specialist": 17,
+  "Adult Learning & Workforce Tutoring Specialist": 0,
+  "Adult Education Instructor": 30,
+  "Workforce Development Specialist": 37,
+  "Career Coach": 58,
+  "Academic Success Coach": 7,
+  "Online Tutor": 16,
+  "Support Operations & QA Lead": 0,
+  "Support Operations Analyst": 52,
+  "Customer Support QA Specialist": 0,
+  "Contact Center Supervisor": 25,
+  "Quality Assurance Analyst": 148,
+  "Support Operations Specialist": 134,
+  "Implementation & Customer Onboarding Specialist": 0,
+  "Implementation Specialist": 216,
+  "Onboarding Specialist": 188,
+  "Implementation Consultant": 238,
+  "Customer Onboarding Manager": 11,
+  "Solutions Consultant": 301,
+  "Support Knowledge Base & Self-Service Content Specialist": 0,
+  "Knowledge Management Specialist": 14,
+  "Knowledge Base Specialist": 1,
+  "Technical Writer": 396,
+  "Content Designer": 62,
+  "Documentation Specialist": 239,
+  "Customer Success Manager (AI-Assisted Retention)": 0,
+  "Customer Success Manager": 821,
+  "Client Success Manager": 177,
+  "Customer Success Specialist": 95,
+  "Renewals Manager": 30,
+  "Account Manager": 8070,
+  "Revenue Operations Analyst": 67,
+  "Sales Operations Analyst": 89,
+  "CRM Administrator": 20,
+  "Salesforce Administrator": 91,
+  "GTM Operations Analyst": 5,
+  "Solutions Engineer / Sales Engineer": 35,
+  "Sales Engineer": 1097,
+  "Solutions Engineer": 866,
+  "Pre-Sales Consultant": 6913,
+  "Technical Sales Engineer": 85,
+  "Applications Engineer": 562,
+  "Technical Key Account Manager": 0,
+  "Key Account Manager": 517,
+  "Territory Manager": 2304,
+  "Technical Sales Representative": 160,
+  "Account Executive": 7472,
+  "Outside Sales Representative": 2363,
+  "Sales Enablement & Proposal Specialist": 0,
+  "Proposal Manager": 170,
+  "Proposal Writer": 62,
+  "RFP Specialist": 10,
+  "Sales Enablement Specialist": 35,
+  "Bid Manager": 14,
+  "Marketing Operations & Automation Specialist": 1,
+  "Marketing Operations Specialist": 34,
+  "Marketing Automation Specialist": 28,
+  "Email Marketing Specialist": 33,
+  "Lifecycle Marketing Manager": 99,
+  "HubSpot Administrator": 6,
+  "SEO & AI Search Content Strategist": 0,
+  "SEO Specialist": 38,
+  "Content Strategist": 78,
+  "SEO Content Writer": 2,
+  "Content Marketing Manager": 79,
+  "Editor": 602,
+  "Communications & Public Affairs Specialist": 4,
+  "Communications Specialist": 467,
+  "Public Relations Specialist": 47,
+  "Public Information Officer": 8,
+  "Internal Communications Manager": 37,
+  "Public Affairs Specialist": 28,
+  "AI-Assisted Video & Creative Producer": 1,
+  "Video Producer": 86,
+  "Content Producer": 137,
+  "Multimedia Specialist": 36,
+  "Creative Producer": 85,
+  "Video Editor": 116,
+  "Artificial Intelligence Consultant": 4,
+  "AI Consultant": 211,
+  "AI Strategist": 48,
+  "AI Advisor": 103,
+  "Data Annotator": 38,
+  "AI Tutor": 10,
+  "AI Data Trainer": 55,
+  "AI Training Specialist": 5,
+  "Data Labeling Specialist": 22,
+  "AI Architect": 554,
+  "Solutions Architect": 849,
+  "Process Automation Specialist": 6,
+  "AI Automation Engineer": 113,
+  "Automation Engineer": 1777,
+  "Automation Specialist": 277,
+  "Business Process Analyst": 105,
+  "RPA Developer": 12,
+  "AI Analyst": 356,
+  "AI Business Analyst": 46,
+  "Business Analyst": 3059,
+  "Business Systems Analyst": 514,
+  "Product Manager, AI": 373,
+  "AI Product Owner": 54,
+  "Marketing Engineer": 94,
+  "GTM Engineer": 106,
+  "Growth Engineer": 60,
+  "Operations Engineer": 845,
+  "Content Engineer": 38,
+  "AI Solutions Engineer": 98,
+  "AI Solutions Consultant": 13,
+  "Forward Deployed Engineer": 651,
+  "Applied AI Engineer": 178,
+  "AI Developer": 442,
+  "Machine Learning Engineer": 670,
+  "AI Agent Engineer": 50,
+  "Agentic AI Engineer": 191,
+  "AI Governance Lead": 20,
+  "AI Governance Manager": 27,
+  "AI Governance Specialist": 9,
+  "AI Governance Analyst": 10,
+  "Responsible AI Lead": 1,
+  "AI Risk Manager": 12,
+  "AI Risk Analyst": 9,
+  "Model Risk Manager": 2,
+  "AI Compliance Manager": 9,
+  "AI Policy Analyst": 4,
+  "AI Ethicist": 0,
+  "Trust and Safety Analyst": 16,
+  "Healthcare Reimbursement Specialist": 1,
+  "Reimbursement Specialist": 82,
+  "Revenue Cycle Specialist": 94,
+  "Clinical Informatics Specialist": 34,
+  "Data Center Technician": 613,
+  "Commissioning Manager": 146,
+  "AI Enablement Specialist": 22,
+  "AI Enablement Manager": 39,
+  "AI Adoption Specialist": 1,
+  "AI Adoption Manager": 5,
+  "AI Adoption Lead": 11,
+  "AI Transformation Manager": 43,
+  "AI Transformation Lead": 29,
+  "AI Program Manager": 175,
+  "AI Project Manager": 44,
+  "AI Change Manager": 0,
+  "Change Manager": 265,
+  "AI Implementation Specialist": 8,
+  "AI Implementation Manager": 5,
+  "AI Implementation Consultant": 3,
+  "Implementation Manager": 320,
+  "AI Operations Manager": 52,
+  "AI Operations Specialist": 11,
+  "AI Operations Analyst": 11,
+  "AI Specialist": 432,
+  "AI Lead": 729,
+  "Head of AI": 88,
+  "Director of AI": 82,
+  "Chief AI Officer": 9,
+  "AI Content Specialist": 10,
+  "AI Content Writer": 6,
+  "AI Content Creator": 6,
+  "AI Marketing Manager": 48,
+  "AI Marketing Specialist": 17,
+  "Marketing Operations Manager": 123,
+  "Revenue Operations Manager": 117,
+  "AI Video Editor": 6,
+  "AI Video Creator": 4,
+  "AI Artist": 5,
+  "AI Designer": 79,
+  "Conversational AI Designer": 6,
+  "Prompt Engineer": 11,
+  "AI Orchestrator": 0,
+  "GEO Specialist": 5,
+  "AEO Specialist": 12,
+  "AI Search Specialist": 4,
+  "AI Quality Analyst": 12,
+  "AI Evaluator": 29,
+  "AI Evaluation Specialist": 22,
+  "AI Model Evaluator": 0,
+  "Legal Engineer": 47,
+  "Legal Researcher": 13,
+  "Knowledge Manager": 81,
+  "Learning and Development Specialist": 37,
+  "AI Instructor": 13,
+  "AI Curriculum Developer": 1,
+  "AI Recruiter": 9,
+  "AI Customer Success Manager": 9,
+  "Technical Account Manager": 221,
+  "AI Support Specialist": 18,
+  "Customer Support Specialist": 287,
+  "Data Analyst": 1835,
+  "Analytics Engineer": 317,
+  "Data Scientist": 1447,
+  "Program Manager": 6521,
+  "Technical Program Manager": 1134,
+  "Project Manager": 16354,
+  "Product Manager": 5789,
+  "Product Operations Manager": 102,
+  "AI Researcher": 88,
+  "AI Business Development": 33,
+  "AI Account Executive": 61,
+  "AI Sales Specialist": 26,
+  "AI Customer Experience Manager": 0,
+  "AI Workflow Specialist": 5,
+  "AI Systems Analyst": 18,
+  "AI Data Analyst": 70,
+  "AI Data Specialist": 23,
+  "AI Integration Specialist": 3,
+  "AI Integration Engineer": 34,
+  "No-Code Developer": 13,
+  "Chatbot Developer": 1,
+  "Performance Marketing Manager": 71,
+  "Digital Marketing Manager": 160,
+  "Growth Marketing Manager": 142,
+  "Product Marketing Manager": 704,
+  "Marketing Manager": 3549,
+  "Brand Manager": 578,
+  "Social Media Manager": 247,
+  "Marketing Analyst": 266,
+  "Email Marketing Manager": 14,
+  "Paid Media Manager": 90,
+  "Demand Generation Manager": 98,
+  "Field Marketing Manager": 210,
+  "Marketing Coordinator": 814,
+  "Copywriter": 204,
+  "Graphic Designer": 443,
+  "UX Designer": 254,
+  "Product Designer": 452,
+  "UX Researcher": 47,
+  "Community Manager": 2021,
+  "Event Manager": 393,
+  "Sales Development Representative": 879,
+  "Business Development Representative": 1025,
+  "Sales Manager": 12647,
+  "Business Development Manager": 2104,
+  "Partnerships Manager": 443,
+  "Sales Operations Manager": 203,
+  "Customer Service Representative": 8453,
+  "Customer Experience Manager": 213,
+  "Operations Manager": 8290,
+  "Operations Analyst": 1441,
+  "Business Operations Manager": 200,
+  "Chief of Staff": 247,
+  "Office Manager": 1929,
+  "Executive Assistant": 2174,
+  "Administrative Assistant": 4497,
+  "Procurement Specialist": 485,
+  "Buyer": 1854,
+  "Supply Chain Analyst": 306,
+  "Logistics Coordinator": 593,
+  "Supply Chain Manager": 814,
+  "Project Coordinator": 1398,
+  "Scrum Master": 217,
+  "Product Owner": 803,
+  "Accountant": 5124,
+  "Staff Accountant": 1215,
+  "Bookkeeper": 355,
+  "Controller": 2230,
+  "Financial Advisor": 1350,
+  "Payroll Specialist": 663,
+  "Tax Accountant": 331,
+  "Credit Analyst": 436,
+  "Compliance Analyst": 494,
+  "Compliance Officer": 312,
+  "Compliance Manager": 838,
+  "Risk Analyst": 454,
+  "Privacy Analyst": 34,
+  "Data Governance Analyst": 68,
+  "HR Generalist": 617,
+  "HR Business Partner": 607,
+  "HR Manager": 526,
+  "Learning and Development Manager": 44,
+  "Training Specialist": 720,
+  "Corporate Trainer": 25,
+  "Compensation Analyst": 233,
+  "Business Intelligence Analyst": 170,
+  "QA Analyst": 94,
+  "QA Tester": 44,
+  "Product Analyst": 392,
+  "IT Support Specialist": 362,
+  "Help Desk Technician": 162,
+  "Systems Administrator": 1037,
+  "Cybersecurity Analyst": 211,
+  "Information Security Analyst": 137,
+  "GRC Analyst": 83,
+  "IT Project Manager": 394,
+  "Technical Support Specialist": 236,
+  "Medical Coder": 153,
+  "Medical Biller": 54,
+  "Health Information Technician": 52,
+  "Clinical Research Coordinator": 693,
+  "Practice Manager": 766,
+  "Healthcare Administrator": 15,
+  "Health Informatics Specialist": 2,
+  "Electrician": 2491,
+  "HVAC Technician": 2329,
+  "Solar Installer": 51,
+  "Wind Turbine Technician": 46,
+  "Construction Project Manager": 2003,
+  "Estimator": 3072,
+  "Superintendent": 3607,
+  "Robotics Technician": 163,
+  "Controls Technician": 423,
+  "Automation Technician": 399,
+  "Commissioning Engineer": 263,
+  "Critical Facilities Technician": 45,
+  "Data Center Operations Technician": 30,
+  "New Home Sales Consultant": 95,
+  "Travel Advisor": 25,
+  "Development Manager": 4077,
+  "Major Gifts Officer": 52,
+  "Fundraising Manager": 40,
+  "Background Investigator": 38,
+  "Benefits Advisor": 30,
+  "Sustainability Specialist": 24,
+  "Sustainability Manager": 72,
+  "Workforce Development Manager": 23,
+  "Grants Manager": 112,
+  "Treasury Analyst": 163,
+  "Instructional Coach": 65,
+  "Academic Advisor": 94,
+  "Program Coordinator": 1415,
+  "Contract Manager": 343,
+  "Contracts Administrator": 139,
+  "Legal Assistant": 873,
+  "Motion Designer": 78,
+  "Content Creator": 185,
+  "Producer": 1162,
+  "Game Designer": 20,
+  "Game Producer": 5,
+  "Content Manager": 322,
+  "Senior Product Manager": 1645,
+  "Associate Product Manager": 162,
+  "Technical Product Manager": 414,
+  "Customer Support Manager": 63,
+  "Support Engineer": 1378,
+  "Data Engineer": 3493,
+  "Operations Coordinator": 1301,
+  "Process Improvement Specialist": 33,
+  "Business Process Manager": 69,
+  "Quality Manager": 2009,
+  "Trust and Safety Specialist": 6,
+  "Content Moderator": 7,
+  "Localization Specialist": 13,
+  "Research Analyst": 496,
+  "Market Research Analyst": 20,
+  "Insights Analyst": 102,
+  "Vendor Manager": 123,
+  "Category Manager": 524,
+  "E-commerce Manager": 346,
+  "Ecommerce Specialist": 35,
+  "Merchandiser": 5994,
+  "Store Manager": 12217,
+  "Call Center Supervisor": 43,
+  "Customer Success Associate": 65,
+  "Account Coordinator": 269,
+  "Collections Specialist": 321,
+  "Loan Processor": 83,
+  "Underwriter": 826,
+  "Claims Adjuster": 534,
+  "Insurance Agent": 1069,
+  "Real Estate Agent": 1080,
+  "Property Manager": 1925,
+  "Art Director": 254,
+  "Technical Artist": 14,
+  "Narrative Designer": 2,
+  "Creative Operations Manager": 23,
+  "Brand Designer": 89,
+  "Creative Director": 362,
+  "Game Writer": 0,
+  "Level Designer": 81,
+  "Medical Assistant": 14839,
+  "Pharmacy Technician": 12107,
+  "Registered Nurse": 43167,
+  "Nurse Practitioner": 7056,
+  "Physical Therapist": 20936,
+  "Home Health Aide": 2095,
+  "Medical Scribe": 199,
+  "Health Information Specialist": 146,
+  "Sales Representative": 13430,
+  "Customer Service Manager": 921,
+  "Warehouse Supervisor": 982,
+  "Production Supervisor": 2207,
+  "Maintenance Technician": 11768,
+  "Industrial Electrician": 266,
+  "Lineman": 464,
+  "Welder": 2222,
+  "CNC Machinist": 983,
+  "Mechatronics Technician": 133,
+  "Solar Technician": 151,
+  "Energy Analyst": 126,
+  "Security Analyst": 719,
+  "SOC Analyst": 86,
+  "Network Engineer": 1785,
+  "Cloud Engineer": 1474,
+  "DevOps Engineer": 933,
+  "Software Engineer": 10947,
+  "Data Entry Clerk": 109,
+  "Receptionist": 4446,
+  "Teacher": 16085,
+  "Substitute Teacher": 1242,
+  "Paraprofessional": 1592,
+  "School Counselor": 331,
+  "Curriculum Specialist": 38,
+  "Learning Designer": 37,
+  "Enablement Manager": 349,
+  "Sales Enablement Manager": 82,
+  "Digital Marketing Specialist": 136,
+  "Marketing Specialist": 1173,
+  "SEO Manager": 54,
+  "Social Media Specialist": 125,
+  "Communications Manager": 646,
+  "Public Relations Manager": 59,
+  "Customer Onboarding Specialist": 15,
+  "Support Operations Manager": 71,
+  "Deal Desk Analyst": 29,
+  "Procurement Manager": 667,
+  "Transportation Coordinator": 199,
+  "Dispatcher": 1149,
+  "Fleet Manager": 292,
+  "Quality Assurance Specialist": 364,
+  "Regulatory Affairs Specialist": 103,
+  "Clinical Research Associate": 225,
+  "Lab Technician": 1366,
+  "Environmental Health and Safety Manager": 75,
+  "Facilities Manager": 1060,
+  "Project Engineer": 3873,
+  "Field Engineer": 2428,
+  "Controls Engineer": 1443,
+  "Electrical Engineer": 4425,
+  "Mechanical Engineer": 3863,
+  "People Operations Manager": 79,
+  "Talent Acquisition Specialist": 513,
+  "HR Coordinator": 310,
+  "Payroll Manager": 298,
+  "Accounts Receivable Specialist": 380,
+  "Customer Experience Specialist": 147,
+  "IT Manager": 1249,
+  "Product Marketing Specialist": 41,
+  "UX Writer": 7,
+  "Product Operations Specialist": 12,
+  "Program Analyst": 831,
+  "Management Analyst": 1283,
+  "Policy Analyst": 152,
+  "Grant Writer": 44,
+  "Volunteer Coordinator": 128,
+  "Case Worker": 191,
+  "Urban Planner": 12,
+  "Sustainability Analyst": 16,
+  "ESG Analyst": 9,
+  "Energy Auditor": 25,
+  "EV Technician": 66,
+  "Battery Technician": 359,
+  "Semiconductor Technician": 40,
+  "Process Technician": 467,
+  "Manufacturing Technician": 1124,
+  "Quality Inspector": 1255,
+  "Supply Chain Planner": 72,
+  "Operations Supervisor": 2101,
+  "Partner Manager": 664,
+  "Technical Recruiter": 309,
+  "Sourcer": 116,
+  "Executive Recruiter": 86,
+  "Caregiver": 9913,
+  "Personal Care Aide": 476,
+  "Physical Therapist Assistant": 2731,
+  "Occupational Therapy Assistant": 1463,
+  "Phlebotomist": 4215,
+  "Dental Assistant": 3279,
+  "Sterile Processing Technician": 598,
+  "Surgical Technologist": 1607,
+  "Behavior Technician": 5341,
+  "Registered Behavior Technician": 2927,
+  "Psychiatric Technician": 250,
+  "Certified Nursing Assistant": 5548,
+  "Patient Care Technician": 3955,
+  "Medical Records Specialist": 102,
+  "Field Marketing Representative": 135,
+  "Logistician": 54,
+  "Industrial Maintenance Mechanic": 117,
+  "Industrial Mechanic": 216,
+  "Millwright": 321,
+  "Plumber": 890,
+  "Diesel Technician": 1122,
+  "Diesel Mechanic": 1695,
+  "Aircraft Mechanic": 291,
+  "Avionics Technician": 122,
+  "Lineworker": 26,
+  "Truck Driver": 6253,
+  "CDL Driver": 11297,
+  "Delivery Driver": 11350,
+  "Substation Technician": 40,
+  "Commissioning Technician": 110,
+  "Critical Facilities Engineer": 38,
+  "Low Voltage Technician": 203,
+  "Fiber Technician": 142,
+  "Elevator Technician": 11,
+  "Automotive Technician": 3772,
+  "Machine Operator": 3333,
+  "Mental Health Technician": 316,
+  "Community Health Worker": 319,
+  "Peer Support Specialist": 365,
+  "Loan Officer": 685,
+  "Mortgage Loan Processor": 19,
+  "Leasing Consultant": 1206,
+  "Software Developer": 924,
+  "Full Stack Developer": 600,
+  "Full Stack Engineer": 1090,
+  "Backend Engineer": 440,
+  "Backend Developer": 85,
+  "Frontend Developer": 51,
+  "Frontend Engineer": 89,
+  "Front End Developer": 85,
+  "Web Developer": 227,
+  "Mobile Developer": 63,
+  "iOS Developer": 35,
+  "Android Developer": 58,
+  "Application Developer": 465,
+  "Java Developer": 561,
+  ".NET Developer": 272,
+  "Python Developer": 175,
+  "Site Reliability Engineer": 426,
+  "Platform Engineer": 1744,
+  "Cloud Architect": 467,
+  "Network Administrator": 375,
+  "Database Administrator": 286,
+  "Systems Engineer": 6183,
+  "Embedded Software Engineer": 579,
+  "Software Architect": 197,
+  "Engineering Manager": 3795,
+  "Software Engineering Manager": 394,
+  "Civil Engineer": 1689,
+  "Industrial Engineer": 842,
+  "Process Engineer": 2303,
+  "Licensed Practical Nurse": 7135,
+  "Social Worker": 3318,
+  "Pharmacist": 6396,
+  "Dental Hygienist": 1452,
+  "Security Officer": 13499,
+  "Salesforce Developer": 191,
+  "ServiceNow Developer": 156,
+  "Systems Analyst": 1468,
+  "Security Engineer": 2287,
+  "Accounts Payable Clerk": 175,
+  "Accounting Clerk": 275,
+  "Billing Clerk": 70,
+  "Payroll Clerk": 74,
+  "Customer Service Agent": 537,
+  "Call Center Agent": 132,
+  "Call Center Representative": 424,
+  "Customer Service Associate": 6035,
+  "Office Assistant": 1858,
+  "Office Administrator": 589,
+  "Front Desk Receptionist": 488,
+  "Medical Receptionist": 1175,
+  "Cashier": 10528,
+  "Sales Associate": 30433,
+  "Retail Sales Associate": 12117,
+  "Warehouse Associate": 5108,
+  "Bank Teller": 109,
+  "Teaching Assistant": 328
+ }
+}

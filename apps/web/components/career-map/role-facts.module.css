@@ -1,0 +1,163 @@
+/* Role-card facts (posted title labels, count line, job-search buttons, details).
+   rm- tokens only; shared by the map result page and the dashboard map. */
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.moveLabel,
+.reachLabel {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1.5px solid var(--rm-hairline);
+  background: var(--rm-surface);
+  color: var(--rm-ink);
+}
+.moveLabel {
+  border-color: var(--rm-green);
+  background: var(--rm-green-wash);
+  color: var(--rm-green-deep);
+}
+.reachLabel {
+  border-color: var(--rm-border);
+  color: var(--rm-body);
+}
+
+.countBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.count {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+}
+.small {
+  font-weight: 400;
+  color: var(--rm-body);
+}
+.method {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--rm-muted);
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.searchLabel {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-ink);
+  overflow-wrap: anywhere;
+}
+.searchTitle {
+  font-weight: 600;
+}
+.searchButtons,
+.searchButtonsCompact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.searchButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  text-decoration: none;
+}
+.searchButton:hover {
+  border-color: var(--rm-green-deep);
+  background: var(--rm-green-wash);
+}
+.searchButtonsCompact .searchButton {
+  min-height: 30px;
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+}
+.searchOthers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.searchOther {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.searchOtherTitle {
+  font-size: 0.875rem;
+  color: var(--rm-body);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.barrier,
+.also,
+.legacy {
+  margin: 0;
+  color: var(--rm-body);
+  overflow-wrap: anywhere;
+}
+.barrierLabel,
+.alsoLabel {
+  font-weight: 600;
+  color: var(--rm-ink);
+}
+.legacy {
+  font-size: 0.8125rem;
+  color: var(--rm-muted);
+}
+.about {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+}
+
+/* 44px tap targets on phones. */
+@media (max-width: 640px) {
+  .searchButton,
+  .searchButtonsCompact .searchButton,
+  .about {
+    min-height: 44px;
+  }
+  .searchButton,
+  .searchButtonsCompact .searchButton {
+    padding-inline: 14px;
+  }
+  .searchButtons .searchButton {
+    flex: 1 1 0;
+    min-width: 88px;
+  }
+}

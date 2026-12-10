@@ -74,8 +74,9 @@ beforeEach(() => {
 describe("/dashboard/map view", () => {
   test("renders the new title, fit, route map, translations with quotes, alternates and gaps", () => {
     const html = renderToStaticMarkup(createElement(RouteCareerMapView, { value, statuses: allEmpty }));
-    expect(html).toContain("Your new title:");
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Your top match:");
+    expect(html).toContain('data-testid="dashboard-map-primary-facts"');
+    expect(html).toContain("Marketing Manager");
     expect(html).toContain("Strong fit");
     expect(html).toContain("Backed by 4 lines of what you wrote");
     expect(html).toContain("Each row starts with a line from what you wrote.");
@@ -89,13 +90,23 @@ describe("/dashboard/map view", () => {
     expect(html).not.toContain(">Now<");
     expect(html).toContain("not something you already do");
     expect(html).toContain("“Planned 4 global game launches”");
-    expect(html).toContain("Builds AI launch workflows");
+    expect(html).toContain("Planning go-to-market launches");
     expect(html).toContain("A launch plan is a sequence of briefs, assets and approvals.");
-    expect(html).toContain("Lifecycle Automation Lead");
-    expect(html).toContain("AI Content Strategist");
-    expect(html).toContain("A workflow that runs without you, built in an automation tool");
+    expect(html).toContain("Marketing Operations Manager");
+    expect(html).toContain("Product Marketing Manager");
+    expect(html).toContain("Lifecycle work in a marketing automation platform, shown somewhere a stranger can open");
     expect(html).toContain("starting hypothesis");
     expect(html).toContain("not a hiring prediction");
+  });
+
+  test("the 'Backed by' count matches the quoted lines in the translation list beneath it", () => {
+    const quotedRows = (html: string) => (html.match(/class="rm-translation__before"><span class="rm-sr-only">[^<]*<\/span>“/g) ?? []).length;
+    const html = renderToStaticMarkup(createElement(RouteCareerMapView, { value, statuses: allEmpty }));
+    expect(html).toContain(`Backed by ${quotedRows(html)} lines of what you wrote`);
+    // The same line quoted on two rows is one line of what you wrote.
+    const repeated = { ...value, map: { ...value.map, translations: [value.map.translations[0], { ...value.map.translations[1], evidence: value.map.translations[0].evidence }] } };
+    const repeatedHtml = renderToStaticMarkup(createElement(RouteCareerMapView, { value: repeated, statuses: allEmpty }));
+    expect(repeatedHtml).toContain("Backed by 1 line of what you wrote");
   });
 
   test("a map drawn from an uploaded file says résumé", () => {
@@ -114,7 +125,7 @@ describe("/dashboard/map view", () => {
     expect(html).toContain("2. Voice model");
     expect(html).toContain("3. Build log");
     expect(html).toContain("maya-voice, tuned on your launch emails");
-    expect(html).toContain("“I turned our launch checklist into one agent workflow”");
+    expect(html).toContain("“I rebuilt our launch email flow as one documented automation”");
     expect(html).toContain('href="/map/tok_example"');
     expect(html).toContain("Copy link");
   });
@@ -276,7 +287,7 @@ describe("Your route card", () => {
     const html = renderToStaticMarkup(createElement(YourRouteCard, { data: { map: { status: "ok", value }, statuses: { ...allEmpty, site: { state: "live", summary: "" } } } }));
     expect(html).toContain('class="rm"');
     expect(html).toContain("Senior Marketing Manager");
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Marketing Manager");
     expect(html).toContain("rm-dot--arrived");
     expect(html).toContain("Tune your voice model on your writing");
     expect(html).toContain("Add 5 writing samples to tune it.");

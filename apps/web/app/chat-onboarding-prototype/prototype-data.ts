@@ -1,5 +1,6 @@
 import { CAREER_PATHS } from "@aitutor/shared";
 import type { GoalType, SituationStatus } from "@aitutor/shared";
+import { indefiniteArticle } from "@/lib/indefinite-article";
 
 export type CareerPathId = (typeof CAREER_PATHS)[number]["id"];
 export type YearsExperience = "0-1" | "1-3" | "3-5" | "5-10" | "10+";
@@ -354,7 +355,7 @@ function goalNarrative(goal: GoalType) {
 function buildProjectIdea(notes: OnboardingNotes, primaryPath: (typeof CAREER_PATHS)[number]) {
   const topGoal = notes.selectedGoals[0] ?? "upskill_current_job";
   const role = notes.jobTitle || notes.careerCategoryLabel || primaryPath.name;
-  return `Build a ${role.toLowerCase()} workflow that uses ${primaryPath.modules[0]} and ${primaryPath.modules[1] ?? primaryPath.modules[0]} to improve ${
+  return `Build ${indefiniteArticle(role)} ${role.toLowerCase()} workflow that uses ${primaryPath.modules[0]} and ${primaryPath.modules[1] ?? primaryPath.modules[0]} to improve ${
     goalNarrative(topGoal)
   }.`;
 }

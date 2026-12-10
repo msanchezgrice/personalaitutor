@@ -1,33 +1,46 @@
 import "server-only";
 
 import {
-  ALL_CAREER_MAP_TITLES,
   CAREER_MAP_FITS,
-  CAREER_MAP_LINES,
-  CAREER_MAP_TITLES,
-  buildCandidateRolesPromptBlock,
-  buildCareerMapSearchQuery,
-  buildRoleDiversityRules,
   careerMapSchema,
   careerMapTranslationSchema,
-  getBroadCareerRole,
+  checkClaimWords,
+  deriveCareerMapMoveType,
+  displayHeadline,
+  findFamilyByTitle,
+  getFamily,
+  guardResumeUpdate,
+  isCareerMapTitleIdAllowed,
   isEvidenceGrounded,
   isShortOneLineCareerMapInput,
   normalizeForGrounding,
-  selectCandidateRolesForBackground,
+  LEGACY_CAREER_MAP_TITLES,
+  resolveCareerMapPostedTitle,
+  resolveFamilyId,
   type CareerMap,
-  type CareerMapSearchQuery,
   type CareerMapTranslation,
   type GeneratedCareerMap,
+  type ResumeUpdateVocabularyEntry,
 } from "@aitutor/shared";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import {
+  applyRoleGates,
+  buildCandidateFamiliesPromptBlock,
+  buildMatchContext,
+  sameTitleProblem,
+  selectCareerMapCandidates,
+} from "./matching";
 
 /**
  * Career map generation: résumé text in, a validated `CareerMap` out.
  *
- * Pipeline: prompt (catalog + JSON shape + grounding rules, résumé delimited
- * as untrusted data) -> tolerant JSON parse -> per-translation validation and
- * grounding filter (verbatim evidence, no invented numbers) -> full zod parse.
+ * Pipeline: prompt (candidate role families from the real-title catalog +
+ * JSON shape + grounding rules, résumé delimited as untrusted data) -> tolerant
+ * JSON parse -> per-translation validation and grounding filter (verbatim
+ * evidence, no invented numbers, résumé-updater guards) -> role gates in code
+ * (same title kept, stretch/advanced primaries demoted, posted title and move
+ * type set) -> full zod parse.
  * If the first answer fails, we retry once with a stricter instruction that
  * names what went wrong. Still failing:
  *   - the model says the text is not about work, or returns no translations
@@ -47,7 +60,8 @@ export const CAREER_MAP_WHAT_COUNTED_MAX_CHARS = 240;
 export const CAREER_MAP_WHAT_COUNTED_MIN_WORDS = 3;
 const MAX_TRANSLATIONS = 6;
 const REQUIRED_ALTERNATES = 3;
-const GENERIC_OPS_PAIR = ["ai-operations-lead", "ai-automation-specialist"] as const;
+/** Output budget: 4 roles + up to 6 translations with the three résumé-updater fields. Was 3400 before those fields. */
+export const CAREER_MAP_MAX_OUTPUT_TOKENS = 4500;
 
 export const CAREER_MAP_UNGROUNDED_ERROR = "CAREER_MAP_INVALID_OUTPUT:UNGROUNDED";
 /** The text is not about work (a recipe, lyrics, a question...). Never retried. */
@@ -63,13 +77,6 @@ export function prepareCareerMapInput(inputText: string): string {
     .trim();
 }
 
-function catalogTable(): string {
-  const lineLabel = new Map(CAREER_MAP_LINES.map((line) => [line.id, line.label] as const));
-  return CAREER_MAP_TITLES.map(
-    (entry) => `${entry.id} | ${entry.title} | ${lineLabel.get(entry.line) ?? entry.line} | ${entry.blurb}`,
-  ).join("\n");
-}
-
 const JSON_SHAPE = `{
   "inputKind": "work" | "not_work",    // see rule 0
   "person": {
@@ -79,27 +86,30 @@ const JSON_SHAPE = `{
     "yearsExperience": string | null   // only a duration the text itself states, e.g. "7 years" when the text says "7 years"; null otherwise, and never worked out from dates (max 24 chars)
   },
   "primary": {
-    "titleId": string,                 // an id from the catalog
+    "titleId": string,                 // a [id] from CANDIDATE ROLE FAMILIES
+    "postedTitle": string,             // one of that family's postedTitle options, copied exactly
     "fit": "strong" | "good" | "stretch",
     "summary": string,                 // 1-2 sentences on why their work points to this title, written as direction (20-320 chars)
-    "whatCounted": [string],           // REQUIRED: 1 to 4 exact verbatim quotes (3 to 20 words each, max 240 chars) from the text that drove this role match
-    "searchQueries": [string]          // REQUIRED: 2 to 3 clean suggested LinkedIn/Indeed job-search query strings (3-80 chars, no URLs, no salary figures)
+    "whatCounted": [string]            // REQUIRED: 1 to 4 exact verbatim quotes (3 to 20 words each, max 240 chars) from the text that drove this role match
   },
-  "alternates": [                      // REQUIRED: exactly 3 distinct roles, different from primary and from each other (4 roles total across >= 2 lines)
+  "alternates": [                      // REQUIRED: exactly 3 distinct families, different from primary and from each other
     {
       "titleId": string,
+      "postedTitle": string,
       "fit": "strong" | "good" | "stretch",
       "reason": string,                // when this one is the better pick for them (12-260 chars)
-      "whatCounted": [string],         // REQUIRED: 1 to 3 exact verbatim quotes (3 to 20 words each, max 240 chars) from the text that drove this alternate match
-      "searchQueries": [string]        // REQUIRED: 2 to 3 clean suggested LinkedIn/Indeed job-search query strings (3-80 chars, no URLs, no salary figures)
+      "whatCounted": [string]          // REQUIRED: 1 to 3 exact verbatim quotes (3 to 20 words each, max 240 chars) from the text that drove this alternate match
     }
   ],
   "translations": [                    // 3 to 6 items; empty when inputKind is "not_work"
     {
       "before": string,                // what they did, in plain words (4-110 chars)
       "evidence": string,              // an exact quote from one line of the text (3 to 20 words, 4-240 chars)
-      "now": string,                   // the destination skill as a gerund phrase of 3 to 7 words, e.g. "Building AI launch workflows" (max 60 chars)
-      "explanation": string            // 1-2 sentences on why the old work is groundwork for the new skill (12-260 chars)
+      "now": string,                   // where the work goes, as a gerund phrase of 3 to 7 words, e.g. "Planning go-to-market launches" (max 60 chars)
+      "explanation": string,           // 1-2 sentences on why the old work is groundwork for the new skill (12-260 chars)
+      "postedAs": string,              // OPTIONAL: one "postedAs" phrase from the task vocabulary of the four families you chose, copied exactly; omit when none fits
+      "updatedBullet": string,         // OPTIONAL: the quoted line rewritten in current wording, same facts only (8-160 chars); omit when you cannot
+      "expectedTool": string           // OPTIONAL: one tool from that vocabulary's expectedTools lists, copied exactly; omit when none fits
     }
   ],
   "gaps": [                            // 2 to 4 items
@@ -115,17 +125,23 @@ const JSON_SHAPE = `{
 /** proofPlan.site.summary must describe the page to come, never the person. */
 export const CAREER_MAP_SITE_SUMMARY_PREFIX = "A page that shows";
 
+const ROLE_RULES = [
+  "ROLE RULES (mandatory):",
+  "- Return exactly 4 different role families: 1 primary + 3 alternates, each a [id] from CANDIDATE ROLE FAMILIES. Never invent an id or a title. Four different jobs, not four seniority levels of one job.",
+  "- postedTitle is copied exactly from that family's postedTitle options. Prefer the option closest to the person's own wording when it fits; otherwise the first option.",
+  "- Every role must be justified by a quote from the person's input. If you cannot quote evidence for a role, pick a different candidate.",
+  "- Never state salaries, pay ranges, openings or demand.",
+].join("\n");
+
 export function buildCareerMapPrompt(input: { inputText: string; problems?: string[] }): string {
   const resume = prepareCareerMapInput(input.inputText);
-  const candidateRoles = selectCandidateRolesForBackground(resume, 10);
-  const diversityRulesBlock = buildRoleDiversityRules();
-  const candidateRolesBlock = buildCandidateRolesPromptBlock(candidateRoles).replace(
-    /^(\d+\.\s+\[([a-z0-9-]+)\][^\n]+)/gm,
-    (line, _full, slug: string) => {
-      const roleLine = TITLE_BY_ID.get(slug)?.line;
-      return roleLine ? `${line} (line: ${roleLine})` : line;
-    },
-  );
+  const context = buildMatchContext(resume);
+  const candidates = selectCareerMapCandidates(resume, context);
+  const candidateBlock = buildCandidateFamiliesPromptBlock(candidates, resume);
+  const ownTitle = context.ownTitleFamilyId ? candidates.find((entry) => entry.family.id === context.ownTitleFamilyId) : undefined;
+  const ownTitleNote = ownTitle
+    ? `\nSAME TITLE: the person's title is still posted as "${displayHeadline(ownTitle.family) ?? ownTitle.family.headline}" ([${ownTitle.family.id}]). That family MUST be one of the four roles. Do not rename a job that has not been renamed; a product manager is usually still a Product Manager. When most of their work is that job, make it the primary: the card says the title is still the title and the work under it changed.\n`
+    : "";
   const retryBlock = input.problems?.length
     ? [
         "",
@@ -133,10 +149,11 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
         ...input.problems.slice(0, 8).map((problem) => `- ${problem}`),
         "Fix every one of them. Be stricter this time:",
         "- Copy each evidence and whatCounted string exactly as it appears in the text: same words, same order, same spelling. Pick a short span (3 to 16 words, max 240 characters) inside a single line. Never paraphrase, merge lines, use an ellipsis, or quote a single word.",
-        "- Every role card (primary AND all 3 alternates) MUST include at least 1 verbatim whatCounted quote of 3+ words (<= 240 chars) and 2 to 3 clean searchQueries strings.",
+        "- Every role card (primary AND all 3 alternates) MUST include at least 1 verbatim whatCounted quote of 3+ words (<= 240 chars) and a postedTitle copied from that family's options.",
         "- Before you answer, check every evidence and whatCounted string against the text. Drop any translation you cannot back with an exact quote.",
         "- Use only numbers that appear in the text. Do not compute durations, totals or percentages. Never include pay or salary ranges.",
-        "- Use only titleId values from CANDIDATE ROLES (the [slug] values) or CORE TITLE CATALOG (the id column): FOUR different ones across primary + 3 alternates, spanning at least 2 distinct lines (e.g. growth + product, or evals + operations). Never pair both ai-operations-lead and ai-automation-specialist.",
+        "- Use only titleId values from CANDIDATE ROLE FAMILIES: FOUR different ones across primary + 3 alternates.",
+        "- In every translation's now and updatedBullet: no AI word and no led/managed/owned/headed/built/automated/launched/scaled unless the quoted line itself has it.",
         "- Write primary.summary, alternates[].reason, every explanation and every proofPlan field as direction (\"Your X is the groundwork for Y\", \"This carries over to ...\"). Never say or imply that the person already uses AI, already holds the new title or already does the new work.",
         `- proofPlan.site.summary starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}".`,
         "",
@@ -144,23 +161,20 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     : "";
 
   const conciseNote = isShortOneLineCareerMapInput(resume)
-    ? "\nCONCISE INPUT RULE: The person gave a brief 1-line summary. Still build a complete 4-role Career Map (primary + 3 distinct alternates across >= 2 lines), 2 to 4 grounded translations quoting distinct contiguous 3 to 12 word spans from the text (overlapping spans from the same line are fine), and at least 1 verbatim 3+ word quote in every role card's whatCounted.\n"
+    ? "\nCONCISE INPUT RULE: The person gave a brief 1-line summary. Still build a complete 4-role Career Map (primary + 3 distinct alternates), 2 to 4 grounded translations quoting distinct contiguous 3 to 12 word spans from the text (overlapping spans from the same line are fine), and at least 1 verbatim 3+ word quote in every role card's whatCounted.\n"
     : "";
 
   return [
-    "You are the career analyst behind a free career map. A person tells you what they did before (a résumé, or a description of their last job). You map that work to FOUR distinct AI-era job titles from the candidate roles and catalog below (1 primary + 3 alternates), and you back every single role and claim with their own words. The new titles are directions they can grow into, not jobs they already do.",
+    "You are the career analyst behind a free career map. A person tells you what they did before (a résumé, or a description of their last job). You map that work to FOUR distinct role families from the candidates below (1 primary + 3 alternates). Every title is one employers actually post. Some jobs keep their title and only the work under it changes; others lead to a different posted title. You back every single role and claim with their own words. Titles other than their own are directions they can grow into, not jobs they already do.",
     "",
     "Return STRICT JSON only: one object, no markdown fences, no commentary. Use exactly this shape (the // notes are guidance, do not include them):",
     JSON_SHAPE,
     "",
-    diversityRulesBlock,
+    ROLE_RULES,
     "",
-    candidateRolesBlock,
+    candidateBlock,
+    ownTitleNote,
     conciseNote,
-    "",
-    "CORE TITLE CATALOG (also valid titleId values; prefer CANDIDATE ROLES above whenever the person's industry matches). Never invent an id or a title.",
-    "id | title | line | what the job is",
-    catalogTable(),
     "",
     "In these rules, \"the text\" means the RESUME block at the end of this prompt.",
     "",
@@ -171,22 +185,26 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     "1. translations[].evidence and whatCounted[] are copied character for character from the text: one contiguous span from a single line, 3 to 20 words, max 240 characters. Never quote a 1-word or 2-word fragment in whatCounted. Do not paraphrase, fix typos, change capitalisation, join two lines or use \"...\".",
     "2. Each translation quotes a different part of the text and names a different skill. Give 3 to 6; prefer the strongest 4. If the text is short, quote short 3+ word fragments of it (for example three separate tasks from one paragraph). Also include whatCounted (at least 1 exact 3+ word quote, up to 4 on primary and up to 3 on each alternate) on EVERY role card showing which lines drove each match.",
     "3. translations[].before restates the quoted work in plain words, using only facts in that quote. Do not promote the person's role beyond the quote: write \"owns\", \"leads\", \"heads\" or \"manages\" only if the quote says so.",
-    "4. translations[].now names the destination skill as a gerund phrase of 3 to 7 words, e.g. \"Building AI launch workflows\" or \"Writing model test cases\". It is where the work can go, never a present-tense statement about the person (not \"Runs ...\", \"Owns ...\", \"Leads ...\"). No numbers.",
+    "4. translations[].now names where that work goes, in the wording postings use now, as a gerund phrase of 3 to 7 words, e.g. \"Planning go-to-market launches\" or \"Reconciling accounts in the ERP\". It never states something about the person (not \"Runs ...\", \"Owns ...\"). No numbers. No AI word (AI, machine learning, LLM, prompts, generative...) unless the quoted line has one. No led/leading, managed/managing, owned, headed, built/building, automated/automating, launched/launching or scaled/scaling unless the quoted line uses that verb.",
     "5. translations[].explanation says, specifically for this person, why that old work is groundwork for the new skill: what part of the old job carries over. No generic praise.",
     "",
-    "HONESTY RULES:",
-    "6. Never invent employers, products, tools, numbers, team sizes, dates, results, pay ranges or credentials. Name a tool, company or product only if the text names it.",
-    "7. Every number you write in before, now, explanation, primary.summary, alternates[].reason or searchQueries must appear in the text. Do not turn date ranges into durations anywhere (write \"years of\", not \"7 years of\"), and never write a number of years the text does not state, in digits or in words.",
-    "8. person.displayName: only a name the text clearly gives (usually the first line of a résumé). Otherwise null. person.yearsExperience: only when the text itself states the duration in years (for example \"7 years\" or \"seven years of experience\"); copy that duration. Never add up dates or date ranges. Otherwise null.",
-    "9. Direction, not achievement: primary.summary, alternates[].reason, translations[].explanation and every proofPlan field must never say or imply that the person already uses AI, already holds the new title or already does the new work, unless the text itself says so. Write them as direction: \"Your X is the groundwork for Y\", \"This carries over to ...\". Never \"You run AI ...\", \"You use AI to ...\", \"your work is now ...\" or \"now enhanced with AI\".",
+    "RÉSUMÉ UPDATER (optional fields on each translation; omit any you are unsure of):",
+    "R1. postedAs is one \"postedAs\" phrase, copied exactly, from the task vocabulary of the four families you chose, for the same task as the quoted line. expectedTool is one tool copied exactly from that vocabulary's expectedTools. Nothing outside those lists.",
+    "R2. updatedBullet rewrites the quoted line in current wording and changes wording only. Keep at least half of its words and every number the line states, and swap in the current term for the task (the postedAs wording or its key words) where it names what the line describes. If the line already uses the current term, omit updatedBullet. Do not add a tool, a number, a scope, a team size, a seniority, an outcome or AI use the line does not state. No led/managed/owned/headed/built/automated/launched/scaled unless the line uses that verb.",
+    "R3. expectedTool is what postings expect for that task. It is never something the person used, and no other field may say they used it.",
     "",
-    "CHOOSING & ANTI-COLLAPSE ROLE DIVERSITY:",
-    "10. primary.titleId is the catalog title the quoted work supports best. fit is \"strong\" when most of their work carries over directly, \"good\" when it carries over with one or two clear gaps, \"stretch\" when only part of it does. primary.whatCounted MUST list 1 to 4 exact 3+ word quotes from the text that drove this top match.",
-    "11. alternates are the next THREE best distinct catalog titles (4 distinct roles total with primary). Each reason starts with when it is the better pick, e.g. \"Fits if you would rather ...\", and names which part of their work it leans on. Each alternate MUST include fit, whatCounted (1 to 3 exact 3+ word quotes), and searchQueries (2 to 3 clean LinkedIn/Indeed search query strings).",
-    "12. ANTI-GENERIC-COLLAPSE: Never lazily default to ai-operations-lead or ai-automation-specialist as catch-all titles for non-tech backgrounds, and NEVER include both ai-operations-lead and ai-automation-specialist in the same map. Your 4 roles MUST span at least 2 distinct catalog lines (growth, product, evals, operations, creative). Match the person's real domain work precisely: e.g., maintenance/reliability/field engineering -> ai-solutions-architect, forward-deployed-engineer, ai-quality-lead, agent-ops-lead, ai-environment-designer; fraud/risk/investigation/compliance -> ai-policy-analyst, model-evaluator, ai-quality-lead, annotation-program-lead, ai-trainer; disaster case management/healthcare scheduling/service intake -> knowledge-ops-lead, conversation-designer, ai-support-ops-lead, ai-enablement-lead, ai-product-manager; retail/store/district ops -> ai-enablement-lead, ai-support-ops-lead, revops-automation-lead, ai-product-manager, agent-ops-lead; finance/underwriting/accounting -> finance-automation-analyst, ai-policy-analyst, model-evaluator, revops-automation-lead.",
-    "13. searchQueries: For primary and each alternate, include 2 to 3 concise, realistic job-search query strings (3 to 80 chars, e.g. \"AI Quality Lead compliance\" or \"Knowledge Operations Lead healthcare\") that a job seeker can run on LinkedIn or Indeed. Do NOT include URLs, salary ranges, or claims of live openings.",
-    "14. gaps are what the new title needs that the text does not show yet, usually missing proof (something public, something built, a way to check AI output). closeWith is one concrete thing they can do.",
-    `15. proofPlan: site.headline is their new title plus who they would do it for, based on their old field. site.summary describes what the page WILL show and starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}". model.name is a short lowercase slug ending in -voice, from their first name when given, else from their old role (e.g. "maya-voice", "qa-voice"). The model is a voice model tuned on the person's own WRITING, so model.sampleType is always a kind of written text their old job produced, per the text (e.g. "launch emails", "bug reports", "incident reports", "shift handoff notes"); never images, designs, audio or code. model.summary starts with "Paste" and tells them what to paste: 10 or more samples of that writing. The model is tuned in context from those samples; never say it is trained, retrained or fine-tuned. buildLog.firstPostTitle is a first-person title for a first project that closes their biggest gap.`,
+    "HONESTY RULES:",
+    "6. Never invent employers, products, tools, numbers, team sizes, dates, results, pay ranges or credentials. Name a tool, company or product only if the text names it (expectedTool is the one exception, and only from the vocabulary).",
+    "7. Every number you write in before, now, explanation, updatedBullet, primary.summary or alternates[].reason must appear in the text. Do not turn date ranges into durations anywhere (write \"years of\", not \"7 years of\"), and never write a number of years the text does not state, in digits or in words.",
+    "8. person.displayName: only a name the text clearly gives (usually the first line of a résumé). Otherwise null. person.yearsExperience: only when the text itself states the duration in years (for example \"7 years\" or \"seven years of experience\"); copy that duration. Never add up dates or date ranges. Otherwise null.",
+    "9. Direction, not achievement: primary.summary, alternates[].reason, translations[].explanation and every proofPlan field must never say or imply that the person already uses AI, already holds a new title or already does the new work, unless the text itself says so. Write them as direction: \"Your X is the groundwork for Y\", \"This carries over to ...\". Never \"You run AI ...\", \"You use AI to ...\", \"your work is now ...\" or \"now enhanced with AI\".",
+    "",
+    "CHOOSING:",
+    "10. primary.titleId is the family the quoted work supports best. fit is \"strong\" when most of their work carries over directly, \"good\" when it carries over with one or two clear gaps, \"stretch\" when only part of it does. primary.whatCounted MUST list 1 to 4 exact 3+ word quotes from the text that drove this top match.",
+    "11. alternates are the next THREE best distinct families. Each reason starts with when it is the better pick, e.g. \"Fits if you would rather ...\", and names which part of their work it leans on. Each alternate MUST include fit, postedTitle and whatCounted (1 to 3 exact 3+ word quotes).",
+    "12. REACH: a family marked \"may be primary: no\" can only be an alternate (a later step). A stretch family that names a base job is primary only when the text shows that base job and, for AI families, AI or machine-learning work. Use at most one advanced family per map, not counting a family whose title the person has held. Do not prefer an AI-prefixed version of a job over the job itself when the text never mentions AI work.",
+    "13. gaps are what the chosen titles need that the text does not show yet, usually missing proof (something public, something built, a tool postings expect). closeWith is one concrete thing they can do. Never list as a gap something the text already shows the person doing: if they wrote requirements documents, writing one is not a gap; if they name a tool, that tool is not a gap. When the top match is the title they already hold, gaps are what postings for that title now expect that the text does not show (a current tool, a newer way of doing the task, or proof a stranger can open), not the basics of the job.",
+    `14. proofPlan: site.headline is their title plus who they would do it for, based on their old field. site.summary describes what the page WILL show and starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}". model.name is a short lowercase slug ending in -voice, from their first name when given, else from their old role (e.g. "maya-voice", "qa-voice"). The model is a voice model tuned on the person's own WRITING, so model.sampleType is always a kind of written text their old job produced, per the text (e.g. "launch emails", "bug reports", "incident reports", "shift handoff notes"); never images, designs, audio or code. model.summary starts with "Paste" and tells them what to paste: 10 or more samples of that writing. The model is tuned in context from those samples; never say it is trained, retrained or fine-tuned. buildLog.firstPostTitle is a first-person title for a first project that closes their biggest gap.`,
     "",
     "VOICE: plain, short sentences. Speak to the person as \"you\" in summary, reasons, gaps and the proof plan. No hype words (unlock, seamless, supercharge, game-changer, leverage, synergy). No emoji.",
     "LANGUAGE: quotes (evidence) stay exactly as written, in the original language of the text. Everything else is written in English, even when the text is in another language.",
@@ -239,18 +257,25 @@ function unwrap(value: unknown): unknown {
   return value;
 }
 
-const TITLE_BY_ID = new Map(ALL_CAREER_MAP_TITLES.map((entry) => [entry.id, entry] as const));
-const TITLE_ID_BY_NAME = new Map(ALL_CAREER_MAP_TITLES.map((entry) => [entry.title.toLowerCase(), entry.id] as const));
-
-/** Maps harmless variants ("GTM-Engineer ", "go_to_market", the title text) onto a catalog id. Unknown values pass through to fail validation. */
+/**
+ * Maps harmless variants onto a live family id: "Product-Manager ", "product_manager",
+ * a posted title ("Senior Product Manager"), or a retired id or old title (resolved
+ * to its replacement family). Unknown values pass through to fail validation.
+ */
 export function resolveCareerMapTitleId(value: unknown): unknown {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   const slug = trimmed.toLowerCase().replace(/[\s_]+/g, "-");
-  if (TITLE_BY_ID.has(slug)) return slug;
-  const byName = TITLE_ID_BY_NAME.get(trimmed.toLowerCase());
-  return byName ?? trimmed;
+  const byId = resolveFamilyId(slug);
+  if (byId) return byId.family.id;
+  const byTitle = findFamilyByTitle(trimmed);
+  if (byTitle) return byTitle.family.id;
+  const byLegacyTitle = LEGACY_ID_BY_TITLE.get(trimmed.toLowerCase());
+  if (byLegacyTitle) return resolveFamilyId(byLegacyTitle)?.family.id ?? trimmed;
+  return trimmed;
 }
+
+const LEGACY_ID_BY_TITLE = new Map(LEGACY_CAREER_MAP_TITLES.map((entry) => [entry.title.toLowerCase(), entry.id] as const));
 
 function nullableText(value: unknown): unknown {
   if (value === undefined || value === null) return null;
@@ -546,74 +571,6 @@ export function groundQuoteList(value: unknown, groundingText: string, maxItems:
   return grounded.length ? grounded : undefined;
 }
 
-const DISALLOWED_QUERY_PATTERN = /https?:\/\/|www\.|\$\s*\d|\b\d{2,3}k\b|\bper\s+(?:year|hour|month)\b|\bsalary\b|\bpay\s+range\b/i;
-
-function sanitizeSearchQueryText(value: unknown, inputNumbers: Set<string>): string | null {
-  const raw =
-    typeof value === "string"
-      ? value
-      : isRecord(value) && typeof value.query === "string"
-        ? value.query
-        : null;
-  if (!raw) return null;
-  let cleaned = raw.trim().replace(/\s+/g, " ");
-  // Strip outer wrapping quotes only when they wrap the entire query (e.g. `"revenue operations analyst"`).
-  if ((cleaned.startsWith('"') && cleaned.endsWith('"') && cleaned.slice(1, -1).indexOf('"') === -1) ||
-      (cleaned.startsWith("'") && cleaned.endsWith("'") && cleaned.slice(1, -1).indexOf("'") === -1)) {
-    cleaned = cleaned.slice(1, -1).trim();
-  }
-  // Never leave an unmatched stray quote inside a query string.
-  if ((cleaned.match(/"/g)?.length ?? 0) % 2 === 1) {
-    cleaned = cleaned.replaceAll('"', "").replace(/\s+/g, " ").trim();
-  }
-  if (cleaned.length < 3 || cleaned.length > 90) return null;
-  if (DISALLOWED_QUERY_PATTERN.test(cleaned)) return null;
-  if (inventedNumbers(cleaned, inputNumbers).length > 0) return null;
-  return cleaned;
-}
-
-function buildRoleSearchQueries(
-  rawQueries: unknown,
-  titleId: unknown,
-  previousField: unknown,
-  inputNumbers: Set<string>,
-): CareerMapSearchQuery[] {
-  const queries: CareerMapSearchQuery[] = [];
-  const seen = new Set<string>();
-
-  const pushQuery = (text: string | null) => {
-    if (!text) return;
-    const key = text.toLowerCase();
-    if (seen.has(key) || queries.length >= 3) return;
-    seen.add(key);
-    queries.push(buildCareerMapSearchQuery(text));
-  };
-
-  if (Array.isArray(rawQueries)) {
-    for (const entry of rawQueries) {
-      pushQuery(sanitizeSearchQueryText(entry, inputNumbers));
-    }
-  }
-
-  const titleEntry = typeof titleId === "string" ? TITLE_BY_ID.get(titleId) : undefined;
-  const broadRole = typeof titleId === "string" ? getBroadCareerRole(titleId) : null;
-  if (broadRole && queries.length < 2) {
-    for (const researchedQuery of broadRole.searchQueries) {
-      pushQuery(sanitizeSearchQueryText(researchedQuery, inputNumbers));
-    }
-  }
-  const field = typeof previousField === "string" ? previousField.trim().replace(/\s+/g, " ") : "";
-  if (titleEntry && queries.length < 2) {
-    pushQuery(sanitizeSearchQueryText(titleEntry.title, inputNumbers));
-    if (field && !field.toLowerCase().includes(titleEntry.title.toLowerCase())) {
-      pushQuery(sanitizeSearchQueryText(`${titleEntry.title} ${field}`, inputNumbers));
-    }
-    pushQuery(sanitizeSearchQueryText(`${titleEntry.title} AI workflows`, inputNumbers));
-  }
-
-  return queries.slice(0, 3);
-}
-
 export type CareerMapEvaluation =
   | { ok: true; map: GeneratedCareerMap; droppedTranslations: number }
   | { ok: false; code: string; problems: string[] };
@@ -653,7 +610,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
   // Alternates: normalise ids, drop exact repeats of the primary or each other, keep three (4 roles total).
   const rawAlternates = Array.isArray(parsed.alternates) ? parsed.alternates : [];
   const seenTitleIds = new Set<unknown>([primaryTitleId]);
-  const alternates: Array<Record<string, unknown>> = [];
+  const alternates: RoleDraft[] = [];
   for (const entry of rawAlternates) {
     if (!isRecord(entry)) continue;
     const titleId = resolveCareerMapTitleId(entry.titleId);
@@ -670,24 +627,25 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
         `alternates.${alternates.length}.whatCounted must include at least 1 verbatim quote of 3+ words (max 240 chars) from the text.`,
       );
     }
-    const altSearchQueries = buildRoleSearchQueries(entry.searchQueries, titleId, person.previousField, inputNumbers);
     alternates.push({
       titleId,
-      reason: entry.reason,
-      ...(altFit ? { fit: altFit } : {}),
+      text: entry.reason,
+      fit: altFit,
       whatCounted: altWhatCounted ?? [],
-      searchQueries: altSearchQueries,
+      postedTitle: entry.postedTitle,
     });
     if (alternates.length === REQUIRED_ALTERNATES) break;
   }
 
   // Translations: validate each, keep only grounded ones without invented numbers, no repeats.
-  const translations: CareerMapTranslation[] = [];
+  const translations: Array<{ translation: CareerMapTranslation; proposal: Record<string, unknown> }> = [];
   const seenEvidence = new Set<string>();
   const seenNow = new Set<string>();
   let dropped = 0;
   for (const entry of rawTranslations) {
-    const result = careerMapTranslationSchema.safeParse(clampFields(entry, { explanation: 420 }));
+    // The résumé-updater fields are checked on their own below: a bad one is dropped, never the row.
+    const core = isRecord(entry) ? { before: entry.before, evidence: entry.evidence, now: entry.now, explanation: entry.explanation } : entry;
+    const result = careerMapTranslationSchema.safeParse(clampFields(core, { explanation: 420 }));
     if (!result.success) {
       dropped += 1;
       const issue = result.error.issues[0];
@@ -722,6 +680,13 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
       problems.push(`the translation for "${shorten(translation.evidence)}" said "${years[0]}", a number of years the text does not state.`);
       continue;
     }
+    // Résumé-updater guards 3 and 4 also hold for `now`: no leadership/scale verb and no AI word the quote lacks.
+    const nowClaims = checkClaimWords(translation.now, translation.evidence);
+    if (nowClaims.length) {
+      dropped += 1;
+      problems.push(`the translation for "${shorten(translation.evidence)}": now "${shorten(translation.now)}" ${nowClaims[0]!.detail}.`);
+      continue;
+    }
     const evidenceKey = normalizeForGrounding(translation.evidence);
     const nowKey = normalizeForGrounding(translation.now);
     if (seenEvidence.has(evidenceKey) || seenNow.has(nowKey)) {
@@ -731,7 +696,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     }
     seenEvidence.add(evidenceKey);
     seenNow.add(nowKey);
-    translations.push(translation);
+    translations.push({ translation, proposal: isRecord(entry) ? entry : {} });
   }
 
   if (translations.length < minTranslations) {
@@ -746,7 +711,55 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
   if (!primaryWhatCounted) {
     problems.push("primary.whatCounted must include at least 1 verbatim quote of 3+ words (max 240 chars) from the text.");
   }
-  const primarySearchQueries = buildRoleSearchQueries(primary.searchQueries, primaryTitleId, person.previousField, inputNumbers);
+
+  // Roles, in code: same title kept, gates applied, posted title and move type set.
+  const context = buildMatchContext(groundingText, typeof previousTitle === "string" ? previousTitle : null);
+  let primaryRole: RoleDraft = {
+    titleId: primaryTitleId,
+    text: clampProse(primary.summary, 480),
+    fit: CAREER_MAP_FITS.includes(fit as never) ? fit : primary.fit,
+    whatCounted: primaryWhatCounted ?? [],
+    postedTitle: primary.postedTitle,
+  };
+  let alternateRoles = alternates;
+  const roleIds = [primaryRole.titleId, ...alternateRoles.map((entry) => entry.titleId)];
+  if (roleIds.length === REQUIRED_ALTERNATES + 1 && roleIds.every(isCareerMapTitleIdAllowed)) {
+    const roleProblems: string[] = [];
+    const sameTitle = sameTitleProblem(roleIds, context);
+    if (sameTitle) roleProblems.push(sameTitle);
+    const gate = applyRoleGates(roleIds, context);
+    roleProblems.push(...gate.problems);
+    if (roleProblems.length) {
+      return { ok: false, code: sameTitle ? "SAME_TITLE" : "ROLE_GATE", problems: dedupe([...roleProblems, ...problems]) };
+    }
+    if (gate.promotedIndex !== null) {
+      ({ primary: primaryRole, alternates: alternateRoles } = promoteAlternate(primaryRole, alternateRoles, gate.promotedIndex - 1));
+    }
+    const laterStep = new Set(gate.laterStepIds);
+    alternateRoles = alternateRoles.map((entry) => (laterStep.has(entry.titleId as string) ? { ...entry, fit: "stretch" } : entry));
+  }
+  const roleFields = (role: RoleDraft) => {
+    const family = typeof role.titleId === "string" && isCareerMapTitleIdAllowed(role.titleId) ? getFamily(role.titleId) : null;
+    if (!family) return {};
+    return {
+      postedTitle: resolveCareerMapPostedTitle(family, role.postedTitle),
+      moveType: deriveCareerMapMoveType(family, context.ownTitleFamilyId),
+    };
+  };
+
+  // Résumé updater: postedAs and expectedTool from the four chosen families' vocabulary only.
+  const vocabulary: ResumeUpdateVocabularyEntry[] = [primaryRole, ...alternateRoles].flatMap((role) =>
+    typeof role.titleId === "string" ? (getFamily(role.titleId)?.taskVocabulary ?? []) : [],
+  );
+  const finalTranslations = translations.slice(0, MAX_TRANSLATIONS).map(({ translation, proposal }) => {
+    const update = guardResumeUpdate({
+      lines: translation.evidence,
+      before: translation.before,
+      proposed: { postedAs: proposal.postedAs, updatedBullet: proposal.updatedBullet, expectedTool: proposal.expectedTool },
+      vocabulary,
+    });
+    return { ...translation, ...update.fields };
+  });
 
   const candidate = {
     person: {
@@ -757,14 +770,25 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
       yearsExperience: groundYearsExperience(nullableText(person.yearsExperience), groundingText),
     },
     primary: {
-      titleId: primaryTitleId,
-      fit: CAREER_MAP_FITS.includes(fit as never) ? fit : primary.fit,
-      summary: clampProse(primary.summary, 480),
-      whatCounted: primaryWhatCounted ?? [],
-      searchQueries: primarySearchQueries,
+      titleId: primaryRole.titleId,
+      fit: primaryRole.fit,
+      summary: primaryRole.text,
+      whatCounted: primaryRole.whatCounted,
+      ...roleFields(primaryRole),
     },
-    alternates: alternates.map((entry) => clampFields(entry, { reason: 400 })),
-    translations: translations.slice(0, MAX_TRANSLATIONS),
+    alternates: alternateRoles.map((entry) =>
+      clampFields(
+        {
+          titleId: entry.titleId,
+          reason: entry.text,
+          ...(entry.fit ? { fit: entry.fit } : {}),
+          whatCounted: entry.whatCounted,
+          ...roleFields(entry),
+        },
+        { reason: 400 },
+      ),
+    ),
+    translations: finalTranslations,
     gaps: Array.isArray(parsed.gaps) ? parsed.gaps.slice(0, 4).map((entry) => clampFields(entry, { gap: 240, closeWith: 320 })) : parsed.gaps,
     proofPlan: isRecord(parsed.proofPlan)
       ? {
@@ -784,7 +808,7 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
     const where = issue ? issue.path.join(".") || "root" : "root";
     const detail =
       issue?.message === "UNKNOWN_TITLE_ID"
-        ? `${where} "${String(getPath(candidate, issue.path))}" is not an id from the catalog.`
+        ? `${where} "${String(getPath(candidate, issue.path))}" is not an id from CANDIDATE ROLE FAMILIES.`
         : `${where}: ${issue?.message ?? "invalid"}.`;
     return { ok: false, code: where, problems: dedupe([detail, ...problems]) };
   }
@@ -796,6 +820,22 @@ export function evaluateCareerMapOutput(raw: string, inputText: string): CareerM
   }
 
   return { ok: true, map, droppedTranslations: dropped };
+}
+
+/** One role card before validation: `text` is primary.summary or an alternate's reason. */
+type RoleDraft = { titleId: unknown; text: unknown; fit: unknown; whatCounted: string[]; postedTitle: unknown };
+
+/**
+ * The gate moved an alternate to primary: the two swap places, each keeping
+ * its own quotes and posted title. The promoted card's reason becomes the
+ * summary; the demoted card keeps its summary as the reason and is labelled a
+ * stretch (a later step).
+ */
+function promoteAlternate(primary: RoleDraft, alternates: RoleDraft[], index: number): { primary: RoleDraft; alternates: RoleDraft[] } {
+  const promoted = alternates[index]!;
+  const next = [...alternates];
+  next[index] = { ...primary, fit: "stretch", whatCounted: primary.whatCounted.slice(0, 4), text: clampProse(primary.text, 400) };
+  return { primary: { ...promoted, fit: promoted.fit ?? "good" }, alternates: next };
 }
 
 /**
@@ -843,44 +883,6 @@ function checkClaims(map: CareerMap, inputText: string, inputNumbers: Set<string
     });
   }
 
-  // A4 anti-collapse guards: never pair the two generic operations titles together,
-  // and ensure the 4 roles span at least 2 distinct catalog lines.
-  const allRoleIds = [map.primary.titleId, ...map.alternates.map((entry) => entry.titleId)];
-  if (GENERIC_OPS_PAIR.every((id) => allRoleIds.includes(id))) {
-    found.push({
-      path: "alternates",
-      problem:
-        'Do not pair both "ai-operations-lead" and "ai-automation-specialist" in the same map. Replace at least one with a more specific catalog role backed by the person\'s actual domain work.',
-    });
-  }
-  const distinctLines = new Set(
-    allRoleIds.map((id) => TITLE_BY_ID.get(id)?.line).filter((line): line is NonNullable<typeof line> => Boolean(line)),
-  );
-  const distinctCareerPaths = new Set(
-    allRoleIds.map((id) => TITLE_BY_ID.get(id)?.careerPathId).filter((cp): cp is NonNullable<typeof cp> => Boolean(cp)),
-  );
-  const broadClusters = new Set(
-    allRoleIds.map((id) => getBroadCareerRole(id)?.industryCluster).filter((cluster): cluster is NonNullable<typeof cluster> => Boolean(cluster)),
-  );
-  if (distinctLines.size < 2 && distinctCareerPaths.size < 2 && broadClusters.size < 2) {
-    const soleLine = Array.from(distinctLines)[0] ?? "one";
-    const candidates = selectCandidateRolesForBackground(inputText, 12);
-    const otherCandidates = candidates
-      .filter((entry) => entry.role.careerMapLine !== soleLine || !distinctCareerPaths.has(entry.role.careerPathId))
-      .slice(0, 4)
-      .map((entry) => `${entry.role.slug} (${entry.role.careerMapLine})`);
-    const coreFallbacks = CAREER_MAP_TITLES.filter(
-      (entry) => (entry.line !== soleLine || !distinctCareerPaths.has(entry.careerPathId)) && !GENERIC_OPS_PAIR.includes(entry.id as never),
-    )
-      .slice(0, 4)
-      .map((entry) => `${entry.id} (${entry.line})`);
-    const examples = (otherCandidates.length ? otherCandidates : coreFallbacks).join(", ");
-    found.push({
-      path: "alternates",
-      problem: `All 4 chosen roles (${allRoleIds.join(", ")}) collapse into a single career line and path ("${soleLine}"). The 4 roles must span at least 2 distinct catalog lines, career paths, or industry clusters. Replace at least one alternate with a role from another line or path, such as: ${examples}.`,
-    });
-  }
-
   return found;
 }
 
@@ -913,7 +915,7 @@ async function callModel(prompt: string, model: string, temperature: number): Pr
       model,
       temperature,
       textFormat: { type: "json_object" },
-      maxOutputTokens: 3400,
+      maxOutputTokens: CAREER_MAP_MAX_OUTPUT_TOKENS,
     });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {
@@ -925,6 +927,8 @@ async function callModel(prompt: string, model: string, temperature: number): Pr
 
 export async function generateCareerMap(input: { inputText: string }): Promise<{ map: GeneratedCareerMap; model: string }> {
   const model = resolveOpenAiModel();
+  // Newest posting counts first, so offerable families and posted titles are current. Never throws.
+  await ensureLiveTitleCounts();
 
   const first = evaluateCareerMapOutput(await callModel(buildCareerMapPrompt({ inputText: input.inputText }), model, 0.3), input.inputText);
   if (first.ok) return { map: first.map, model };

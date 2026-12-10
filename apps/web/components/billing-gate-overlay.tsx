@@ -8,6 +8,7 @@ import type {
 } from "@aitutor/shared";
 import { trackAdCheckoutStarted } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
+import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_RENEW_CTA } from "@/lib/career-map/constants";
 import { ManageBillingButton } from "@/components/manage-billing";
 
 type CheckoutPlanChoice = "career_switch_90d" | "month" | "year";
@@ -126,8 +127,8 @@ export function BillingGateOverlay({
     ? "Redirecting..."
     : selectedPlan === "career_switch_90d"
       ? isExpiredPass
-        ? "Buy Another 90-Day Pass — $99"
-        : "Get 90-Day Access — $99"
+        ? CAREER_MAP_OFFER_RENEW_CTA
+        : CAREER_MAP_OFFER_CTA
       : selectedPlan === "month"
         ? isExpiredPass
           ? "Go Monthly — $49.99/mo"

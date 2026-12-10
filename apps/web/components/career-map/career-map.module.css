@@ -871,6 +871,15 @@
   gap: 10px 20px;
   align-items: flex-start;
 }
+.roleCardHeadStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.roleCardHeadStack .h3 {
+  overflow-wrap: anywhere;
+}
 .whatCountedDetails {
   border-top: 1px solid var(--rm-hairline);
   padding-top: 10px;
@@ -880,6 +889,21 @@
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--rm-green-deep);
+  /* A full-height tap target on phones. */
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.whatCountedSummary::before {
+  content: "▸";
+  font-size: 0.75em;
+}
+.whatCountedDetails[open] > .whatCountedSummary::before {
+  content: "▾";
+}
+.whatCountedSummary::-webkit-details-marker {
+  display: none;
 }
 .whatCountedList {
   margin: 8px 0 0;
@@ -892,70 +916,26 @@
 .whatCountedList li {
   overflow-wrap: anywhere;
 }
-.searchQueriesBlock {
+/* Top-match card: what is still missing and the next step (the summary lives in the page header). */
+.topMatchNext {
+  margin: 0;
   border-top: 1px solid var(--rm-hairline);
   padding-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  display: grid;
+  gap: 10px;
 }
-.searchQueriesLabel {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--rm-ink);
-}
-.searchQueriesHint {
-  font-weight: 400;
-  color: var(--rm-muted);
-}
-.searchQueriesList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.searchQueryRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--rm-ground);
-  border: 1px solid var(--rm-hairline);
-  min-width: 0;
-}
-.searchQueryText {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--rm-ink);
+.topMatchNext dd {
+  margin: 2px 0 0;
+  color: var(--rm-body);
   overflow-wrap: anywhere;
-  min-width: 0;
 }
-.searchQueryLinks {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: none;
-}
-.searchQueryLink {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--rm-green-deep);
-  text-decoration: none;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--rm-border);
-  background: var(--rm-surface);
-}
-.searchQueryLink:hover {
-  border-color: var(--rm-green-deep);
-  background: var(--rm-green-wash);
+/* 44px tap targets on phones; desktop keeps the compact chips. */
+@media (max-width: 640px) {
+  .privacyLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 .liveDemoBar {
   display: flex;
@@ -1057,21 +1037,11 @@
   color: var(--rm-muted);
 }
 .starterChipsRow {
+  /* Wraps at every width: a sideways-scrolling row cut chips off mid-word on phones. */
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding-bottom: 2px;
-}
-@media (min-width: 769px) {
-  .starterChipsRow {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-.starterChipsRow::-webkit-scrollbar {
-  display: none;
 }
 .starterChipsRow .starterChip {
   flex: none;
@@ -1206,10 +1176,14 @@
 .mobileStickyBar {
   display: none;
 }
+/* Height of the mobile purchase bar (44px button + 10px padding top and bottom + border). The page reserves it at the bottom. */
+.resultPageRoot {
+  --cm-mobile-bar-height: calc(66px + env(safe-area-inset-bottom));
+}
 
 @media (max-width: 768px) {
   .resultPageRoot {
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    padding-bottom: var(--cm-mobile-bar-height);
   }
   .inputSection {
     padding-block: 12px 28px;
@@ -1350,6 +1324,17 @@
     backdrop-filter: blur(10px);
     border-top: 1.5px solid var(--rm-hairline);
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1);
+    box-sizing: border-box;
+    min-height: var(--cm-mobile-bar-height);
+    /* Hidden until the reader scrolls past the top-match card (CareerMapMobileBar sets data-visible). */
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .mobileStickyBar[data-visible="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s;
   }
   .mobileStickyBar > :global(.rm-btn) {
     flex: 1 1 0;
@@ -1359,5 +1344,15 @@
     text-align: center;
     justify-content: center;
     white-space: nowrap;
+  }
+  .mobileStickyBar > :global(.rm-btn--secondary) {
+    flex: none;
+  }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .mobileStickyBar,
+  .mobileStickyBar[data-visible="true"] {
+    transform: none;
+    transition: none;
   }
 }

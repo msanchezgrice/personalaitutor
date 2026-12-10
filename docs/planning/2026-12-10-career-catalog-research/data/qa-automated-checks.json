@@ -1,0 +1,939 @@
+{
+ "report": [
+  {
+   "page": "home",
+   "path": "/",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 19708,
+   "segsShot": 5,
+   "segsTotal": 9,
+   "title": "Find Your New Job Title for the AI Era | My AI Skill Tutor",
+   "h1": [
+    "You don't have an experience problem. You have a positioning problem."
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 7683,
+   "overflow": [],
+   "smallTargets": 8,
+   "smallSample": [
+    "Operations / Logistics 156x31",
+    "Project / Program Mgmt 167x31",
+    "Sales / Customer Success 182x31",
+    "Marketing / Comms 142x31",
+    "See a sample Career Map → 189x22",
+    "Try the live Ops Triage Analyz 483x22",
+    "Open live verification page → 483x22",
+    "Prefer monthly? $49.99/mo with 303x22"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
+   "canonical": "https://www.myaiskilltutor.com/",
+   "links": 16,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-desktop-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-desktop-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-desktop-5.png"
+   ]
+  },
+  {
+   "page": "map-input",
+   "path": "/map",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 6901,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "Map your career: find your new job title for the AI era | My AI Skill Tutor",
+   "h1": [
+    "What did you do before?"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 1100,
+   "overflow": [],
+   "smallTargets": 3,
+   "smallSample": [
+    "INPUT 1x1",
+    "Privacy Policy 93x17",
+    "verified skill badge 143x20"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Paste your résumé, upload it, or describe your last job. We map what you did to 4 AI-era roles with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.",
+   "canonical": "https://www.myaiskilltutor.com/map",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-input-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-input-desktop-2.png"
+   ]
+  },
+  {
+   "page": "map-result",
+   "path": "/map/E2T0bKn7pB36Y_mmFj7q4cc0qw4xQ40n",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 9498,
+   "segsShot": 5,
+   "segsTotal": 6,
+   "title": "Accounts Payable Supervisor → AP/AR Process Automation Specialist | My AI Skill Tutor",
+   "h1": [
+    "Your top match: AP/AR Process Automation Specialist"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 5194,
+   "overflow": [],
+   "smallTargets": 26,
+   "smallSample": [
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Your experience leading accounts payable operations and process improvements points to growing into AP/AR Process Automation Specialist roles focused on automating invoice and vendor workflows.",
+   "canonical": "https://www.myaiskilltutor.com/map/E2T0bKn7pB36Y_mmFj7q4cc0qw4xQ40n",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-desktop-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-desktop-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-desktop-5.png"
+   ]
+  },
+  {
+   "page": "pricing",
+   "path": "/pricing",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 5012,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "Pricing | My AI Skill Tutor",
+   "h1": [
+    "The map is free. Building the proof is one plan."
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 2279,
+   "overflow": [],
+   "smallTargets": 1,
+   "smallSample": [
+    "Prefer monthly? $49.99/mo with 303x22"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Start with a free 4-role Career Map, or unlock your portfolio site, live proof tool, verified badges & AI coach for $99 (90 days) or $49.99/mo.",
+   "canonical": "https://www.myaiskilltutor.com/pricing",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-desktop-3.png"
+   ]
+  },
+  {
+   "page": "assessment",
+   "path": "/assessment",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 4432,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "My AI Skill Tutor | Free AI-Readiness Assessment",
+   "h1": [
+    "Your role"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 1084,
+   "overflow": [],
+   "smallTargets": 3,
+   "smallSample": [
+    "Sign in 45x17",
+    "How we use your answers 174x22",
+    "Terms 41x22"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Take the free AI assessment — no account required. Get your 0-100 AI-readiness score, your skill gaps ranked by market impact, and a 30-day plan.",
+   "canonical": "https://www.myaiskilltutor.com/assessment",
+   "links": 11,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/assessment-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/assessment-desktop-2.png"
+   ]
+  },
+  {
+   "page": "remapped",
+   "path": "/remapped",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 4989,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "Remapped: one new career route every week | My AI Skill Tutor",
+   "h1": [
+    "One new career, remapped every week"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 1818,
+   "overflow": [],
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Each week we take one job and draw its route to an AI-era title: which skills carry over, what is missing, and a first project you can finish in a week.",
+   "canonical": "https://www.myaiskilltutor.com/remapped",
+   "links": 23,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-desktop-3.png"
+   ]
+  },
+  {
+   "page": "remapped-detail",
+   "path": "/remapped/producer-to-ai-product-manager",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 8122,
+   "segsShot": 5,
+   "segsTotal": 5,
+   "title": "Producer to AI Product Manager: a career route | My AI Skill Tutor",
+   "h1": [
+    "Producer to AI Product Manager"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 4471,
+   "overflow": [],
+   "smallTargets": 1,
+   "smallSample": [
+    "Remapped 78x19"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Producer to AI Product Manager: the skills that carry over, the gaps to close, and a first project you can finish in a week.",
+   "canonical": "https://www.myaiskilltutor.com/remapped/producer-to-ai-product-manager",
+   "links": 14,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-desktop-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-desktop-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-desktop-5.png"
+   ]
+  },
+  {
+   "page": "career-tool",
+   "path": "/tools/career-remapping",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 5224,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "Free Career Remapping Tools: Skills, Resume and Project Plans | My AI Skill Tutor",
+   "h1": [
+    "Your next move starts with the work you already know."
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 2539,
+   "overflow": [],
+   "smallTargets": 8,
+   "smallSample": [
+    "Start here 92x30",
+    "Role Playbooks 128x30",
+    "Workflow Guides 141x30",
+    "Career Proof 111x30",
+    "All guides 75x32",
+    "Guides 50x19",
+    "Download the printable workboo 228x17",
+    "O*NET transferable skills 168x17"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Map your past tasks to possible career directions, draft resume evidence, and plan a proof project. Five free browser exercises with downloadable notes and no account required.",
+   "canonical": "https://www.myaiskilltutor.com/tools/career-remapping",
+   "links": 22,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-desktop-3.png"
+   ]
+  },
+  {
+   "page": "gallery",
+   "path": "/gallery",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 4738,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "Sites learners built | My AI Skill Tutor",
+   "h1": [
+    "Sites learners built"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 1217,
+   "overflow": [],
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Public proof sites published by learners on My AI Skill Tutor: their new title, what their old work has become, and what they built.",
+   "canonical": "https://www.myaiskilltutor.com/gallery",
+   "links": 12,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/gallery-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/gallery-desktop-2.png"
+   ]
+  },
+  {
+   "page": "learn",
+   "path": "/learn",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 7662,
+   "segsShot": 5,
+   "segsTotal": 7,
+   "title": "AI Upskilling Guides and Career Playbooks | My AI Skill Tutor",
+   "h1": [
+    "Guides for using AI in the work you already do."
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 6000,
+   "overflow": [],
+   "smallTargets": 7,
+   "smallSample": [
+    "Start here 92x30",
+    "Role Playbooks 128x30",
+    "Workflow Guides 141x30",
+    "Career Proof 111x30",
+    "See an example profile 162x32",
+    "Free career tools 120x23",
+    "Take the AI skills assessment 207x23"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Evergreen guides on AI upskilling, AI portfolios, proof-based project work, and how to turn AI skills into visible career leverage.",
+   "canonical": "https://www.myaiskilltutor.com/learn",
+   "links": 45,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-desktop-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-desktop-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-desktop-5.png"
+   ]
+  },
+  {
+   "page": "sign-up",
+   "path": "/sign-up",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 4216,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "My AI Skill Tutor | Sign Up",
+   "h1": [
+    "Your experience isn't obsolete. Let's map it.",
+    "Create your My AI Skill Tutor account"
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 936,
+   "overflow": [],
+   "smallTargets": 12,
+   "smallSample": [
+    "My AI Skill Tutor 146x28",
+    "Continue with Google 318x32",
+    "INPUT 151x32",
+    "INPUT 151x32",
+    "INPUT 318x32",
+    "INPUT 318x32",
+    "Show password 40x24",
+    "Continue 318x32"
+   ],
+   "tinyText": [
+    "11px:Optional"
+   ],
+   "tinyCount": 1,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Your experience isn't obsolete. It's unmapped. See the AI-era job your experience fits, then build proof a hiring manager can open.",
+   "canonical": "https://www.myaiskilltutor.com/",
+   "links": 4,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/sign-up-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/sign-up-desktop-2.png"
+   ]
+  },
+  {
+   "page": "employers",
+   "path": "/employers",
+   "profile": "desktop",
+   "status": 200,
+   "ms": 6106,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "My AI Skill Tutor | Employer Portal",
+   "h1": [
+    "Hire talent that can show the work."
+   ],
+   "scrollW": 1440,
+   "vw": 1440,
+   "height": 2033,
+   "overflow": [],
+   "smallTargets": 2,
+   "smallSample": [
+    "Join as a candidate 137x19",
+    "See more examples → 167x25"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Hire verified AI-native talent with proof-backed project history, build logs, and validated skill signals.",
+   "canonical": "https://www.myaiskilltutor.com/employers",
+   "links": 16,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-desktop-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-desktop-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-desktop-3.png"
+   ]
+  },
+  {
+   "page": "home",
+   "path": "/",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 9696,
+   "segsShot": 6,
+   "segsTotal": 17,
+   "title": "Find Your New Job Title for the AI Era | My AI Skill Tutor",
+   "h1": [
+    "You don't have an experience problem. You have a positioning problem."
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 10850,
+   "overflow": [],
+   "smallTargets": 7,
+   "smallSample": [
+    "Operations / Logistics 156x31",
+    "Project / Program Mgmt 167x31",
+    "Sales / Customer Success 182x31",
+    "Marketing / Comms 142x31",
+    "See a sample Career Map → 189x22",
+    "Try the live Ops Triage Analyz 342x22",
+    "Open live verification page → 342x22"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
+   "canonical": "https://www.myaiskilltutor.com/",
+   "links": 16,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/home-mobile-6.png"
+   ]
+  },
+  {
+   "page": "map-input",
+   "path": "/map",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 4580,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "Map your career: find your new job title for the AI era | My AI Skill Tutor",
+   "h1": [
+    "What did you do before?"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 1361,
+   "overflow": [],
+   "smallTargets": 3,
+   "smallSample": [
+    "INPUT 1x1",
+    "Privacy Policy 93x17",
+    "verified skill badge 143x20"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Paste your résumé, upload it, or describe your last job. We map what you did to 4 AI-era roles with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.",
+   "canonical": "https://www.myaiskilltutor.com/map",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-input-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-input-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-input-mobile-3.png"
+   ]
+  },
+  {
+   "page": "map-result",
+   "path": "/map/E2T0bKn7pB36Y_mmFj7q4cc0qw4xQ40n",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 7801,
+   "segsShot": 6,
+   "segsTotal": 14,
+   "title": "Accounts Payable Supervisor → AP/AR Process Automation Specialist | My AI Skill Tutor",
+   "h1": [
+    "Your top match:\nAP/AR Process Automation Specialist"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 8706,
+   "overflow": [],
+   "smallTargets": 26,
+   "smallSample": [
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28",
+    "LinkedIn → 86x28",
+    "Indeed → 76x28"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Your experience leading accounts payable operations and process improvements points to growing into AP/AR Process Automation Specialist roles focused on automating invoice and vendor workflows.",
+   "canonical": "https://www.myaiskilltutor.com/map/E2T0bKn7pB36Y_mmFj7q4cc0qw4xQ40n",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/map-result-mobile-6.png"
+   ]
+  },
+  {
+   "page": "pricing",
+   "path": "/pricing",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 6940,
+   "segsShot": 5,
+   "segsTotal": 5,
+   "title": "Pricing | My AI Skill Tutor",
+   "h1": [
+    "The map is free. Building the proof is one plan."
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 3295,
+   "overflow": [],
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Start with a free 4-role Career Map, or unlock your portfolio site, live proof tool, verified badges & AI coach for $99 (90 days) or $49.99/mo.",
+   "canonical": "https://www.myaiskilltutor.com/pricing",
+   "links": 13,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/pricing-mobile-5.png"
+   ]
+  },
+  {
+   "page": "assessment",
+   "path": "/assessment",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 4106,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "My AI Skill Tutor | Free AI-Readiness Assessment",
+   "h1": [
+    "Your role"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 1200,
+   "overflow": [],
+   "smallTargets": 3,
+   "smallSample": [
+    "Sign in 45x17",
+    "How we use your answers 174x22",
+    "Terms 41x22"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Take the free AI assessment — no account required. Get your 0-100 AI-readiness score, your skill gaps ranked by market impact, and a 30-day plan.",
+   "canonical": "https://www.myaiskilltutor.com/assessment",
+   "links": 11,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/assessment-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/assessment-mobile-2.png"
+   ]
+  },
+  {
+   "page": "remapped",
+   "path": "/remapped",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 5826,
+   "segsShot": 4,
+   "segsTotal": 4,
+   "title": "Remapped: one new career route every week | My AI Skill Tutor",
+   "h1": [
+    "One new career, remapped every week"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 2594,
+   "overflow": [],
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Each week we take one job and draw its route to an AI-era title: which skills carry over, what is missing, and a first project you can finish in a week.",
+   "canonical": "https://www.myaiskilltutor.com/remapped",
+   "links": 23,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-mobile-4.png"
+   ]
+  },
+  {
+   "page": "remapped-detail",
+   "path": "/remapped/producer-to-ai-product-manager",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 7414,
+   "segsShot": 6,
+   "segsTotal": 10,
+   "title": "Producer to AI Product Manager: a career route | My AI Skill Tutor",
+   "h1": [
+    "Producer to AI Product Manager"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 6497,
+   "overflow": [],
+   "smallTargets": 1,
+   "smallSample": [
+    "Remapped 78x19"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Producer to AI Product Manager: the skills that carry over, the gaps to close, and a first project you can finish in a week.",
+   "canonical": "https://www.myaiskilltutor.com/remapped/producer-to-ai-product-manager",
+   "links": 14,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/remapped-detail-mobile-6.png"
+   ]
+  },
+  {
+   "page": "career-tool",
+   "path": "/tools/career-remapping",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 7768,
+   "segsShot": 6,
+   "segsTotal": 6,
+   "title": "Free Career Remapping Tools: Skills, Resume and Project Plans | My AI Skill Tutor",
+   "h1": [
+    "Your next move starts with the work you already know."
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 3703,
+   "overflow": [],
+   "smallTargets": 6,
+   "smallSample": [
+    "Start here 92x30",
+    "Role Playbooks 128x30",
+    "Workflow Guides 141x30",
+    "Career Proof 111x30",
+    "Guides 50x19",
+    "O*NET transferable skills 168x17"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Map your past tasks to possible career directions, draft resume evidence, and plan a proof project. Five free browser exercises with downloadable notes and no account required.",
+   "canonical": "https://www.myaiskilltutor.com/tools/career-remapping",
+   "links": 22,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/career-tool-mobile-6.png"
+   ]
+  },
+  {
+   "page": "gallery",
+   "path": "/gallery",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 4505,
+   "segsShot": 2,
+   "segsTotal": 2,
+   "title": "Sites learners built | My AI Skill Tutor",
+   "h1": [
+    "Sites learners built"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 1314,
+   "overflow": [],
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Public proof sites published by learners on My AI Skill Tutor: their new title, what their old work has become, and what they built.",
+   "canonical": "https://www.myaiskilltutor.com/gallery",
+   "links": 12,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/gallery-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/gallery-mobile-2.png"
+   ]
+  },
+  {
+   "page": "learn",
+   "path": "/learn",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 7697,
+   "segsShot": 6,
+   "segsTotal": 22,
+   "title": "AI Upskilling Guides and Career Playbooks | My AI Skill Tutor",
+   "h1": [
+    "Guides for using AI in the work you already do."
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 14582,
+   "overflow": [],
+   "smallTargets": 6,
+   "smallSample": [
+    "Start here 92x30",
+    "Role Playbooks 128x30",
+    "Workflow Guides 141x30",
+    "Career Proof 111x30",
+    "Free career tools 120x23",
+    "Take the AI skills assessment 207x23"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Evergreen guides on AI upskilling, AI portfolios, proof-based project work, and how to turn AI skills into visible career leverage.",
+   "canonical": "https://www.myaiskilltutor.com/learn",
+   "links": 45,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/learn-mobile-6.png"
+   ]
+  },
+  {
+   "page": "sign-up",
+   "path": "/sign-up",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 4710,
+   "segsShot": 3,
+   "segsTotal": 3,
+   "title": "My AI Skill Tutor | Sign Up",
+   "h1": [
+    "Your experience isn't obsolete. Let's map it.",
+    "Create your My AI Skill Tutor account"
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 1340,
+   "overflow": [],
+   "smallTargets": 11,
+   "smallSample": [
+    "My AI Skill Tutor 146x28",
+    "Continue with Google 268x32",
+    "INPUT 268x32",
+    "INPUT 268x32",
+    "INPUT 268x32",
+    "INPUT 268x32",
+    "Show password 40x24",
+    "Continue 268x32"
+   ],
+   "tinyText": [
+    "11px:FREE TO START",
+    "11px:Optional"
+   ],
+   "tinyCount": 2,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Your experience isn't obsolete. It's unmapped. See the AI-era job your experience fits, then build proof a hiring manager can open.",
+   "canonical": "https://www.myaiskilltutor.com/",
+   "links": 4,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/sign-up-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/sign-up-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/sign-up-mobile-3.png"
+   ]
+  },
+  {
+   "page": "employers",
+   "path": "/employers",
+   "profile": "mobile",
+   "status": 200,
+   "ms": 8005,
+   "segsShot": 6,
+   "segsTotal": 6,
+   "title": "My AI Skill Tutor | Employer Portal",
+   "h1": [
+    "Hire talent that can show the work."
+   ],
+   "scrollW": 390,
+   "vw": 390,
+   "height": 3737,
+   "overflow": [],
+   "smallTargets": 1,
+   "smallSample": [
+    "See more examples → 167x25"
+   ],
+   "tinyText": [],
+   "tinyCount": 0,
+   "brokenImgs": [],
+   "noAlt": 0,
+   "metaDesc": "Hire verified AI-native talent with proof-backed project history, build logs, and validated skill signals.",
+   "canonical": "https://www.myaiskilltutor.com/employers",
+   "links": 16,
+   "consoleErrors": [],
+   "failed": [],
+   "files": [
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-1.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-2.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-3.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-4.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-5.png",
+    "/private/tmp/claude-501/s/053024271807/scratchpad/shots/employers-mobile-6.png"
+   ]
+  }
+ ],
+ "linksChecked": 70,
+ "badLinks": []
+}

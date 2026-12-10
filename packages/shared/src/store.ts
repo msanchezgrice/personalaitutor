@@ -1582,8 +1582,10 @@ export function createSocialDrafts(input: {
     : `http://localhost:6396/api/og/profile/${user.handle}`;
 
   const baseText = project
-    ? `I shipped ${project.title} with ${PLATFORM_NAME}. Platform Verified build log + artifacts.`
-    : `I am building AI-native skills with ${PLATFORM_NAME}. Platform Verified projects and proof.`;
+    ? project.state === "built" || project.state === "showcased"
+      ? `I built ${project.title}. My notes and files are on my build page.`
+      : `I'm working on ${project.title}. My progress notes are on my build page.`
+    : "I'm keeping a public log of what I'm learning and building.";
 
   const linkedinText = `${baseText} ${targetUrl}`;
   const xText = `${baseText} ${targetUrl}`;
@@ -1925,7 +1927,7 @@ export function generateProfileOgSvg(input: {
   <text x="100" y="240" font-size="34" font-family="Inter,Arial,sans-serif" fill="#34d399">@${handle}</text>
   <text x="100" y="320" font-size="38" font-family="Inter,Arial,sans-serif" fill="#e2e8f0">${headline}</text>
   <text x="100" y="430" font-size="30" font-family="Inter,Arial,sans-serif" fill="#67e8f9">${status}</text>
-  <text x="100" y="520" font-size="24" font-family="Inter,Arial,sans-serif" fill="#94a3b8">${PLATFORM_NAME} | System-Verified Proof of Work</text>
+  <text x="100" y="520" font-size="24" font-family="Inter,Arial,sans-serif" fill="#94a3b8">${PLATFORM_NAME} | Proof of work</text>
 </svg>`;
 }
 
@@ -1954,7 +1956,7 @@ export function generateProjectOgSvg(input: {
   <text x="96" y="250" font-size="64" font-family="Inter,Arial,sans-serif" fill="#f8fafc" font-weight="700">${title}</text>
   <text x="96" y="330" font-size="30" font-family="Inter,Arial,sans-serif" fill="#34d399">/${handle}/projects/${projectSlug}</text>
   <text x="96" y="420" font-size="30" font-family="Inter,Arial,sans-serif" fill="#e2e8f0">State: ${stateValue}</text>
-  <text x="96" y="510" font-size="24" font-family="Inter,Arial,sans-serif" fill="#cbd5e1">System-Verified Proof of Work | ${PLATFORM_NAME}</text>
+  <text x="96" y="510" font-size="24" font-family="Inter,Arial,sans-serif" fill="#cbd5e1">Proof of work | ${PLATFORM_NAME}</text>
 </svg>`;
 }
 

@@ -283,10 +283,10 @@ describe("maya-ortiz example", () => {
     expect(html).toContain('data-testid="example-profile-label"');
     expect(html).toContain("Example profile");
     expect(html).toContain(">Maya Ortiz</h1>");
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Marketing Manager");
     expect(html).toContain("Previously Senior Marketing Manager at Kiteborne Games, 2018 to 2025.");
     expect(html).toContain("Planned 4 global game launches");
-    expect(html).toContain("Builds AI launch workflows");
+    expect(html).toContain("Planning go-to-market launches");
     expect(html).toContain("Launch-day agent workflow");
     expect(html).toContain("Maya reviews");
     // Static model comparison with the honest method label.
@@ -314,7 +314,7 @@ describe("maya-ortiz example", () => {
 
   test("metadata is labelled as an example", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ handle: "maya-ortiz" }) });
-    expect(String(metadata.title)).toMatch(/^Example profile: Maya Ortiz, Go-to-Market Engineer/);
+    expect(String(metadata.title)).toMatch(/^Example profile: Maya Ortiz, Marketing Manager/);
     expect(metadata.alternates?.canonical).toBe("/u/maya-ortiz");
   });
 });

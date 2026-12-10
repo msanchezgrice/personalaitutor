@@ -10,7 +10,9 @@ export const maxDuration = 300;
 
 /**
  * Vercel cron entry (crons send GET): refresh today's landscape briefing for
- * all 9 career paths from a single feed-fetch pass (rebuild Phase 3.1/3.6).
+ * all 9 learning paths plus every catalog field that a learner's latest Career
+ * Map falls in, from a single feed-fetch pass (rebuild Phase 3.1/3.6; fields
+ * added 2026-12-10). Other fields and the general briefing build on demand.
  * Guarded by CRON_SECRET. The POST handler below stays for per-user manual
  * refreshes.
  */
@@ -29,6 +31,7 @@ export async function GET(req: NextRequest) {
 
   return jsonOk({
     refreshed: result.refreshed,
+    fieldKeys: result.fieldKeys,
     failures: result.failures,
     feedsOk: result.feedsOk,
     feedsFail: result.feedsFail,
@@ -75,5 +78,6 @@ export async function POST(req: NextRequest) {
     focusSummary: result.focusSummary,
     selectionRationale: result.selectionRationale,
     contextSignals: result.contextSignals,
+    briefingFor: "briefingFor" in result ? (result.briefingFor ?? null) : null,
   });
 }

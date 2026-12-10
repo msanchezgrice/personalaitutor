@@ -3,7 +3,8 @@
  * `thoughts/shared/design/2026-11-25-remap/Main.dc.html`.
  *
  * Kept in one module so the page, its JSON-LD and the tests read the same
- * strings. Honesty rules: the only statistics are the three sourced ones below,
+ * strings. Honesty rules: the only statistics are the two sourced ones below
+ * plus the catalog line computed at render time (landing-catalog-stat.ts),
  * Maya Ortiz is a fictional example and is labelled as one wherever she appears,
  * and the voice model is described as tuned in context.
  */
@@ -14,7 +15,7 @@ export const LANDING_HERO = {
   kicker: "For experienced professionals moving into AI-era work",
   titleLead: "You don't have an experience problem. You have a",
   titleAccent: "positioning problem.",
-  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
+  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
   formLabel: "What did you do before?",
   placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
   submitLabel: "Remap my résumé — free",
@@ -22,7 +23,7 @@ export const LANDING_HERO = {
   sampleLabel: "See a sample Career Map →",
   note: "PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.",
   trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
-  mapCaption: "Example: Maya, a game-studio marketing manager, remapped to Go-to-Market Engineer.",
+  mapCaption: "Example: Maya, a senior marketing manager at a game studio. Her top match is still posted as Marketing Manager; the work around it changed.",
 } as const;
 
 export const LANDING_META_DESCRIPTION = LANDING_HERO.lede;
@@ -36,22 +37,25 @@ export const LANDING_FILM = {
 
 export type LandingStat = { value: string; label: string; source: string; tone: "old" | "new" | "deep" };
 
-/** The only statistics allowed on public pages, each with its source. */
+/**
+ * The only sourced outside statistics allowed on public pages. The landing page
+ * shows the catalog line (landingCatalogStat, computed from the job-title
+ * catalog at render time) between them, in place of the old 170M figure.
+ */
 export const LANDING_STATS: readonly LandingStat[] = [
   { value: "1 in 3", label: "U.S. game workers surveyed were laid off in the last two years.", source: "GDC State of the Game Industry 2026", tone: "old" },
-  { value: "170M", label: "new jobs are expected worldwide by 2030.", source: "World Economic Forum, Future of Jobs Report 2025", tone: "new" },
   { value: "62%", label: "average pay premium for workers with AI skills.", source: "PwC 2026 Global AI Jobs Barometer", tone: "deep" },
 ];
 
 export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
 
 export const LANDING_HOW_HEADING = "Remap. Polish. Show live proof.";
-export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into 4 clear AI-era roles and live proof a hiring manager can test.";
+export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into 4 job titles employers post and live proof a hiring manager can test.";
 
 export const LANDING_STEPS = [
   {
     title: "1. Remap",
-    body: "We read what you actually ran — schedules, audits, policy workflows, operations, teams — and match it to 4 AI-era roles, quoting the résumé lines behind every card with suggested LinkedIn and Indeed search strings.",
+    body: "We read what you actually ran — schedules, audits, policy workflows, operations, teams — and match it to 4 job titles employers post, quoting the résumé lines behind every card, with recent US posting counts and job searches for each title.",
     dot: "old",
   },
   {
@@ -70,13 +74,14 @@ export const LANDING_EXAMPLE = {
   heading: "Maya's translation",
   label: "Example",
   context: "Senior Marketing Manager at a game studio, 2018 to 2025.",
+  // Same rows and title as EXAMPLE_CAREER_MAP (a unit test keeps them in step).
   rows: [
-    { before: "Planned 4 global game launches", now: "Builds AI launch workflows" },
-    { before: "Wrote player emails to 12M players", now: "Writes brand-voice prompts" },
-    { before: "Grew a 90k-member Discord", now: "Designs community agents" },
+    { before: "Planned 4 global game launches", now: "Planning go-to-market launches" },
+    { before: "Wrote player emails to 12M players", now: "Writing lifecycle email programs" },
+    { before: "Grew a 90k-member Discord community", now: "Growing community and social channels" },
   ],
-  newTitleLabel: "Her new title",
-  newTitle: "Go-to-Market Engineer",
+  newTitleLabel: "Her top match",
+  newTitle: "Marketing Manager",
   cta: "Find yours",
 } as const;
 
@@ -92,8 +97,8 @@ export const LANDING_PROOF = {
     body: "Your new title, translated skills, and an interactive proof mini-tool on your own public portfolio site (yourname.myaiskilltutor.app). Hiring managers can tweak weights, test scenarios, or paste their own CSV and run it live.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
-    headline: "Go-to-market engineer for game studios",
-    bio: "I turn launch plans into AI workflows, player emails into brand-voice prompts, and communities into agents.",
+    headline: "Marketing manager for game launches",
+    bio: "I plan launches, write the emails players open and run paid campaigns, and I show the work here.",
     demoCta: "Try the live Ops Triage Analyzer demo →",
   },
   badge: {
@@ -135,9 +140,12 @@ export const LANDING_TUTOR = {
   items: [
     { title: "A weekly plan for your new title", body: "Short modules that end in something you can show, in the order your route needs them." },
     { title: "An AI tutor, any hour", body: "Stuck on a step? Ask. It knows your background, your map and what you built last." },
-    { title: "Daily AI news for your field", body: "One briefing a day, filtered to the job you are moving into, with one small action." },
+    { title: "News for your field", body: "News chosen for your field of work." },
   ],
 } as const;
+
+/** The paid offer's one name. Every surface that shows the offer reads it from here (via CAREER_MAP_OFFER_NAME). */
+const PAID_OFFER_NAME = "90-Day Career Switch";
 
 export const LANDING_PRICING = {
   heading: "The map is free. Building the proof is one plan.",
@@ -145,16 +153,16 @@ export const LANDING_PRICING = {
     title: "Career map",
     price: "Free",
     features: [
-      "Your best-fit AI-era role and three alternate paths (4 matched roles total)",
-      "Quoted lines from your résumé behind every role card, plus suggested LinkedIn and Indeed search strings",
+      "Your best-fit job title as employers post it, and three alternates (4 matched roles total)",
+      "Quoted lines from your résumé behind every role card, plus recent US posting counts and job searches for each title",
       "The gaps to close first and a plan for your public portfolio site",
       "A private link to your map you can keep, share, or delete any time",
     ],
     cta: "Remap my résumé",
   },
   paid: {
-    badge: "90-Day Pass · Best value",
-    title: "90-Day Career Switch",
+    badge: "One payment · 90 days",
+    title: PAID_OFFER_NAME,
     price: "$99",
     cadence: "one-time · no subscription · 7-day money-back guarantee",
     guaranteeNote: "Full refund on request within 7 days of purchase, no questions asked.",
@@ -165,7 +173,7 @@ export const LANDING_PRICING = {
       "Custom AI workflow tools tuned on your own examples + weekly build logs",
       "Keep your earned badges and read-only portfolio site live forever after 90 days",
     ],
-    cta: "Get 90-Day Access — $99",
+    cta: `Get the ${PAID_OFFER_NAME} — $99`,
     ctaSignedIn: "Open Career Builder",
     note: "$99 one-time for 90 days. No auto-renewal. 7-day money-back guarantee.",
     monthlyFallback: "Prefer monthly? $49.99/mo with a 7-day trial",

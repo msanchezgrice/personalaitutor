@@ -1,5 +1,5 @@
 import type { RemappedRoute } from "@aitutor/shared";
-import { formatRemappedDate, getRemappedDestination } from "@/lib/remapped/routes";
+import { formatRemappedDate, getRemappedDestinationRole } from "@/lib/remapped/routes";
 import styles from "./remapped.module.css";
 
 /**
@@ -12,7 +12,7 @@ export function RemappedRouteList({ routes, latestSlug = null, showDates = true 
   return (
     <ol className={styles.routeList}>
       {routes.map((route) => {
-        const destination = getRemappedDestination(route);
+        const destination = getRemappedDestinationRole(route);
         return (
           <li key={route.slug} className={styles.routeItem}>
             <a href={`/remapped/${route.slug}`} className={styles.routeLink} data-testid="remapped-route-link">
@@ -25,7 +25,7 @@ export function RemappedRouteList({ routes, latestSlug = null, showDates = true 
               <span className={styles.routeFrom}>{route.fromTitle}</span>
               <span aria-hidden="true" className={styles.routeBar} />
               <span className="rm-sr-only"> to </span>
-              <span className={styles.routeTo}>{destination.title}</span>
+              <span className={styles.routeTo}>{destination.postedTitle}</span>
               <span aria-hidden="true" className={styles.routeArrow}>
                 →
               </span>

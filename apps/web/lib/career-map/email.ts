@@ -1,12 +1,14 @@
 import "server-only";
 
-import { CAREER_MAP_FIT_LABELS, getCareerMapTitle, type CareerMap } from "@aitutor/shared";
+import { CAREER_MAP_FIT_LABELS, describeCareerMapRole, describeCareerMapRoles, type CareerMap } from "@aitutor/shared";
 import { claimCareerMapEmailSend, releaseCareerMapEmailSend } from "@/lib/career-map/store";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
- * Sends the "keep this map" email: the visitor's 4 matched roles (primary +
- * 3 alternates), grounded translations, and link back to their map.
+ * Sends the "keep this map" email: the visitor's 4 matched job titles (primary
+ * + 3 alternates) as employers post them, grounded translations, and link back
+ * to their map. Old maps with retired ids show the real posted title plus one
+ * short note per retired role; a raw id is never shown.
  * Best-effort: missing RESEND_API_KEY or a Resend error returns false without
  * breaking map saving.
  */
@@ -28,17 +30,31 @@ function escapeHtml(input: string) {
 
 export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   const { map } = input;
-  const newTitle = getCareerMapTitle(map.primary.titleId)?.title ?? map.primary.titleId;
+  const roles = describeCareerMapRoles(map);
+  const roleOptions = { previousTitle: map.person?.previousTitle ?? null };
+  const newTitle = roles.primary?.postedTitle ?? null;
+  const alternates = (map.alternates ?? []).flatMap((alt) => {
+    const role = describeCareerMapRole(alt, roleOptions);
+    return role ? [{ alt, role }] : [];
+  });
+  const legacyNotes = [roles.primary, ...alternates.map((entry) => entry.role)]
+    .map((role) => role?.legacyNote ?? null)
+    .filter((note): note is string => Boolean(note));
+  const countLabel = roles.primary?.count?.label ?? null;
   const oldTitle = map.person.previousTitle;
   const fitLabel = CAREER_MAP_FIT_LABELS[map.primary.fit];
   const firstName = map.person.displayName?.split(/\s+/)[0] ?? null;
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
   const translations = map.translations.slice(0, 4);
-  const alternatesCount = map.alternates.length;
+  const alternatesCount = alternates.length;
   const url = escapeHtml(input.mapUrl);
   const deleteUrl = `${url}#delete-map`;
 
-  const subject = `Your Career Map: ${newTitle} and ${alternatesCount} more`;
+  const subject = newTitle
+    ? alternatesCount
+      ? `Your Career Map: ${newTitle} and ${alternatesCount} more`
+      : `Your Career Map: ${newTitle}`
+    : "Your Career Map";
 
   const translationRows = translations
     .map(
@@ -50,13 +66,15 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
     )
     .join("");
 
-  const alternateListHtml = map.alternates
-    .map((alt) => {
-      const altTitle = getCareerMapTitle(alt.titleId)?.title ?? alt.titleId;
+  const alternateListHtml = alternates
+    .map(({ alt, role }) => {
       const altFit = alt.fit ? ` (${CAREER_MAP_FIT_LABELS[alt.fit]})` : "";
-      return `<li style="margin:0 0 6px;color:#334155;font-size:14px;"><strong>${escapeHtml(altTitle)}${escapeHtml(altFit)}</strong>: ${escapeHtml(alt.reason)}</li>`;
+      return `<li style="margin:0 0 6px;color:#334155;font-size:14px;"><strong>${escapeHtml(role.postedTitle)}${escapeHtml(altFit)}</strong>: ${escapeHtml(alt.reason)}</li>`;
     })
     .join("");
+  const legacyHtml = legacyNotes.length
+    ? `<p style="margin:0 0 16px;font-size:12px;color:#64748b;">${legacyNotes.map((note) => escapeHtml(note)).join("<br/>")}</p>`
+    : "";
 
   const html = `
     <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
@@ -64,8 +82,10 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
         <div style="margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;">${escapeHtml(BRAND_NAME)}</div>
         <p style="margin:0 0 8px;color:#475569;">${escapeHtml(greeting)} here is the career map built from your experience.</p>
         <p style="margin:0 0 4px;font-size:13px;color:#64748b;">${escapeHtml(oldTitle)} &rarr;</p>
-        <h1 style="margin:0 0 6px;font-size:26px;line-height:1.2;">${escapeHtml(newTitle)}</h1>
-        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#047857;">${escapeHtml(fitLabel)}</p>
+        <h1 style="margin:0 0 6px;font-size:26px;line-height:1.2;">${escapeHtml(newTitle ?? "Your career map")}</h1>
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#047857;">${escapeHtml(fitLabel)}</p>${
+          countLabel ? `\n        <p style="margin:0 0 12px;font-size:13px;color:#475569;">${escapeHtml(countLabel)}.</p>` : ""
+        }
         <p style="margin:0 0 18px;line-height:1.6;color:#334155;">${escapeHtml(map.primary.summary)}</p>
         <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px;">
           <tr>
@@ -73,8 +93,13 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
             <th align="left" style="padding:0 0 6px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">What it becomes</th>
           </tr>${translationRows}
         </table>
-        <p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700;">Other matched roles</p>
-        <ul style="margin:0 0 20px;padding-left:18px;">${alternateListHtml}</ul>
+        ${
+          alternateListHtml
+            ? `<p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700;">Other matched job titles</p>
+        <ul style="margin:0 0 20px;padding-left:18px;">${alternateListHtml}</ul>`
+            : ""
+        }
+        ${legacyHtml}
         <a href="${url}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open your Career Map</a>
         <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Or open this link: <a href="${url}" style="color:#047857;">${url}</a></p>
         <p style="margin:12px 0 0;font-size:12px;color:#64748b;">A career map is a starting hypothesis, not a hiring prediction. You can remove your résumé and map any time from <a href="${deleteUrl}" style="color:#047857;">your map page</a>.</p>
@@ -85,17 +110,14 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   const text = [
     `${greeting} here is the career map built from your experience.`,
     "",
-    `${oldTitle} -> ${newTitle} (${fitLabel})`,
+    newTitle ? `${oldTitle} -> ${newTitle} (${fitLabel})` : `${oldTitle} (${fitLabel})`,
+    ...(countLabel ? [`${countLabel}.`] : []),
     map.primary.summary,
     "",
     ...translations.map((entry) => `- ${entry.before} -> ${entry.now}`),
     "",
-    "Other directions:",
-    ...map.alternates.map((alt) => {
-      const altTitle = getCareerMapTitle(alt.titleId)?.title ?? alt.titleId;
-      return `- ${altTitle}: ${alt.reason}`;
-    }),
-    "",
+    ...(alternates.length ? ["Other matched job titles:", ...alternates.map(({ alt, role }) => `- ${role.postedTitle}: ${alt.reason}`), ""] : []),
+    ...(legacyNotes.length ? [...legacyNotes, ""] : []),
     `Open your Career Map: ${input.mapUrl}`,
     "",
     `A career map is a starting hypothesis, not a hiring prediction. Remove your résumé and map any time at ${input.mapUrl}#delete-map`,

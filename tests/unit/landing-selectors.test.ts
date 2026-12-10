@@ -91,10 +91,12 @@ describe("landing page selectors", () => {
     const svg = tagFor(html, "hero-network-map")!;
     expect(svg.startsWith("<svg")).toBe(true);
     expect(attr(svg, "role")).toBe("img");
-    expect(attr(svg, "aria-label")).toContain("A green route connects Marketing Manager to Go-to-Market Engineer.");
-    for (const station of ["QA Tester", "Marketing Manager", "Copywriter", "Go-to-Market Engineer", "Model Evaluator", "No route, until now", "Maya"]) {
+    expect(attr(svg, "aria-label")).toContain("A green route connects Senior Marketing Manager to Marketing Manager.");
+    for (const station of ["QA Tester", "Senior Marketing Manager", "Copywriter", "Marketing Manager", "AI Trainer", "AI Product Manager", "No route, until now", "Maya"]) {
       expect(html).toContain(`>${station}</text>`);
     }
+    // Every green station is a real posted title, never a coined one.
+    for (const coined of ["Go-to-Market Engineer", "Model Evaluator", "Agent Ops", "Lifecycle Automation"]) expect(html).not.toContain(`>${coined}</text>`);
   });
 
   test("homepage stays short: no Remapped, tutor or Guides sections (they live in the nav)", () => {

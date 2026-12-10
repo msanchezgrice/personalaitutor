@@ -363,8 +363,11 @@ export type NewsInsight = {
   learnerProfileId?: string | null;
   source?: string | null;
   category?: "capabilities" | "tools" | "job_displacement" | "policy" | "workflow";
+  /** Legacy (memory/test fixtures only). The live news feed no longer sets a relevance percentage. */
   relevanceScore?: number;
   rankingScore?: number;
+  /** The briefing phrases the story matched ("prior authorization"); the only relevance signal shown. */
+  matchedPhrases?: string[];
   impact?: "high" | "medium" | "low";
   whyRelevant?: string;
   recommendedAction?: string;

@@ -1,0 +1,57 @@
+## 1. FINDINGS TABLE
+
+| ID | Severity | Page + device + slice | What is wrong | Why it matters | Concrete fix |
+|---|---|---|---|---|---|
+| H-01 | P1 | home · mobile · 1 | The second background chip is clipped at the card edge. It reads “Project / Program Mgm”. All four chips measure 156–182px by 31px high in the automated facts. | Users cannot read or confidently tap a key option. The 31px height is below the 44px mobile target guidance. | Let the chips wrap inside the card. Set a minimum height of 44px and show the full label on every chip. |
+| H-02 | P1 | home · desktop · 1–2; home · mobile · 1–2 | The first screen offers four rival actions. They are the header “Remap my résumé”, the paste form, “Upload résumé”, and “See a sample Career Map”. The form buttons sit below the hero fold. | A worried visitor must choose a method before they understand the value. The main free action is not completable in the first view. | Keep one primary action above the fold. Move upload and sample into secondary text links beside that one action. |
+| H-03 | P1 | home · desktop · 2; home · mobile · 2 | The paste and upload area gives no privacy note. It repeats “PDF or Word” on the button and in the line below. It says nothing about storage, retention, or sharing. | A résumé is a sensitive document. Silence here will stop careful users at the exact point of upload. | Replace the repeated format line with one sentence. State what is stored, for how long, and whether it is shared. |
+| H-04 | P1 | home · desktop · 1; home · mobile · 2–3 | The hero map uses tiny grey labels and lines that end in “T” bars. No line in this screen explains the map. The “No route, until now” label is very small on desktop. | The central visual looks like a broken transit diagram. It does not explain the promised route from old job to new job. | Add one plain caption that names Maya, her old title, and her new title. Enlarge labels and remove dead-end bars that carry no meaning. |
+| H-05 | P1 | home · desktop · 1–2; home · mobile · 5–6 | The hero and step 1 both promise “4 matched AI-era roles” with LinkedIn and Indeed search strings. The known audit found near-zero postings for several exact titles. This outcome is inferred for a user who clicks those strings. | The first real search can return nothing. That one result can destroy trust in the whole map. | Show a dated sample search result beside the promise. Use titles that have live postings today, and state the check date. |
+| H-06 | P2 | home · desktop · 2; home · mobile · 3 | The video poster crops text at its right edge. It shows “Forward-Deployed Enginee” and “AI Content Strategi”. A large green play button covers the centre logo. Native controls add a second play button and show only “0:00”. | The film looks unfinished before it starts. Users cannot tell how long it will ask from them. | Rebuild the poster inside a safe margin. Use one play affordance and show the total duration, not only elapsed time. |
+| H-07 | P1 | home · desktop · 3; home · mobile · 4–5 | The first proof statistic concerns laid-off U.S. game workers. The hero chips instead target operations, sales, marketing, and project staff. Sources appear as small grey lines with no visible links. | The fear statistic does not match most of the stated audience. Unlinked sources cannot be checked at the moment of doubt. | Replace or reorder the game statistic for the broader audience. Link each source label and add a short method note. |
+| H-08 | P1 | home · desktop · 4; home · mobile · 6 | Maya’s “Before” and “Now” rows imply direct equivalence. “Planned 4 global game launches” becomes “Builds AI launch workflows”. No evidence or module outcome sits between the two claims. | The table reads as proof of a capability jump. A sceptical reader will see a title rewrite, not earned skill. | Show the module, artefact, or assessment that sits between each pair. Label the rows as an illustration of format, not outcome. |
+| H-09 | P1 | home · desktop · 4–5 | Step 3 gives the address “yourname.myaiskilltutor.app”. The portfolio card instead shows “myaiskilltutor.com/u/maya-ortiz”. That card carries both an “Example” pill and a “Live” pill. Maya is disclosed as fictional only in a small line below the film. | Users cannot tell which domain they will get. “Live” beside a fictional person contradicts the small disclaimer. | Pick one address format and use it everywhere. Remove “Live” from fictional examples, or replace Maya with a consenting real user. |
+| H-10 | P1 | home · desktop · 5 | The copy tells hiring managers to “tweak weights” and “paste their own CSV”. It then links to an “Ops Triage Analyzer” demo for Maya, a marketing example. | Weights and CSV are engineer language for the stated non-engineering audience. The demo topic does not match Maya’s story. | Rewrite the task in plain words, such as “change the priorities and run your own examples”. Match each demo to the persona beside it. |
+| H-11 | P1 | home · desktop · 4–5 | The page repeatedly claims “verified skill badges” and “anyone can check”. No badge, issuer, criteria, or checking action appears in these slices. The “Inspect a verified skill badge” button sits above a model card, not a badge. | “Verified” is a strong trust word with no visible verifier. Users may read it as a self-issued sticker. | Show one complete badge in this section. Name the issuer, the pass test, the date, and the public check address. |
+| H-12 | P2 | home · desktop · 4 | The three step icons use a grey hollow circle, a green hollow circle, and a filled green circle. The numbers already state the order. | The icons look like radio buttons or a progress checklist. They add no meaning and invite a tap. | Use one consistent icon style per step, or remove the circles and keep the numbers only. |
+| H-13 | P3 | home · desktop · 1, 4–5; home · mobile · 6 | Title casing varies between screens. Maya is a “Go-to-Market Engineer” in one place and a “go-to-market engineer” in another. The placeholder address uses lowercase “yourname”. | Small slips matter on a page that asks for a résumé and money. They make the finished product look unfinished. | Apply one casing rule to every job title. Replace “yourname” with a realistic finished example address. |
+
+## 2. MOBILE-SPECIFIC ISSUES
+
+- **Tap targets.** The background chips are only 31px high. The automated run also counts seven sub-32px controls on mobile. The form buttons are large and clear by contrast.
+- **Clipped chips.** The “Project / Program Mgm” chip is cut off inside the card in slice 1. No wrap, fade, or scroll cue explains the missing text.
+- **Hero form below the fold.** Slice 1 ends at the form heading. The textarea, submit button, and upload button appear in slice 2. The main task starts after a scroll.
+- **Fragmented hero map.** Maya’s route is split across slices 2 and 3. The remaining green routes continue alone in slice 3 before the caption. A mobile user must scroll far to assemble one idea.
+- **No sticky action is visible.** Slices 2 to 6 show no persistent header or “Remap my résumé” button at the top. This is observed in the slices, not inferred from code. After the form, a long scroll offers no nearby path back to it.
+- **Extreme scroll length.** The automated facts put the mobile page at 17 screens tall. The slices show large body text throughout. Comfortable reading therefore creates a very long path to pricing or signup.
+- **Video poster damage.** Slice 3 crops poster text at the right edge. The large play button also covers the centre wordmark. The small native play button duplicates the large one.
+- **Stacked proof section.** Slices 4 and 5 place each statistic full-width with a wide coloured rule. The layout is readable, but it spends many screens before the next step marker appears in slice 5.
+- **Header shrinks to an icon.** Slice 1 shows the green mark without the “My AI Skill Tutor” wordmark. The screen instead gives space to the large CTA and a text-only “Menu” button.
+
+## 3. COPY AND TRUST
+
+**The whole proof story rests on one fictional person.** Maya carries the hero map, the film, the translation table, the portfolio, and the writing model. The fiction disclosure is one small grey line under the film in desktop slice 3 and mobile slice 4. The “Live” pill on her portfolio works against that disclosure.
+
+**The strongest claims are the least checkable in these screens.** “Takes 10 to 30 seconds” promises a precise time with no basis shown. The “62%” pay premium implies that AI skills cause higher pay. The source line gives no link, sample, or method. A careful 45-year-old reader will stop at that gap.
+
+**Fear replaces evidence after the film.** The page moves from Maya’s fictional closure to layoffs and future jobs. It does not show a real user, an employer reaction, a badge check, or a paid outcome in these slices. No visible price sits near any CTA in these slices, so the later email and payment ask arrives with no cost frame.
+
+**The same destination is renamed many times.** Career Map, Career Builder, live proof tool, interactive proof mini-tool, Ops Triage Analyzer, and verified skill badges appear without a plain-language map of how they connect. “Brand-voice prompts”, “community agents”, “Lifecycle Automation”, “voice profile”, and “examples in context” all assume technical vocabulary.
+
+**The ask repeats while the reassurance does not.** “Remap my résumé” appears in the header, the hero form, and again as “Find yours”. Escape routes to a sample map, a demo, and a badge inspection compete beside it. No slice gives the matching privacy, price, or verifier reassurance beside those asks.
+
+**Small print carries the largest caveats.** Source lines, the fiction disclosure, and map labels use the smallest and palest text on the page. That placement choice will read as concealment to a sceptical visitor, even if the facts are honest.
+
+## 4. CONVERSION
+
+The most likely drop point is the hero form in desktop slices 1–2 and mobile slices 1–2. The visitor must paste a résumé or upload a file before seeing a sample result. The form offers no privacy line, and it competes with the sample link. The unexplained background chips add one more decision before the first field.
+
+The second drop point is the film and statistics/Ops sequence. The film shows no total duration, then gives way to a game-worker statistic that mismatches the operations audience. A second drop can follow at the fictional “Live” portfolio card. → **Single change to test first:** demote the paste and upload controls below a visible finished sample Career Map, and make “See a sample Career Map” the one primary hero action, with the privacy sentence attached to the form. Measure sample views that proceed to paste or upload, not clicks alone. 
+
+## 5. TOP 5 IMPROVEMENTS
+
+1. Make the sample Career Map the primary hero proof, with live and dated job links, and keep résumé paste as the single secondary action with a privacy sentence.
+2. Remove “Live” from fictional examples and use one consistent portfolio address format across every screen.
+3. Fix the mobile chips so every label fits on one line at 44px high or wraps fully inside the card.
+4. Replace the mismatched game-worker statistic and unlinked source lines with checkable figures for the stated operations audience.
+5. Show one complete verified badge with its issuer, pass test, and public check address where the page first claims “verified”.

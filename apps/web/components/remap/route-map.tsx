@@ -32,6 +32,7 @@ const OLD = "#7C8794";
 const GROUND = "#FFFFFF";
 const GREEN = "#10B981";
 
+/** Splits a label into two balanced lines. Used by the wide drawing, which has room to spare. */
 function wrap(label: string, max: number): string[] {
   const text = label.trim();
   if (text.length <= max) return [text];
@@ -48,6 +49,30 @@ function wrap(label: string, max: number): string[] {
     }
   }
   return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+}
+
+/**
+ * Splits a label into lines of at most `max` characters for the phone drawing.
+ * Prefers the balanced two-line split; when that still overflows (catalog
+ * titles run to ~45 characters), fills lines word by word. Never drops a word.
+ */
+export function wrapRouteLabel(label: string, max: number): string[] {
+  const text = label.trim().replace(/\s+/g, " ");
+  const balanced = wrap(text, max);
+  if (balanced.every((line) => line.length <= max)) return balanced;
+  const lines: string[] = [];
+  let current = "";
+  for (const word of text.split(" ")) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > max && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
 }
 
 function Label({ x, y, lines, size, weight = 600, fill = INK, anchor = "middle", up = false }: { x: number; y: number; lines: string[]; size: number; weight?: number; fill?: string; anchor?: "start" | "middle" | "end"; up?: boolean }) {
@@ -68,6 +93,53 @@ function badgeWidth(label: string, size = 14) {
   return Math.round(label.length * size * 0.6 + 28);
 }
 
+/*
+ * Phone layout. Labels start at x=72 and must end by x=352 (280 units). Line
+ * lengths assume the display face averages about 0.5em a character, a little
+ * wider for bold: 30 characters at 16px, 26 at 17px, 25 at 20px bold, 34 at 14px.
+ */
+const TALL_MAX = { from: 26, here: 34, to: 25, alt: 30 } as const;
+const LINE_HEIGHT = (size: number) => size * 1.18;
+
+function tallLayout({ fromTitle, fromField, toTitle, alts, hasNeighbor }: { fromTitle: string; fromField: string; toTitle: string; alts: string[]; hasNeighbor: boolean }) {
+  const here = `You were here · ${fromField}`;
+  const hereLines = here.length <= TALL_MAX.here ? [here] : ["You were here", ...wrapRouteLabel(fromField, TALL_MAX.here)];
+  const fromLines = wrapRouteLabel(fromTitle, TALL_MAX.from);
+  // The stop sits beside the last line of the old title; "You were here" and the title stack above it.
+  const blockAboveStop = 12 + (hereLines.length - 1) * LINE_HEIGHT(14) + 22 + (fromLines.length - 1) * LINE_HEIGHT(17) - 5;
+  const top = hasNeighbor ? 78 : 30;
+  const fromY = Math.round(Math.max(100, top + blockAboveStop));
+  const fromTitleY = fromY + 5 - (fromLines.length - 1) * LINE_HEIGHT(17);
+  const hereY = fromTitleY - 22 - (hereLines.length - 1) * LINE_HEIGHT(14);
+  const toY = fromY + 202;
+  const toLines = wrapRouteLabel(toTitle, TALL_MAX.to);
+  const toLineLabelY = Math.round(toY - 2 + (toLines.length - 1) * LINE_HEIGHT(20) + 22);
+  let previousBottom = toLineLabelY + 4;
+  let previousCy = toY;
+  const placed = alts.map((title) => {
+    const lines = wrapRouteLabel(title, TALL_MAX.alt);
+    const cy = Math.round(Math.max(previousCy + 56, previousBottom + 30));
+    previousCy = cy;
+    previousBottom = cy + 6 + (lines.length - 1) * LINE_HEIGHT(16) + 4;
+    return { cy, lines };
+  });
+  const lineEnd = Math.round(Math.max(toY + 154, placed.length ? previousCy + 28 : 0, previousBottom + 4));
+  return {
+    fromY,
+    fromTitleY,
+    fromLines,
+    hereY,
+    hereLines,
+    toY,
+    toLines,
+    toLineLabelY,
+    alts: placed,
+    lineEnd,
+    height: lineEnd + 24,
+    route: `M44,${fromY} L112,${fromY + 60} L112,${fromY + 142} L44,${toY}`,
+  };
+}
+
 export function RouteMap({ fromTitle, fromField, neighbors = [], toTitle, toLineId, alternates = [], personLabel = null, animate = false, className }: RouteMapProps) {
   const line = getCareerMapLine(toLineId);
   const neighbor = neighbors[0] ?? null;
@@ -80,6 +152,7 @@ export function RouteMap({ fromTitle, fromField, neighbors = [], toTitle, toLine
     .trim();
   const rootClass = ["rm-routemap", animate ? "rm-routemap--animate" : "", className ?? ""].filter(Boolean).join(" ");
   const tag = personLabel ? personLabel.trim().slice(0, 14) : null;
+  const tall = tallLayout({ fromTitle, fromField, toTitle, alts, hasNeighbor: Boolean(neighbor) });
 
   return (
     <div className="rm-routemap-wrap">
@@ -134,37 +207,38 @@ export function RouteMap({ fromTitle, fromField, neighbors = [], toTitle, toLine
       </svg>
 
       {/* Tall (phones) */}
-      <svg role="img" aria-label={label} viewBox="0 0 360 500" className={`${rootClass} rm-routemap--tall`}>
+      <svg role="img" aria-label={label} viewBox={`0 0 360 ${tall.height}`} className={`${rootClass} rm-routemap--tall`}>
         <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={10}>
-          <path d="M44,24 L44,170" stroke={OLD} />
-          <path d="M44,280 L44,476" stroke={line.color} />
+          <path d={`M44,24 L44,${tall.fromY + 50}`} stroke={OLD} />
+          <path d={`M44,${tall.fromY + 160} L44,${tall.lineEnd}`} stroke={line.color} />
         </g>
-        <rect x={26} y={168} width={36} height={9} rx={2} fill={OLD} />
-        <rect x={26} y={273} width={36} height={9} rx={2} fill={line.color} />
-        <path d="M44,120 L112,180 L112,262 L44,322" fill="none" stroke={GROUND} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" />
-        <path className="rm-routemap__route" pathLength={1} d="M44,120 L112,180 L112,262 L44,322" fill="none" stroke={GREEN} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
+        <rect x={26} y={tall.fromY + 48} width={36} height={9} rx={2} fill={OLD} />
+        <rect x={26} y={tall.fromY + 153} width={36} height={9} rx={2} fill={line.color} />
+        <path d={tall.route} fill="none" stroke={GROUND} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" />
+        <path className="rm-routemap__route" pathLength={1} d={tall.route} fill="none" stroke={GREEN} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
         <g strokeWidth={6} fill="#FFFFFF">
           {neighbor ? <circle cx={44} cy={52} r={12} fill="#D5DADF" stroke="#C3CAD1" /> : null}
-          <circle cx={44} cy={120} r={13} stroke={GREEN} />
-          <circle className="rm-routemap__arrive" cx={44} cy={322} r={15} fill={GREEN} stroke={GREEN} />
-          {alts[0] ? <circle cx={44} cy={392} r={12} stroke={line.color} /> : null}
-          {alts[1] ? <circle cx={44} cy={448} r={12} stroke={line.color} /> : null}
+          <circle cx={44} cy={tall.fromY} r={13} stroke={GREEN} />
+          <circle className="rm-routemap__arrive" cx={44} cy={tall.toY} r={15} fill={GREEN} stroke={GREEN} />
+          {tall.alts.map((alt) => (
+            <circle key={alt.cy} cx={44} cy={alt.cy} r={12} stroke={line.color} />
+          ))}
         </g>
-        {neighbor ? <Label x={72} y={58} lines={[neighbor]} size={16} fill="#64748B" anchor="start" /> : null}
-        <Label x={72} y={118} lines={wrap(fromTitle, 26)} size={17} anchor="start" />
-        <text x={72} y={118 + (wrap(fromTitle, 26).length - 1) * 20 + 22} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill={MUTED}>
-          You were here · {fromField}
-        </text>
-        <text x={130} y={226} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
+        {neighbor ? <Label x={72} y={58} lines={wrapRouteLabel(neighbor, 30)} size={16} fill="#64748B" anchor="start" /> : null}
+        {/* "You were here" sits above the old title so the route, which leaves the stop going right, never crosses it. */}
+        <Label x={72} y={tall.hereY} lines={tall.hereLines} size={14} fill={MUTED} anchor="start" />
+        <Label x={72} y={tall.fromTitleY} lines={tall.fromLines} size={17} anchor="start" />
+        <text x={130} y={tall.fromY + 106} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
           Your route
         </text>
-        <Label x={72} y={320} lines={wrap(toTitle, 24)} size={20} weight={700} anchor="start" />
-        <text x={72} y={320 + (wrap(toTitle, 24).length - 1) * 24 + 22} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
+        <Label x={72} y={tall.toY - 2} lines={tall.toLines} size={20} weight={700} anchor="start" />
+        <text x={72} y={tall.toLineLabelY} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
           {tag ? `${tag} · ` : ""}
           {line.label} line
         </text>
-        {alts[0] ? <Label x={72} y={398} lines={[alts[0]]} size={16} anchor="start" /> : null}
-        {alts[1] ? <Label x={72} y={454} lines={[alts[1]]} size={16} anchor="start" /> : null}
+        {tall.alts.map((alt) => (
+          <Label key={alt.cy} x={72} y={alt.cy + 6} lines={alt.lines} size={16} anchor="start" />
+        ))}
       </svg>
     </div>
   );

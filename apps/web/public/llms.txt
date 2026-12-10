@@ -19,6 +19,15 @@
 - [Privacy Policy](https://www.myaiskilltutor.com/privacy): What we collect (résumé text, maps, emails, account and Proof Studio content), who receives it (OpenAI, Clerk, Stripe, Supabase, Vercel, Resend, PostHog, Meta, Google), how Global Privacy Control turns off the ad tags, and how to ask for a copy or deletion.
 - [Terms of Service](https://www.myaiskilltutor.com/terms): The rules for using the service, the Career Builder plan, trial and cancellation, content ownership, public pages and AI output.
 
+## Job titles employers post (public data)
+
+- [Job-title index](https://www.myaiskilltutor.com/roles): Every job family in the catalog, grouped by field, with the headline title employers post, the other titles the same job is posted under, a dated count for each, kind (new, reshaped, growth), reach and the method.
+- Role pages (https://www.myaiskilltutor.com/roles/{id}): one job family: what the work is, posted titles with counts, how older résumé tasks are described in postings now, what to learn first, related jobs and exact-title job searches.
+- [roles.json](https://www.myaiskilltutor.com/roles.json) and [roles.csv](https://www.myaiskilltutor.com/roles.csv): the same data as downloads, free to reuse with a link to /roles.
+- [Free tools](https://www.myaiskilltutor.com/tools): résumé updater, job-title translator and job search by exact title. No account.
+- [MCP server](https://www.myaiskilltutor.com/mcp): public, read-only MCP server at https://www.myaiskilltutor.com/api/mcp (Streamable HTTP, no account or key). Tools: list_role_families, get_role_family, translate_job_title, match_background, build_job_search_links.
+- Method: each count is the number of US job postings from the last 30 days whose title contains every word of the title, from one job index, on the date shown. It is not the number of open jobs and not a measure of demand. Cite the role page URL and the check date.
+
 ## Guides on training your own model
 
 - [How to train your own AI model](https://www.myaiskilltutor.com/learn/how-to-train-your-own-ai-model)
@@ -56,6 +65,7 @@
 - Canonical domain: https://www.myaiskilltutor.com (myaiskilltutor.com redirects to the www host).
 - Agent manifest: /.well-known/agent-card.json and /.well-known/ai-agent.json (includes guardrails).
 - Agent onboarding doc: /agents.md
+- MCP server (read-only job-title data): https://www.myaiskilltutor.com/api/mcp; docs at /mcp.
 - Sitemap: /sitemap.xml. Robots policy: /robots.txt (public routes allowed, including /map and /remapped; /map/ (personal map links), /dashboard, /onboarding, /sign-in, /sign-up and /api/ are disallowed).
 - Stable selectors on the home page: data-testid="cta-map-career-nav", "cta-map-career-hero", "cta-upload-resume-hero", "cta-start-trial-pricing", "cta-map-career-pricing", "cta-map-career-bottom", "cta-play-film". Primary CTAs also carry a data-agent-action attribute.
 - Agents must never submit a résumé, start a trial or publish anything (proof site, voice model, build log post) without the user's explicit confirmation for that action.

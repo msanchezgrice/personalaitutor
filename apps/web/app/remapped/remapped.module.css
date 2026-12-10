@@ -370,3 +370,25 @@
   gap: 12px 24px;
   margin-bottom: 20px;
 }
+
+/* Destination facts: posted-title count, job searches and the role-page link (2026-12-10). */
+.destinationFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.roleLink {
+  align-self: flex-start;
+  font-weight: 600;
+  color: var(--rm-green-deep);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .roleLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

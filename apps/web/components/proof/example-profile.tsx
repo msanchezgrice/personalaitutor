@@ -1,5 +1,6 @@
 import React from "react";
-import { EXAMPLE_CAREER_MAP, VOICE_MODEL_METHOD_LABEL, getCareerMapTitle } from "@aitutor/shared";
+import { EXAMPLE_CAREER_MAP, VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
+import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import type { ProofSitePageData } from "@/components/proof/site-page";
 import styles from "./site-page.module.css";
 
@@ -64,14 +65,15 @@ export const EXAMPLE_PROOF_SITE_FOOTER =
 
 export function exampleProofSiteData(): ProofSitePageData {
   const map = EXAMPLE_CAREER_MAP;
-  const newTitle = getCareerMapTitle(map.primary.titleId)?.title ?? "Go-to-Market Engineer";
+  // The posted title on her map ("Marketing Manager"), read from the catalog.
+  const newTitle = careerMapPrimaryTitle(map) ?? map.person.previousTitle;
   return {
     handle: EXAMPLE_PROOF_SITE_HANDLE,
     name: map.person.displayName ?? "Maya Ortiz",
     newTitle,
     previousRole: `${map.person.previousTitle} at Kiteborne Games, 2018 to 2025`,
-    tagline: "I turn launch plans into AI workflows, player emails into brand-voice prompts, and communities into agents.",
-    bio: "I spent seven years in games publishing: launches, lifecycle email, community and paid campaigns. Now I build the automated workflows a go-to-market team runs on, and I write up each one here as I build it.",
+    tagline: "I plan launches, write the emails players open and run paid campaigns, and I show the work here.",
+    bio: "I spent seven years in games publishing: launches, lifecycle email, community and paid campaigns. Postings still call that job Marketing Manager; what changed is the tooling around it. I write up each project here as I build it.",
     translations: map.translations.slice(0, 3).map((row) => ({ before: row.before, now: row.now })),
     contactEmail: "maya@example.com",
     linkedinUrl: null,

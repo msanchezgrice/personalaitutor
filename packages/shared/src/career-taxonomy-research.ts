@@ -1580,6 +1580,11 @@ export function validateBroadCareerTaxonomy(roles: readonly BroadCareerRole[] = 
 
 // ---------------------------------------------------------------------------
 // Deterministic pre-scorer + diversity selector
+//
+// RETIRED 2026-12-10: the Career Map engine now scores the role-family catalog
+// (career-catalog scoreFamilies) and builds its own prompt block
+// (apps/web/lib/career-map/matching.ts). These stay exported, unused by the
+// engine, for older tests and debugging; do not wire them back in.
 // ---------------------------------------------------------------------------
 
 export type CandidateReason = "match" | "industry" | "diversity";
@@ -1608,8 +1613,6 @@ const MIN_DISTINCT_CLUSTERS = 4;
 /** Share of a cluster's best signal score given to every role in that cluster (industry evidence). */
 const INDUSTRY_AFFINITY = 0.2;
 
-/** Generic titles that previously swallowed every background. The selector never returns them. */
-export const GENERIC_COLLAPSE_TITLES = ["AI Operations Lead", "AI Automation Specialist"] as const;
 
 function normalizeInput(text: string): string {
   return ` ${text.toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim()} `;
@@ -1775,7 +1778,7 @@ export function buildRoleDiversityRules(): string {
     "ROLE DIVERSITY RULES (mandatory):",
     "- Return exactly 4 distinct roles: 1 primary + 3 alternates. No two may share a title, a near-synonym title, or the same core job.",
     "- The 4 roles must span at least 3 different role families / industry clusters (e.g. reliability + supply chain + field sales), not 4 flavours of the same job.",
-    `- Do NOT default to generic operations titles (${GENERIC_COLLAPSE_TITLES.map((title) => `"${title}"`).join(", ")}). Use one only if the person's own words describe running cross-team AI workflow programmes, and never more than one generic ops title per map.`,
+    "- Do NOT default to a generic operations title for every background. Use one only if the person's own words describe running cross-team workflow programmes, and never more than one per map.",
     "- Prefer the candidate roles provided below; they were pre-selected from this person's actual background. Keep the person's industry: a maintenance engineer, hospital scheduler, fraud investigator or civil engineer should see roles in or next to their own industry.",
     "- Every role must be justified by a quote from the person's input. If you cannot quote evidence for a role, pick a different candidate.",
     "- Job-search queries are suggested LinkedIn/Indeed search strings, not claims about live openings. Never state salaries or pay ranges.",

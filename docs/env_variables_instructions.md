@@ -79,6 +79,23 @@ Enrichment is off until both `ENFORMION_AP_NAME` and `ENFORMION_AP_PASSWORD` are
 | `CONTACT_ENRICHMENT_SKIP_EMAILS` | Optional | Emails never looked up (on top of `@example.com`, `@example.org`, `@test.*`, `+qa` addresses) | Comma-separated; an entry starting with `@` skips a whole domain | Set manually (team and QA addresses) |
 | `CONTACT_ENRICHMENT_SALT` | Recommended | Salt for hashed opt-out emails (`lib/enrichment/optout.ts`); falls back to `SUPABASE_SERVICE_ROLE_KEY` with a fixed label | Long random string. Set once and never change it, or existing opt-outs stop matching | `openssl rand -hex 32` |
 
+## Scheduled Jobs (Vercel Cron)
+
+Every route under `/api/scheduler/*` registered in `apps/web/vercel.json` checks `Authorization: Bearer $CRON_SECRET` (`apps/web/lib/cron-auth.ts`). With `CRON_SECRET` unset every scheduler call answers 401 (fails closed), so the crons do nothing.
+
+| Variable | Required | Used By | Exact Format | How To Obtain |
+|---|---|---|---|---|
+| `CRON_SECRET` | Yes in production | All `/api/scheduler/*` cron routes (`news-refresh`, `daily-update`, `weekly-report`, `winback`, `career-title-counts`). Vercel sends it automatically on cron calls when it is set on the project; send the same header for a manual run | High-entropy secret string | Generate with `openssl rand -hex 32`; set in Vercel (all environments) |
+
+## Career Catalog Posting Counts (treg / Hirebase)
+
+The daily cron `GET /api/scheduler/career-title-counts` (08:30 UTC) counts US job postings in the last 30 days for about 100 catalog titles per run (oldest count first) and stores them in `career_title_counts`; pages read the newest counts with `ensureLiveTitleCounts()` (`apps/web/lib/career-catalog/live-counts.ts`) and fall back to the bundled `counts-snapshot.json`. Without `TREG_TOKEN` the cron does nothing and answers `{ ok: true, skipped: "TREG_TOKEN missing" }`. The count endpoint is free. The token is read at call time and never logged. Use a token for this product only. The scripts in `scripts/career-catalog/` read the same variables from the shell.
+
+| Variable | Required | Used By | Exact Format | How To Obtain |
+|---|---|---|---|---|
+| `TREG_TOKEN` | Yes to refresh counts | `lib/career-catalog/treg.ts` (`X-Treg-Token` header on `POST /call/hirebase.jobs.search.count`); `scripts/career-catalog/refresh-counts.mjs`; `scripts/career-catalog/discover-titles.mjs` (paid search, capped by `--max-usd`) | treg API token string | treg.to team settings -> API tokens (product-specific token) |
+| `TREG_BASE_URL` | Optional | Same as above | Default `https://treg.to` (no trailing slash needed) | Set manually only for a proxy or test server |
+
 ## Worker Runtime (Optional Overrides)
 
 | Variable | Required | Used By | Default |

@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
       focusSummary: result.focusSummary,
       selectionRationale: result.selectionRationale,
       contextSignals: result.contextSignals,
+      briefingFor: "briefingFor" in result ? (result.briefingFor ?? null) : null,
     });
   } catch (error) {
     return jsonError("NEWS_RECOMMENDATIONS_FAILED", "Unable to generate personalized AI news", 500, {

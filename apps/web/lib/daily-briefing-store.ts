@@ -209,3 +209,34 @@ export async function listDailyBriefingsSince(input: {
     .order("briefing_date", { ascending: false });
   return ((data ?? []) as DailyBriefingRow[]).map(recordFromRow);
 }
+
+// --- fields in use (daily cron) ---------------------------------------------
+
+/**
+ * The primary title id of each learner's LATEST completed Career Map, in one
+ * query (build spec §7: the cron refreshes only the fields that at least one
+ * learner's latest map falls in). Memory mode has no shared map table to read
+ * here and returns []; tests inject their own list.
+ */
+export async function listLatestMapPrimaryTitleIds(options: { limit?: number } = {}): Promise<string[]> {
+  if (mode() === "memory") return [];
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from("career_maps")
+    .select("learner_profile_id,primary_title_id,created_at")
+    .eq("status", "completed")
+    .not("learner_profile_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(options.limit ?? 20_000);
+  if (error) {
+    throw new Error(`CAREER_MAP_FIELDS_READ_FAILED:${error.message}`);
+  }
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const row of (data ?? []) as Array<{ learner_profile_id: string | null; primary_title_id: string | null }>) {
+    if (!row.learner_profile_id || seen.has(row.learner_profile_id)) continue;
+    seen.add(row.learner_profile_id);
+    if (row.primary_title_id) ids.push(row.primary_title_id);
+  }
+  return ids;
+}

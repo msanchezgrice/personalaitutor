@@ -1,6 +1,6 @@
 import React from "react";
 import { ImageResponse } from "next/og";
-import { getCareerMapLine, getCareerMapTitle, type CareerMap } from "@aitutor/shared";
+import { describeCareerMapRole, getCareerMapLine, type CareerMap } from "@aitutor/shared";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
@@ -101,10 +101,14 @@ function Brand() {
   );
 }
 
-/** The element tree for a completed map, or null when the primary title is not in the catalog. */
+/**
+ * The element tree for a completed map, or null when the primary title is in
+ * no catalog. Shows the posted title (old maps with retired ids resolve too).
+ */
 export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
-  const primary = getCareerMapTitle(map.primary.titleId);
-  if (!primary) return null;
+  const role = describeCareerMapRole(map.primary, { previousTitle: map.person?.previousTitle ?? null });
+  if (!role) return null;
+  const primary = { title: role.postedTitle, line: role.line };
   const line = getCareerMapLine(primary.line);
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "Inter", padding: "56px 72px 52px" }}>
@@ -120,7 +124,9 @@ export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
         </div>
         <div style={{ display: "flex", alignItems: "stretch", height: 92, paddingLeft: 12 }}>
           <div style={{ display: "flex", width: 10, background: GREEN, borderRadius: 5 }} />
-          <div style={{ display: "flex", alignItems: "center", paddingLeft: 38, fontWeight: 600, fontSize: 24, color: GREEN_DEEP }}>Your route</div>
+          <div style={{ display: "flex", alignItems: "center", paddingLeft: 38, fontWeight: 600, fontSize: 24, color: GREEN_DEEP }}>
+            {role.moveType === "same-title" ? "Same title, updated work" : "Your route"}
+          </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: GREEN }} />

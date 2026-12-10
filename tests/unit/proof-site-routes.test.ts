@@ -150,7 +150,7 @@ describe("GET /api/proof/site", () => {
     expect(json.site).toBeNull();
     expect(json.profile).toEqual({ handle: "proof-site-learner", name: "Pat Rivera", published: false });
     expect(json.map.token).toBe("tok_example_123456789012345");
-    expect(json.map.map.primary.titleId).toBe("gtm-engineer");
+    expect(json.map.map.primary.titleId).toBe("marketing-manager");
     expect(json.map).not.toHaveProperty("inputText");
     expect(json.map).not.toHaveProperty("email");
     expect(mocks.getLatestCareerMapForProfile).toHaveBeenCalledWith(USER_ID);

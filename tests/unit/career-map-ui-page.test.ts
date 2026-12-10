@@ -108,7 +108,7 @@ describe("/map/[token] page", () => {
     mockFind.mockResolvedValue(record());
     mockCookieMap.current = { mast_cm: TOKEN };
     const html = await renderPage(TOKEN);
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Marketing Manager");
     expect(html).toContain("Send my Career Map");
     expect(html).toContain("/sign-up?redirect_url=%2Fdashboard%2Fproof&amp;from=map");
     expect(html).not.toContain(EXAMPLE_CAREER_MAP_INPUT.split("\n")[2]); // never leaks raw input beyond quotes
@@ -135,7 +135,7 @@ describe("/map/[token] page", () => {
     mockFind.mockResolvedValue(record());
     mockCookieMap.current = {};
     const html = await renderPage(TOKEN);
-    expect(html).toContain("Go-to-Market Engineer");
+    expect(html).toContain("Marketing Manager");
     expect(html).not.toContain("Send my Career Map");
   });
 
@@ -169,7 +169,7 @@ describe("/map/[token] page", () => {
     mockFind.mockResolvedValue(record());
     const { generateMetadata } = await import("../../apps/web/app/map/[token]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ token: TOKEN }) });
-    expect(metadata.title).toBe("Senior Marketing Manager → Go-to-Market Engineer | My AI Skill Tutor");
+    expect(metadata.title).toBe("Senior Marketing Manager → Marketing Manager | My AI Skill Tutor");
     expect(metadata.robots).toEqual({ index: false, follow: false });
     const images = metadata.openGraph?.images as Array<{ url: string; width: number; height: number }>;
     expect(images[0].url).toMatch(new RegExp(`/api/og/map/${TOKEN}$`));
@@ -205,8 +205,11 @@ describe("og image element", () => {
     expect(element).not.toBeNull();
     const html = renderToStaticMarkup(element!);
     expect(html).toContain("Senior Marketing Manager");
-    expect(html).toContain("Go-to-Market Engineer");
-    expect(html).toContain("Your route");
+    expect(html).toContain("Marketing Manager");
+    // The example keeps the person's title family, so the label says so.
+    expect(html).toContain("Same title, updated work");
+    const moved = renderToStaticMarkup(careerMapOgElement({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, moveType: "adjacent" } })!);
+    expect(moved).toContain("Your route");
     expect(html).toContain("Growth line");
     expect(html).toContain("Game Studio");
     expect(careerMapOgElement({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, titleId: "nope" } })).toBeNull();

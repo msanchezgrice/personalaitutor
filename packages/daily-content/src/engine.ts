@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { callOpenAiResponses } from "@aitutor/shared";
-import { allFeeds, type FeedSource } from "./feeds";
+import { allFeeds, feedsForField, type FeedSource } from "./feeds";
+import { matchPhrases } from "./phrases";
 import { cleanFeedText, parseFeedXml } from "./rss";
-import { getCareerPathCategory, type CareerPathCategory } from "./taxonomy";
+import { getBriefingCategory, type BriefingCategory } from "./taxonomy";
 import type {
   BriefingSource,
   BriefingStory,
@@ -297,7 +298,8 @@ export function dedupeItems(items: FeedItem[]): FeedItem[] {
 /** Return a multiplier in (0,1]; newer = closer to 1. ~7-day half-life. */
 export function recencyDecay(published: string, now: Date = new Date()): number {
   if (!published) return 0.5;
-  const normalized = published.replace(/Z$/, "+00:00");
+  // "Dec 10, 2026 7:45am" (Fierce Healthcare) -> "Dec 10, 2026 7:45 AM", which Date.parse reads.
+  const normalized = published.replace(/Z$/, "+00:00").replace(/(\d{1,2}:\d{2})\s*(am|pm)\b/i, (_m, time: string, half: string) => `${time} ${half.toUpperCase()}`);
   let timestamp = Date.parse(normalized);
   if (Number.isNaN(timestamp)) {
     timestamp = Date.parse(published);
@@ -314,46 +316,54 @@ export function extractKeywords(text: string): Set<string> {
 
 const TIER_BOOST: Record<string, number> = { primary: 1.15, research: 1.0, press: 1.05, indie: 1.0 };
 
+/** Phrases of a category; older callers pass only comma-separated `searchTerms`. */
+function categoryPhrases(category: { phrases?: readonly string[]; searchTerms?: string }): string[] {
+  if (category.phrases?.length) return [...category.phrases];
+  return (category.searchTerms ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
 /**
- * Score items by keyword overlap with the career path's search terms +
- * recency decay + a small trending boost + a small first-party trust boost.
- * Deterministic for a fixed `now`. Returns the top N.
+ * Keep only items whose original title or summary contains at least one of
+ * the category's phrases as a whole phrase (phrases.ts), then score them:
+ * distinct phrases matched, times a gentle recency multiplier, a trending
+ * boost and a small first-party trust boost. Items with no phrase match are
+ * DROPPED, never padded in. Deterministic for a fixed `now`. Returns the top N.
  */
 export function rankForCategory(
   items: FeedItem[],
-  category: Pick<CareerPathCategory, "name" | "searchTerms">,
+  category: { name: string; phrases?: readonly string[]; searchTerms?: string },
   options: { topN?: number; now?: Date } = {},
 ): RankedFeedItem[] {
   const topN = options.topN ?? Math.max(MAX_QUICK_HITS * 3, 12);
   const now = options.now ?? new Date();
-  const terms = extractKeywords(`${category.searchTerms} ${category.name}`);
+  const phrases = categoryPhrases(category);
 
-  const scored: RankedFeedItem[] = items.map((item) => {
-    const textKeywords = extractKeywords(`${item.title} ${item.summary}`);
-    let overlap = 0;
-    for (const term of terms) {
-      if (textKeywords.has(term)) overlap += 1;
-    }
-    // Relevance dominates: category keyword overlap is the primary signal so
-    // off-topic-but-recent items can't crowd out on-topic ones. A small floor
-    // keeps a high-trending breaking item eligible without letting noise win.
-    const relevance = 1.0 * overlap + 0.15;
+  const scored: RankedFeedItem[] = [];
+  for (const item of items) {
+    const matchedPhrases = matchPhrases(`${item.title}\n${item.summary}`, phrases);
+    if (!matchedPhrases.length) continue;
+    const overlap = matchedPhrases.length;
     const recency = recencyDecay(item.published, now);
     const trending = 1.0 + 0.35 * ((item.trendingScore ?? 1) - 1);
-    // Recency is a gentle multiplier (0.7..1.0), not a co-equal term, so a
-    // 3-keyword on-topic story beats a 0-keyword item published an hour ago.
-    const score = relevance * (0.7 + 0.3 * recency) * trending * (TIER_BOOST[item.tier] ?? 1.0);
-    return {
+    // Recency is a gentle multiplier (0.7..1.0), not a co-equal term.
+    const score = overlap * (0.7 + 0.3 * recency) * trending * (TIER_BOOST[item.tier] ?? 1.0);
+    scored.push({
       ...item,
       score: Math.round(score * 10_000) / 10_000,
       overlap,
-    };
-  });
+      matchedPhrases,
+    });
+  }
 
-  // Sort by score, then break ties toward more recent items.
+  // Sort by score, then break ties toward more recent items, then by URL for stability.
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    return recencyDecay(b.published, now) - recencyDecay(a.published, now);
+    const byRecency = recencyDecay(b.published, now) - recencyDecay(a.published, now);
+    if (byRecency !== 0) return byRecency;
+    return a.url.localeCompare(b.url);
   });
   return scored.slice(0, topN);
 }
@@ -499,7 +509,7 @@ export function validateBriefing(briefing: DailyBriefing, fetchedUrls: Set<strin
 // Compose a briefing
 // ──────────────────────────────────────────────────────────────────────────
 
-function storyView(item: FeedItem): BriefingStory {
+function storyView(item: RankedFeedItem): BriefingStory {
   return {
     headline: item.title,
     summary: item.summary,
@@ -507,11 +517,12 @@ function storyView(item: FeedItem): BriefingStory {
     url: item.url,
     published: item.published || "",
     trendingScore: item.trendingScore ?? 1,
+    matchedPhrases: [...(item.matchedPhrases ?? [])],
   };
 }
 
 export type ComposeOptions = {
-  category: CareerPathCategory;
+  category: BriefingCategory;
   items: FeedItem[];
   fetchedUrls: Set<string>;
   stats: FetchStats;
@@ -523,8 +534,12 @@ export type ComposeOptions = {
 };
 
 /**
- * Pure composition step (fetch already done): dedupe → rank → grounded
- * summarize → compose Big Story + Quick Hits + Sources → GUARDRAIL.
+ * Pure composition step (fetch already done): dedupe → rank (phrase filter:
+ * unmatched stories are dropped) → grounded summarize → compose Big Story +
+ * Quick Hits + Sources → GUARDRAIL. When fewer stories match than a full
+ * briefing holds, the briefing is shorter and records it
+ * (`matchedStoryCount` < `storyTarget`); it is never filled with unrelated
+ * stories. No match at all is the BRIEFING_TOP_STORY_MISSING hard failure.
  *
  * Note: the grounded-summarization pass runs on the items that will render
  * (top story + quick hits) instead of MDD's wider ranked slice — behaviour
@@ -541,7 +556,8 @@ export async function composeBriefing(options: ComposeOptions): Promise<DailyBri
   const deduped = dedupeItems(options.items);
   const ranked = rankForCategory(deduped, options.category, { now });
 
-  const renderable = ranked.slice(0, 1 + maxQuickHits);
+  const storyTarget = 1 + maxQuickHits;
+  const renderable = ranked.slice(0, storyTarget);
   const summarizer = options.summarize ?? ((items: RankedFeedItem[]) => summarizeGrounded(items, { log }));
   const summarized = await summarizer(renderable);
 
@@ -566,6 +582,9 @@ export async function composeBriefing(options: ComposeOptions): Promise<DailyBri
     feedsOk: options.stats.ok,
     feedsFail: options.stats.fail,
     validated: false,
+    categoryKind: options.category.kind,
+    storyTarget,
+    matchedStoryCount: ranked.length,
   };
 
   // Build the sources list from the rendered items (top + quick hits).
@@ -584,6 +603,7 @@ export async function composeBriefing(options: ComposeOptions): Promise<DailyBri
 }
 
 export type BuildBriefingOptions = {
+  /** Any briefing key: a learning-path id, "field:<id>" or "general". */
   careerPathId: string;
   now?: Date;
   dayOfWeek?: number;
@@ -594,18 +614,27 @@ export type BuildBriefingOptions = {
 };
 
 /**
- * Full pipeline for one MAST career path: fetch (Lane A free RSS) →
+ * The feeds an on-demand build for one category fetches: the general roster
+ * plus the field feeds of the category's field (a path uses its home field).
+ * The daily cron fetches every feed once instead (buildBriefingsForPaths).
+ */
+export function feedsForCategory(category: Pick<BriefingCategory, "fieldId">): FeedSource[] {
+  return feedsForField(category.fieldId ?? null);
+}
+
+/**
+ * Full pipeline for one briefing key: fetch (Lane A free RSS) →
  * canonicalize (done in fetch) → dedupe → rank → grounded summarize →
  * compose → GUARDRAIL.
  */
 export async function buildBriefing(options: BuildBriefingOptions): Promise<DailyBriefing> {
-  const category = getCareerPathCategory(options.careerPathId);
+  const category = getBriefingCategory(options.careerPathId);
   if (!category) {
     throw new Error(`BRIEFING_UNKNOWN_CAREER_PATH:${options.careerPathId}`);
   }
 
   const { items, stats } = await fetchAllFeeds({
-    feeds: options.feeds,
+    feeds: options.feeds ?? feedsForCategory(category),
     fetchImpl: options.fetchImpl,
     log: options.log,
   });
@@ -626,9 +655,9 @@ export async function buildBriefing(options: BuildBriefingOptions): Promise<Dail
 }
 
 /**
- * Build briefings for many paths from a SINGLE fetch pass (the daily cron
- * refresh). Per-path failures are isolated so one path missing a grounded top
- * story never blocks the others.
+ * Build briefings for many keys (paths, "field:<id>", "general") from a
+ * SINGLE fetch pass of every feed (the daily cron refresh). Per-key failures
+ * are isolated so one key missing a grounded top story never blocks the others.
  */
 export async function buildBriefingsForPaths(
   careerPathIds: string[],
@@ -649,7 +678,7 @@ export async function buildBriefingsForPaths(
   const failures: Array<{ careerPathId: string; error: string }> = [];
 
   for (const careerPathId of careerPathIds) {
-    const category = getCareerPathCategory(careerPathId);
+    const category = getBriefingCategory(careerPathId);
     if (!category) {
       failures.push({ careerPathId, error: `BRIEFING_UNKNOWN_CAREER_PATH:${careerPathId}` });
       continue;

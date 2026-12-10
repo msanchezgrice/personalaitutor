@@ -108,21 +108,11 @@
   color: var(--rm-ink);
 }
 .heroStarterChips {
+  /* Wraps at every width: a sideways-scrolling row cut chips off mid-word on phones. */
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding-bottom: 2px;
-}
-@media (min-width: 769px) {
-  .heroStarterChips {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-.heroStarterChips::-webkit-scrollbar {
-  display: none;
 }
 .heroStarterChips .heroStarterChip {
   flex: none;

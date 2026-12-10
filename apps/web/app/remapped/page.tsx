@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
-import { getRemappedDestination, listRemappedRoutes } from "@/lib/remapped/routes";
+import { getRemappedDestinationRole, listRemappedRoutes } from "@/lib/remapped/routes";
 import {
   BRAND_NAME,
   BRAND_X_HANDLE,
@@ -17,7 +17,7 @@ export const revalidate = 86400;
 
 const PAGE_TITLE = `Remapped: one new career route every week | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
-  "Each week we take one job and draw its route to an AI-era title: which skills carry over, what is missing, and a first project you can finish in a week.";
+  "Each week we take one job and draw its route to a job title employers post: which skills carry over, what is missing, and a first project you can finish in a week.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -55,7 +55,7 @@ export default function RemappedIndexPage() {
       itemListElement: routes.map((route, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        name: `${route.fromTitle} to ${getRemappedDestination(route).title}`,
+        name: `${route.fromTitle} to ${getRemappedDestinationRole(route).postedTitle}`,
         url: `${appBaseUrl}/remapped/${route.slug}`,
       })),
     },
@@ -85,7 +85,7 @@ export default function RemappedIndexPage() {
         <section className="rm-container" style={{ paddingBottom: "clamp(56px, 8vw, 88px)" }}>
           <RemappedMapCta
             title="Don't see your job? Map your own."
-            body="Paste your résumé or describe your last job. We draw your route: 3 matching AI-era roles, the résumé lines behind every skill, and what to build first. Free, 10 to 30 seconds."
+            body="Paste your résumé or describe your last job. We draw your route: 4 job titles employers post, the résumé lines behind every skill, and what to build first. Free, 10 to 30 seconds."
             testId="cta-map-career-remapped"
           />
         </section>

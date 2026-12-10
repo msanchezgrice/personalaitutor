@@ -70,13 +70,13 @@ describe("4-role Career Map engine, short-input pass-through, and C4 grounding h
         {
           before: "Worked as Detection & Investigative Analyst Sr.",
           evidence: "Detection & Investigative Analyst Sr.",
-          now: "Evaluating model safety risks",
+          now: "Reviewing alerts for policy risks",
           explanation: "Investigative review work is direct groundwork for structured AI risk evaluation.",
         },
         {
           before: "Works as a security professional",
           evidence: "currently Security Professional",
-          now: "Building compliance review workflows",
+          now: "Writing compliance review checklists",
           explanation: "Security triage rules carry over into documented review workflows for AI outputs.",
         },
       ],
@@ -104,9 +104,10 @@ describe("4-role Career Map engine, short-input pass-through, and C4 grounding h
 
   test("C4 & 4-role engine: prompt asks for 4 distinct roles, groundQuoteList skips >240 chars & <3 words", () => {
     const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
-    expect(prompt).toContain("FOUR distinct AI-era job titles");
-    expect(prompt).toContain("ANTI-GENERIC-COLLAPSE");
-    expect(prompt).toContain("searchQueries");
+    // 2026-12-10: four role families employers post, the same-title rule, and no model-written search queries.
+    expect(prompt).toContain("FOUR distinct role families");
+    expect(prompt).toContain("SAME TITLE");
+    expect(prompt).not.toContain('"searchQueries"');
 
     const overLong = `Managed ${"multi-site regional maintenance and predictive reliability inspection workflows ".repeat(5)}daily.`;
     expect(overLong.length).toBeGreaterThan(240);
@@ -138,10 +139,12 @@ describe("4-role Career Map engine, short-input pass-through, and C4 grounding h
     if (!evaluation.ok) return;
     expect(evaluation.map.alternates).toHaveLength(3);
     expect(evaluation.map.primary.whatCounted).toEqual(["Planned 4 global game launches", "Wrote player emails to 12M players"]);
-    expect(evaluation.map.primary.searchQueries.length).toBeGreaterThanOrEqual(2);
+    // Search queries are no longer stored; every role carries the posted title the links are built from.
+    expect(evaluation.map.primary.searchQueries).toBeUndefined();
+    expect(evaluation.map.primary.postedTitle).toBeTruthy();
     for (const alt of evaluation.map.alternates) {
       expect(alt.whatCounted.length).toBeGreaterThanOrEqual(1);
-      expect(alt.searchQueries.length).toBeGreaterThanOrEqual(2);
+      expect(alt.postedTitle).toBeTruthy();
     }
   });
 });

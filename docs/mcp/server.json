@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.myaiskilltutor/job-titles",
+  "title": "Job titles employers post",
+  "description": "Read-only job families: titles US employers post, other titles for the same job, dated counts.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.myaiskilltutor.com/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.myaiskilltutor.com/api/mcp"
+    }
+  ]
+}

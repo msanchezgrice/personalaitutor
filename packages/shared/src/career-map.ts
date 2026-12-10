@@ -8,6 +8,30 @@ import {
   getBroadCareerRole,
   selectCandidateRolesForBackground,
 } from "./career-taxonomy-research";
+import {
+  CAREER_FIELDS,
+  CAREER_ROLE_FAMILIES,
+  POSTED_AS_MIN_POSTINGS,
+  buildJobSearchLinks,
+  displayHeadline,
+  findFamilyByTitle,
+  formatPostingCount,
+  getFamily,
+  isOfferable,
+  isThin,
+  postedTitles,
+  resolveFamilyId,
+  type CareerFamilyKind,
+  type CareerFamilyReach,
+  type CareerRoleFamily,
+  type JobSearchLinks,
+} from "./career-catalog";
+import {
+  LEGACY_CAREER_MAP_TITLES,
+  LEGACY_CAREER_MAP_TITLE_IDS,
+  LEGACY_CORE_CAREER_MAP_TITLES,
+  getLegacyCareerMapTitle,
+} from "./career-map-legacy";
 
 export {
   BROAD_CAREER_MAP_TITLES,
@@ -18,15 +42,18 @@ export {
   getBroadCareerRole,
   selectCandidateRolesForBackground,
 };
+export { LEGACY_CAREER_MAP_TITLES, LEGACY_CAREER_MAP_TITLE_IDS, LEGACY_CORE_CAREER_MAP_TITLES, getLegacyCareerMapTitle };
 
 /**
  * Career Map contract (2026-11-25, upgraded 2026-12-09).
  *
  * A career map takes what a person did before (résumé text or a description of
- * their last job) and maps it to four distinct AI-era titles from the catalog
- * below (1 primary + 3 alternates), grounded résumé quotes on every role card,
- * suggested LinkedIn/Indeed job-search queries, grounded skill translations,
- * the gaps to close and a three-piece proof plan (site, tuned model, build log).
+ * their last job) and maps it to four distinct role families from the
+ * real-title catalog (./career-catalog; 1 primary + 3 alternates), grounded
+ * résumé quotes on every role card, grounded skill translations with optional
+ * résumé-updater fields, the gaps to close and a three-piece proof plan (site,
+ * tuned model, build log). Job-search links are built in code from the posted
+ * title (describeCareerMapRole), never written by the model.
  *
  * This file is the shared contract: the title catalog, the zod schema for the
  * LLM output and the record/view types. Generation, persistence and UI live in
@@ -53,58 +80,75 @@ export type CareerMapTitle = {
   careerPathId: string;
 };
 
-export const CAREER_MAP_TITLES: readonly CareerMapTitle[] = [
-  // Growth
-  { id: "gtm-engineer", title: "Go-to-Market Engineer", line: "growth", blurb: "Builds the automated workflows a marketing and sales team runs on: launches, outreach, enrichment and reporting.", careerPathId: "marketing-seo" },
-  { id: "lifecycle-automation-lead", title: "Lifecycle Automation Lead", line: "growth", blurb: "Owns email, in-app and retention messaging as a system of AI-drafted, human-reviewed flows.", careerPathId: "marketing-seo" },
-  { id: "ai-content-strategist", title: "AI Content Strategist", line: "growth", blurb: "Sets the briefs, voice rules and review steps that turn AI drafts into publishable content.", careerPathId: "marketing-seo" },
-  { id: "creative-ops-engineer", title: "Creative Ops Engineer", line: "growth", blurb: "Runs the pipeline that generates, tags and tests ad and creative variants at volume.", careerPathId: "marketing-seo" },
-  { id: "revops-automation-lead", title: "Revenue Operations Automation Lead", line: "growth", blurb: "Automates the pipeline, forecasting and handoff work between sales, marketing and success.", careerPathId: "sales-revops" },
-  { id: "ai-sales-engineer", title: "AI Sales Engineer", line: "growth", blurb: "Shows buyers how an AI product fits their workflow and builds the proof-of-concept that closes the deal.", careerPathId: "sales-revops" },
-  { id: "ai-community-lead", title: "AI Community Lead", line: "growth", blurb: "Runs a community with AI agents handling answers, moderation and escalation under human rules.", careerPathId: "customer-support" },
-  // Product
-  { id: "ai-product-manager", title: "AI Product Manager", line: "product", blurb: "Decides what an AI feature should do, how it is evaluated and when it is good enough to ship.", careerPathId: "product-management" },
-  { id: "agent-ops-lead", title: "Agent Operations Lead", line: "product", blurb: "Keeps a fleet of AI agents working: monitors runs, fixes failures and tunes instructions.", careerPathId: "operations" },
-  { id: "forward-deployed-engineer", title: "Forward-Deployed Engineer", line: "product", blurb: "Sits with a customer and builds the AI workflow that solves their specific problem.", careerPathId: "software-engineering" },
-  { id: "ai-solutions-architect", title: "AI Solutions Architect", line: "product", blurb: "Designs how models, data and existing systems fit together for a business use case.", careerPathId: "software-engineering" },
-  { id: "conversation-designer", title: "Conversation Designer", line: "product", blurb: "Designs how an AI assistant talks: its flows, tone, guardrails and handoffs to people.", careerPathId: "customer-support" },
-  { id: "ai-product-designer", title: "AI Product Designer", line: "product", blurb: "Designs interfaces where part of the product is a model, including what happens when it is wrong.", careerPathId: "branding-design" },
-  { id: "ai-engineer", title: "AI Engineer", line: "product", blurb: "Builds product features on top of language models: prompts, retrieval, tools and evaluation.", careerPathId: "software-engineering" },
-  // Evals
-  { id: "model-evaluator", title: "Model Evaluator", line: "evals", blurb: "Writes the test cases and grading rules that show whether an AI system is right, and where it fails.", careerPathId: "quality-assurance" },
-  { id: "ai-quality-lead", title: "AI Quality Lead", line: "evals", blurb: "Owns quality for an AI product: regression suites, release gates and failure triage.", careerPathId: "quality-assurance" },
-  { id: "ai-trainer", title: "AI Trainer", line: "evals", blurb: "Teaches models a domain by writing, rating and correcting examples as a subject expert.", careerPathId: "quality-assurance" },
-  { id: "ai-environment-designer", title: "AI Environment Designer", line: "evals", blurb: "Designs the tasks, rules and scoring that AI agents are trained and tested in.", careerPathId: "product-management" },
-  { id: "annotation-program-lead", title: "Annotation Program Lead", line: "evals", blurb: "Runs the people and guidelines that produce labeled data a model can be trusted on.", careerPathId: "operations" },
-  { id: "ai-policy-analyst", title: "AI Policy and Safety Analyst", line: "evals", blurb: "Defines what an AI system must not do and checks that it holds under pressure.", careerPathId: "operations" },
-  // Operations
-  { id: "ai-operations-lead", title: "AI Operations Lead", line: "operations", blurb: "Finds the repeatable work in a team and moves it onto AI workflows with clear owners.", careerPathId: "operations" },
-  { id: "ai-automation-specialist", title: "AI Automation Specialist", line: "operations", blurb: "Builds and maintains the no-code and low-code automations a business runs every day.", careerPathId: "operations" },
-  { id: "knowledge-ops-lead", title: "Knowledge Operations Lead", line: "operations", blurb: "Keeps the documents an AI assistant answers from accurate, current and well structured.", careerPathId: "customer-support" },
-  { id: "ai-support-ops-lead", title: "AI Support Operations Lead", line: "operations", blurb: "Runs customer support where AI answers first and people handle what it should not.", careerPathId: "customer-support" },
-  { id: "ai-talent-partner", title: "AI Talent Partner", line: "operations", blurb: "Recruits with AI sourcing and screening tools while keeping the judgment calls human.", careerPathId: "human-resources" },
-  { id: "ai-enablement-lead", title: "AI Enablement Lead", line: "operations", blurb: "Gets a workforce using AI well: training, playbooks, policies and measured adoption.", careerPathId: "human-resources" },
-  { id: "legal-ai-ops-specialist", title: "Legal AI Operations Specialist", line: "operations", blurb: "Runs AI-assisted review and drafting for a legal team, with checks a lawyer can sign off on.", careerPathId: "operations" },
-  { id: "finance-automation-analyst", title: "Finance Automation Analyst", line: "operations", blurb: "Automates reconciliation, reporting and close work, and audits what the automation produces.", careerPathId: "operations" },
-  // Creative
-  { id: "ai-art-director", title: "AI Art Director", line: "creative", blurb: "Sets the visual direction and curates generative output so a brand or game keeps one look.", careerPathId: "branding-design" },
-  { id: "generative-brand-designer", title: "Generative Brand Designer", line: "creative", blurb: "Builds brand systems, style references and prompts that produce on-brand assets at volume.", careerPathId: "branding-design" },
-  { id: "ai-video-producer", title: "AI Video Producer", line: "creative", blurb: "Produces video with generative tools: scripts, shots, edits and the review that keeps it accurate.", careerPathId: "branding-design" },
-  { id: "ai-technical-artist", title: "AI Technical Artist", line: "creative", blurb: "Connects generative tools to an art pipeline so assets arrive in the right format and style.", careerPathId: "branding-design" },
-  { id: "ai-narrative-designer", title: "AI Narrative Designer", line: "creative", blurb: "Writes the characters, lore and guardrails that AI-driven dialogue and stories run on.", careerPathId: "product-management" },
-] as const;
+function familyAsTitle(family: CareerRoleFamily): CareerMapTitle {
+  return {
+    id: family.id,
+    title: displayHeadline(family) ?? family.headline,
+    line: family.line,
+    blurb: family.blurb,
+    careerPathId: family.careerPathId,
+  };
+}
 
-export const CAREER_MAP_TITLE_IDS = CAREER_MAP_TITLES.map((entry) => entry.id);
+/**
+ * Titles a new map may use: every live role family that is offerable (some
+ * posted string has at least 25 postings), as `CareerMapTitle` entries whose
+ * `title` is the family's display headline. Computed when the module loads;
+ * `isCareerMapTitleIdAllowed` re-checks offerability at call time.
+ */
+export const CAREER_MAP_TITLES: readonly CareerMapTitle[] = CAREER_ROLE_FAMILIES.filter(isOfferable).map(familyAsTitle);
 
-/** Combined catalog: the 33 core titles + 50 broad real-world industry roles (83 total). */
-export const ALL_CAREER_MAP_TITLES: readonly CareerMapTitle[] = [
-  ...CAREER_MAP_TITLES,
-  ...BROAD_CAREER_MAP_TITLES,
-];
-export const ALL_CAREER_MAP_TITLE_IDS = ALL_CAREER_MAP_TITLES.map((entry) => entry.id);
+/** Ids valid for new maps (live, offerable role families). Old ids resolve through getCareerMapTitle only. */
+export const CAREER_MAP_TITLE_IDS: readonly string[] = CAREER_MAP_TITLES.map((entry) => entry.id);
 
-export function getCareerMapTitle(id: string): CareerMapTitle | null {
-  return ALL_CAREER_MAP_TITLES.find((entry) => entry.id === id) ?? null;
+/** How many roles the Career Map chooses from. The one number copy should show. */
+export const CAREER_MAP_ROLE_COUNT = CAREER_MAP_TITLE_IDS.length;
+/** How many fields (AI, Engineering, Healthcare...) those roles are grouped into. */
+export const CAREER_MAP_FIELD_COUNT = new Set(CAREER_MAP_TITLES.map((entry) => getFamily(entry.id)?.field ?? "")).size || CAREER_FIELDS.length;
+
+/** True when `id` is a live, offerable role family (the only ids a new map may hold). */
+export function isCareerMapTitleIdAllowed(id: unknown): id is string {
+  if (typeof id !== "string") return false;
+  const family = getFamily(id);
+  return Boolean(family && isOfferable(family));
+}
+
+/**
+ * The retired lists (33 coined core titles + 50 broad roles), kept so every id
+ * a stored map can hold still resolves. Never offered for new maps.
+ * @deprecated Use LEGACY_CAREER_MAP_TITLES; this name is kept for older imports.
+ */
+export const ALL_CAREER_MAP_TITLES: readonly CareerMapTitle[] = LEGACY_CAREER_MAP_TITLES;
+/** @deprecated The 83 legacy ids. New maps use CAREER_MAP_TITLE_IDS. */
+export const ALL_CAREER_MAP_TITLE_IDS: readonly string[] = LEGACY_CAREER_MAP_TITLE_IDS;
+
+/**
+ * What getCareerMapTitle returns. `familyId` and `retired` are always set by
+ * getCareerMapTitle; they are typed optional only so existing code that
+ * narrows results to plain `CareerMapTitle` keeps compiling.
+ */
+export type ResolvedCareerMapTitle = CareerMapTitle & {
+  /** The live role family the id resolves to. */
+  familyId?: string;
+  /** True when the stored id was retired and now shows its replacement family. */
+  retired?: boolean;
+  /** The old (coined) display title of a retired id, for the "shown as" note. */
+  legacyTitle?: string;
+};
+
+/**
+ * Resolves any id a map can hold, old or new. A live family id returns the
+ * family's display title and line. A retired id (one of the 83 old ids that is
+ * not a live family) returns its replacement family's display title with
+ * `retired: true` and the old `legacyTitle`. Unknown ids return null.
+ */
+export function getCareerMapTitle(id: string): ResolvedCareerMapTitle | null {
+  const resolved = resolveFamilyId(id);
+  if (!resolved) return null;
+  const base = familyAsTitle(resolved.family);
+  if (!resolved.retired) return { ...base, familyId: resolved.family.id, retired: false };
+  const legacyTitle = resolved.legacyTitle ?? getLegacyCareerMapTitle(id)?.title;
+  return { ...base, id, familyId: resolved.family.id, retired: true, ...(legacyTitle ? { legacyTitle } : {}) };
 }
 
 export function getCareerMapLine(id: CareerMapLineId) {
@@ -184,8 +228,27 @@ export const CAREER_MAP_FOLLOW_UP_QUESTIONS = [
  * apps/web/lib/career-map/generate.ts), because models overshoot character
  * counts; a slightly long sentence should not fail a whole map.
  */
-const titleId = z.string().refine((value) => ALL_CAREER_MAP_TITLE_IDS.includes(value), "UNKNOWN_TITLE_ID");
+/** New maps accept live, offerable role-family ids only. Stored maps are never re-parsed, so old ids stay readable. */
+const titleId = z.string().refine((value) => isCareerMapTitleIdAllowed(value), "UNKNOWN_TITLE_ID");
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+
+/**
+ * How a role relates to the person's own title (build spec §2), set in code:
+ *   same-title = the family that contains the title they hold now ("your title is still the title");
+ *   new-title  = a family of kind "new" (a title that barely existed five years ago);
+ *   adjacent   = everything else.
+ */
+export const CAREER_MAP_MOVE_TYPES = ["same-title", "adjacent", "new-title"] as const;
+export type CareerMapMoveType = (typeof CAREER_MAP_MOVE_TYPES)[number];
+
+export const CAREER_MAP_MOVE_TYPE_LABELS: Record<CareerMapMoveType, string> = {
+  "same-title": "Same title, updated work",
+  adjacent: "Adjacent move",
+  "new-title": "New title",
+};
+
+/** The posted title a role card leads with (the family's headline or one of its posted-as strings). */
+const postedTitle = trimmed(2, 90);
 
 export const careerMapSearchQuerySchema = z.object({
   /** Clean suggested job-search query string (3-90 chars). Never claims scraped live openings. */
@@ -219,10 +282,20 @@ export const careerMapTranslationSchema = z.object({
   before: trimmed(4, 160),
   /** A verbatim quote from the input that backs `before`. Checked against the input text. */
   evidence: trimmed(4, 240),
-  /** The destination skill, as a gerund phrase ("Building AI launch workflows"). Older maps hold a present-tense verb phrase. */
+  /**
+   * The destination skill, as a gerund phrase ("Planning go-to-market launches").
+   * Since 2026-12-10 it may not add a leadership/scale verb or an AI word the
+   * evidence lacks. Older maps hold present-tense or AI-flavoured phrases.
+   */
   now: trimmed(4, 90),
   /** One or two plain sentences on why the old work maps to the new skill. */
   explanation: trimmed(12, 420),
+  /** Résumé updater (optional; absent on maps before 2026-12-10): what postings call this task now, from the chosen families' vocabulary. */
+  postedAs: trimmed(3, 60).optional(),
+  /** Résumé updater: the quoted line in current wording. Same facts only (see resume-update.ts guards). */
+  updatedBullet: trimmed(8, 200).optional(),
+  /** Résumé updater: one tool or skill postings expect for this task, from the same vocabulary. An expectation, never a claim. */
+  expectedTool: trimmed(2, 60).optional(),
 });
 
 export const careerMapSchema = z
@@ -240,8 +313,15 @@ export const careerMapSchema = z
       summary: trimmed(20, 480),
       /** Verbatim 3+ word lines/phrases (<= 240 chars) from the input that drove this role match. */
       whatCounted: z.array(trimmed(4, 240)).min(1).max(6),
-      /** 2 to 3 suggested LinkedIn/Indeed job-search queries for this role (not scraped live openings). */
-      searchQueries: z.array(careerMapSearchQuerySchema).min(2).max(3),
+      /** The posted title this card leads with (optional; maps before 2026-12-10 lack it). */
+      postedTitle: postedTitle.optional(),
+      /** Set in code (optional; maps before 2026-12-10 lack it). */
+      moveType: z.enum(CAREER_MAP_MOVE_TYPES).optional(),
+      /**
+       * Model-written job-search queries: maps before 2026-12-10 only. New maps
+       * never carry them; links are built in code (describeCareerMapRole).
+       */
+      searchQueries: z.array(careerMapSearchQuerySchema).min(2).max(3).optional(),
     }),
     alternates: z
       .array(
@@ -251,8 +331,10 @@ export const careerMapSchema = z
           reason: trimmed(12, 400),
           /** Verbatim 3+ word lines/phrases (<= 240 chars) from the input that drove this role match. */
           whatCounted: z.array(trimmed(4, 240)).min(1).max(4),
-          /** 2 to 3 suggested LinkedIn/Indeed job-search queries for this role (not scraped live openings). */
-          searchQueries: z.array(careerMapSearchQuerySchema).min(2).max(3),
+          postedTitle: postedTitle.optional(),
+          moveType: z.enum(CAREER_MAP_MOVE_TYPES).optional(),
+          /** Maps before 2026-12-10 only (see primary.searchQueries). */
+          searchQueries: z.array(careerMapSearchQuerySchema).min(2).max(3).optional(),
         }),
       )
       .length(3),
@@ -282,8 +364,9 @@ export type GeneratedCareerMap = z.infer<typeof careerMapSchema>;
 
 /**
  * Runtime/display CareerMap type. New maps always satisfy `GeneratedCareerMap`
- * (4 roles, grounded `whatCounted` on every card, and 2-3 `searchQueries` per
- * role); optional fields keep legacy stored maps backward-compatible in UI code.
+ * (4 roles, grounded `whatCounted` on every card, `postedTitle` and `moveType`
+ * set in code); optional fields keep legacy stored maps (no whatCounted, model
+ * search queries, retired title ids) backward-compatible in UI code.
  */
 export type CareerMap = Omit<GeneratedCareerMap, "primary" | "alternates"> & {
   primary: Omit<GeneratedCareerMap["primary"], "whatCounted" | "searchQueries"> & {
@@ -298,6 +381,151 @@ export type CareerMap = Omit<GeneratedCareerMap, "primary" | "alternates"> & {
   >;
 };
 export type CareerMapTranslation = z.infer<typeof careerMapTranslationSchema>;
+
+
+// ---------------------------------------------------------------------------
+// Role cards: one description per role, for new and old maps alike
+// ---------------------------------------------------------------------------
+
+/**
+ * The posted title a card may lead with: the family's headline (while it is
+ * the display headline, i.e. still has 25+ postings) or one of its posted-as
+ * strings with 10+ postings. Anything else, including a missing value, becomes
+ * the family's display headline. Case and spacing are folded; the catalog's
+ * spelling is returned.
+ */
+export function resolveCareerMapPostedTitle(family: CareerRoleFamily, proposed: unknown): string {
+  const display = displayHeadline(family) ?? family.headline;
+  if (typeof proposed !== "string") return display;
+  const key = proposed.replace(/\s+/g, " ").trim().toLowerCase();
+  if (!key) return display;
+  const allowed = postedTitles(family, { min: POSTED_AS_MIN_POSTINGS })
+    .filter((entry) => !entry.isHeadline || entry.title === display)
+    .map((entry) => entry.title);
+  if (!allowed.includes(display)) allowed.unshift(display);
+  return allowed.find((title) => title.toLowerCase() === key) ?? display;
+}
+
+/**
+ * The move type, decided in code: same-title when the role's family is the
+ * family of the person's own title, new-title only for families of kind "new",
+ * adjacent otherwise.
+ */
+export function deriveCareerMapMoveType(family: Pick<CareerRoleFamily, "id" | "kind">, ownTitleFamilyId: string | null | undefined): CareerMapMoveType {
+  if (ownTitleFamilyId && family.id === ownTitleFamilyId) return "same-title";
+  return family.kind === "new" ? "new-title" : "adjacent";
+}
+
+/** The family the person's own title belongs to, or null ("Sr. Product Manager" -> product-manager). */
+export function ownTitleFamilyId(previousTitle: unknown): string | null {
+  if (typeof previousTitle !== "string") return null;
+  return findFamilyByTitle(previousTitle)?.family.id ?? null;
+}
+
+export type CareerMapRoleSearchLinks = { title: string; links: JobSearchLinks };
+
+export type CareerMapRoleDescription = {
+  /** The id as stored on the map (may be a retired id). */
+  titleId: string;
+  /** The live family it resolves to. */
+  familyId: string;
+  /** The family's display title (display headline). */
+  title: string;
+  /** What the card leads with: the stored postedTitle when valid, else `title`. */
+  postedTitle: string;
+  /** Other posted strings with 10+ postings, with counts, most-posted first. Never includes `postedTitle`. */
+  alsoPostedAs: Array<{ title: string; count: number }>;
+  /** Posting count for `postedTitle`, with its date and honest label; null when there is no count. */
+  count: { count: number; checkedAt: string; label: string } | null;
+  kind: CareerFamilyKind;
+  reach: CareerFamilyReach;
+  /** One plain sentence for stretch/advanced families; null for open ones or when not authored yet. */
+  barrier: string | null;
+  /** Stored value when present; for old maps derived from `previousTitle` when given; else null. */
+  moveType: CareerMapMoveType | null;
+  moveTypeLabel: string | null;
+  /** True when the stored id was retired and the card shows its replacement. */
+  retired: boolean;
+  /** The old coined title of a retired id. */
+  legacyTitle: string | null;
+  /** "Drawn with an older title list. 'X' is shown as 'Y', the title employers post." Null unless retired. */
+  legacyNote: string | null;
+  /** The headline has 25-99 postings: real but small. */
+  thin: boolean;
+  /** Exact-title searches for `postedTitle` and up to two more posted strings, built in code. */
+  searchLinks: CareerMapRoleSearchLinks[];
+  line: CareerMapLineId;
+  blurb: string;
+  careerPathId: string;
+};
+
+export function careerMapLegacyNote(legacyTitle: string, title: string): string {
+  return `Drawn with an older title list. '${legacyTitle}' is shown as '${title}', the title employers post.`;
+}
+
+/**
+ * Everything a role card needs, for one role of any map, old or new. Pure.
+ * Unknown ids return null (the caller keeps today's behaviour for them).
+ * Model-written `searchQueries` on old maps are ignored: links are rebuilt
+ * from the posted title.
+ */
+export function describeCareerMapRole(
+  role: { titleId: string; postedTitle?: string | null; moveType?: string | null },
+  options: { previousTitle?: string | null } = {},
+): CareerMapRoleDescription | null {
+  if (!role || typeof role.titleId !== "string") return null;
+  const resolved = resolveFamilyId(role.titleId);
+  if (!resolved) return null;
+  const family = resolved.family;
+  const title = displayHeadline(family) ?? family.headline;
+  const posted = resolveCareerMapPostedTitle(family, role.postedTitle);
+  const others = postedTitles(family, { min: POSTED_AS_MIN_POSTINGS }).filter((entry) => entry.title !== posted);
+  const formatted = formatPostingCount(posted);
+  const storedMove = CAREER_MAP_MOVE_TYPES.find((value) => value === role.moveType) ?? null;
+  const moveType =
+    storedMove ?? (typeof options.previousTitle === "string" && options.previousTitle.trim() ? deriveCareerMapMoveType(family, ownTitleFamilyId(options.previousTitle)) : null);
+  const legacyTitle = resolved.retired ? (resolved.legacyTitle ?? getLegacyCareerMapTitle(role.titleId)?.title ?? null) : null;
+  const searchTitles = [posted, ...others.map((entry) => entry.title)].slice(0, 3);
+  return {
+    titleId: role.titleId,
+    familyId: family.id,
+    title,
+    postedTitle: posted,
+    alsoPostedAs: others.map((entry) => ({ title: entry.title, count: entry.count })),
+    count: formatted ? { count: formatted.count, checkedAt: formatted.checkedAt, label: formatted.label } : null,
+    kind: family.kind,
+    reach: family.reach,
+    barrier: family.reach !== "open" && family.barrier ? family.barrier : null,
+    moveType,
+    moveTypeLabel: moveType ? CAREER_MAP_MOVE_TYPE_LABELS[moveType] : null,
+    retired: resolved.retired,
+    legacyTitle,
+    legacyNote: legacyTitle && legacyTitle !== posted ? careerMapLegacyNote(legacyTitle, posted) : null,
+    thin: isThin(family),
+    searchLinks: searchTitles.map((searchTitle) => ({ title: searchTitle, links: buildJobSearchLinks(searchTitle) })),
+    line: family.line,
+    blurb: family.blurb,
+    careerPathId: family.careerPathId,
+  };
+}
+
+/**
+ * All four role cards of a map. The primary is null when its id is unknown;
+ * unknown alternates are left out (today's behaviour). `previousTitle` from the
+ * map fills in the move type of maps drawn before it was stored.
+ */
+export function describeCareerMapRoles(map: Pick<CareerMap, "person" | "primary" | "alternates">): {
+  primary: CareerMapRoleDescription | null;
+  alternates: CareerMapRoleDescription[];
+} {
+  const options = { previousTitle: map.person?.previousTitle ?? null };
+  return {
+    primary: describeCareerMapRole(map.primary, options),
+    alternates: (map.alternates ?? [])
+      .map((entry) => describeCareerMapRole(entry, options))
+      .filter((entry): entry is CareerMapRoleDescription => entry !== null),
+  };
+}
 
 export type CareerMapSource = "paste" | "upload" | "describe";
 export type CareerMapStatus = "generating" | "completed" | "failed";
@@ -401,66 +629,94 @@ export const EXAMPLE_CAREER_MAP_INPUT = [
   "Launch planning, Lifecycle email, Community, Paid acquisition",
 ].join("\n");
 
+/**
+ * Maya's map (2026-12-10, real titles). Her own title is Marketing Manager, so
+ * that family is on the map as "same title, updated work"; the alternates are
+ * real posted titles her lines lean on. No translation adds an AI word or a
+ * leadership verb her line does not have, and the résumé-updater lines keep her
+ * facts. The first row's vocabulary fields (postedAs, expectedTool) are copied
+ * from product-marketing-manager's authored taskVocabulary and pass
+ * guardResumeUpdate and the engine's checks; a unit test re-checks them, so a
+ * vocabulary edit that drops them fails loudly instead of showing stale words.
+ */
 export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
   person: { displayName: "Maya Ortiz", previousTitle: "Senior Marketing Manager", previousField: "Game Studio", yearsExperience: "7 years" },
   primary: {
-    titleId: "gtm-engineer",
+    titleId: "marketing-manager",
     fit: "strong",
-    summary: "Seven years of launch planning, lifecycle email and community work map to the job of building the systems that run a go-to-market team.",
+    summary: "Your title is still posted as Marketing Manager. Your launch planning, player email and paid campaign work are the core of that job; what changed is the tooling postings now expect around it.",
     whatCounted: ["Planned 4 global game launches", "Ran paid campaigns on 6 ad networks"],
-    searchQueries: [
-      buildCareerMapSearchQuery("Go-to-Market Engineer"),
-      buildCareerMapSearchQuery("GTM Engineer marketing automation"),
-      buildCareerMapSearchQuery("Growth Automation Engineer gaming"),
-    ],
+    postedTitle: "Marketing Manager",
+    moveType: "same-title",
   },
   alternates: [
     {
-      titleId: "lifecycle-automation-lead",
+      titleId: "marketing-operations-manager",
       fit: "strong",
       reason: "Fits if you would rather own retention and email than the whole launch. Leans hardest on your player-email work.",
       whatCounted: ["Wrote player emails to 12M players"],
-      searchQueries: [
-        buildCareerMapSearchQuery("Lifecycle Automation Lead"),
-        buildCareerMapSearchQuery("CRM Lifecycle Marketing Automation"),
-      ],
+      postedTitle: "Lifecycle Marketing Manager",
+      moveType: "adjacent",
     },
     {
-      titleId: "ai-content-strategist",
+      titleId: "product-marketing-manager",
       fit: "good",
-      reason: "Fits if you want to stay closest to writing. Less systems work, more editorial judgment over AI drafts.",
-      whatCounted: ["Wrote player emails to 12M players", "Planned 4 global game launches"],
-      searchQueries: [
-        buildCareerMapSearchQuery("AI Content Strategist"),
-        buildCareerMapSearchQuery("Content Operations Lead AI workflows"),
-      ],
+      reason: "Fits if you want to stay closest to launches: positioning, messaging and the launch plan for each release.",
+      whatCounted: ["Planned 4 global game launches"],
+      postedTitle: "Product Marketing Manager",
+      moveType: "adjacent",
     },
     {
-      titleId: "conversation-designer",
+      titleId: "digital-marketing-manager",
       fit: "good",
-      reason: "Fits if you want to design how player-facing assistants handle questions, tone and escalations. Leans on your Discord community work.",
-      whatCounted: ["Grew a 90k-member Discord community"],
-      searchQueries: [
-        buildCareerMapSearchQuery("Conversation Designer AI assistant"),
-        buildCareerMapSearchQuery("AI Support Experience Designer"),
-      ],
+      reason: "Fits if paid acquisition is the part you want more of. Leans on your campaigns across ad networks.",
+      whatCounted: ["Ran paid campaigns on 6 ad networks"],
+      postedTitle: "Performance Marketing Manager",
+      moveType: "adjacent",
     },
   ],
   translations: [
-    { before: "Planned 4 global game launches", evidence: "Planned 4 global game launches", now: "Builds AI launch workflows", explanation: "A launch plan is a sequence of briefs, assets and approvals. That sequence is what a workflow tool automates." },
-    { before: "Wrote player emails to 12M players", evidence: "Wrote player emails to 12M players", now: "Writes brand-voice prompts", explanation: "You already know what on-voice sounds like. A system prompt is that judgment written down once." },
-    { before: "Grew a 90k-member Discord community", evidence: "Grew a 90k-member Discord community", now: "Designs community agents", explanation: "Moderation rules, FAQs and escalation paths are the spec for a support agent." },
-    { before: "Ran paid campaigns on 6 ad networks", evidence: "Ran paid campaigns on 6 ad networks", now: "Runs creative testing pipelines", explanation: "Generating, tagging and reading out ad variants is now a pipeline you design, not a spreadsheet you fill." },
+    {
+      before: "Planned 4 global game launches",
+      evidence: "Planned 4 global game launches",
+      now: "Planning go-to-market launches",
+      explanation: "A launch plan is a sequence of briefs, assets and approvals. Postings now call that go-to-market planning, and it is the core of the job you are moving into.",
+      updatedBullet: "Planned go-to-market for 4 global game launches",
+      postedAs: "go-to-market launch planning",
+      expectedTool: "Asana",
+    },
+    {
+      before: "Wrote player emails to 12M players",
+      evidence: "Wrote player emails to 12M players",
+      now: "Writing lifecycle email programs",
+      explanation: "Postings group player emails under lifecycle marketing: the messages a customer gets from sign-up to renewal. Your writing is the groundwork for it.",
+      updatedBullet: "Wrote lifecycle emails to 12M players",
+      postedAs: "email campaign execution",
+      expectedTool: "HubSpot",
+    },
+    {
+      before: "Grew a 90k-member Discord community",
+      evidence: "Grew a 90k-member Discord community",
+      now: "Growing community and social channels",
+      explanation: "Moderation rules, FAQs and escalation paths are what community and social roles are measured on. Your Discord work carries over.",
+    },
+    {
+      before: "Ran paid campaigns on 6 ad networks",
+      evidence: "Ran paid campaigns on 6 ad networks",
+      now: "Running paid media across channels",
+      explanation: "Running campaigns on several networks is the daily work of performance marketing. Your campaign work is the groundwork for it.",
+      updatedBullet: "Ran paid media campaigns on 6 ad networks",
+    },
   ],
   gaps: [
-    { gap: "A workflow that runs without you, built in an automation tool", closeWith: "Automate one launch task end to end and write up how it works." },
-    { gap: "A way to check AI output: a small test set with pass and fail rules", closeWith: "Write ten test briefs and grade your model's drafts against them." },
+    { gap: "Lifecycle work in a marketing automation platform, shown somewhere a stranger can open", closeWith: "Rebuild one player email flow as a documented automation and write up how it works." },
+    { gap: "A way to show results by channel: one campaign report a hiring manager can read in a minute", closeWith: "Publish a one-page readout of a past launch: goal, channels, what you would change." },
     { gap: "Anything public. Nothing in your résumé links to work a stranger can open.", closeWith: "Publish your site and your first build log post." },
   ],
   proofPlan: {
-    site: { headline: "Go-to-market engineer for game studios", summary: "A public page with your new title, the four translations above and room for your first project." },
+    site: { headline: "Marketing manager for game launches", summary: "A public page with your title, the four translations above and room for your first project." },
     model: { name: "maya-voice", sampleType: "launch emails", summary: "Paste 10 or more emails you wrote. Visitors compare it with the untuned model on your page." },
-    buildLog: { firstPostTitle: "I turned our launch checklist into one agent workflow", summary: "Your first post: the brief, the workflow and what broke. This is the workflow gap, closed in public." },
+    buildLog: { firstPostTitle: "I rebuilt our launch email flow as one documented automation", summary: "Your first post: the brief, the flow and what broke. This is the lifecycle gap, closed in public." },
   },
   neighbors: ["Community Manager", "Producer", "QA Tester"],
 };

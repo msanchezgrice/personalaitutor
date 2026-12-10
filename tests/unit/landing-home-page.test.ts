@@ -45,7 +45,7 @@ describe("home page", () => {
   test("metadata uses the new title and the hero description", () => {
     expect(metadata.title).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
     expect(metadata.description).toBe(LANDING_META_DESCRIPTION);
-    expect(metadata.description).toContain("free Career Map: 4 matched AI-era roles");
+    expect(metadata.description).toContain("free Career Map: 4 job titles employers post");
     expect(metadata.description).toContain("build proof in Career Builder");
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);
@@ -82,23 +82,24 @@ describe("home page", () => {
     expect(html).toContain('href="/dashboard/proof" class="rm-btn rm-btn--primary');
   });
 
-  test("Remapped routes resolve catalog titles, skip unknown ids and stop at five", () => {
+  test("Remapped routes show posted titles, skip unknown and retired ids and stop at five", () => {
     mockListRemappedRoutes.mockReturnValue([
-      route("qa-tester-to-model-evaluator", "QA Tester", "model-evaluator"),
+      route("qa-tester-to-ai-trainer", "QA Tester", "ai-trainer"),
       route("unknown", "Mystery", "not-a-title"),
+      route("old", "Old", "model-evaluator"),
       route("marketing-manager-to-go-to-market-engineer", "Marketing Manager", "gtm-engineer"),
-      route("a", "A", "model-evaluator"),
-      route("b", "B", "model-evaluator"),
-      route("c", "C", "model-evaluator"),
-      route("d", "D", "model-evaluator"),
+      route("a", "A", "ai-trainer"),
+      route("b", "B", "ai-trainer"),
+      route("c", "C", "ai-trainer"),
+      route("d", "D", "ai-trainer"),
     ]);
     const now = new Date("2026-11-25T12:00:00Z");
     const routes = landingRemappedRoutes(now);
     expect(mockListRemappedRoutes).toHaveBeenCalledWith(now);
     expect(routes).toHaveLength(5);
-    expect(routes[0]).toEqual({ slug: "qa-tester-to-model-evaluator", fromTitle: "QA Tester", toTitle: "Model Evaluator" });
+    expect(routes[0]).toEqual({ slug: "qa-tester-to-ai-trainer", fromTitle: "QA Tester", toTitle: "AI Trainer" });
     expect(routes[1]).toEqual({ slug: "marketing-manager-to-go-to-market-engineer", fromTitle: "Marketing Manager", toTitle: "Go-to-Market Engineer" });
-    expect(routes.some((entry) => entry.slug === "unknown")).toBe(false);
+    expect(routes.some((entry) => entry.slug === "unknown" || entry.slug === "old")).toBe(false);
   });
 
   test("guides are the three career-change guides and never mention forbidden claims", () => {

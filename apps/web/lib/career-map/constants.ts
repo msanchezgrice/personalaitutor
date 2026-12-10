@@ -3,6 +3,20 @@
  * components (no secrets, no server-only imports).
  */
 
+import { LANDING_PRICING } from "@/components/landing/landing-content";
+
+/** The paid offer's one name, as /pricing shows it. Every result-page button uses it. */
+export const CAREER_MAP_OFFER_NAME = LANDING_PRICING.paid.title;
+
+/** The paid call to action with its price: "Get the 90-Day Career Switch — $99". */
+export const CAREER_MAP_OFFER_CTA = LANDING_PRICING.paid.cta;
+
+/** The renewal call to action once a pass has ended. */
+export const CAREER_MAP_OFFER_RENEW_CTA = `Buy another ${CAREER_MAP_OFFER_NAME} — ${LANDING_PRICING.paid.price}`;
+
+/** Both prices in one sentence. Prices and terms match /pricing; change them there and here together. */
+export const CAREER_MAP_OFFER_PRICE_SENTENCE = `The ${CAREER_MAP_OFFER_NAME} is ${LANDING_PRICING.paid.price} once, with no subscription and a 7-day money-back guarantee, or you can pay $49.99 a month instead, starting with a 7-day free trial.`;
+
 /** Where "start building" sends a signed-out visitor. The sign-up page reads `from=map` to adjust its copy. */
 export const CAREER_MAP_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=map";
 

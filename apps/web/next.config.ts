@@ -13,6 +13,29 @@ try {
 // The build's commit, used as ?v= on hand-written /public files (lib/static-assets.ts).
 const staticAssetVersion = (process.env.VERCEL_GIT_COMMIT_SHA || "").trim().slice(0, 12);
 
+/**
+ * /remapped slugs retired on 2026-12-10, when route destinations moved to job
+ * titles employers post. Renamed routes go to their new slug; dropped routes go
+ * to the live role page their old destination maps to. Kept in step with
+ * REMAPPED_REDIRECTS in lib/remapped/routes.ts (a unit test compares them);
+ * written out here so the config imports no app code.
+ */
+const REMAPPED_SLUG_REDIRECTS: ReadonlyArray<readonly [from: string, to: string]> = [
+  ["qa-tester-to-model-evaluator", "/remapped/qa-tester-to-ai-trainer"],
+  ["concept-artist-to-ai-art-director", "/remapped/concept-artist-to-graphic-designer"],
+  ["copywriter-to-ai-content-strategist", "/remapped/copywriter-to-content-manager"],
+  ["support-lead-to-ai-support-operations-lead", "/remapped/support-lead-to-support-operations-specialist"],
+  ["financial-analyst-to-finance-automation-analyst", "/remapped/financial-analyst-to-financial-systems-analyst"],
+  ["account-executive-to-ai-sales-engineer", "/remapped/account-executive-to-sales-engineer"],
+  ["project-manager-to-ai-operations-lead", "/remapped/project-manager-to-ai-specialist"],
+  ["hr-business-partner-to-ai-enablement-lead", "/remapped/hr-business-partner-to-ai-enablement-manager"],
+  ["game-designer-to-ai-environment-designer", "/roles/ai-trainer"],
+  ["community-manager-to-ai-community-lead", "/roles/social-media-manager"],
+  ["brand-designer-to-generative-brand-designer", "/roles/graphic-designer"],
+  ["paralegal-to-legal-ai-operations-specialist", "/roles/paralegal"],
+  ["product-manager-to-agent-operations-lead", "/roles/ai-product-manager"],
+];
+
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   env: {
@@ -25,6 +48,13 @@ const config: NextConfig = {
   // through a dynamic self-import and mammoth is CommonJS with its own zip and
   // XML deps; both are required from node_modules at runtime instead of bundled.
   serverExternalPackages: ["unpdf", "mammoth"],
+  async redirects() {
+    return REMAPPED_SLUG_REDIRECTS.map(([from, destination]) => ({
+      source: `/remapped/${from}`,
+      destination,
+      permanent: true,
+    }));
+  },
   async headers() {
     const csp = [
       "default-src 'self'",

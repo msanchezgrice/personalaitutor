@@ -8,7 +8,6 @@ type Insight = {
   url: string;
   summary: string;
   category?: "capabilities" | "tools" | "job_displacement" | "policy" | "workflow";
-  relevanceScore?: number;
   impact?: "high" | "medium" | "low";
   whyRelevant?: string;
   recommendedAction?: string;
@@ -82,9 +81,9 @@ export function UpdatesConsole() {
                 <a href={insight.url} target="_blank" rel="noreferrer">{insight.title}</a>: {insight.summary}
                 {insight.whyRelevant ? <div><strong>Why relevant:</strong> {insight.whyRelevant}</div> : null}
                 {insight.recommendedAction ? <div><strong>Action:</strong> {insight.recommendedAction}</div> : null}
-                {insight.category || insight.relevanceScore ? (
+                {insight.category ? (
                   <div>
-                    <strong>Signal:</strong> {insight.category ?? "workflow"} · {insight.relevanceScore ?? "--"}%
+                    <strong>Topic:</strong> {insight.category}
                   </div>
                 ) : null}
               </li>

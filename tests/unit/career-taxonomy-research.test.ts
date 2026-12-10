@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { CAREER_MAP_TITLE_IDS } from "../../packages/shared/src/career-map";
+import { LEGACY_CORE_CAREER_MAP_TITLES } from "../../packages/shared/src/career-map-legacy";
+
+/** The 33 retired core ids (CAREER_MAP_TITLE_IDS now lists live role families, 2026-12-10). */
+const CORE_LEGACY_IDS = LEGACY_CORE_CAREER_MAP_TITLES.map((entry) => entry.id);
 import {
   BROAD_CAREER_CLUSTER_IDS,
   BROAD_CAREER_MAP_TITLES,
   BROAD_CAREER_TAXONOMY,
   BROAD_PROOF_TOOL_IDS,
-  GENERIC_COLLAPSE_TITLES,
   buildBlsOewsUrl,
   buildCandidateRolesPromptBlock,
   buildRoleDiversityRules,
@@ -14,6 +16,9 @@ import {
   validateBroadCareerTaxonomy,
   type BroadCareerClusterId,
 } from "../../packages/shared/src/career-taxonomy-research";
+
+/** The two coined generic titles that used to swallow every background (the shared constant was removed 2026-12-10). */
+const GENERIC_COLLAPSE_TITLES = ["AI Operations Lead", "AI Automation Specialist"] as const;
 
 const PERSONAS: Record<string, { text: string; expectedTopCluster: BroadCareerClusterId }> = {
   retailDistrictManager: {
@@ -110,7 +115,7 @@ describe("BROAD_CAREER_TAXONOMY catalog", () => {
   test("converts cleanly into CareerMapTitle entries without colliding with the existing catalog", () => {
     expect(BROAD_CAREER_MAP_TITLES).toHaveLength(BROAD_CAREER_TAXONOMY.length);
     for (const title of BROAD_CAREER_MAP_TITLES) {
-      expect(CAREER_MAP_TITLE_IDS).not.toContain(title.id);
+      expect(CORE_LEGACY_IDS).not.toContain(title.id);
       expect(getBroadCareerRole(title.id)?.title).toBe(title.title);
     }
   });
@@ -192,7 +197,9 @@ describe("prompt blocks", () => {
     const rules = buildRoleDiversityRules();
     expect(rules).toMatch(/exactly 4 distinct roles/i);
     expect(rules).toMatch(/at least 3 different role families/i);
-    expect(rules).toContain("AI Operations Lead");
+    // 2026-12-10: no coined title is named in a prompt any more.
+    for (const generic of GENERIC_COLLAPSE_TITLES) expect(rules).not.toContain(generic);
+    expect(rules).toMatch(/generic operations title/i);
     expect(rules).toMatch(/never state salaries/i);
     expect(rules.length).toBeLessThan(1600);
   });

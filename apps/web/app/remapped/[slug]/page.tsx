@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCareerMapLine } from "@aitutor/shared";
 import { RouteMap } from "@/components/remap/route-map";
+import { withIndefiniteArticle } from "@/lib/indefinite-article";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { TranslationList } from "@/components/remap/translation-list";
+import { RoleCount, RoleDetails, RoleLabels, RoleSearch } from "@/components/career-map/role-facts";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import {
   describeRemappedRoute,
   formatRemappedDate,
   getRelatedRemappedRoutes,
-  getRemappedDestination,
+  getRemappedDestinationRole,
   getRemappedNearbyStops,
   getRemappedRoute,
   listRemappedRoutes,
@@ -41,8 +44,8 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
   if (!route) {
     return { title: `Route not found | ${BRAND_NAME}`, robots: { index: false, follow: false } };
   }
-  const destination = getRemappedDestination(route);
-  const pageTitle = `${route.fromTitle} to ${destination.title}: a career route | ${BRAND_NAME}`;
+  const destination = getRemappedDestinationRole(route);
+  const pageTitle = `${route.fromTitle} to ${destination.postedTitle}: a career route | ${BRAND_NAME}`;
   const description = describeRemappedRoute(route);
   const path = `/remapped/${route.slug}`;
   return {
@@ -78,13 +81,15 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
   const route = getRemappedRoute(slug, now);
   if (!route) notFound();
 
-  const destination = getRemappedDestination(route);
+  // Counts on this page come from the catalog; load the latest stored counts first (never throws).
+  await ensureLiveTitleCounts();
+  const destination = getRemappedDestinationRole(route);
   const line = getCareerMapLine(destination.line);
   const nearby = getRemappedNearbyStops(route);
   const related = getRelatedRemappedRoutes(route, now, 3);
   const appBaseUrl = getSiteUrl();
   const url = `${appBaseUrl}/remapped/${route.slug}`;
-  const headline = `${route.fromTitle} to ${destination.title}`;
+  const headline = `${route.fromTitle} to ${destination.postedTitle}`;
 
   const articleLd = {
     "@context": "https://schema.org",
@@ -99,7 +104,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
     isPartOf: { "@type": "CollectionPage", name: "Remapped", url: `${appBaseUrl}/remapped` },
     about: [
       { "@type": "Occupation", name: route.fromTitle },
-      { "@type": "Occupation", name: destination.title, description: destination.blurb },
+      { "@type": "Occupation", name: destination.postedTitle, description: destination.blurb },
     ],
     author: { "@type": "Organization", name: BRAND_NAME, url: appBaseUrl },
     publisher: {
@@ -133,7 +138,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
               <time dateTime={route.publishAt}>{formatRemappedDate(route.publishAt)}</time>
             </p>
             <h1 className="rm-h1">
-              {route.fromTitle} to <span className="rm-accent">{destination.title}</span>
+              {route.fromTitle} to <span className="rm-accent">{destination.postedTitle}</span>
             </h1>
             <p className="rm-lede">{route.intro}</p>
             <div className={styles.chips}>
@@ -147,7 +152,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
               <RouteMap
                 fromTitle={route.fromTitle}
                 fromField={route.fromField}
-                toTitle={destination.title}
+                toTitle={destination.postedTitle}
                 toLineId={destination.line}
                 alternates={nearby.map((stop) => stop.title)}
                 animate
@@ -155,8 +160,17 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
             </div>
             <div className={styles.destination}>
               <div className={styles.destinationMain}>
-                <h2 className="rm-kicker">What a {destination.title} does</h2>
+                <h2 className="rm-kicker">What {withIndefiniteArticle(destination.postedTitle)} does</h2>
                 <p className={styles.destinationBlurb}>{destination.blurb}</p>
+                <div className={styles.destinationFacts} data-testid="remapped-destination-facts">
+                  <RoleLabels role={destination} />
+                  <RoleCount role={destination} showMethod />
+                  <RoleSearch role={destination} showNote />
+                  <RoleDetails role={destination} />
+                  <a href={`/roles/${encodeURIComponent(destination.familyId)}`} className={styles.roleLink} data-testid="remapped-role-link">
+                    About the {destination.postedTitle} role <span aria-hidden="true">→</span>
+                  </a>
+                </div>
               </div>
               {nearby.length ? (
                 <div className={styles.nearby}>
@@ -179,7 +193,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
               <h2 id="translations-heading" className="rm-h2">
                 What the old job becomes
               </h2>
-              <p className="rm-p">Four everyday tasks from the old job, and the AI-era skill each one turns into.</p>
+              <p className="rm-p">Four everyday tasks from the old job, and the skill each one turns into.</p>
             </div>
             <div className={`rm-card ${styles.translationsCard}`}>
               <TranslationList rows={route.translations} beforeLabel="In the old job" nowLabel="In the new one" />

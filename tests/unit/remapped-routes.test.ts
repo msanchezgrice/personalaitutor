@@ -1,10 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { CAREER_MAP_TITLE_IDS, getCareerMapTitle } from "@aitutor/shared";
+import { CAREER_MAP_TITLE_IDS, LIVE_FAMILY_IDS, displayHeadline, getCareerMapTitle, getFamily, isOfferable } from "@aitutor/shared";
 import {
+  REMAPPED_REDIRECTS,
   REMAPPED_ROUTES,
   describeRemappedRoute,
   formatRemappedDate,
   getRelatedRemappedRoutes,
+  getRemappedDestination,
+  getRemappedDestinationRole,
   getRemappedNearbyStops,
   getRemappedRoute,
   isLinkableRemappedHref,
@@ -35,36 +38,41 @@ function allCopy(route: (typeof REMAPPED_ROUTES)[number]): string[] {
 }
 
 describe("Remapped library content", () => {
-  test("has the assigned routes with the two fixed slugs", () => {
-    expect(REMAPPED_ROUTES).toHaveLength(16);
+  test("has the assigned routes, each ending at a real posted title", () => {
+    expect(REMAPPED_ROUTES).toHaveLength(11);
     const pairs = REMAPPED_ROUTES.map((route) => `${route.fromTitle} -> ${route.toTitleId}`);
-    expect(pairs).toEqual(
-      expect.arrayContaining([
-        "Marketing Manager -> gtm-engineer",
-        "QA Tester -> model-evaluator",
-        "Game Designer -> ai-environment-designer",
-        "Producer -> ai-product-manager",
-        "Concept Artist -> ai-art-director",
-        "Recruiter -> ai-trainer",
-        "Copywriter -> ai-content-strategist",
-        "Community Manager -> ai-community-lead",
-        "Support Lead -> ai-support-ops-lead",
-        "Brand Designer -> generative-brand-designer",
-        "Product Manager -> agent-ops-lead",
-        "Paralegal -> legal-ai-ops-specialist",
-        "Financial Analyst -> finance-automation-analyst",
-        "Account Executive -> ai-sales-engineer",
-        "Project Manager -> ai-operations-lead",
-        "HR Business Partner -> ai-enablement-lead",
-      ]),
-    );
+    expect(pairs).toEqual([
+      "Marketing Manager -> gtm-engineer",
+      "QA Tester -> ai-trainer",
+      "Producer -> ai-product-manager",
+      "Concept Artist -> graphic-designer",
+      "Recruiter -> ai-trainer",
+      "Copywriter -> content-manager",
+      "Support Lead -> support-operations-specialist",
+      "Financial Analyst -> financial-systems-analyst",
+      "Account Executive -> solutions-engineer",
+      "Project Manager -> ai-specialist",
+      "HR Business Partner -> ai-enablement-manager",
+    ]);
     const slugs = REMAPPED_ROUTES.map((route) => route.slug);
     expect(slugs).toContain("marketing-manager-to-go-to-market-engineer");
-    expect(slugs).toContain("qa-tester-to-model-evaluator");
-    expect(slugs).toContain("financial-analyst-to-finance-automation-analyst");
-    expect(slugs).toContain("account-executive-to-ai-sales-engineer");
-    expect(slugs).toContain("project-manager-to-ai-operations-lead");
-    expect(slugs).toContain("hr-business-partner-to-ai-enablement-lead");
+    expect(slugs).toContain("qa-tester-to-ai-trainer");
+    expect(slugs).toContain("account-executive-to-sales-engineer");
+  });
+
+  test("every destination is a live, offerable family with a posted title and a dated count", () => {
+    for (const route of REMAPPED_ROUTES) {
+      expect(LIVE_FAMILY_IDS, route.slug).toContain(route.toTitleId);
+      const family = getFamily(route.toTitleId);
+      expect(family && isOfferable(family), route.slug).toBe(true);
+      expect(getCareerMapTitle(route.toTitleId)?.retired, route.slug).toBeFalsy();
+      // REMAPPED_UNKNOWN_TITLE is unreachable for every route.
+      expect(() => getRemappedDestination(route), route.slug).not.toThrow();
+      const role = getRemappedDestinationRole(route);
+      expect(role.postedTitle, route.slug).toBe(family ? displayHeadline(family) : null);
+      expect(role.count?.label, route.slug).toMatch(/US postings had this title in the last 30 days \(checked /);
+      expect(role.retired, route.slug).toBe(false);
+    }
   });
 
   test("every toTitleId is in the career map catalog", () => {
@@ -77,32 +85,24 @@ describe("Remapped library content", () => {
     const slugs = REMAPPED_ROUTES.map((route) => route.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const route of REMAPPED_ROUTES) {
-      const title = getCareerMapTitle(route.toTitleId);
       expect(route.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      expect(route.slug).toBe(`${slugify(route.fromTitle)}-to-${slugify(title?.title ?? "")}`);
+      expect(route.slug).toBe(`${slugify(route.fromTitle)}-to-${slugify(getRemappedDestinationRole(route).postedTitle)}`);
     }
   });
 
-  test("six routes are live at launch with staggered dates, Marketing Manager newest; scheduled & expansion routes publish on Mondays", () => {
-    const dates = REMAPPED_ROUTES.map((route) => route.publishAt);
-    for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    const published = REMAPPED_ROUTES.slice(0, 6);
-    const scheduled = REMAPPED_ROUTES.slice(6, 12);
-    const expansion = REMAPPED_ROUTES.slice(12);
+  test("five routes were live at launch with staggered dates, Marketing Manager newest; later routes publish on Mondays", () => {
+    for (const route of REMAPPED_ROUTES) expect(route.publishAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const published = REMAPPED_ROUTES.slice(0, 5);
+    const later = REMAPPED_ROUTES.slice(5);
     for (const route of published) expect(route.publishAt <= "2026-11-25", route.slug).toBe(true);
-    expect(new Set(published.map((route) => route.publishAt)).size).toBe(6);
+    expect(new Set(published.map((route) => route.publishAt)).size).toBe(5);
     expect(published[0].slug).toBe("marketing-manager-to-go-to-market-engineer");
-    // Published block runs newest -> oldest; weekly scheduled block runs in date order.
     for (let i = 1; i < published.length; i += 1) expect(published[i].publishAt < published[i - 1].publishAt).toBe(true);
-    const mondays = scheduled.map((route) => new Date(`${route.publishAt}T00:00:00Z`));
-    expect(scheduled[0].publishAt).toBe("2026-11-30");
-    for (let i = 0; i < mondays.length; i += 1) {
-      expect(mondays[i].getUTCDay(), scheduled[i].slug).toBe(1);
-      if (i > 0) expect(mondays[i].getTime() - mondays[i - 1].getTime()).toBe(7 * 24 * 60 * 60 * 1000);
-    }
-    for (const route of expansion) {
+    expect(later[0].slug).toBe("copywriter-to-content-manager");
+    expect(later[0].publishAt).toBe("2026-11-30");
+    for (const route of later) {
+      expect(route.publishAt > "2026-11-25", route.slug).toBe(true);
       expect(new Date(`${route.publishAt}T00:00:00Z`).getUTCDay(), route.slug).toBe(1);
-      expect(route.publishAt >= "2026-12-07", route.slug).toBe(true);
     }
   });
 
@@ -134,21 +134,24 @@ describe("Remapped library content", () => {
     }
   });
 
-  test("nearby stops are catalog titles on the destination's line", () => {
+  test("nearby stops are live catalog titles on the destination's line", () => {
     for (const route of REMAPPED_ROUTES) {
       const destination = getCareerMapTitle(route.toTitleId);
       const stops = getRemappedNearbyStops(route);
-      expect(stops.length, route.slug).toBe(2);
+      // The creative line has only two live families, so the concept-artist route has one stop.
+      expect(stops.length, route.slug).toBe(route.slug === "concept-artist-to-graphic-designer" ? 1 : 2);
       for (const stop of stops) {
         expect(stop.line).toBe(destination?.line);
         expect(stop.id).not.toBe(route.toTitleId);
+        expect(stop.retired, stop.id).toBeFalsy();
+        expect(LIVE_FAMILY_IDS).toContain(stop.id);
       }
     }
   });
 
   test("describe and format helpers", () => {
     const route = REMAPPED_ROUTES[1];
-    expect(describeRemappedRoute(route)).toContain("QA Tester to Model Evaluator");
+    expect(describeRemappedRoute(route)).toContain("QA Tester to AI Trainer");
     expect(formatRemappedDate("2026-11-23")).toBe("November 23, 2026");
   });
 });
@@ -156,32 +159,33 @@ describe("Remapped library content", () => {
 describe("publishing schedule", () => {
   test("listRemappedRoutes hides future routes and sorts newest first", () => {
     const live = listRemappedRoutes(LAUNCH);
-    expect(live).toHaveLength(6);
+    expect(live).toHaveLength(5);
     expect(live[0].slug).toBe("marketing-manager-to-go-to-market-engineer");
     for (let i = 1; i < live.length; i += 1) expect(live[i].publishAt <= live[i - 1].publishAt).toBe(true);
-    expect(live.map((route) => route.slug)).not.toContain("copywriter-to-ai-content-strategist");
+    expect(live.map((route) => route.slug)).not.toContain("copywriter-to-content-manager");
   });
 
   test("a scheduled route appears on its date and not a moment before", () => {
-    const slug = "copywriter-to-ai-content-strategist";
+    const slug = "copywriter-to-content-manager";
     expect(getRemappedRoute(slug, new Date("2026-11-29T23:59:59Z"))).toBeNull();
     expect(listRemappedRoutes(new Date("2026-11-29T23:59:59Z")).map((route) => route.slug)).not.toContain(slug);
     expect(getRemappedRoute(slug, new Date("2026-11-30T00:00:00Z"))?.slug).toBe(slug);
     const onDay = listRemappedRoutes(new Date("2026-11-30T09:00:00Z"));
-    expect(onDay).toHaveLength(7);
+    expect(onDay).toHaveLength(6);
     expect(onDay[0].slug).toBe(slug);
   });
 
   test("everything is live after the last Monday; unknown slugs are null", () => {
-    expect(listRemappedRoutes(new Date("2027-01-04T00:00:00Z"))).toHaveLength(16);
-    expect(listRemappedRoutes(new Date("2026-12-07T12:00:00Z"))).toHaveLength(12);
-    expect(getRemappedRoute("paralegal-to-legal-ai-operations-specialist", LAUNCH)).toBeNull();
+    expect(listRemappedRoutes(new Date("2027-01-04T00:00:00Z"))).toHaveLength(11);
+    expect(listRemappedRoutes(new Date("2026-12-07T12:00:00Z"))).toHaveLength(10);
+    expect(getRemappedRoute("support-lead-to-support-operations-specialist", LAUNCH)).toBeNull();
     expect(getRemappedRoute("not-a-route", LAUNCH)).toBeNull();
-    expect(getRemappedRoute("qa-tester-to-model-evaluator", LAUNCH)?.toTitleId).toBe("model-evaluator");
+    expect(getRemappedRoute("qa-tester-to-model-evaluator", LAUNCH)).toBeNull();
+    expect(getRemappedRoute("qa-tester-to-ai-trainer", LAUNCH)?.toTitleId).toBe("ai-trainer");
   });
 
   test("related routes are published, exclude the current one, and prefer the same line", () => {
-    const route = getRemappedRoute("qa-tester-to-model-evaluator", LAUNCH);
+    const route = getRemappedRoute("qa-tester-to-ai-trainer", LAUNCH);
     expect(route).not.toBeNull();
     const related = getRelatedRemappedRoutes(route!, LAUNCH, 3);
     expect(related).toHaveLength(3);
@@ -196,9 +200,10 @@ describe("links from guides to Remapped routes", () => {
   const DEC_9 = new Date("2026-12-09T12:00:00Z");
 
   test("only live routes are linkable; other hrefs are untouched", () => {
-    expect(isLinkableRemappedHref("/remapped/qa-tester-to-model-evaluator", DEC_9)).toBe(true);
-    expect(isLinkableRemappedHref("/remapped/paralegal-to-legal-ai-operations-specialist", DEC_9)).toBe(false);
-    expect(isLinkableRemappedHref("/remapped/paralegal-to-legal-ai-operations-specialist", new Date("2027-01-04T00:00:00Z"))).toBe(true);
+    expect(isLinkableRemappedHref("/remapped/qa-tester-to-ai-trainer", DEC_9)).toBe(true);
+    expect(isLinkableRemappedHref("/remapped/support-lead-to-support-operations-specialist", DEC_9)).toBe(false);
+    expect(isLinkableRemappedHref("/remapped/support-lead-to-support-operations-specialist", new Date("2027-01-04T00:00:00Z"))).toBe(true);
+    expect(isLinkableRemappedHref("/remapped/qa-tester-to-model-evaluator", DEC_9)).toBe(false);
     expect(isLinkableRemappedHref("/remapped/not-a-route", DEC_9)).toBe(false);
     expect(isLinkableRemappedHref("/remapped", DEC_9)).toBe(true);
     expect(isLinkableRemappedHref("/map", DEC_9)).toBe(true);
@@ -211,5 +216,42 @@ describe("links from guides to Remapped routes", () => {
     const linked = [...text.matchAll(/\(\/remapped\/([a-z0-9-]+)\)/g)].map((match) => match[1]);
     expect(linked.length).toBeGreaterThan(0);
     for (const slug of linked) expect(slugs.has(slug), slug).toBe(true);
+  });
+});
+
+describe("retired Remapped slugs", () => {
+  const OLD_SLUGS = [
+    "qa-tester-to-model-evaluator",
+    "game-designer-to-ai-environment-designer",
+    "concept-artist-to-ai-art-director",
+    "copywriter-to-ai-content-strategist",
+    "community-manager-to-ai-community-lead",
+    "support-lead-to-ai-support-operations-lead",
+    "brand-designer-to-generative-brand-designer",
+    "product-manager-to-agent-operations-lead",
+    "paralegal-to-legal-ai-operations-specialist",
+    "financial-analyst-to-finance-automation-analyst",
+    "account-executive-to-ai-sales-engineer",
+    "project-manager-to-ai-operations-lead",
+    "hr-business-partner-to-ai-enablement-lead",
+  ];
+
+  test("every old slug redirects permanently to a live route or a live role page", async () => {
+    expect(REMAPPED_REDIRECTS.map((entry) => entry.from).sort()).toEqual([...OLD_SLUGS].sort());
+    const current = new Set(REMAPPED_ROUTES.map((route) => route.slug));
+    for (const { from, to } of REMAPPED_REDIRECTS) {
+      expect(current.has(from), from).toBe(false);
+      const route = /^\/remapped\/([a-z0-9-]+)$/.exec(to);
+      const role = /^\/roles\/([a-z0-9-]+)$/.exec(to);
+      expect(Boolean(route || role), to).toBe(true);
+      if (route) expect(current.has(route[1]), to).toBe(true);
+      if (role) expect(LIVE_FAMILY_IDS, to).toContain(role[1]);
+    }
+
+    const { default: config } = await import("../../apps/web/next.config");
+    const redirects = await config.redirects!();
+    for (const { from, to } of REMAPPED_REDIRECTS) {
+      expect(redirects, from).toContainEqual(expect.objectContaining({ source: `/remapped/${from}`, destination: to, permanent: true }));
+    }
   });
 });

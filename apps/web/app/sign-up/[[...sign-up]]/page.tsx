@@ -120,8 +120,8 @@ export default async function SignUpPage({
               Your experience isn&apos;t obsolete. Let&apos;s map it.
             </h1>
             <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
-              Create your account to see which AI roles fit the work you already do, then build the proof that gets
-              you hired, one short tutor session at a time.
+              Your Career Map is free and needs no account. Create one to save your map and unlock the paid tools
+              that build the proof, one short tutor session at a time.
             </p>
           </div>
           <ol className="grid gap-2 text-sm text-slate-700 sm:grid-cols-3 sm:gap-3">

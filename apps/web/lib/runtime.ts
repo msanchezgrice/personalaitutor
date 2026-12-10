@@ -73,7 +73,25 @@ import { collectGamificationActivitySignalsSafe } from "./gamification-signals";
 // module-recommendation order (logic lives in plan-progress, not here).
 import { getPlanModuleTitlesForProfile, getStarterProjectSeedForProfile } from "./plan-progress";
 import { callOpenAiResponses, extractOpenAiOutputText } from "./openai-responses";
-import { briefingNewsForPath } from "./daily-briefing";
+import {
+  briefingNewsForTarget,
+  generalNewsTarget,
+  loadLearnerNewsTarget,
+  type BriefingFor,
+  type BriefingNewsStory,
+} from "./daily-briefing";
+import { GENERAL_BRIEFING_ID as GENERAL_NEWS_KEY } from "@aitutor/daily-content";
+import { getLatestDailyBriefing } from "./daily-briefing-store";
+import { getLatestCareerMapForProfile } from "./career-map/store";
+import { listBuildLogPosts } from "./build-log/store";
+import {
+  buildSocialIdeasPrompt,
+  careerMapSocialContext,
+  findUngroundedSocialClaims,
+  learnerCurrentTitle,
+  socialDraftTemplateText,
+  type SocialIdeasContext,
+} from "./social-ideas";
 import { mergeAttribution } from "./attribution";
 import { recordPersistedFunnelEvent } from "./funnel-events-server";
 import { captureServerPosthogEvent } from "./posthog-server";
@@ -4270,42 +4288,69 @@ export async function runtimeGenerateSocialIdeas(input: {
     };
   }
 
-  const projectMemory = chosenProject
-    ? [
-      `Project title: ${chosenProject.title}`,
-      `Project description: ${chosenProject.description}`,
-      `Project state: ${chosenProject.state}`,
-      chosenProject.buildLog.length
-        ? `Recent build log: ${chosenProject.buildLog.slice(-2).map((entry) => entry.message).join(" | ")}`
-        : "Recent build log: none",
-    ]
-    : ["No specific project selected."];
-
-  const prompt = [
-    `You are a social media strategist for ${BRAND_NAME}.`,
-    "Create two original post drafts based on this learner memory context.",
-    "Return JSON only with keys: linkedin, x, contextLabel.",
-    "Constraints:",
-    '- write in strict first-person singular voice ("I", "my").',
-    "- never refer to the learner by name or in third person.",
-    "- linkedin: professional voice, 2-4 short paragraphs, no markdown headings.",
-    "- x: concise tweet-style post, <= 260 characters before URL, no numbering.",
-    "- contextLabel: short 2-5 word label.",
-    `- include this URL exactly once in each post: ${targetUrl}`,
-    `Learner name: ${summary.user.name}`,
-    `Learner headline: ${resolveLearnerRoleLabel({ headline: summary.user.headline, careerPathId: summary.user.careerPathId })}`,
-    `Learner goals: ${summary.user.goals.join(", ") || "none"}`,
-    `Learner tools: ${summary.user.tools.join(", ") || "none"}`,
-    `Top skills: ${summary.user.skills
-      .slice(0, 5)
-      .map((entry) => `${entry.skill} (${Math.round((entry.score || 0) * 100)}%)`)
-      .join(", ") || "none"}`,
-    `Recent events: ${summary.latestEvents.slice(0, 4).map((entry) => entry.message).join(" | ") || "none"}`,
-    ...projectMemory,
-    "Avoid cliches and keep the writing specific.",
-  ].join("\n");
-
+  // Build spec §7 (2026-12-10): ground the ideas in the learner's Career Map
+  // (posted title, move type, the family's task vocabulary and gaps), their own
+  // build log, and today's briefing for their field. Every lookup is
+  // failure-isolated: a missing map or store error just means less context.
+  let careerMapRecord: Awaited<ReturnType<typeof getLatestCareerMapForProfile>> = null;
   try {
+    careerMapRecord = await getLatestCareerMapForProfile(summary.user.id);
+  } catch {
+    careerMapRecord = null;
+  }
+  const careerMap = careerMapRecord?.status === "completed" ? careerMapRecord.map : null;
+  const mapContext = careerMapSocialContext(careerMap);
+
+  let buildLogPosts: Array<{ title: string; summary: string }> = [];
+  try {
+    const posts = await listBuildLogPosts(summary.user.id);
+    buildLogPosts = posts
+      .slice()
+      .sort((left, right) => Number(right.status === "published") - Number(left.status === "published"))
+      .slice(0, 3)
+      .map((post) => ({ title: post.title, summary: post.summary }));
+  } catch {
+    buildLogPosts = [];
+  }
+
+  let newsHooks: SocialIdeasContext["newsHooks"] = [];
+  try {
+    const target = await loadLearnerNewsTarget({ learnerProfileId: summary.user.id, pathIds: [summary.user.careerPathId] });
+    // Read only: post ideas never trigger a briefing build.
+    const briefingRecord = await getLatestDailyBriefing({ careerPathId: target.key });
+    const briefing = briefingRecord?.briefing;
+    if (briefing) {
+      newsHooks = [...(briefing.topStory ? [briefing.topStory] : []), ...briefing.quickHits]
+        .slice(0, 3)
+        .map((story) => ({ headline: story.headline, source: story.source, url: story.url }));
+    }
+  } catch {
+    newsHooks = [];
+  }
+
+  const ideasContext: SocialIdeasContext = {
+    targetUrl,
+    currentTitle: learnerCurrentTitle({ mapPreviousTitle: mapContext.previousTitle, headline: summary.user.headline }),
+    targetTitle: mapContext.targetTitle,
+    moveTypeLabel: mapContext.moveTypeLabel,
+    vocabulary: mapContext.vocabulary,
+    typicalGaps: mapContext.typicalGaps,
+    goals: summary.user.goals,
+    tools: summary.user.tools,
+    project: chosenProject
+      ? {
+          title: chosenProject.title,
+          description: chosenProject.description,
+          state: chosenProject.state,
+          buildLog: chosenProject.buildLog.map((entry) => entry.message),
+        }
+      : null,
+    buildLogPosts,
+    newsHooks,
+  };
+  if (mapContext.targetTitle) memorySignals.push(`map_title:${mapContext.targetTitle}`);
+
+  const requestIdeas = async (strict: boolean) => {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -4314,8 +4359,8 @@ export async function runtimeGenerateSocialIdeas(input: {
       },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: prompt,
-        temperature: 0.7,
+        input: buildSocialIdeasPrompt(ideasContext, { strict }),
+        temperature: strict ? 0.3 : 0.7,
       }),
     });
 
@@ -4327,21 +4372,48 @@ export async function runtimeGenerateSocialIdeas(input: {
       output_text?: string;
       output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
     };
-    const outputText = extractOpenAiOutputText(payload);
-    const ideas = parseIdeaPayload(outputText);
+    const ideas = parseIdeaPayload(extractOpenAiOutputText(payload));
     if (!ideas) {
       throw new Error("OPENAI_SOCIAL_PARSE_FAILED");
     }
-
     return {
-      ok: true as const,
-      source: "llm" as const,
-      ideas: {
-        linkedin: sanitizeSocialText(enforceFirstPersonDraft(ideas.linkedin, summary.user.name), targetUrl),
-        x: sanitizeSocialText(enforceFirstPersonDraft(ideas.x, summary.user.name), targetUrl),
-        contextLabel: ideas.contextLabel,
-        targetUrl,
-      },
+      linkedin: sanitizeSocialText(enforceFirstPersonDraft(ideas.linkedin, summary.user.name), targetUrl),
+      x: sanitizeSocialText(enforceFirstPersonDraft(ideas.x, summary.user.name), targetUrl),
+      contextLabel: ideas.contextLabel,
+    };
+  };
+
+  try {
+    // Grounding check (same rules as the build-log draft): one strict retry,
+    // then a hard failure. Never canned text.
+    let problems: string[] = [];
+    for (const strict of [false, true]) {
+      const ideas = await requestIdeas(strict);
+      problems = [
+        ...findUngroundedSocialClaims(ideas.linkedin, ideasContext),
+        ...findUngroundedSocialClaims(ideas.x, ideasContext),
+      ];
+      if (!problems.length) {
+        return {
+          ok: true as const,
+          source: "llm" as const,
+          // authorLabel: the learner's real title for the preview byline (null
+          // when they gave none). targetTitle: what they are working toward.
+          ideas: {
+            ...ideas,
+            targetUrl,
+            authorLabel: ideasContext.currentTitle,
+            targetTitle: ideasContext.targetTitle,
+          },
+          memorySignals,
+        };
+      }
+    }
+    console.warn(`[social-ideas] ungrounded draft rejected twice: ${problems.slice(0, 5).join(",")}`);
+    return {
+      ok: false as const,
+      errorCode: "OPENAI_SOCIAL_UNGROUNDED",
+      ideas: null,
       memorySignals,
     };
   } catch (error) {
@@ -4388,9 +4460,9 @@ export async function runtimeCreateSocialDrafts(input: {
     ? `${baseUrl}/api/og/project/${profile.handle}/${project.slug}`
     : `${baseUrl}/api/og/profile/${profile.handle}`;
 
-  const baseText = project
-    ? `I shipped ${project.title} with ${BRAND_NAME}. Platform Verified build log plus artifacts.`
-    : `I'm building AI-native skills with ${BRAND_NAME}. Platform Verified projects and proof.`;
+  // No "verified" claim: nothing here checks the work. The wording follows
+  // the project's real state (2026-12-10).
+  const baseText = socialDraftTemplateText(project ? { title: project.title, state: project.state } : null);
 
   const makeDraft = (platform: SocialPlatform, text: string): SocialDraft => ({
     id: randomUUID(),
@@ -4612,6 +4684,43 @@ export async function runtimeQueueAgentMemoryRefreshJob(input: { userId: string;
   return { ok: true as const, queued: true, jobId, errorCode: null };
 }
 
+function newsInsightMetadata(
+  story: BriefingNewsStory,
+  input: {
+    focusSummary: string;
+    selectionRationale: string;
+    generatedSource: string;
+    briefingDate: string;
+    briefingKey: string;
+    contextSignals: string[];
+    briefingFor: BriefingFor;
+  },
+): Record<string, unknown> {
+  return {
+    category: story.category,
+    matched_phrases: story.matchedPhrases,
+    why_relevant: story.whyRelevant,
+    recommended_action: story.recommendedAction,
+    impact: story.impact,
+    source: story.source,
+    context_signals: input.contextSignals,
+    focus_summary: input.focusSummary,
+    selection_rationale: input.selectionRationale,
+    generated_source: input.generatedSource,
+    briefing_date: input.briefingDate,
+    briefing_key: input.briefingKey,
+    briefing_for: input.briefingFor,
+  };
+}
+
+/** The stored header of a saved news list (null for rows saved before 2026-12-10). */
+function cachedBriefingFor(metadata: Record<string, unknown>): BriefingFor | null {
+  const value = metadata.briefing_for;
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  return typeof record.headline === "string" && typeof record.key === "string" ? (record as unknown as BriefingFor) : null;
+}
+
 export async function runtimeRefreshRelevantNews(options?: {
   forceFailCode?: string;
   userId?: string;
@@ -4672,8 +4781,11 @@ export async function runtimeRefreshRelevantNews(options?: {
     publishedAt: row.published_at,
     learnerProfileId: row.learner_profile_id,
     category: (row.metadata.category as NewsInsight["category"]) ?? "workflow",
-    relevanceScore: Number(row.metadata.relevance_score ?? 0),
-    rankingScore: Number(row.metadata.ranking_score ?? 0),
+    // No relevance percentage (2026-12-10): the only relevance signal is the
+    // phrases a story matched. Old rows' stored score is ignored.
+    matchedPhrases: Array.isArray(row.metadata.matched_phrases)
+      ? row.metadata.matched_phrases.filter((entry): entry is string => typeof entry === "string")
+      : [],
     whyRelevant: String(row.metadata.why_relevant ?? ""),
     recommendedAction: String(row.metadata.recommended_action ?? ""),
     impact: (row.metadata.impact as NewsInsight["impact"]) ?? "medium",
@@ -4728,91 +4840,11 @@ export async function runtimeRefreshRelevantNews(options?: {
     };
   };
 
+  // There is no "global" refresh: the old no-user branch wrote three
+  // hard-coded stories (invented titles, made-up relevance scores) into
+  // news_insights and served them as news. Every caller passes a user.
   if (!options?.userId) {
-    const now = new Date().toISOString();
-    const rows = [
-      {
-        id: randomUUID(),
-        title: "Model capability leap: teams are hardening eval gates before release",
-        url: "https://openai.com/news/",
-        summary: "Production teams are emphasizing evaluation coverage and regression checks for reliable AI shipping.",
-        career_path_ids: ["software-engineering", "quality-assurance"],
-        published_at: now,
-        learner_profile_id: null,
-        metadata: {
-          category: "capabilities",
-          relevance_score: 80,
-          ranking_score: 80,
-          impact: "high",
-          source: "OpenAI News",
-        },
-      },
-      {
-        id: randomUUID(),
-        title: "Tooling shift: agent-first automation is moving into mainstream stacks",
-        url: "https://www.anthropic.com/news",
-        summary: "Teams are using integrated agent tooling to reduce manual orchestration and speed up experiments.",
-        career_path_ids: ["operations", "marketing-seo", "sales-revops"],
-        published_at: now,
-        learner_profile_id: null,
-        metadata: {
-          category: "tools",
-          relevance_score: 76,
-          ranking_score: 76,
-          impact: "medium",
-          source: "Anthropic News",
-        },
-      },
-      {
-        id: randomUUID(),
-        title: "Labor market trend: AI-assisted execution proof is becoming mandatory",
-        url: "https://www.weforum.org/stories/",
-        summary: "Hiring bar is shifting from AI familiarity to demonstrable AI-enabled output and business impact.",
-        career_path_ids: ["product-management", "customer-support", "operations"],
-        published_at: now,
-        learner_profile_id: null,
-        metadata: {
-          category: "job_displacement",
-          relevance_score: 83,
-          ranking_score: 83,
-          impact: "high",
-          source: "World Economic Forum",
-        },
-      },
-    ];
-
-    await supabase.from("news_insights").delete().is("learner_profile_id", null);
-    await supabase.from("news_insights").insert(rows);
-
-    const { data: profiles } = await supabase.from("learner_profiles").select("id");
-    for (const profile of profiles ?? []) {
-      await runtimeQueueAgentMemoryRefreshJob({
-        userId: profile.id,
-        reason: "news_refresh",
-      });
-    }
-
-    return {
-      ok: true as const,
-      source: "global_fallback" as const,
-      contextSignals: [] as string[],
-      focusSummary: "Global AI trends relevant to platform learners.",
-      selectionRationale: "Refreshed baseline global stories.",
-      insights: rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        url: row.url,
-        summary: row.summary,
-        careerPathIds: row.career_path_ids,
-        publishedAt: row.published_at,
-        learnerProfileId: null,
-        category: row.metadata.category,
-        relevanceScore: row.metadata.relevance_score,
-        rankingScore: row.metadata.ranking_score,
-        impact: row.metadata.impact,
-        source: row.metadata.source,
-      })),
-    };
+    return { ok: false as const, errorCode: "USER_REQUIRED", insights: [] };
   }
 
   const context = await assembleLearnerNewsContext({
@@ -4824,6 +4856,15 @@ export async function runtimeRefreshRelevantNews(options?: {
     return { ok: false as const, errorCode: "USER_NOT_FOUND", insights: [] };
   }
 
+  // Build spec §7 (2026-12-10): the briefing key is the field of the learner's
+  // latest Career Map, else the learning path on the profile, else the general
+  // "AI and work" briefing. Resolved before the cache check so a learner who
+  // drew a new map does not keep the old field's cached stories.
+  const target = await loadLearnerNewsTarget({
+    learnerProfileId: context.user.id,
+    pathIds: [context.user.careerPathId, ...(context.assessment?.recommendedCareerPathIds ?? [])],
+  });
+
   const { data: cachedPersonalizedRows } = await supabase
     .from("news_insights")
     .select("id,title,url,summary,career_path_ids,published_at,learner_profile_id,metadata")
@@ -4833,73 +4874,98 @@ export async function runtimeRefreshRelevantNews(options?: {
 
   const todayUtc = new Date().toISOString().slice(0, 10);
   const newestCached = (cachedPersonalizedRows ?? [])[0];
-  const newestCachedDay =
-    newestCached && typeof newestCached.published_at === "string" ? newestCached.published_at.slice(0, 10) : "";
-  const hasPersonalizedRows = (cachedPersonalizedRows?.length ?? 0) >= 3;
+  const newestCachedMetadata = (newestCached?.metadata ?? {}) as Record<string, unknown>;
+  const cachedKeyMatches = newestCachedMetadata.briefing_key === target.key;
+  const hasPersonalizedRows = (cachedPersonalizedRows?.length ?? 0) >= 1;
+  const cachedBriefingDate =
+    typeof newestCachedMetadata.briefing_date === "string" ? newestCachedMetadata.briefing_date : "";
 
-  if (!preferFresh && hasPersonalizedRows && newestCachedDay === todayUtc) {
-    return rowsToResponse(cachedPersonalizedRows ?? [], {
-      source: "cache",
-      contextSignals: context.focusSignals,
-      focusSummary: "Daily AI news briefing from your latest context.",
-      selectionRationale: "Loaded cached personalized AI news for the current day.",
-    });
+  if (!preferFresh && hasPersonalizedRows && cachedKeyMatches && cachedBriefingDate === todayUtc) {
+    return {
+      ...rowsToResponse(cachedPersonalizedRows ?? [], {
+        source: "cache",
+        contextSignals: context.focusSignals,
+        focusSummary: "Today's briefing, as saved for you earlier today.",
+        selectionRationale: "Loaded the news list already saved for you today.",
+      }),
+      briefingFor: cachedBriefingFor(newestCachedMetadata),
+    };
   }
 
-  // Phase 3.2 + live E2E fix (2026-07-07 finding #1): the briefing engine is
-  // authoritative and is consulted BEFORE any legacy cache. Its serving chain
-  // is today's briefing row → latest available row (background regeneration
-  // when stale >24h) → blocking on-demand generation only when the path has
-  // no rows at all. The legacy global news_insights rows are a LAST resort
-  // after that whole chain fails — they must never pre-empt a real briefing
-  // (that is exactly the UTC date-boundary bug that served legacy global
-  // generic stories over an existing briefing).
-  const generated = await briefingNewsForPath({
-    careerPathId: context.user.careerPathId,
-    recommendedPathIds: context.assessment?.recommendedCareerPathIds ?? [],
-    maxStories,
-  });
+  // The briefing engine is authoritative and is consulted BEFORE any stored
+  // list. Its serving chain is today's briefing row → latest available row
+  // (background regeneration when stale >24h) → blocking on-demand generation
+  // only when the key has no rows at all.
+  const generated = await briefingNewsForTarget({ target, maxStories });
 
   if (!generated.ok) {
-    const { data: cachedGlobalRows } = await supabase
-      .from("news_insights")
-      .select("id,title,url,summary,career_path_ids,published_at,learner_profile_id,metadata")
-      .is("learner_profile_id", null)
-      .order("published_at", { ascending: false })
-      .limit(maxStories);
-
-    const newestGlobal = (cachedGlobalRows ?? [])[0];
-    const newestGlobalDay =
-      newestGlobal && typeof newestGlobal.published_at === "string" ? newestGlobal.published_at.slice(0, 10) : "";
-    const hasGlobalRows = (cachedGlobalRows?.length ?? 0) >= 3;
-
+    // 1. The last list saved for this learner, labelled as old.
     if (hasPersonalizedRows) {
-      return rowsToResponse(cachedPersonalizedRows ?? [], {
+      const savedOn = (newestCached?.published_at ?? "").slice(0, 10);
+      return {
+        ...rowsToResponse(cachedPersonalizedRows ?? [], {
+          source: "stale_cache",
+          contextSignals: context.focusSignals,
+          focusSummary: `Today's briefing could not be built, so this is the last news list saved for you${
+            savedOn ? ` (from ${savedOn})` : ""
+          }.`,
+          selectionRationale: "Building today's briefing failed. These stories were picked for you on an earlier day.",
+        }),
         source: "stale_cache",
-        contextSignals: context.focusSignals,
-        focusSummary: "Showing your latest stored AI news while a fresh briefing catches up.",
-        selectionRationale: "Fresh briefing generation failed, so the most recent personalized AI news was returned.",
-      });
+        focusSummary: `Today's briefing could not be built, so this is the last news list saved for you${
+          savedOn ? ` (from ${savedOn})` : ""
+        }.`,
+        briefingFor: cachedBriefingFor(newestCachedMetadata),
+      };
     }
-    if (hasGlobalRows) {
-      return rowsToResponse(cachedGlobalRows ?? [], {
-        source: newestGlobalDay === todayUtc ? "global_cache" : "global_stale_cache",
-        contextSignals: context.focusSignals,
-        focusSummary: "Showing the latest available AI stories matched to your current goals and projects.",
-        selectionRationale: "Fresh briefing generation failed, so the latest stored global AI briefing was returned.",
-      });
+    // 2. The general "AI and work" briefing, said plainly to be general.
+    if (target.key !== GENERAL_NEWS_KEY) {
+      const general = await briefingNewsForTarget({ target: generalNewsTarget(), maxStories });
+      if (general.ok) {
+        const label = target.fieldLabel ?? target.pathName ?? "your field";
+        return {
+          ok: true as const,
+          source: "general_fallback" as const,
+          contextSignals: context.focusSignals,
+          focusSummary: `Today's ${label} briefing could not be built. These are general AI and work stories; they were not picked for ${label}.`,
+          selectionRationale: general.selectionRationale,
+          briefingFor: {
+            ...general.briefingFor,
+            headline: `General AI and work news. Today's ${label} briefing could not be built.`,
+          },
+          insights: general.stories.map((story) =>
+            mapNewsInsightRow({
+              id: randomUUID(),
+              title: story.title,
+              url: story.url,
+              summary: story.summary,
+              career_path_ids: context.careerPathIds,
+              published_at: story.publishedAt,
+              learner_profile_id: context.user.id,
+              metadata: newsInsightMetadata(story, {
+                focusSummary: general.focusSummary,
+                selectionRationale: general.selectionRationale,
+                generatedSource: "general_fallback",
+                briefingDate: general.briefingDate,
+                briefingKey: general.careerPathId,
+                contextSignals: context.focusSignals,
+                briefingFor: general.briefingFor,
+              }),
+            }),
+          ),
+        };
+      }
     }
     return { ok: false as const, errorCode: generated.errorCode || "NEWS_BRIEFING_UNAVAILABLE", insights: [] };
   }
 
   // Same-briefing churn guard: if this user's cached rows already reflect the
   // exact briefing being served, return them without a delete+insert cycle.
-  const newestCachedMetadata = (newestCached?.metadata ?? {}) as Record<string, unknown>;
   if (
     !preferFresh &&
     hasPersonalizedRows &&
-    typeof newestCachedMetadata.briefing_date === "string" &&
-    newestCachedMetadata.briefing_date === generated.briefingDate
+    cachedKeyMatches &&
+    cachedBriefingDate === generated.briefingDate
   ) {
     return {
       ...rowsToResponse(cachedPersonalizedRows ?? [], {
@@ -4909,6 +4975,7 @@ export async function runtimeRefreshRelevantNews(options?: {
         selectionRationale: generated.selectionRationale,
       }),
       source: generated.source,
+      briefingFor: generated.briefingFor,
     };
   }
 
@@ -4921,20 +4988,15 @@ export async function runtimeRefreshRelevantNews(options?: {
     summary: story.summary,
     career_path_ids: context.careerPathIds.length ? context.careerPathIds : [context.user.careerPathId],
     published_at: story.publishedAt || now,
-    metadata: {
-      category: story.category,
-      relevance_score: story.relevanceScore,
-      ranking_score: story.rankingScore,
-      why_relevant: story.whyRelevant,
-      recommended_action: story.recommendedAction,
-      impact: story.impact,
-      source: story.source,
-      context_signals: context.focusSignals,
-      focus_summary: generated.focusSummary,
-      selection_rationale: generated.selectionRationale,
-      generated_source: generated.source,
-      briefing_date: generated.briefingDate,
-    },
+    metadata: newsInsightMetadata(story, {
+      focusSummary: generated.focusSummary,
+      selectionRationale: generated.selectionRationale,
+      generatedSource: generated.source,
+      briefingDate: generated.briefingDate,
+      briefingKey: generated.careerPathId,
+      contextSignals: context.focusSignals,
+      briefingFor: generated.briefingFor,
+    }),
   }));
 
   await supabase.from("news_insights").delete().eq("learner_profile_id", context.user.id);
@@ -4953,6 +5015,7 @@ export async function runtimeRefreshRelevantNews(options?: {
     contextSignals: context.focusSignals,
     focusSummary: generated.focusSummary,
     selectionRationale: generated.selectionRationale,
+    briefingFor: generated.briefingFor,
     insights: rows.map((row) =>
       mapNewsInsightRow({
         ...row,

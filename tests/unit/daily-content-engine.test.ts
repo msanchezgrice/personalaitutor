@@ -101,9 +101,11 @@ describe("recencyDecay", () => {
 });
 
 describe("rankForCategory determinism", () => {
+  // 2026-12-10: ranking is whole-phrase matching; stories with no phrase match
+  // are dropped (previously a 0.15 floor kept them in the list).
   const category = {
-    name: "Marketing & SEO",
-    searchTerms: "AI marketing tools, generative AI advertising, AI content marketing, programmatic SEO",
+    name: "Marketing",
+    phrases: ["marketing automation", "generative AI advertising", "programmatic SEO", "retail media networks"],
   };
 
   const fixtureItems: FeedItem[] = [
@@ -124,7 +126,7 @@ describe("rankForCategory determinism", () => {
     }),
     item({
       url: "https://openai.example.com/marketing-agents",
-      title: "Marketing agents for advertising content",
+      title: "Marketing automation agents for advertising content",
       summary: "First-party marketing tools announcement.",
       tier: "primary",
       published: "2026-07-05T12:00:00Z",
@@ -132,29 +134,24 @@ describe("rankForCategory determinism", () => {
     item({
       url: "https://indie.example.com/off-topic",
       title: "A quiet week in chip supply chains",
-      summary: "Nothing about the category here.",
+      summary: "Nothing about the category here, not even marketing or sales.",
       tier: "indie",
       published: "2026-07-07T11:59:00Z",
     }),
   ];
 
-  test("ranking on fixture feeds is deterministic and relevance-dominant", () => {
+  test("ranking on fixture feeds is deterministic and drops stories with no phrase match", () => {
     const first = rankForCategory(fixtureItems, category, { now: NOW });
     const second = rankForCategory([...fixtureItems].reverse(), category, { now: NOW });
 
     expect(first.map((entry) => entry.url)).toEqual([
       "https://press.example.com/marketing-ai",
       "https://openai.example.com/marketing-agents",
-      // Both zero-overlap items score the same relevance floor; the fresher
-      // one wins the recency tie-break.
-      "https://indie.example.com/off-topic",
-      "https://lab.example.com/research-post",
     ]);
-    // Same input set in any order produces the same ranking.
     expect(second.map((entry) => entry.url)).toEqual(first.map((entry) => entry.url));
-    // Off-topic-but-fresh never beats on-topic stories.
-    expect(first[0].overlap).toBeGreaterThan(0);
-    expect(first[first.length - 1].overlap).toBe(0);
+    expect(first[0].matchedPhrases).toEqual(["generative AI advertising", "programmatic SEO"]);
+    expect(first[1].matchedPhrases).toEqual(["marketing automation"]);
+    for (const entry of first) expect(entry.overlap).toBeGreaterThan(0);
   });
 
   test("scores are stable across runs for a fixed now", () => {

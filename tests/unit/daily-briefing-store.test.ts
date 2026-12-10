@@ -362,18 +362,24 @@ describe("briefing serving fallback chain (UTC date boundary)", () => {
     expect(persisted).not.toBeNull();
   });
 
-  test("runtime news path consults the briefing chain BEFORE any global_cache fallback", () => {
+  test("runtime news path consults the briefing chain BEFORE any stored or general fallback", () => {
+    // 2026-12-10: the shared "global_cache" fallback (stories saved for no
+    // one in particular, labelled as matched to the learner) is gone. On a
+    // failure the runtime serves the learner's own last list (stale_cache)
+    // or the general briefing, labelled as general (general_fallback).
     const runtimeSource = readFileSync(path.resolve(process.cwd(), "apps/web/lib/runtime.ts"), "utf8");
     const fnStart = runtimeSource.indexOf("export async function runtimeRefreshRelevantNews");
     const fnEnd = runtimeSource.indexOf("export async function runtimeCreateDailyUpdate");
     expect(fnStart).toBeGreaterThan(-1);
     const fnSlice = runtimeSource.slice(fnStart, fnEnd);
-    const briefingCallAt = fnSlice.indexOf("briefingNewsForPath(");
-    const firstGlobalCacheAt = fnSlice.indexOf('"global_cache"');
+    const briefingCallAt = fnSlice.indexOf("briefingNewsForTarget({ target, maxStories })");
+    const staleAt = fnSlice.indexOf('source: "stale_cache"');
+    const generalAt = fnSlice.indexOf('"general_fallback"');
     expect(briefingCallAt).toBeGreaterThan(-1);
-    expect(firstGlobalCacheAt).toBeGreaterThan(-1);
-    // global_cache is a LAST resort after the briefing chain fails, never a
-    // pre-emptive short-circuit.
-    expect(briefingCallAt).toBeLessThan(firstGlobalCacheAt);
+    expect(staleAt).toBeGreaterThan(briefingCallAt);
+    expect(generalAt).toBeGreaterThan(briefingCallAt);
+    expect(fnSlice).not.toContain('"global_cache"');
+    expect(fnSlice).not.toContain("relevance_score");
   });
+
 });

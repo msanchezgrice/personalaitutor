@@ -898,6 +898,7 @@
       insights: payload.insights,
       source: payload.source || null,
       focusSummary: payload.focusSummary || null,
+      briefingFor: payload.briefingFor || null,
     };
     writeSessionObject(key, normalized);
     writeLocalObject(key, normalized);
@@ -932,6 +933,7 @@
           insights: insights,
           source: fresh && fresh.source ? fresh.source : null,
           focusSummary: fresh && fresh.focusSummary ? fresh.focusSummary : null,
+          briefingFor: fresh && fresh.briefingFor ? fresh.briefingFor : null,
         };
         writeHomeNewsCache(payload, userId);
         return readHomeNewsCache(userId) || payload;
@@ -973,6 +975,8 @@
           linkedin: typeof ideas.linkedin === "string" ? ideas.linkedin : "",
           x: typeof ideas.x === "string" ? ideas.x : "",
           contextLabel: typeof ideas.contextLabel === "string" ? ideas.contextLabel : "",
+          // The learner's real title from the server (null when they gave none).
+          authorLabel: typeof ideas.authorLabel === "string" ? ideas.authorLabel : "",
           source: ideasResult && ideasResult.source ? ideasResult.source : "profile_context",
         };
         if (!hasMeaningfulDraftText(payload.linkedin) && !hasMeaningfulDraftText(payload.x)) {
@@ -1799,24 +1803,12 @@
 
   // UX audit F7: "AI Builder" is the legacy default persona written into
   // headline at profile creation — an internal string, never user-chosen.
-  // Show the career-path name instead (mirrors resolveLearnerRoleLabel).
-  var CAREER_PATH_NAMES = {
-    "product-management": "Product Management",
-    "marketing-seo": "Marketing & SEO",
-    "branding-design": "Branding & Design",
-    "quality-assurance": "Quality Assurance",
-    "sales-revops": "Sales / RevOps",
-    "customer-support": "Customer Support",
-    "operations": "Operations (Ops)",
-    "human-resources": "Human Resources",
-    "software-engineering": "Software Engineering",
-  };
-
+  // 2026-12-10: no fallback to a learning-path name either; a path is not a
+  // title the learner holds. Show their own headline or a neutral word.
   function headlineForUser(user) {
     var headline = user && user.headline ? String(user.headline).trim() : "";
     if (headline && headline.toLowerCase() !== "ai builder") return headline;
-    var careerPathId = (user && user.careerPathId) || ctx.careerPathId || "";
-    return CAREER_PATH_NAMES[careerPathId] || "Learner";
+    return "Learner";
   }
 
   function salutationForHour(hour) {
@@ -3748,7 +3740,7 @@
       xLoadingNode = contentWrap.querySelector("[data-social-loading='x']");
 
       if (authorNode) {
-        authorNode.textContent = summary.user.name + " · " + headlineForUser(summary.user);
+        authorNode.textContent = summary.user.name + " · " + (draftState.authorLabel || headlineForUser(summary.user));
       }
 
       bindSocialControls();
@@ -3771,8 +3763,16 @@
       linkedin: "",
       x: "",
       contextLabel: primaryProject ? "Project: " + primaryProject.title : "Profile momentum",
+      authorLabel: "",
       sourceLabel: "",
     };
+
+    function applyAuthorLabel(label) {
+      draftState.authorLabel = String(label || "").trim();
+      if (authorNode) {
+        authorNode.textContent = summary.user.name + " · " + (draftState.authorLabel || headlineForUser(summary.user));
+      }
+    }
 
     function enforceFirstPerson(text) {
       var result = String(text || "");
@@ -3874,6 +3874,7 @@
       draftState.linkedin = normalizeDraftText(ideas && ideas.linkedin || "");
       draftState.x = normalizeDraftText(ideas && ideas.x || "");
       draftState.contextLabel = String(ideas && ideas.contextLabel || draftState.contextLabel || "Fresh ideas").trim();
+      applyAuthorLabel(ideas && ideas.authorLabel);
       if (!draftState.linkedin || !draftState.x) {
         throw new Error("Social idea generator returned an empty response.");
       }
@@ -3969,6 +3970,7 @@
       draftState.linkedin = normalizeDraftText(cachedDrafts.linkedin || "");
       draftState.x = normalizeDraftText(cachedDrafts.x || "");
       draftState.contextLabel = String(cachedDrafts.contextLabel || draftState.contextLabel || "Fresh ideas").trim();
+      applyAuthorLabel(cachedDrafts.authorLabel);
       updateDraftInputs();
       setSourceLabel(cachedDrafts.source === "llm" ? "Cached personalized ideas" : "Cached draft ideas");
       captureEvent("social_ideas_cache_hit", { source: cachedDrafts.source || "cached" });
@@ -4371,7 +4373,7 @@
         '<span class="runtime-loader-spinner"></span>' +
         '<span class="font-semibold">Preparing today&apos;s AI news briefing</span>' +
         "</div>" +
-        '<p class="text-sm text-slate-700 mb-4">' + escapeHtml(message || "Here are relevant AI news stories so you stay current on developments impacting your role.") + "</p>" +
+        '<p class="text-sm text-slate-700 mb-4">' + escapeHtml(message || "AI news stories picked for your field, from feeds we fetched today.") + "</p>" +
         '<div class="space-y-3">' +
         '<div class="rounded-xl border border-sky-200 bg-white/90 p-4">' +
         '<div class="flex items-center justify-between gap-3 mb-2"><div class="h-3 w-20 rounded bg-sky-100 runtime-skeleton"></div><div class="h-3 w-16 rounded bg-sky-100 runtime-skeleton"></div></div>' +
@@ -4385,7 +4387,7 @@
         "</section>";
     }
 
-    renderLoading("Here are relevant AI news stories so you stay current on developments impacting your role.");
+    renderLoading("AI news stories picked for your field, from feeds we fetched today.");
 
     var summary = await getDashboardSummary();
     var summaryUserId = summary && summary.user && summary.user.id ? String(summary.user.id) : null;
@@ -4405,7 +4407,7 @@
       var liveTarget = liveContentWrap();
       if (liveTarget) contentWrap = liveTarget;
       var insights = Array.isArray(result && result.insights) ? result.insights : [];
-      var focusSummary = result && result.focusSummary ? escapeHtml(result.focusSummary) : "Here are relevant AI news stories so you stay current on developments impacting your role.";
+      var focusSummary = result && result.focusSummary ? escapeHtml(result.focusSummary) : "AI news stories picked for your field, from feeds we fetched today.";
       var source = result && result.source ? escapeHtml(String(result.source)) : "personalized";
       var cards = insights
         .map(function (insight, index) {
@@ -4414,9 +4416,8 @@
           var summaryText = escapeHtml(insight && insight.summary ? insight.summary : "");
           var why = escapeHtml(insight && insight.whyRelevant ? insight.whyRelevant : "");
           var action = escapeHtml(insight && insight.recommendedAction ? insight.recommendedAction : "");
-          var score = Number(insight && insight.relevanceScore);
-          var scoreLabel = Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) + "%" : "--";
-          var impact = escapeHtml(insight && insight.impact ? String(insight.impact).toUpperCase() : "MED");
+          // No relevance percentage (2026-12-10): the "why" line carries the
+          // phrases the story matched ("Matched: prior authorization"), or nothing.
           var url = escapeHtml(insight && insight.url ? insight.url : "#");
           var sourceLabel = escapeHtml(insight && insight.source ? String(insight.source) : "Source");
           return (
@@ -4431,11 +4432,6 @@
             '-700"><i class="fa-solid fa-newspaper"></i>' +
             tone.label +
             "</div>" +
-            '<div class="text-xs text-slate-600">Impact: ' +
-            impact +
-            " · Relevance: " +
-            scoreLabel +
-            "</div>" +
             "</div>" +
             '<h3 class="text-base font-semibold text-slate-900 mb-2">' +
             title +
@@ -4444,7 +4440,7 @@
             summaryText +
             "</p>" +
             (why
-              ? '<p class="text-xs text-slate-700 mb-2"><strong class="font-semibold">Why you are seeing it:</strong> ' + why + "</p>"
+              ? '<p class="text-xs text-slate-700 mb-2">' + why + "</p>"
               : "") +
             (action
               ? '<p class="text-xs text-slate-700 mb-3"><strong class="font-semibold">Try this:</strong> ' + action + "</p>"
@@ -4460,18 +4456,31 @@
         })
         .join("");
 
+      // Header: which field this briefing is for and why, with a link to
+      // redraw the Career Map (build spec §7). Old cached payloads have no
+      // briefingFor and get a neutral "AI news briefing" label.
+      var briefingFor = result && result.briefingFor && typeof result.briefingFor === "object" ? result.briefingFor : null;
+      var headerLabel = briefingFor && briefingFor.headline ? escapeHtml(String(briefingFor.headline)) : "AI news briefing";
+      var changeHref = briefingFor && typeof briefingFor.changeHref === "string" && briefingFor.changeHref.charAt(0) === "/" ? escapeHtml(briefingFor.changeHref) : "";
+      var changeLabel = briefingFor && briefingFor.changeLabel ? escapeHtml(String(briefingFor.changeLabel)) : "";
+      var shortNote = briefingFor && briefingFor.shortNote ? escapeHtml(String(briefingFor.shortNote)) : "";
+
       contentWrap.innerHTML =
         '<div class="runtime-content-fade-in space-y-4" data-ai-news-rendered="1">' +
         '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">' +
         '<div class="min-w-0">' +
-        '<p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">Personalized briefing</p>' +
+        '<p class="text-sm font-semibold text-sky-800" data-ai-news-for="1">' + headerLabel + "</p>" +
+        (changeHref && changeLabel
+          ? '<p class="text-xs mt-1"><a href="' + changeHref + '" class="text-sky-700 hover:text-sky-900 underline" data-analytics-event="ai_news_redraw_map_clicked" data-analytics-location="ai_news_page">' + changeLabel + "</a></p>"
+          : "") +
         '<p class="text-sm text-slate-700 mt-1">' +
         focusSummary +
         "</p>" +
+        (shortNote ? '<p class="text-xs text-slate-600 mt-1" data-ai-news-short="1">' + shortNote + "</p>" : "") +
         '<p class="text-[11px] text-slate-500 mt-1">Source: ' + source + "</p></div>" +
         '<button type="button" data-ai-news-refresh="1" class="btn btn-secondary text-xs"><i class="fa-solid fa-rotate-right mr-2"></i>Refresh AI News</button>' +
         "</div>" +
-        (cards || '<div class="glass p-5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700">No stories available yet. Refresh to pull personalized recommendations.</div>') +
+        (cards || '<div class="glass p-5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700">No stories available yet. Refresh to try again.</div>') +
         "</div>";
       bindDatasetAnalytics(contentWrap);
 

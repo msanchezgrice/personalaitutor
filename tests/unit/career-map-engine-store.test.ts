@@ -48,7 +48,7 @@ describe("career map store (memory mode)", () => {
     const completed = await completeCareerMapRecord({ id: created.id, map: EXAMPLE_CAREER_MAP, model: "m" });
     expect(completed).toMatchObject({ status: "completed", model: "m" });
     const found = await findCareerMapByToken(created.token);
-    expect(found?.map?.primary.titleId).toBe("gtm-engineer");
+    expect(found?.map?.primary.titleId).toBe("marketing-manager");
     expect(await findCareerMapByToken("nope")).toBeNull();
     expect(await findCareerMapByToken("")).toBeNull();
   });
@@ -204,12 +204,12 @@ describe("career map email content", () => {
       person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: "Marketing <script>alert(1)</script>" },
     };
     const email = buildCareerMapEmail({ map, mapUrl: "https://www.myaiskilltutor.com/map/abc" });
-    expect(email.subject).toContain("Go-to-Market Engineer");
+    expect(email.subject).toContain("Marketing Manager");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");
     expect(email.html).toContain("https://www.myaiskilltutor.com/map/abc");
     expect(email.html).toContain("A career map is a starting hypothesis, not a hiring prediction.");
-    expect(email.text).toContain("Planned 4 global game launches -> Builds AI launch workflows");
+    expect(email.text).toContain("Planned 4 global game launches -> Planning go-to-market launches");
     expect(email.text).toContain("Hi Maya,");
   });
 });

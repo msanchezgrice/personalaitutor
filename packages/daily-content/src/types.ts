@@ -18,7 +18,10 @@ export type FeedItem = {
 
 export type RankedFeedItem = FeedItem & {
   score: number;
+  /** Number of distinct briefing phrases the item matched (always >= 1 after ranking). */
   overlap: number;
+  /** The briefing phrases found in the item's original feed title/summary. */
+  matchedPhrases: string[];
 };
 
 export type FetchStats = {
@@ -36,6 +39,11 @@ export type BriefingStory = {
   url: string;
   published: string;
   trendingScore: number;
+  /**
+   * The briefing phrases the source item matched when it was selected
+   * (absent on briefings stored before 2026-12-10).
+   */
+  matchedPhrases?: string[];
 };
 
 export type BriefingSource = {
@@ -64,4 +72,10 @@ export type DailyBriefing = {
   feedsOk: number;
   feedsFail: number;
   validated: boolean;
+  /** "path" | "field" | "general" (absent on briefings stored before 2026-12-10). */
+  categoryKind?: "path" | "field" | "general";
+  /** How many stories a full briefing has (top story + quick hits). */
+  storyTarget?: number;
+  /** How many fetched stories matched at least one phrase. Fewer than storyTarget = a short briefing. */
+  matchedStoryCount?: number;
 };

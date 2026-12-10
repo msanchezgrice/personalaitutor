@@ -180,8 +180,10 @@ describe("POST /api/career-map", () => {
     const mockShortMap = {
       ...EXAMPLE_CAREER_MAP,
       person: { ...EXAMPLE_CAREER_MAP.person, displayName: null, previousTitle: "Operations Manager", previousField: "Logistics", yearsExperience: "6 years" },
+      // The person is still an Operations Manager: that family must be one of the four (same-title rule).
       primary: {
         ...EXAMPLE_CAREER_MAP.primary,
+        titleId: "operations-manager",
         whatCounted: ["Operations manager at logistics firm"],
       },
       alternates: EXAMPLE_CAREER_MAP.alternates.map((alt) => ({
@@ -192,13 +194,13 @@ describe("POST /api/career-map", () => {
         {
           before: "Managed operations for a logistics company",
           evidence: "Operations manager at logistics firm",
-          now: "Building automated operations pipelines",
+          now: "Planning daily operations workflows",
           explanation: "Running daily logistics workflows is direct groundwork for designing automated operations.",
         },
         {
           before: "Handled scheduling and vendor management in Excel",
           evidence: "Excel, scheduling, vendor management",
-          now: "Coordinating AI vendor workflows",
+          now: "Coordinating vendor schedules",
           explanation: "Structured scheduling and vendor tracking carry over to AI-assisted coordination tools.",
         },
       ],
@@ -470,7 +472,7 @@ describe("POST /api/career-map/[token]/email", () => {
     expect(first).toMatchObject({ captured: true, emailed: true });
     expect(resendCalls).toHaveLength(1);
     expect(resendCalls[0].to).toEqual(["maya@example.com"]);
-    expect(resendCalls[0].subject).toContain("Go-to-Market Engineer");
+    expect(resendCalls[0].subject).toContain("Marketing Manager");
     expect(resendCalls[0].html).toContain(`https://www.myaiskilltutor.com/map/${token}`);
     expect((await findCareerMapByToken(token))?.mapEmailSentAt).toBeTruthy();
 

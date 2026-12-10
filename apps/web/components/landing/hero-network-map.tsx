@@ -2,8 +2,10 @@ import styles from "./hero-network-map.module.css";
 
 /**
  * The hero illustration: a transit map of careers. Grey lines hold old jobs,
- * green lines hold new ones, and one green route crosses the gap from
- * Marketing Manager to Go-to-Market Engineer (Maya, the fictional example).
+ * green lines hold job titles employers post now, and one green route crosses
+ * the gap from Senior Marketing Manager to Marketing Manager (Maya, the
+ * fictional example: her top match in EXAMPLE_CAREER_MAP keeps her title).
+ * Every green label is a real posted title from the job-title catalog.
  *
  * Two drawings, CSS picks one: the design's wide map for tablets and up, and a
  * stacked map for phones so the labels stay readable at 360px. Pure server
@@ -25,10 +27,10 @@ const CLOSED_FILL = "#D5DADF";
 const CLOSED_STROKE = "#C3CAD1";
 
 export const HERO_MAP_LABEL =
-  "A transit map of careers. Grey lines on the left hold old jobs such as QA Tester, Marketing Manager and Copywriter. Green lines on the right hold new jobs such as Go-to-Market Engineer and Model Evaluator. A green route connects Marketing Manager to Go-to-Market Engineer.";
+  "A transit map of careers. Grey lines on the left hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines on the right hold job titles employers post now, such as Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Marketing Manager.";
 
 const HERO_MAP_LABEL_TALL =
-  "A transit map of careers. Grey lines at the top hold old jobs such as QA Tester, Marketing Manager and Copywriter. Green lines below hold new jobs such as Go-to-Market Engineer and Model Evaluator. A green route connects Marketing Manager to Go-to-Market Engineer.";
+  "A transit map of careers. Grey lines at the top hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines below hold job titles employers post now, such as Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Marketing Manager.";
 
 function WideMap() {
   return (
@@ -72,15 +74,15 @@ function WideMap() {
         <text x={64} y={162} fill={FAINT}>Copywriter</text>
         <text x={220} y={78}>Brand Designer</text>
         <text x={64} y={292} fill={FAINT}>QA Tester</text>
-        <text x={150} y={236}>Marketing Manager</text>
+        <text x={150} y={236}>Senior Marketing Manager</text>
         <text x={244} y={292}>Producer</text>
         <text x={70} y={452}>Recruiter</text>
         <text x={232} y={366} fill={FAINT}>Paralegal</text>
         <text x={500} y={78}>AI Product Manager</text>
-        <text x={650} y={162}>Agent Ops</text>
-        <text x={506} y={236}>Go-to-Market Engineer</text>
-        <text x={626} y={292}>Lifecycle Automation</text>
-        <text x={500} y={366}>Model Evaluator</text>
+        <text x={650} y={162}>AI Specialist</text>
+        <text x={506} y={236}>Marketing Manager</text>
+        <text x={626} y={292}>Content Manager</text>
+        <text x={500} y={366}>Automation Specialist</text>
         <text x={650} y={452}>AI Trainer</text>
       </g>
       <g className={styles.tag}>
@@ -141,13 +143,13 @@ function TallMap() {
         <text x={80} y={168}>Recruiter</text>
         <text x={236} y={168} fill={FAINT}>Paralegal</text>
         <text x={50} y={264} fill={FAINT}>QA Tester</text>
-        <text x={150} y={214}>Marketing Manager</text>
+        <text x={150} y={214}>Senior Marketing Manager</text>
         <text x={270} y={264}>Producer</text>
-        <text x={190} y={412}>Go-to-Market Engineer</text>
-        <text x={290} y={358}>Lifecycle Automation</text>
+        <text x={190} y={412}>Marketing Manager</text>
+        <text x={290} y={358}>Content Manager</text>
         <text x={110} y={442}>AI Product Manager</text>
-        <text x={280} y={442}>Agent Ops</text>
-        <text x={110} y={580}>Model Evaluator</text>
+        <text x={280} y={442}>AI Specialist</text>
+        <text x={110} y={580}>Automation Specialist</text>
         <text x={300} y={506}>AI Trainer</text>
       </g>
       <g className={styles.tag}>

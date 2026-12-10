@@ -23,7 +23,8 @@ describe("train-your-own-model landing variant", () => {
 
   test("leads with 90-Day Career Switch ($99 one-time) with zero Model Lab / $299 jargon", () => {
     expect(page).toContain("90-Day Career Switch · $99 one-time");
-    expect(page).toContain("Get 90-Day Access — $99");
+    expect(page).toContain("CAREER_MAP_OFFER_CTA");
+    expect(page).not.toContain("90-Day Access");
     expect(page).not.toContain("voice model");
     expect(page).not.toContain("$299");
     expect(page).not.toContain("Not inside the app yet.");

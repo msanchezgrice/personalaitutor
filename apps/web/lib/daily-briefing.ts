@@ -4,8 +4,9 @@ import {
   CAREER_PATH_CATEGORIES,
   buildBriefing,
   buildBriefingsForPaths,
-  extractKeywords,
+  getBriefingCategory,
   getCareerPathCategory,
+  matchPhrases,
   type BriefingStory,
   type DailyBriefing,
 } from "@aitutor/daily-content";
@@ -13,21 +14,36 @@ import { resolveOpenAiModel } from "@aitutor/shared";
 import {
   getDailyBriefing,
   getLatestDailyBriefing,
+  listLatestMapPrimaryTitleIds,
   persistDailyBriefing,
   todayBriefingDate,
   type DailyBriefingRecord,
 } from "@/lib/daily-briefing-store";
+import { getLatestCareerMapForProfile } from "@/lib/career-map/store";
+import {
+  fieldKeysForTitleIds,
+  resolveLearnerNewsTarget,
+  type LearnerNewsTarget,
+} from "@/lib/career-catalog/learner-field";
 import { feedBriefingsToMdd } from "@/lib/mdd-briefing-feed";
 
 /**
- * Daily landscape briefing service (rebuild Phase 3.1/3.2).
+ * Daily landscape briefing service (rebuild Phase 3.1/3.2; re-keyed by field
+ * 2026-12-10, build spec §7).
  *
- * Replaces the retired `generateNewsFromOpenAi` free-recall path: the
- * dashboard's daily AI news now reads today's briefing for the user's career
- * path from the store (generated on demand on a cache miss) — real fetched
- * stories with citation URLs, guardrail-validated, never fabricated.
+ * The dashboard's daily AI news reads today's briefing for the learner's
+ * briefing key from the store (generated on demand on a cache miss) — real
+ * fetched stories with citation URLs, guardrail-validated, never fabricated.
+ * The key is the field of the learner's latest Career Map, else the learning
+ * path on their profile, else the general "AI and work" briefing
+ * (lib/career-catalog/learner-field.ts).
  */
 
+/**
+ * Learning-path default for the daily re-scoring pass and the weekly email
+ * (daily-action.ts, weekly-report.ts), which work on path briefings. The news
+ * feed does NOT use this default: it resolves a learner target instead.
+ */
 const DEFAULT_BRIEFING_PATH = "product-management";
 
 export function resolveBriefingPathId(candidates: Array<string | null | undefined>): string {
@@ -169,21 +185,43 @@ export async function resolveServableDailyBriefing(input: {
 }
 
 /**
- * Daily cron refresh: build briefings for all 9 MAST paths from a SINGLE
- * feed-fetch pass and persist them. Per-path failures are isolated and
- * reported, never swallowed.
+ * Daily cron refresh: build today's briefing for every learning path plus
+ * every field that at least one learner's latest Career Map falls in (one
+ * career_maps query), from a SINGLE feed-fetch pass, and persist them. Other
+ * fields and the general briefing are built on demand at first read. Per-key
+ * failures are isolated and reported, never swallowed.
  */
-export async function refreshAllDailyBriefings(options: { now?: Date } = {}): Promise<{
+export async function refreshAllDailyBriefings(options: {
+  now?: Date;
+  /** Injectable for tests; defaults to one career_maps query. */
+  listMapTitleIds?: () => Promise<string[]>;
+  /** Injectable for tests; defaults to the real engine (one fetch pass). */
+  buildMany?: typeof buildBriefingsForPaths;
+} = {}): Promise<{
   refreshed: string[];
   failures: Array<{ careerPathId: string; error: string }>;
   feedsOk: number;
   feedsFail: number;
+  fieldKeys: string[];
 }> {
   const now = options.now ?? new Date();
   const briefingDate = todayBriefingDate(now);
   const pathIds = CAREER_PATH_CATEGORIES.map((category) => category.id);
 
-  const { briefings, failures, stats } = await buildBriefingsForPaths(pathIds, { now });
+  let fieldKeys: string[] = [];
+  const keyFailures: Array<{ careerPathId: string; error: string }> = [];
+  try {
+    fieldKeys = fieldKeysForTitleIds(await (options.listMapTitleIds ?? listLatestMapPrimaryTitleIds)());
+  } catch (error) {
+    // Path briefings still refresh; field briefings fall back to on-demand builds.
+    keyFailures.push({
+      careerPathId: "field:*",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  const buildMany = options.buildMany ?? buildBriefingsForPaths;
+  const { briefings, failures, stats } = await buildMany([...pathIds, ...fieldKeys], { now });
 
   const refreshed: string[] = [];
   const persistFailures: Array<{ careerPathId: string; error: string }> = [];
@@ -209,7 +247,10 @@ export async function refreshAllDailyBriefings(options: { now?: Date } = {}): Pr
   // Best-effort and fully isolated — an MDD failure NEVER fails the MAST
   // refresh; missing MDD envs skip with one log line.
   try {
-    const persisted = briefings.filter((briefing) => refreshed.includes(briefing.careerPathId));
+    // MDD only knows learning paths; field briefings stay in MAST.
+    const persisted = briefings.filter(
+      (briefing) => refreshed.includes(briefing.careerPathId) && getCareerPathCategory(briefing.careerPathId),
+    );
     const mddResult = await feedBriefingsToMdd(persisted);
     if (mddResult.skipped) {
       console.log(`[mdd-feed] skipped: ${mddResult.reason}`);
@@ -228,9 +269,10 @@ export async function refreshAllDailyBriefings(options: { now?: Date } = {}): Pr
 
   return {
     refreshed,
-    failures: [...failures, ...persistFailures],
+    failures: [...keyFailures, ...failures, ...persistFailures],
     feedsOk: stats.ok,
     feedsFail: stats.fail,
+    fieldKeys,
   };
 }
 
@@ -241,8 +283,12 @@ export type BriefingNewsStory = {
   url: string;
   summary: string;
   category: "capabilities" | "tools" | "job_displacement" | "policy" | "workflow";
-  relevanceScore: number;
-  rankingScore: number;
+  /**
+   * The briefing phrases this story matched when it was selected. This is the
+   * only relevance signal shown ("Matched: prior authorization"); there is no
+   * relevance percentage.
+   */
+  matchedPhrases: string[];
   whyRelevant: string;
   recommendedAction: string;
   impact: "high" | "medium" | "low";
@@ -259,51 +305,37 @@ function storyPublishedAt(story: BriefingStory, fallbackIso: string): string {
 }
 
 /**
- * The keywords this story actually shares with the path's search terms —
- * recomputed with the SAME extractKeywords tokenizer the ranking engine
- * uses, so display copy cites the real selection signal (the per-story
- * overlap itself is not persisted in daily_briefings rows).
+ * The phrases a story matched. Briefings built since 2026-12-10 store them per
+ * story; for older rows they are recomputed with the same whole-phrase
+ * matcher against the category's phrases (the selection signal of today's
+ * engine), which may honestly come back empty.
  */
-function matchedRankingKeywords(story: BriefingStory, pathTerms: Set<string>, max = 2): string[] {
-  const storyKeywords = extractKeywords(`${story.headline} ${story.summary}`);
-  const matches: string[] = [];
-  for (const term of pathTerms) {
-    if (storyKeywords.has(term)) {
-      matches.push(term);
-      if (matches.length >= max) break;
-    }
-  }
-  return matches;
+function storyMatchedPhrases(story: BriefingStory, phrases: readonly string[]): string[] {
+  if (Array.isArray(story.matchedPhrases)) return story.matchedPhrases.filter((entry) => typeof entry === "string");
+  return matchPhrases(`${story.headline}\n${story.summary}`, phrases);
 }
 
-function joinWords(words: string[]): string {
-  if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+export function formatMatchedPhrases(phrases: readonly string[], max = 3): string {
+  return phrases.length ? `Matched: ${phrases.slice(0, max).join(", ")}` : "";
 }
-
 
 function toStory(
   story: BriefingStory,
-  input: { pathName: string; isTop: boolean; rank: number; fallbackIso: string; pathTerms: Set<string> },
+  input: { isTop: boolean; rank: number; fallbackIso: string; phrases: readonly string[] },
 ): BriefingNewsStory {
-  // whyRelevant/recommendedAction are per-story and derived ONLY from real,
-  // available signals: recomputed keyword matches, the persisted cross-feed
-  // trending count, and rank position. No invented facts, names, or URLs.
-  // (Source trust tier is not persisted per story, so it is never claimed.)
-  const matched = matchedRankingKeywords(story, input.pathTerms);
+  // whyRelevant/recommendedAction are per-story and derived ONLY from real
+  // signals: the phrases the story matched and the persisted cross-feed
+  // trending count. No invented facts, names, URLs or scores.
+  const matchedPhrases = storyMatchedPhrases(story, input.phrases);
   const trendingFeeds = Math.max(1, Math.round(story.trendingScore ?? 1));
-  // Plain sentences, so each card reads like a note and not a template.
-  const whyParts: string[] = [
-    matched.length
-      ? `It mentions ${joinWords(matched)}, which comes up in ${input.pathName} work.`
-      : `It's #${input.rank + 1} in today's ${input.pathName} picks.`,
-  ];
-  if (input.isTop) whyParts.push("It's today's top story.");
+  const whyParts: string[] = [];
+  const matchedLine = formatMatchedPhrases(matchedPhrases);
+  if (matchedLine) whyParts.push(`${matchedLine}.`);
   if (trendingFeeds > 1) whyParts.push(`${trendingFeeds} news feeds ran it today.`);
 
   const sourceName = story.source ? `the ${story.source} piece` : "it";
   const actionVariants = [
-    `Read ${sourceName} and write down one task in your ${input.pathName} work it could change.`,
+    `Read ${sourceName} and write down one task in your work it could change.`,
     `Skim ${sourceName} and decide whether it affects a tool or step you use this week.`,
     `Read ${sourceName} and note one question it raises for your team.`,
   ];
@@ -314,8 +346,7 @@ function toStory(
     url: story.url,
     summary: story.summary || `Reported by ${story.source}.`,
     category: "workflow",
-    relevanceScore: Math.max(10, 100 - input.rank * 10),
-    rankingScore: Math.max(10, 100 - input.rank * 10),
+    matchedPhrases,
     whyRelevant: whyParts.join(" "),
     recommendedAction,
     impact: input.isTop ? "high" : "medium",
@@ -330,41 +361,65 @@ function toStory(
  */
 export function briefingToNewsStories(briefing: DailyBriefing, maxStories: number): BriefingNewsStory[] {
   const fallbackIso = `${briefing.date}T00:00:00.000Z`;
-  // Same term construction as the ranking engine (rankForCategory), so the
-  // displayed matches mirror the signal that actually selected the story.
-  const category = getCareerPathCategory(briefing.careerPathId);
-  const pathTerms = extractKeywords(
-    `${category?.searchTerms ?? ""} ${category?.name ?? briefing.careerPathName}`,
-  );
+  const phrases = getBriefingCategory(briefing.careerPathId)?.phrases ?? [];
   const stories: BriefingNewsStory[] = [];
   if (briefing.topStory) {
-    stories.push(
-      toStory(briefing.topStory, { pathName: briefing.careerPathName, isTop: true, rank: 0, fallbackIso, pathTerms }),
-    );
+    stories.push(toStory(briefing.topStory, { isTop: true, rank: 0, fallbackIso, phrases }));
   }
   for (const [index, hit] of briefing.quickHits.entries()) {
-    stories.push(
-      toStory(hit, { pathName: briefing.careerPathName, isTop: false, rank: index + 1, fallbackIso, pathTerms }),
-    );
+    stories.push(toStory(hit, { isTop: false, rank: index + 1, fallbackIso, phrases }));
   }
   return stories.slice(0, Math.max(1, maxStories));
 }
 
-/**
- * The dashboard entry point (replaces `generateNewsFromOpenAi`): serve the
- * user's path briefing via the chain today's row → latest row → on-demand
- * generation, and return grounded stories. A non-today row is served
- * immediately (source `briefing_stale`) — real fetched stories always beat
- * an empty state or the legacy global cache. Failure is explicit — there is
- * NO fabricated-story fallback.
- */
-export async function briefingNewsForPath(input: {
-  careerPathId: string | null | undefined;
-  recommendedPathIds?: string[];
-  maxStories: number;
-  now?: Date;
-  build?: (careerPathId: string, now: Date) => Promise<DailyBriefing>;
-}): Promise<
+/** The header shown above the briefing, and the target it was built for. */
+export type BriefingFor = {
+  key: string;
+  basis: LearnerNewsTarget["basis"];
+  fieldId: string | null;
+  fieldLabel: string | null;
+  mapTitle: string | null;
+  headline: string;
+  changeHref: string;
+  changeLabel: string;
+  /** Plain note when fewer stories matched than a full briefing holds; else null. */
+  shortNote: string | null;
+};
+
+/** Plain note for a short briefing, or null when it is full (or an old row without counts). */
+export function shortBriefingNote(briefing: DailyBriefing, shownCount: number, topicLabel: string): string | null {
+  const target = briefing.storyTarget;
+  const matched = briefing.matchedStoryCount;
+  if (typeof target !== "number" || typeof matched !== "number" || matched >= target) return null;
+  const count = Math.min(shownCount, matched);
+  return `Only ${count} ${count === 1 ? "story" : "stories"} today matched ${topicLabel} topics. We left the rest out rather than show unrelated news.`;
+}
+
+function briefingFor(target: LearnerNewsTarget, briefing: DailyBriefing, shownCount: number): BriefingFor {
+  const topicLabel = target.fieldLabel ?? target.pathName ?? "AI and work";
+  return {
+    key: target.key,
+    basis: target.basis,
+    fieldId: target.fieldId,
+    fieldLabel: target.fieldLabel,
+    mapTitle: target.mapTitle,
+    headline: target.headline,
+    changeHref: target.changeHref,
+    changeLabel: target.changeLabel,
+    shortNote: shortBriefingNote(briefing, shownCount, topicLabel),
+  };
+}
+
+function selectionRationale(target: LearnerNewsTarget, categoryName: string): string {
+  const topic = target.basis === "general" ? "general AI and work" : categoryName;
+  return (
+    `A story is kept only when its title or summary contains one of the ${topic} phrases from our role catalog, ` +
+    "as a whole phrase; stories with no match are left out. Kept stories are ordered by how many phrases they match, " +
+    "how many feeds ran them, the type of source and how recent they are. Every link comes from a feed we fetched."
+  );
+}
+
+export type BriefingNewsResult =
   | {
       ok: true;
       source: "briefing" | "briefing_stale";
@@ -372,14 +427,27 @@ export async function briefingNewsForPath(input: {
       briefingDate: string;
       focusSummary: string;
       selectionRationale: string;
+      briefingFor: BriefingFor;
       stories: BriefingNewsStory[];
     }
-  | { ok: false; errorCode: string }
-> {
-  const careerPathId = resolveBriefingPathId([input.careerPathId, ...(input.recommendedPathIds ?? [])]);
+  | { ok: false; errorCode: string };
+
+/**
+ * Serve the briefing for a resolved learner target via the chain today's row
+ * → latest row → on-demand generation, and return grounded stories. A
+ * non-today row is served immediately (source `briefing_stale`). Failure is
+ * explicit — there is NO fabricated-story fallback.
+ */
+export async function briefingNewsForTarget(input: {
+  target: LearnerNewsTarget;
+  maxStories: number;
+  now?: Date;
+  build?: (careerPathId: string, now: Date) => Promise<DailyBriefing>;
+}): Promise<BriefingNewsResult> {
+  const { target } = input;
   try {
     const { record, isToday } = await resolveServableDailyBriefing({
-      careerPathId,
+      careerPathId: target.key,
       now: input.now,
       build: input.build,
     });
@@ -387,16 +455,18 @@ export async function briefingNewsForPath(input: {
     if (!stories.length) {
       return { ok: false, errorCode: "BRIEFING_EMPTY" };
     }
+    const name = record.briefing.careerPathName;
+    const when = isToday ? "Today's" : `The latest (${record.briefingDate})`;
     return {
       ok: true,
       source: isToday ? "briefing" : "briefing_stale",
-      careerPathId,
+      careerPathId: target.key,
       briefingDate: record.briefingDate,
-      focusSummary: `${record.briefing.dowTheme}: ${
-        isToday ? "today's" : `the latest (${record.briefingDate})`
-      } AI landscape briefing for ${record.briefing.careerPathName}, built from ${record.briefing.fetchedCount} fetched stories across ${record.briefing.feedsOk} live feeds.`,
-      selectionRationale:
-        "Stories are ranked by keyword relevance to your career path, cross-feed trending, source trust tier, and recency. Every URL comes from a real fetched feed item.",
+      focusSummary: `${when} briefing for ${name}: ${stories.length} ${
+        stories.length === 1 ? "story" : "stories"
+      } that mention ${name} topics, picked from ${record.briefing.fetchedCount} stories across ${record.briefing.feedsOk} live feeds.`,
+      selectionRationale: selectionRationale(target, name),
+      briefingFor: briefingFor(target, record.briefing, stories.length),
       stories,
     };
   } catch (error) {
@@ -405,4 +475,53 @@ export async function briefingNewsForPath(input: {
       errorCode: error instanceof Error ? error.message.slice(0, 120) : "BRIEFING_FAILED",
     };
   }
+}
+
+/**
+ * Learning-path entry point (kept for callers and tests that key by path):
+ * resolves the first valid path id, else the general briefing — never a
+ * silent product-management default.
+ */
+export async function briefingNewsForPath(input: {
+  careerPathId: string | null | undefined;
+  recommendedPathIds?: string[];
+  maxStories: number;
+  now?: Date;
+  build?: (careerPathId: string, now: Date) => Promise<DailyBriefing>;
+}): Promise<BriefingNewsResult> {
+  const target = resolveLearnerNewsTarget({
+    pathIds: [input.careerPathId, ...(input.recommendedPathIds ?? [])],
+  });
+  return briefingNewsForTarget({ target, maxStories: input.maxStories, now: input.now, build: input.build });
+}
+
+/**
+ * The learner's news target: their latest Career Map's field, else their
+ * profile path(s), else general. A map read failure is isolated (logged) and
+ * falls through to the path, so news never breaks on the map store.
+ */
+export async function loadLearnerNewsTarget(input: {
+  learnerProfileId: string;
+  pathIds: Array<string | null | undefined>;
+}): Promise<LearnerNewsTarget> {
+  let mapPrimaryTitleId: string | null = null;
+  let mapPostedTitle: string | null = null;
+  try {
+    const record = await getLatestCareerMapForProfile(input.learnerProfileId);
+    const map = record?.status === "completed" ? record.map : null;
+    if (map?.primary?.titleId) {
+      mapPrimaryTitleId = map.primary.titleId;
+      mapPostedTitle = typeof map.primary.postedTitle === "string" ? map.primary.postedTitle : null;
+    }
+  } catch (error) {
+    console.warn(
+      `[daily-briefing] career map read failed: ${error instanceof Error ? error.message.slice(0, 120) : "unknown"}`,
+    );
+  }
+  return resolveLearnerNewsTarget({ mapPrimaryTitleId, mapPostedTitle, pathIds: input.pathIds });
+}
+
+/** The general "AI and work" target, used as the plainly-labelled fallback. */
+export function generalNewsTarget(): LearnerNewsTarget {
+  return resolveLearnerNewsTarget({});
 }

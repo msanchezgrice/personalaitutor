@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ResumeUpdateBlock, type ResumeUpdateFieldsView } from "./resume-update";
 
 /**
  * "Before -> Now" rows, the core content pattern of the product: what someone
@@ -13,7 +14,7 @@ export type TranslationRow = {
   explanation?: string | null;
   /** Optional verbatim résumé quote; when set it is shown in quotes instead of `before`. */
   evidence?: string | null;
-};
+} & ResumeUpdateFieldsView;
 
 export function TranslationList({ rows, showHeadings = true, beforeLabel = "Before", nowLabel = "Now" }: { rows: TranslationRow[]; showHeadings?: boolean; beforeLabel?: string; nowLabel?: string }) {
   return (
@@ -30,11 +31,12 @@ export function TranslationList({ rows, showHeadings = true, beforeLabel = "Befo
             <span className="rm-sr-only">{beforeLabel}: </span>
             {row.evidence ? `“${row.evidence}”` : row.before}
           </span>
-          <span>
+          <div>
             <span className="rm-sr-only">{nowLabel}: </span>
             <span className="rm-translation__now">{row.now}</span>
             {row.explanation ? <span style={{ display: "block", marginTop: 4, fontSize: "1rem", color: "var(--rm-muted)" }}>{row.explanation}</span> : null}
-          </span>
+            <ResumeUpdateBlock row={row} index={index} />
+          </div>
         </div>
       ))}
     </div>

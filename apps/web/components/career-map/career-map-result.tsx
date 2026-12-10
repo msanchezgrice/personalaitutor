@@ -2,99 +2,101 @@ import React from "react";
 import {
   CAREER_MAP_FIT_DESCRIPTIONS,
   CAREER_MAP_FIT_LABELS,
+  describeCareerMapRole,
+  describeCareerMapRoles,
   getCareerMapLine,
-  getCareerMapTitle,
   type CareerMap,
+  type CareerMapFit,
   type CareerMapLineId,
-  type CareerMapSearchQuery,
+  type CareerMapRoleDescription,
   type CareerMapSource,
-  type CareerMapTitle,
   VOICE_MODEL_METHOD_LABEL,
 } from "@aitutor/shared";
 import { RouteMap } from "@/components/remap/route-map";
+import { ResumeUpdateBlock, ResumeUpdateIntro, hasResumeUpdate } from "@/components/remap/resume-update";
 import { RemapBrand, RemapSiteFooter } from "@/components/remap/site-chrome";
-import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
+import {
+  CAREER_MAP_OFFER_CTA,
+  CAREER_MAP_OFFER_NAME,
+  CAREER_MAP_OFFER_PRICE_SENTENCE,
+  CAREER_MAP_SIGNED_IN_HREF,
+  CAREER_MAP_SIGNUP_HREF,
+} from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import {
   CareerMapAutoRefresh,
   CareerMapCtaLink,
   CareerMapEmailForm,
+  CareerMapMobileBar,
   CareerMapViewTracking,
   CopyLinkButton,
   DeleteCareerMapButton,
   type CareerMapViewer,
 } from "./career-map-actions";
-import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords, describeStoredFailure } from "./input-helpers";
+import { CAREER_MAP_DESTINATION_LABEL, careerMapEvidenceLabel, careerMapSourceWords, describeStoredFailure } from "./input-helpers";
+import { RoleAboutLink, RoleCount, RoleDetails, RoleLabels, RoleSearch } from "./role-facts";
 import styles from "./career-map.module.css";
 
 /**
- * The career map result: 4 matched AI-era roles (primary + 3 alternates)
- * with quoted lines ("What counted") and suggested LinkedIn/Indeed search strings
- * on every role card, grounded skill translations, gaps, live proof & badge plan,
- * two-step save + transparent trial offer, and delete.
+ * One line under the top match saying how close it is. A job the person already
+ * holds is not "under a different title", and a later step already carries its
+ * barrier sentence, so those cases get their own wording or none.
  */
+export function primaryFitSentence(fit: CareerMapFit, role: { moveType: string | null; reach: string } | null): string | null {
+  if (role?.moveType === "same-title") {
+    return fit === "stretch" ? CAREER_MAP_FIT_DESCRIPTIONS.stretch : "Employers still post this job under the title you hold. What changed is the work postings describe.";
+  }
+  if (role && role.reach !== "open") return null;
+  return CAREER_MAP_FIT_DESCRIPTIONS[fit];
+}
+
+/**
+ * The career map result: 4 matched roles (primary + 3 alternates), each card
+ * led by the job title employers post, its dated posting count and exact-title
+ * job searches built in code, with quoted lines ("What counted"); grounded
+ * skill translations with optional résumé-updater lines; gaps; live proof &
+ * badge plan; two-step save + transparent offer; and delete. Old maps with
+ * retired title ids render through the catalog's legacy resolver.
+ */
+
+export { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE };
+
+/** Paid call-to-action label: the offer's one name, with the price where there is room. */
+const OFFER_CTA = CAREER_MAP_OFFER_CTA;
+
+/** id of the top-match card; the mobile purchase bar appears once the reader has scrolled past it. */
+const TOP_MATCH_CARD_ID = "career-map-primary-card";
 
 export const CAREER_MAP_DISCLAIMER =
   "This map is a starting hypothesis drawn from the text you gave us. It is not a hiring prediction, and the title is a suggestion, not a credential.";
 
-export type ResolvedCareerMap = {
-  map: CareerMap;
-  primary: CareerMapTitle;
-  line: { id: CareerMapLineId; label: string; color: string };
-  alternates: Array<{ title: CareerMapTitle; reason: string }>;
+export type ResolvedCareerMapAlternate = {
+  role: CareerMapRoleDescription;
+  entry: CareerMap["alternates"][number];
 };
 
-/** Looks every title id up in the catalog. Returns null when the primary title is unknown. */
-export function resolveCareerMap(map: CareerMap): ResolvedCareerMap | null {
-  const primary = getCareerMapTitle(map.primary.titleId);
-  if (!primary) return null;
-  const alternates = map.alternates.slice(0, 3).flatMap((entry) => {
-    const title = getCareerMapTitle(entry.titleId);
-    return title ? [{ title, reason: entry.reason }] : [];
-  });
-  return { map, primary, line: getCareerMapLine(primary.line), alternates };
-}
+export type ResolvedCareerMap = {
+  map: CareerMap;
+  primary: CareerMapRoleDescription;
+  line: { id: CareerMapLineId; label: string; color: string };
+  alternates: ResolvedCareerMapAlternate[];
+};
 
-function RoleSearchQueries({
-  queries,
-  testId,
-}: {
-  queries?: CareerMapSearchQuery[];
-  testId: string;
-}) {
-  if (!queries?.length) return null;
-  return (
-    <div className={styles.searchQueriesBlock} data-testid={testId}>
-      <p className={styles.searchQueriesLabel}>
-        Suggested job searches <span className={styles.searchQueriesHint}>(search live boards yourself)</span>
-      </p>
-      <ul className={styles.searchQueriesList}>
-        {queries.map((item) => (
-          <li key={item.query} className={styles.searchQueryRow}>
-            <span className={styles.searchQueryText}>&ldquo;{item.query}&rdquo;</span>
-            <span className={styles.searchQueryLinks}>
-              <a
-                href={item.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.searchQueryLink}
-              >
-                LinkedIn →
-              </a>
-              <a
-                href={item.indeedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.searchQueryLink}
-              >
-                Indeed →
-              </a>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+/**
+ * Describes every role through the catalog (live and retired ids alike).
+ * Returns null only when the primary id is unknown to every catalog; unknown
+ * alternates are left out. Model-written search queries on old maps are never
+ * used: searches are rebuilt from the posted title.
+ */
+export function resolveCareerMap(map: CareerMap): ResolvedCareerMap | null {
+  const roles = describeCareerMapRoles(map);
+  if (!roles.primary) return null;
+  const options = { previousTitle: map.person?.previousTitle ?? null };
+  const alternates = (map.alternates ?? []).slice(0, 3).flatMap((entry) => {
+    const role = describeCareerMapRole(entry, options);
+    return role ? [{ role, entry }] : [];
+  });
+  return { map, primary: roles.primary, line: getCareerMapLine(roles.primary.line), alternates };
 }
 
 const FIELD_LABEL_ACRONYMS: Record<string, string> = {
@@ -132,11 +134,11 @@ export function formatCareerMapFieldLabel(raw: string): string {
     .join(" ");
 }
 
-/** "Senior Marketing Manager → Go-to-Market Engineer" */
+/** "Senior Marketing Manager → Marketing Manager", with the posted title of the top match. */
 export function careerMapRouteLabel(map: CareerMap): string | null {
-  const primary = getCareerMapTitle(map.primary.titleId);
+  const primary = resolveCareerMap(map)?.primary;
   if (!primary) return null;
-  return `${map.person.previousTitle} → ${primary.title}`;
+  return `${map.person.previousTitle} → ${primary.postedTitle}`;
 }
 
 function kicker(map: CareerMap, source: CareerMapSource) {
@@ -209,27 +211,28 @@ export function CareerMapResult({
   const canDelete = viewer === "owner";
   const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
   const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
-  const evidenceCount = map.translations.length;
   const plan = map.proofPlan;
   const words = careerMapSourceWords(source);
   const primaryWhatCounted = map.primary.whatCounted?.length
     ? map.primary.whatCounted
     : map.translations.map((row) => row.evidence);
-  const displayedAlternates = map.alternates.slice(0, 3);
+  // Counts the quotes listed in the top-match card, so the chip and the list always agree.
+  const evidenceLabel = careerMapEvidenceLabel(primaryWhatCounted, words.noun);
+  const firstGap = map.gaps[0] ?? null;
   const totalRolesCount = 1 + alternates.length;
 
   return (
     <div className={`rm ${styles.pageRoot} ${styles.resultPageRoot} ${styles.narrowFooter}`} data-testid="career-map-result">
-      <CareerMapViewTracking mapId={mapId} titleId={primary.id} fit={map.primary.fit} viewer={viewer} signedIn={signedIn} />
+      <CareerMapViewTracking mapId={mapId} titleId={primary.titleId} fit={map.primary.fit} viewer={viewer} signedIn={signedIn} />
       <MapHeader
         shareUrl={shareUrl}
         showSave={showEmailForm}
         cta={
           <CareerMapCtaLink
             href={ctaHref}
-            label={signedIn ? "Open Career Builder" : modelLabIntent ? "Get 90-Day Access" : "Start building"}
+            label={signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_NAME}
             mapId={mapId}
-            titleId={primary.id}
+            titleId={primary.titleId}
             placement="header"
             className="rm-btn rm-btn--primary rm-btn--sm"
             testId="career-map-cta-header"
@@ -243,18 +246,16 @@ export function CareerMapResult({
             {kicker(map, source)} · Here&apos;s where your experience fits.
           </p>
           <h1 id="career-map-title" className={`rm-h1 ${styles.title}`}>
-            Your top match: <span className={`rm-accent ${styles.titleName}`}>{primary.title}</span>
+            Your top match: <span className={`rm-accent ${styles.titleName}`}>{primary.postedTitle}</span>
           </h1>
           <p className={styles.lede}>
-            {map.primary.summary} {totalRolesCount} matched AI-era roles ranked by how closely your work fits.
+            {map.primary.summary} {totalRolesCount} job titles employers post, ranked by how closely your work fits.
           </p>
           <div className={styles.chips}>
-            <span className={map.primary.fit === "stretch" ? "rm-chip" : "rm-chip rm-chip--green"} data-testid="career-map-fit" title={CAREER_MAP_FIT_DESCRIPTIONS[map.primary.fit]}>
+            <span className={map.primary.fit === "stretch" ? "rm-chip" : "rm-chip rm-chip--green"} data-testid="career-map-fit" title={primaryFitSentence(map.primary.fit, primary) ?? undefined}>
               {CAREER_MAP_FIT_LABELS[map.primary.fit]}
             </span>
-            <span className={`rm-chip ${styles.chipQuiet}`}>
-              Backed by {evidenceCount} line{evidenceCount === 1 ? "" : "s"} of {words.noun}
-            </span>
+            {evidenceLabel ? <span className={`rm-chip ${styles.chipQuiet}`}>{evidenceLabel}</span> : null}
           </div>
           {isShortInput && viewer === "owner" ? (
             <p className="rm-small" data-testid="career-map-short-input-hint">
@@ -268,8 +269,8 @@ export function CareerMapResult({
             <CareerMapEmailForm
               token={token}
               mapId={mapId}
-              topRoleId={primary.id}
-              topRoleTitle={primary.title}
+              topRoleId={primary.titleId}
+              topRoleTitle={primary.postedTitle}
               totalRolesCount={totalRolesCount}
               signupHref={ctaHref}
             />
@@ -281,20 +282,20 @@ export function CareerMapResult({
             <div className={styles.verdictPassCopy}>
               <p className={styles.verdictPassTitle}>
                 {signedIn
-                  ? `Ready to build proof for ${primary.title}?`
-                  : `Build live proof for ${primary.title} in 90 days`}
+                  ? `Ready to build proof for ${primary.postedTitle}?`
+                  : `Build live proof for ${primary.postedTitle} in 90 days`}
               </p>
               <p className="rm-small">
                 {signedIn
                   ? "Open Career Builder for your portfolio site, live proof tool, verified LinkedIn badges, and AI coach."
-                  : "$99 one-time · no subscription · 7-day money-back guarantee. Portfolio site + live proof tool + verified LinkedIn badges. Prefer monthly? $49.99/mo."}
+                  : `Portfolio site, live proof tool and verified LinkedIn badges. ${CAREER_MAP_OFFER_PRICE_SENTENCE}`}
               </p>
             </div>
             <CareerMapCtaLink
               href={ctaHref}
-              label={signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
+              label={signedIn ? "Open Career Builder" : OFFER_CTA}
               mapId={mapId}
-              titleId={primary.id}
+              titleId={primary.titleId}
               placement="verdict"
               className="rm-btn rm-btn--primary rm-btn--sm"
               testId="career-map-cta-verdict"
@@ -307,32 +308,36 @@ export function CareerMapResult({
             <RouteMap
               fromTitle={map.person.previousTitle}
               fromField={formatCareerMapFieldLabel(map.person.previousField)}
-              toTitle={primary.title}
+              toTitle={primary.postedTitle}
               toLineId={primary.line}
-              alternates={alternates.map((entry) => entry.title.title)}
+              alternates={alternates.map((entry) => entry.role.postedTitle)}
             />
           </div>
         </section>
 
-        {/* 4 Matched Role Cards */}
+        {/* 4 Matched Role Cards: title, labels, count and job searches first; details after. */}
         <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-roles">
           <h2 id="career-map-roles" className={styles.h2}>
-            Your {totalRolesCount} matched AI-era roles
+            Your {totalRolesCount} matched job titles
           </h2>
           <p className={styles.intro}>
-            Ranked by how closely what you have done carries over. Each card quotes what counted from {words.noun} and gives suggested LinkedIn and Indeed search strings.
+            Ranked by how closely what you have done carries over. Each card shows the title as employers post it, how many US postings used it
+            recently, job searches for that exact title and what counted from {words.noun}.
           </p>
 
           <div className={styles.roleCards} data-testid="career-map-role-cards">
-            <article className={`${styles.roleCard} ${styles.roleCardPrimary}`} data-testid="career-map-primary-card">
+            <article id={TOP_MATCH_CARD_ID} className={`${styles.roleCard} ${styles.roleCardPrimary}`} data-testid="career-map-primary-card">
               <div className={styles.roleCardHead}>
-                <div>
+                <div className={styles.roleCardHeadStack}>
                   <span className={styles.fieldLabelNew}>Top match · {CAREER_MAP_FIT_LABELS[map.primary.fit]}</span>
-                  <h3 className={styles.h3}>{primary.title}</h3>
-                  <p className="rm-small">{CAREER_MAP_FIT_DESCRIPTIONS[map.primary.fit]}</p>
+                  <h3 className={styles.h3}>{primary.postedTitle}</h3>
+                  <RoleLabels role={primary} />
                 </div>
               </div>
-              <p className="rm-p">{map.primary.summary}</p>
+              <RoleCount role={primary} showMethod={Boolean(primary.count)} />
+              <RoleSearch role={primary} showNote />
+              {primaryFitSentence(map.primary.fit, primary) ? <p className="rm-small" data-testid="career-map-fit-sentence">{primaryFitSentence(map.primary.fit, primary)}</p> : null}
+              <RoleDetails role={primary} />
               <details className={styles.whatCountedDetails} open data-testid="career-map-what-counted-primary">
                 <summary className={styles.whatCountedSummary}>
                   What counted from {words.noun} ({primaryWhatCounted.length})
@@ -343,28 +348,43 @@ export function CareerMapResult({
                   ))}
                 </ul>
               </details>
-              <RoleSearchQueries queries={map.primary.searchQueries} testId="career-map-search-queries-primary" />
+              {firstGap ? (
+                <dl className={styles.topMatchNext}>
+                  <div data-testid="career-map-primary-missing">
+                    <dt className={styles.fieldLabel}>Still missing</dt>
+                    <dd>{firstGap.gap}</dd>
+                  </div>
+                  <div data-testid="career-map-primary-next-step">
+                    <dt className={styles.fieldLabelNew}>Next step</dt>
+                    <dd>{firstGap.closeWith}</dd>
+                  </div>
+                </dl>
+              ) : null}
+              <RoleAboutLink role={primary} />
             </article>
 
-            {displayedAlternates.map((altEntry, altIndex) => {
-              const titleObj = getCareerMapTitle(altEntry.titleId);
-              if (!titleObj) return null;
-              const altFit = altEntry.fit ?? "good";
-              const altWhatCounted = altEntry.whatCounted?.length ? altEntry.whatCounted : [];
+            {alternates.map(({ role, entry }, altIndex) => {
+              const altFit = entry.fit ?? "good";
+              const altWhatCounted = entry.whatCounted?.length ? entry.whatCounted : [];
+              // The method line sits next to the first count on the page only.
+              const showMethod = !primary.count && altIndex === alternates.findIndex((alt) => alt.role.count);
 
               return (
-                <article className={styles.roleCard} key={titleObj.id} data-testid="career-map-alternate">
+                <article className={styles.roleCard} key={`${role.titleId}-${altIndex}`} data-testid="career-map-alternate">
                   <div className={styles.roleCardHead}>
-                    <div>
+                    <div className={styles.roleCardHeadStack}>
                       <span className={styles.fieldLabel}>
-                        Option {altIndex + 2} · {CAREER_MAP_FIT_LABELS[altFit]} · {getCareerMapLine(titleObj.line).label} line
+                        Option {altIndex + 2} · {CAREER_MAP_FIT_LABELS[altFit]} · {getCareerMapLine(role.line).label} line
                       </span>
-                      <h3 className={styles.h3}>{titleObj.title}</h3>
-                      <p className="rm-small">{CAREER_MAP_FIT_DESCRIPTIONS[altFit]}</p>
+                      <h3 className={styles.h3}>{role.postedTitle}</h3>
+                      <RoleLabels role={role} />
                     </div>
                   </div>
-                  <p className="rm-p">{altEntry.reason}</p>
-                  <p className="rm-small">{titleObj.blurb}</p>
+                  <RoleCount role={role} showMethod={showMethod} />
+                  <RoleSearch role={role} />
+                  <p className="rm-p">{entry.reason}</p>
+                  <p className="rm-small">{role.blurb}</p>
+                  <RoleDetails role={role} />
                   {altWhatCounted.length > 0 ? (
                     <details className={styles.whatCountedDetails} data-testid={`career-map-what-counted-alt-${altIndex}`}>
                       <summary className={styles.whatCountedSummary}>
@@ -377,7 +397,7 @@ export function CareerMapResult({
                       </ul>
                     </details>
                   ) : null}
-                  <RoleSearchQueries queries={altEntry.searchQueries} testId={`career-map-search-queries-alt-${altIndex}`} />
+                  <RoleAboutLink role={role} />
                 </article>
               );
             })}
@@ -389,9 +409,10 @@ export function CareerMapResult({
             What you did, translated
           </h2>
           <p className={styles.intro}>
-            Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the AI-era skill that work can grow
+            Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the skill that work can grow
             into, not something you already do; the gaps below say what you still have to show.
           </p>
+          <ResumeUpdateIntro show={map.translations.some(hasResumeUpdate)} />
           <ul className={styles.translations} data-testid="career-map-translations">
             {map.translations.map((row, index) => (
               <li className={styles.translation} key={`${row.now}-${index}`}>
@@ -403,6 +424,7 @@ export function CareerMapResult({
                   <span className={styles.fieldLabelNew}>{CAREER_MAP_DESTINATION_LABEL}</span>
                   <span className={styles.now}>{row.now}</span>
                   <p className={styles.explanation}>{row.explanation}</p>
+                  <ResumeUpdateBlock row={row} index={index} />
                 </div>
               </li>
             ))}
@@ -497,9 +519,9 @@ export function CareerMapResult({
           <div className={styles.ctaRow}>
             <CareerMapCtaLink
               href={ctaHref}
-              label={signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
+              label={signedIn ? "Open Career Builder" : OFFER_CTA}
               mapId={mapId}
-              titleId={primary.id}
+              titleId={primary.titleId}
               placement="proof_plan"
               className="rm-btn rm-btn--primary rm-btn--lg"
               testId="career-map-cta-proof"
@@ -507,7 +529,7 @@ export function CareerMapResult({
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
                 ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and build logs are ready in Career Builder."
-                : "$99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial."}
+                : CAREER_MAP_OFFER_PRICE_SENTENCE}
             </span>
           </div>
           {showEmailForm ? (
@@ -515,15 +537,15 @@ export function CareerMapResult({
               <CareerMapEmailForm
                 token={token}
                 mapId={mapId}
-                topRoleId={primary.id}
-                topRoleTitle={primary.title}
+                topRoleId={primary.titleId}
+                topRoleTitle={primary.postedTitle}
                 totalRolesCount={totalRolesCount}
                 signupHref={ctaHref}
                 placement="proof_plan"
                 inputId="save-email-proof"
                 testId="career-map-email-form-proof"
                 heading="Not ready yet? Email me my free map"
-                description={`Keep your free map link in your inbox so you can revisit your ${totalRolesCount} roles, search strings, translations, and build plan anytime.`}
+                description={`Keep your free map link in your inbox so you can revisit your ${totalRolesCount} job titles, job searches, translations, and build plan anytime.`}
                 buttonVariant="ink"
               />
             </div>
@@ -539,7 +561,7 @@ export function CareerMapResult({
           </p>
         </section>
       </main>
-      <div className={styles.mobileStickyBar} role="region" aria-label="Quick actions" data-testid="career-map-mobile-bar">
+      <CareerMapMobileBar revealAfterId={TOP_MATCH_CARD_ID}>
         {showEmailForm ? (
           <a href="#save" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-mobile-save">
             Save my map
@@ -547,14 +569,14 @@ export function CareerMapResult({
         ) : null}
         <CareerMapCtaLink
           href={ctaHref}
-          label={signedIn ? "Open Career Builder" : "$99 90-Day Pass"}
+          label={signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_NAME}
           mapId={mapId}
-          titleId={primary.id}
+          titleId={primary.titleId}
           placement="mobile_bar"
           className="rm-btn rm-btn--primary rm-btn--sm"
           testId="career-map-mobile-pass"
         />
-      </div>
+      </CareerMapMobileBar>
       <RemapSiteFooter />
     </div>
   );

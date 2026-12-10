@@ -1,7 +1,8 @@
 import "server-only";
 import {
-  getCareerMapTitle,
+  describeCareerMapRole,
   normalizeForGrounding,
+  overlapRatio,
   proofSiteDraftSchema,
   resolveOpenAiModel,
   type CareerMap,
@@ -27,8 +28,17 @@ export type ProofSiteDraftResult = {
   previousRole: string;
 };
 
+/**
+ * The map's top title as employers post it, plus its one-line description.
+ * Old maps with retired ids resolve to the live family; a raw id is never used.
+ */
+function mapTitle(map: CareerMap): { title: string; blurb: string } | null {
+  const role = describeCareerMapRole(map.primary, { previousTitle: map.person?.previousTitle ?? null });
+  return role ? { title: role.postedTitle, blurb: role.blurb } : null;
+}
+
 function mapSourceText(map: CareerMap, profile: ProofSiteDraftProfile) {
-  const title = getCareerMapTitle(map.primary.titleId);
+  const title = mapTitle(map);
   return [
     profile.name,
     map.person.displayName ?? "",
@@ -47,13 +57,13 @@ function mapSourceText(map: CareerMap, profile: ProofSiteDraftProfile) {
 
 export function buildProofSiteDraftPrompt(input: { map: CareerMap; profile: ProofSiteDraftProfile; strict?: boolean }): string {
   const { map, profile } = input;
-  const title = getCareerMapTitle(map.primary.titleId);
+  const title = mapTitle(map);
   const facts = {
     name: profile.name,
     previousTitle: map.person.previousTitle,
     previousField: map.person.previousField,
     yearsExperience: map.person.yearsExperience,
-    newTitle: title?.title ?? map.primary.titleId,
+    newTitle: title?.title ?? map.person.previousTitle,
     newTitleMeans: title?.blurb ?? null,
     mapSummary: map.primary.summary,
     siteHeadline: map.proofPlan.site.headline,
@@ -113,22 +123,6 @@ export function parseProofSiteDraft(raw: string): ProofSiteDraft {
   return parsed.data;
 }
 
-const STOP_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "with", "at", "by", "from", "into", "as", "is", "my", "i"]);
-
-function contentWords(text: string) {
-  return normalizeForGrounding(text)
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .split(/\s+/)
-    .filter((word) => word.length > 1 && !STOP_WORDS.has(word));
-}
-
-function overlapRatio(candidate: string, reference: string) {
-  const words = contentWords(candidate);
-  if (!words.length) return 0;
-  const ref = new Set(contentWords(reference));
-  return words.filter((word) => ref.has(word)).length / words.length;
-}
-
 /**
  * Returns null when the draft is grounded in the map, otherwise the reason.
  * Checks: every digit run in the draft appears in the source facts, and every
@@ -159,7 +153,7 @@ export function proofSitePreviousRole(map: CareerMap): string {
 
 export async function draftProofSite(input: { map: CareerMap; profile: ProofSiteDraftProfile }): Promise<ProofSiteDraftResult> {
   const model = resolveOpenAiModel();
-  const title = getCareerMapTitle(input.map.primary.titleId);
+  const title = mapTitle(input.map);
   let lastIssue = "UNGROUNDED";
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -186,7 +180,7 @@ export async function draftProofSite(input: { map: CareerMap; profile: ProofSite
       return {
         draft,
         model,
-        newTitle: title?.title ?? input.map.primary.titleId,
+        newTitle: title?.title ?? input.map.person.previousTitle,
         previousRole: proofSitePreviousRole(input.map),
       };
     }

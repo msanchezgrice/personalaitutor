@@ -7,6 +7,7 @@ import {
 import { getLearnArticles } from "@/lib/learn-content";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { listRemappedRoutes } from "@/lib/remapped/routes";
+import { liveFamilies, qualifyingCareersAfterOrigins } from "@/lib/career-catalog/pages";
 import { getSiteUrl } from "@/lib/site";
 
 const appBaseUrl = getSiteUrl();
@@ -33,7 +34,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/employers`,
     `${appBaseUrl}/employers/talent`,
     `${appBaseUrl}/learn`,
+    `${appBaseUrl}/tools`,
     `${appBaseUrl}/tools/career-remapping`,
+    `${appBaseUrl}/tools/job-title-translator`,
+    `${appBaseUrl}/tools/job-search`,
+    `${appBaseUrl}/roles`,
+    `${appBaseUrl}/mcp`,
+    `${appBaseUrl}/careers-after`,
     `${appBaseUrl}/privacy`,
     `${appBaseUrl}/terms`,
     // The worked example of a finished proof page (fictional person, labelled as an example).
@@ -42,6 +49,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const route of remappedRoutes) {
     urls.add(`${appBaseUrl}/remapped/${route.slug}`);
+  }
+
+  // Role pages whose content is ready (drafts are noindexed until then), and
+  // careers-after pages that at least three families support.
+  for (const family of liveFamilies()) {
+    if (family.contentStatus === "ready") urls.add(`${appBaseUrl}/roles/${family.id}`);
+  }
+  for (const origin of qualifyingCareersAfterOrigins()) {
+    urls.add(`${appBaseUrl}/careers-after/${origin.slug}`);
   }
 
   for (const article of learnArticles) {
@@ -88,5 +104,6 @@ function sitemapPriority(url: string): number {
   if (url === `${appBaseUrl}/pricing`) return 0.85;
   if (url === `${appBaseUrl}/learn` || url === `${appBaseUrl}/remapped`) return 0.8;
   if (url.startsWith(`${appBaseUrl}/learn/`) || url.startsWith(`${appBaseUrl}/remapped/`)) return 0.75;
+  if (url === `${appBaseUrl}/roles` || url === `${appBaseUrl}/tools`) return 0.75;
   return 0.7;
 }

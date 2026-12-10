@@ -30,6 +30,15 @@ const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string 
   { key: "guides", href: "/learn", label: "Guides" },
 ];
 
+/**
+ * Extra links in the phone menu only: the desktop bar is full at six items,
+ * while the stacked menu has room. Both are also in the footer.
+ */
+const MOBILE_EXTRA_NAV: Array<{ href: string; label: string; testId: string }> = [
+  { href: "/roles", label: "Job-title index", testId: "nav-mobile-roles" },
+  { href: "/tools", label: "Free tools", testId: "nav-mobile-tools" },
+];
+
 export function RemapBrand({ href = "/" }: { href?: string }) {
   return (
     <a href={href} className="rm-brand" data-testid="remap-brand">
@@ -86,6 +95,11 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
                   {item.label}
                 </a>
               ))}
+              {MOBILE_EXTRA_NAV.map((item) => (
+                <a key={item.href} href={item.href} data-testid={item.testId}>
+                  {item.label}
+                </a>
+              ))}
               <a
                 href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"}
                 className="rm-mobile-nav__auth"
@@ -112,6 +126,8 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
         <a href="/map">Career map</a>
         <a href="/pricing">Pricing</a>
         <a href="/remapped">Remapped</a>
+        <a href="/roles" data-testid="footer-roles">Job-title index</a>
+        <a href="/tools" data-testid="footer-tools">Free tools</a>
         <a href="/learn">Guides</a>
         <a href="/gallery">Sites learners built</a>
         <a href="/employers">For employers</a>

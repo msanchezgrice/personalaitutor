@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BuildLogDraft, BuildLogPost } from "@aitutor/shared";
-import { BUILD_LOG_BODY_MAX, BUILD_LOG_TITLE_MAX } from "@aitutor/shared";
+import { BUILD_LOG_BODY_MAX, BUILD_LOG_TITLE_MAX, EXAMPLE_CAREER_MAP } from "@aitutor/shared";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { BuildLogMarkdown } from "@/lib/build-log/markdown";
 import { formatBuildLogLongDate } from "@/lib/build-log/format";
@@ -466,7 +466,7 @@ function PostEditor({
               value={fields.title}
               maxLength={BUILD_LOG_TITLE_MAX}
               onChange={update("title")}
-              placeholder={suggestion?.title ?? "I turned our launch checklist into one agent workflow"}
+              placeholder={suggestion?.title ?? EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle}
             />
             {suggestion && !fields.title.trim() ? (
               <p className="rm-field-hint">
@@ -688,7 +688,7 @@ function NotesDrafter({ currentTitle, onUse }: { currentTitle: string; onUse: (d
               maxLength={BUILD_LOG_NOTES_MAX_CHARS}
               onChange={(event) => setNotes(event.target.value)}
               disabled={state.kind === "running"}
-              placeholder={"- built a workflow that turns our launch brief into a checklist\n- used ChatGPT + a Google Sheet\n- it kept skipping the localisation step\n- next: add a review step before it emails anyone"}
+              placeholder={"- rebuilt our launch email flow as one documented automation\n- used HubSpot + a Google Sheet\n- it kept skipping the localisation step\n- next: add a review step before it emails anyone"}
             />
             <p className="rm-field-hint">
               {notes.length.toLocaleString("en-US")}/{BUILD_LOG_NOTES_MAX_CHARS.toLocaleString("en-US")}

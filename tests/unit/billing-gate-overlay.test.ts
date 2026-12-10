@@ -15,11 +15,13 @@ describe("billing gate overlay", () => {
     expect(source).toContain("Custom AI workflow tools tuned on your own examples + weekly build logs");
     expect(source).toContain("90-Day Career Switch");
     expect(source).toContain("90 days · no subscription · 7-day money-back guarantee");
-    expect(source).toContain("Get 90-Day Access — $99");
+    expect(source).toContain("CAREER_MAP_OFFER_CTA");
+    expect(source).not.toContain("90-Day Access");
     expect(source).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
     expect(source).toContain("Prefer annual? $299/year with a 7-day trial");
     expect(source).toContain("Your 90-Day Career Switch pass has ended.");
-    expect(source).toContain("Buy Another 90-Day Pass — $99");
+    expect(source).toContain("CAREER_MAP_OFFER_RENEW_CTA");
+    expect(source).not.toContain("90-Day Pass —");
     expect(source).toContain("Back to My Report");
     expect(source).not.toContain("/u/[handle]");
     expect(source).not.toContain("/verify/[id]");

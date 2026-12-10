@@ -9,7 +9,7 @@ import {
   trackAdPrivatePageView,
 } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
-import { CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
+import { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
 import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
 import {
   careerMapProgressMessage,
@@ -82,6 +82,42 @@ export function CareerMapCtaLink({
     >
       {label}
     </a>
+  );
+}
+
+/**
+ * The fixed purchase bar on phones. It stays hidden (data-visible="false",
+ * CSS slides it off-screen) until the element `revealAfterId` has scrolled
+ * fully above the viewport, so the first screens show evidence, not a price.
+ * Fixed position, so showing it never shifts the layout.
+ */
+export function CareerMapMobileBar({ revealAfterId, children }: { revealAfterId: string; children: React.ReactNode }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const target = document.getElementById(revealAfterId);
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [revealAfterId]);
+
+  return (
+    <div
+      className={styles.mobileStickyBar}
+      role="region"
+      aria-label="Quick actions"
+      data-testid="career-map-mobile-bar"
+      data-visible={visible ? "true" : "false"}
+      data-sticky-reveal-after={revealAfterId}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -281,13 +317,13 @@ export function CareerMapEmailForm({
                 Optional next step: build live proof for {topRoleTitle}
               </h3>
               <p className="rm-small">
-                Start your 90-Day Career Switch to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, and guided skill modules with an AI coach.
+                Start your {CAREER_MAP_OFFER_NAME} to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, and guided skill modules with an AI coach.
               </p>
             </div>
             <div className={styles.trialStep2Actions}>
               <CareerMapCtaLink
                 href={signupHref}
-                label="Get 90-Day Access — $99 →"
+                label={`Get the ${CAREER_MAP_OFFER_NAME} — $99 →`}
                 mapId={mapId}
                 titleId={topRoleId}
                 placement="save_card_step2"
@@ -295,7 +331,7 @@ export function CareerMapEmailForm({
                 testId="career-map-trial-step2-cta"
               />
               <p className="rm-small" data-testid="career-map-save-trial-terms">
-                $99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.
+                {CAREER_MAP_OFFER_PRICE_SENTENCE}
               </p>
             </div>
           </div>
@@ -311,7 +347,9 @@ export function CareerMapEmailForm({
         <p className="rm-p">{resolvedDescription}</p>
         <p className="rm-small" data-testid={placement === "top" ? "career-map-email-note" : "career-map-email-note-proof"}>
           We use your email only to send your Career Map link. No card required, no outside contact lookups run, and we don&apos;t sell or share your email.{" "}
-          <a href="/privacy#career-map">Privacy Policy</a>
+          <a href="/privacy#career-map" className={styles.privacyLink}>
+            Privacy Policy
+          </a>
         </p>
       </div>
 

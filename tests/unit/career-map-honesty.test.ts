@@ -73,24 +73,25 @@ function paralegalAnswer(): CareerMap & { inputKind: string } {
     inputKind: "work",
     person: { displayName: "Delphine Okafor-Reyes", previousTitle: "Senior Paralegal", previousField: "Law Firm", yearsExperience: null },
     primary: {
-      titleId: "legal-ai-ops-specialist",
+      // The person is still a Paralegal: that live family is the primary (same-title rule).
+      titleId: "paralegal",
       fit: "good",
       summary: "Your document review and discovery drafting are the groundwork for running AI-assisted review a lawyer can sign off on.",
       whatCounted: ["Manage document review and production for commercial litigation matters"],
     },
     alternates: [
       {
-        titleId: "ai-policy-analyst",
+        titleId: "compliance-analyst",
         reason: "Fits if you would rather define guardrails and compliance checks. Leans on your privilege-log and custody work.",
         whatCounted: ["keep chain-of-custody documentation complete for every production set"],
       },
       {
-        titleId: "knowledge-ops-lead",
+        titleId: "ai-governance-manager",
         reason: "Fits if you want to keep the documents an assistant answers from accurate. Leans on your chain-of-custody work.",
         whatCounted: ["Draft first-pass discovery requests, deposition summaries and privilege logs"],
       },
       {
-        titleId: "model-evaluator",
+        titleId: "ai-trainer",
         reason: "Fits if you want to grade AI legal drafts against litigation quality standards.",
         whatCounted: ["Maintain the litigation calendar and filing deadlines for a team of six attorneys"],
       },
@@ -99,25 +100,25 @@ function paralegalAnswer(): CareerMap & { inputKind: string } {
       {
         before: "Managed document review and production",
         evidence: "Manage document review and production for commercial litigation matters",
-        now: "Designing AI-assisted review checks",
+        now: "Designing document review checks",
         explanation: "Knowing what a complete, defensible review looks like is the groundwork for checking what an AI review tool produces.",
       },
       {
         before: "Drafted discovery requests and privilege logs",
         evidence: "Draft first-pass discovery requests, deposition summaries and privilege logs",
-        now: "Writing AI drafting templates",
+        now: "Writing first-pass drafting templates",
         explanation: "First-pass drafts follow patterns. This carries over to writing the instructions and checks for AI drafts.",
       },
       {
         before: "Kept chain-of-custody records complete",
         evidence: "keep chain-of-custody documentation complete for every production set",
-        now: "Building audit trails for AI work",
+        now: "Keeping audit trails for reviews",
         explanation: "This carries over to keeping a record of what an AI tool did and who checked it.",
       },
       {
         before: "Kept the calendar and deadlines for six attorneys",
         evidence: "Maintain the litigation calendar and filing deadlines for a team of six attorneys",
-        now: "Automating deadline tracking workflows",
+        now: "Setting up deadline reminder workflows",
         explanation: "Tracking deadlines across a team is the groundwork for automating reminders and conflict checks.",
       },
     ],
@@ -184,20 +185,20 @@ describe("1. text that is not about work is refused", () => {
       inputKind: "work",
       person: { displayName: null, previousTitle: "QA Tester", previousField: "Game Studio", yearsExperience: "about 3 years" },
       primary: {
-        titleId: "model-evaluator",
+        titleId: "qa-analyst",
         fit: "good",
         summary: "Your bug reports and build testing are the groundwork for writing the test cases that show where an AI system fails.",
         whatCounted: ["wrote bug reports with repro steps and screen recordings"],
       },
       alternates: [
         {
-          titleId: "ai-quality-lead",
+          titleId: "product-analyst",
           fit: "good",
           reason: "Fits if you want to own release gates and regression checks for an AI product.",
           whatCounted: ["checked that each store update didn't break the tutorial"],
         },
         {
-          titleId: "ai-product-manager",
+          titleId: "business-analyst",
           fit: "stretch",
           reason: "Fits if you want to define acceptance criteria and launch readiness across teams.",
           whatCounted: ["played new builds for hours"],
@@ -210,9 +211,9 @@ describe("1. text that is not about work is refused", () => {
         },
       ],
       translations: [
-        { before: "Played new builds", evidence: "played new builds for hours", now: "Testing model releases by hand", explanation: "Hours of hands-on play is how you learn where a system breaks." },
-        { before: "Wrote bug reports", evidence: "wrote bug reports with repro steps and screen recordings", now: "Writing model failure reports", explanation: "Clear repro steps are what makes a model failure fixable." },
-        { before: "Checked updates", evidence: "checked that each store update didn't break the tutorial", now: "Writing regression checks for models", explanation: "Checking that an update broke nothing carries over to model updates." },
+        { before: "Played new builds", evidence: "played new builds for hours", now: "Testing new releases by hand", explanation: "Hours of hands-on play is how you learn where a system breaks." },
+        { before: "Wrote bug reports", evidence: "wrote bug reports with repro steps and screen recordings", now: "Writing clear failure reports", explanation: "Clear repro steps are what makes a model failure fixable." },
+        { before: "Checked updates", evidence: "checked that each store update didn't break the tutorial", now: "Writing regression checks", explanation: "Checking that an update broke nothing carries over to model updates." },
       ],
     };
     mockOpenAi(answer);
@@ -257,11 +258,11 @@ describe("2. a quote comes from a single line of the input", () => {
     const answer = {
       ...clone(paralegalAnswer()),
       person: { displayName: null, previousTitle: "Recipe Author", previousField: "Food Writing", yearsExperience: null },
-      primary: { titleId: "ai-content-strategist", fit: "stretch", summary: "Your clear step-by-step writing is the groundwork for setting the briefs that AI drafts follow." },
+      primary: { titleId: "content-manager", fit: "stretch", summary: "Your clear step-by-step writing is the groundwork for setting the briefs that AI drafts follow." },
       translations: [
         { before: "Listed the ingredients", evidence: joined, now: "Writing structured content briefs", explanation: "A precise ingredient list is a structured brief." },
         { before: "Wrote clear steps", evidence: "mash the bananas with a fork until mostly smooth", now: "Writing step-by-step instructions", explanation: "Clear steps carry over to instructions an AI can follow." },
-        { before: "Gave a doneness test", evidence: "until a toothpick inserted in the center comes out clean", now: "Writing checks for AI output", explanation: "A doneness test is a check on the result." },
+        { before: "Gave a doneness test", evidence: "until a toothpick inserted in the center comes out clean", now: "Writing checks on finished output", explanation: "A doneness test is a check on the result." },
       ],
     };
     const evaluation = evaluateCareerMapOutput(JSON.stringify(answer), RECIPE);
@@ -422,9 +423,11 @@ describe("4. the map never says the person already does AI work", () => {
 
   test("the prompt asks for gerunds, direction and the two prefixes", () => {
     const prompt = buildCareerMapPrompt({ inputText: PARALEGAL });
-    expect(prompt).toContain('translations[].now names the destination skill as a gerund phrase of 3 to 7 words, e.g. "Building AI launch workflows" or "Writing model test cases"');
-    expect(prompt).toContain("never a present-tense statement about the person");
-    expect(prompt).toContain("must never say or imply that the person already uses AI, already holds the new title or already does the new work, unless the text itself says so");
+    // 2026-12-10: `now` is in posting wording, with no AI word or leadership verb the quote lacks.
+    expect(prompt).toContain('translations[].now names where that work goes, in the wording postings use now, as a gerund phrase of 3 to 7 words, e.g. "Planning go-to-market launches"');
+    expect(prompt).toContain("It never states something about the person");
+    expect(prompt).toContain("No AI word (AI, machine learning, LLM, prompts, generative...) unless the quoted line has one.");
+    expect(prompt).toContain("must never say or imply that the person already uses AI, already holds a new title or already does the new work, unless the text itself says so");
     expect(prompt).toContain('write "owns", "leads", "heads" or "manages" only if the quote says so');
     expect(prompt).toContain('site.summary describes what the page WILL show and starts with "A page that shows"');
     expect(prompt).toContain('model.summary starts with "Paste"');
@@ -482,8 +485,10 @@ describe("8. share image title fits with a margin", () => {
 
   test("long titles step down; the longest catalog title gets the smallest size", () => {
     const longest = [...CAREER_MAP_TITLES].sort((a, b) => b.title.length - a.title.length)[0].title;
-    expect(longest).toBe("Revenue Operations Automation Lead");
-    expect(careerMapOgTitleSize(longest)).toBe(54);
+    // Since 2026-12-10 the catalog is posted job titles; the longest is read from it, not coined.
+    expect(longest.length).toBeGreaterThanOrEqual("Revenue Operations Automation Lead".length - 4);
+    expect(careerMapOgTitleSize(longest)).toBeLessThanOrEqual(careerMapOgTitleSize("Legal AI Operations Specialist"));
+    expect(careerMapOgTitleSize("Revenue Operations Automation Lead")).toBe(54);
     expect(careerMapOgTitleSize("Legal AI Operations Specialist")).toBeLessThan(76);
     expect(careerMapOgTitleSize("AI Engineer")).toBe(88);
     // QA measured the paralegal image ending at x~1122 of 1200; now it ends far sooner.

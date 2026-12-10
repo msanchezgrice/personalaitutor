@@ -5,6 +5,7 @@ import { HomePageTracking } from "@/components/home-page-tracking";
 import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-marker";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
+import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME } from "@/lib/career-map/constants";
 import {
   AD_LANDINGS,
   AD_LANDING_SIGNED_IN_HREF,
@@ -179,7 +180,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
   const trialHref = signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF;
   const primary =
     landing.primaryCta === "trial"
-      ? { href: trialHref, label: signedIn ? "Open Career Builder" : "Get 90-Day Access — $99", agent: "start-pass-90d" }
+      ? { href: trialHref, label: signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA, agent: "start-pass-90d" }
       : { href: mapHref, label: "Map my career, free", agent: "start-career-map" };
   const secondary =
     landing.primaryCta === "trial"
@@ -195,7 +196,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? "Get 90-Day Access" : "Start free", testId: "cta-lp-nav" }}
+        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? CAREER_MAP_OFFER_NAME : "Start free", testId: "cta-lp-nav" }}
       />
       <main>
         <section className="rm-section">

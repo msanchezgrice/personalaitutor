@@ -15,6 +15,7 @@ vi.mock("@/app/u/public-profile-utils", () => ({
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 import { REMAPPED_ROUTES } from "@/lib/remapped/routes";
+import { liveFamilies, qualifyingCareersAfterOrigins } from "@/lib/career-catalog/pages";
 
 const publicDir = path.resolve(__dirname, "../../apps/web/public");
 
@@ -34,7 +35,7 @@ describe("sitemap", () => {
     expect(urls).toContain("/");
     expect(urls).toContain("/learn");
     const routeUrls = urls.filter((url) => url.startsWith("/remapped/"));
-    expect(routeUrls).toHaveLength(6);
+    expect(routeUrls).toHaveLength(5);
     for (const route of REMAPPED_ROUTES) {
       const listed = urls.includes(`/remapped/${route.slug}`);
       expect(listed, route.slug).toBe(route.publishAt <= "2026-11-25");
@@ -42,11 +43,28 @@ describe("sitemap", () => {
     expect(urls.some((url) => url.startsWith("/map/"))).toBe(false);
   });
 
+  test("lists the role catalog, ready role pages, the free tools and qualifying careers-after pages", async () => {
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    const urls = (await sitemap()).map((entry) => new URL(entry.url).pathname);
+    for (const path of ["/roles", "/tools", "/tools/job-title-translator", "/tools/job-search", "/tools/career-remapping", "/careers-after"]) {
+      expect(urls, path).toContain(path);
+    }
+    for (const family of liveFamilies()) {
+      expect(urls.includes(`/roles/${family.id}`), family.id).toBe(family.contentStatus === "ready");
+    }
+    const careersAfter = urls.filter((url) => url.startsWith("/careers-after/"));
+    expect(careersAfter.sort()).toEqual(qualifyingCareersAfterOrigins().map((origin) => `/careers-after/${origin.slug}`).sort());
+    expect(urls).not.toContain("/roles.json");
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+
   test("a scheduled route joins the sitemap on its date", async () => {
     vi.setSystemTime(new Date("2026-11-30T01:00:00Z"));
     const urls = (await sitemap()).map((entry) => new URL(entry.url).pathname);
-    expect(urls).toContain("/remapped/copywriter-to-ai-content-strategist");
-    expect(urls).not.toContain("/remapped/community-manager-to-ai-community-lead");
+    expect(urls).toContain("/remapped/copywriter-to-content-manager");
+    expect(urls).not.toContain("/remapped/support-lead-to-support-operations-specialist");
+    // Retired slugs redirect (next.config.ts) and never appear in the sitemap.
+    expect(urls).not.toContain("/remapped/copywriter-to-ai-content-strategist");
   });
 });
 
@@ -56,7 +74,7 @@ describe("robots", () => {
     const rule = Array.isArray(rules) ? rules[0] : rules;
     const allow = [rule.allow].flat();
     const disallow = [rule.disallow].flat();
-    expect(allow).toEqual(expect.arrayContaining(["/", "/employers", "/employers/talent", "/u/", "/map", "/remapped"]));
+    expect(allow).toEqual(expect.arrayContaining(["/", "/employers", "/employers/talent", "/u/", "/map", "/remapped", "/roles", "/tools", "/careers-after"]));
     expect(disallow).toEqual(expect.arrayContaining(["/dashboard", "/onboarding", "/sign-in", "/sign-up", "/api/", "/map/", "/emails"]));
     expect(disallow).not.toContain("/map");
     expect(disallow.some((entry) => entry?.startsWith("/remapped"))).toBe(false);

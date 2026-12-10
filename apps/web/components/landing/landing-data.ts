@@ -1,17 +1,17 @@
 import "server-only";
-import { getCareerMapTitle } from "@aitutor/shared";
+import { describeCareerMapRole } from "@aitutor/shared";
 import { getFeaturedLearnArticles, getLearnArticleBySlug, type LearnArticle } from "@/lib/learn-content";
 import { listRemappedRoutes } from "@/lib/remapped/routes";
 import { LANDING_GUIDES } from "./landing-content";
 import type { LandingGuide, LandingRemappedRoute } from "./landing-page";
 
-/** Up to five published Remapped routes whose destination is in the title catalog. */
+/** Up to five published Remapped routes, each with its destination's posted title. */
 export function landingRemappedRoutes(now: Date = new Date()): LandingRemappedRoute[] {
   const routes: LandingRemappedRoute[] = [];
   for (const route of listRemappedRoutes(now)) {
-    const title = getCareerMapTitle(route.toTitleId);
-    if (!title) continue;
-    routes.push({ slug: route.slug, fromTitle: route.fromTitle, toTitle: title.title });
+    const role = describeCareerMapRole({ titleId: route.toTitleId });
+    if (!role || role.retired) continue;
+    routes.push({ slug: route.slug, fromTitle: route.fromTitle, toTitle: role.postedTitle });
     if (routes.length === 5) break;
   }
   return routes;

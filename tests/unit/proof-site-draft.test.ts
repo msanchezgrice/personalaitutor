@@ -10,12 +10,13 @@ import {
 const PROFILE = { name: "Maya Ortiz" };
 
 const GOOD = {
-  tagline: "I turn launch plans into AI workflows and player emails into brand-voice prompts.",
-  bio: "I spent 7 years in games marketing planning launches, writing player emails and growing a community. Now I build AI launch workflows and brand-voice prompts.",
+  // Tracks EXAMPLE_CAREER_MAP's translations (live role families since 2026-12-10).
+  tagline: "I plan go-to-market launches and write lifecycle email programs for game studios.",
+  bio: "I spent 7 years in games marketing planning launches, writing player emails and growing a community. Next I plan go-to-market launches and lifecycle email programs.",
   translations: [
-    { before: "Planned 4 global game launches", now: "Builds AI launch workflows" },
-    { before: "Wrote player emails to 12M players", now: "Writes brand-voice prompts" },
-    { before: "Grew a 90k-member Discord community", now: "Designs community agents" },
+    { before: "Planned 4 global game launches", now: "Planning go-to-market launches" },
+    { before: "Wrote player emails to 12M players", now: "Writing lifecycle email programs" },
+    { before: "Grew a 90k-member Discord community", now: "Growing community and social channels" },
   ],
 };
 
@@ -65,7 +66,7 @@ describe("grounding check", () => {
 
   test("the prompt carries only map facts and the grounding rules", () => {
     const prompt = buildProofSiteDraftPrompt({ map: EXAMPLE_CAREER_MAP, profile: PROFILE });
-    expect(prompt).toContain("Go-to-Market Engineer");
+    expect(prompt).toContain("Marketing Manager");
     expect(prompt).toContain("Planned 4 global game launches");
     expect(prompt).toContain("Do not name any employer");
     expect(prompt).toContain("Do not add any number");
@@ -87,7 +88,7 @@ describe("draftProofSite", () => {
     const fetchMock = mockOpenAi(GOOD);
     const result = await draftProofSite({ map: EXAMPLE_CAREER_MAP, profile: PROFILE });
     expect(result.draft).toEqual(GOOD);
-    expect(result.newTitle).toBe("Go-to-Market Engineer");
+    expect(result.newTitle).toBe("Marketing Manager");
     expect(result.previousRole).toBe("Senior Marketing Manager");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);

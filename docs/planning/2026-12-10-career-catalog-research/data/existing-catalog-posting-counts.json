@@ -1,0 +1,883 @@
+[
+ {
+  "id": "gtm-engineer",
+  "title": "Go-to-Market Engineer",
+  "set": "core",
+  "n": 182,
+  "variants": {}
+ },
+ {
+  "id": "lifecycle-automation-lead",
+  "title": "Lifecycle Automation Lead",
+  "set": "core",
+  "n": 2,
+  "variants": {}
+ },
+ {
+  "id": "ai-content-strategist",
+  "title": "AI Content Strategist",
+  "set": "core",
+  "n": 4,
+  "variants": {}
+ },
+ {
+  "id": "creative-ops-engineer",
+  "title": "Creative Ops Engineer",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "revops-automation-lead",
+  "title": "Revenue Operations Automation Lead",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-sales-engineer",
+  "title": "AI Sales Engineer",
+  "set": "core",
+  "n": 8,
+  "variants": {}
+ },
+ {
+  "id": "ai-community-lead",
+  "title": "AI Community Lead",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-product-manager",
+  "title": "AI Product Manager",
+  "set": "core",
+  "n": 373,
+  "variants": {}
+ },
+ {
+  "id": "agent-ops-lead",
+  "title": "Agent Operations Lead",
+  "set": "core",
+  "n": 4,
+  "variants": {}
+ },
+ {
+  "id": "forward-deployed-engineer",
+  "title": "Forward-Deployed Engineer",
+  "set": "core",
+  "n": 696,
+  "variants": {}
+ },
+ {
+  "id": "ai-solutions-architect",
+  "title": "AI Solutions Architect",
+  "set": "core",
+  "n": 94,
+  "variants": {}
+ },
+ {
+  "id": "conversation-designer",
+  "title": "Conversation Designer",
+  "set": "core",
+  "n": 2,
+  "variants": {}
+ },
+ {
+  "id": "ai-product-designer",
+  "title": "AI Product Designer",
+  "set": "core",
+  "n": 26,
+  "variants": {}
+ },
+ {
+  "id": "ai-engineer",
+  "title": "AI Engineer",
+  "set": "core",
+  "n": 3581,
+  "variants": {}
+ },
+ {
+  "id": "model-evaluator",
+  "title": "Model Evaluator",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-quality-lead",
+  "title": "AI Quality Lead",
+  "set": "core",
+  "n": 4,
+  "variants": {}
+ },
+ {
+  "id": "ai-trainer",
+  "title": "AI Trainer",
+  "set": "core",
+  "n": 1356,
+  "variants": {}
+ },
+ {
+  "id": "ai-environment-designer",
+  "title": "AI Environment Designer",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "annotation-program-lead",
+  "title": "Annotation Program Lead",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-policy-analyst",
+  "title": "AI Policy and Safety Analyst",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-operations-lead",
+  "title": "AI Operations Lead",
+  "set": "core",
+  "n": 21,
+  "variants": {}
+ },
+ {
+  "id": "ai-automation-specialist",
+  "title": "AI Automation Specialist",
+  "set": "core",
+  "n": 26,
+  "variants": {}
+ },
+ {
+  "id": "knowledge-ops-lead",
+  "title": "Knowledge Operations Lead",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-support-ops-lead",
+  "title": "AI Support Operations Lead",
+  "set": "core",
+  "n": 1,
+  "variants": {}
+ },
+ {
+  "id": "ai-talent-partner",
+  "title": "AI Talent Partner",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-enablement-lead",
+  "title": "AI Enablement Lead",
+  "set": "core",
+  "n": 30,
+  "variants": {}
+ },
+ {
+  "id": "legal-ai-ops-specialist",
+  "title": "Legal AI Operations Specialist",
+  "set": "core",
+  "n": 1,
+  "variants": {}
+ },
+ {
+  "id": "finance-automation-analyst",
+  "title": "Finance Automation Analyst",
+  "set": "core",
+  "n": 2,
+  "variants": {}
+ },
+ {
+  "id": "ai-art-director",
+  "title": "AI Art Director",
+  "set": "core",
+  "n": 3,
+  "variants": {}
+ },
+ {
+  "id": "generative-brand-designer",
+  "title": "Generative Brand Designer",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-video-producer",
+  "title": "AI Video Producer",
+  "set": "core",
+  "n": 3,
+  "variants": {}
+ },
+ {
+  "id": "ai-technical-artist",
+  "title": "AI Technical Artist",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "ai-narrative-designer",
+  "title": "AI Narrative Designer",
+  "set": "core",
+  "n": 0,
+  "variants": {}
+ },
+ {
+  "id": "predictive-maintenance-reliability-analyst",
+  "title": "Predictive Maintenance & Reliability Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Reliability Engineer": 1012,
+   "Predictive Maintenance Analyst": 1,
+   "Condition Monitoring Analyst": 5,
+   "Asset Reliability Specialist": 0,
+   "Maintenance Reliability Engineer": 32
+  }
+ },
+ {
+  "id": "cmms-maintenance-planner",
+  "title": "CMMS & Maintenance Planning Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Maintenance Planner": 295,
+   "Maintenance Planner/Scheduler": 310,
+   "CMMS Administrator": 6,
+   "CMMS Analyst": 3,
+   "Work Order Planner": 0
+  }
+ },
+ {
+  "id": "remote-diagnostics-field-service-engineer",
+  "title": "Remote Diagnostics & Field Service Engineer",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Field Service Engineer": 876,
+   "Remote Support Engineer": 22,
+   "Field Service Technician": 2623,
+   "Technical Support Engineer": 231,
+   "Service Engineer": 1368
+  }
+ },
+ {
+  "id": "continuous-improvement-quality-engineer",
+  "title": "Continuous Improvement & Quality Engineer",
+  "set": "broad",
+  "n": 5,
+  "variants": {
+   "Quality Engineer": 2893,
+   "Continuous Improvement Engineer": 90,
+   "Process Improvement Engineer": 26,
+   "Lean Six Sigma Engineer": 1,
+   "Manufacturing Engineer": 2968
+  }
+ },
+ {
+  "id": "ehs-safety-data-specialist",
+  "title": "EHS & Safety Data Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "EHS Specialist": 261,
+   "Safety Specialist": 943,
+   "EHS Coordinator": 95,
+   "Environmental Health and Safety Specialist": 67,
+   "Safety Manager": 1432
+  }
+ },
+ {
+  "id": "infrastructure-asset-management-analyst",
+  "title": "Infrastructure Asset Management Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Asset Management Engineer": 21,
+   "Infrastructure Asset Analyst": 1,
+   "Capital Planning Analyst": 9,
+   "Asset Management Specialist": 43,
+   "Civil Engineer \u2013 Asset Management": 0
+  }
+ },
+ {
+  "id": "gis-digital-twin-analyst",
+  "title": "GIS & Digital Twin Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "GIS Analyst": 51,
+   "GIS Specialist": 41,
+   "Geospatial Analyst": 34,
+   "Digital Twin Engineer": 9,
+   "GIS Technician": 68
+  }
+ },
+ {
+  "id": "grid-modernization-analyst",
+  "title": "Grid Modernization & Smart Grid Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Grid Modernization Analyst": 0,
+   "Smart Grid Engineer": 1,
+   "Distribution Planning Engineer": 16,
+   "DER Interconnection Analyst": 0,
+   "Utility Data Analyst": 3
+  }
+ },
+ {
+  "id": "environmental-compliance-data-specialist",
+  "title": "Environmental Compliance & Monitoring Data Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Environmental Compliance Specialist": 57,
+   "Environmental Data Analyst": 1,
+   "Water Quality Specialist": 8,
+   "Permit Compliance Specialist": 0,
+   "Environmental Specialist": 594
+  }
+ },
+ {
+  "id": "patient-access-scheduling-lead",
+  "title": "Patient Access & Scheduling Optimization Lead",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Patient Access Supervisor": 86,
+   "Scheduling Supervisor": 27,
+   "Centralized Scheduling Lead": 0,
+   "Patient Access Specialist": 515,
+   "Capacity Management Analyst": 5
+  }
+ },
+ {
+  "id": "revenue-cycle-denials-analyst",
+  "title": "Revenue Cycle & Denials Automation Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Revenue Cycle Analyst": 64,
+   "Denials Management Specialist": 7,
+   "Medical Billing Analyst": 3,
+   "Revenue Integrity Analyst": 28,
+   "Prior Authorization Specialist": 67
+  }
+ },
+ {
+  "id": "clinical-documentation-integrity-specialist",
+  "title": "Clinical Documentation Integrity Specialist",
+  "set": "broad",
+  "n": 20,
+  "variants": {
+   "Clinical Documentation Specialist": 84,
+   "CDI Specialist": 18,
+   "Clinical Documentation Improvement Specialist": 11,
+   "Coding Auditor": 73,
+   "Risk Adjustment Coder": 6
+  }
+ },
+ {
+  "id": "care-coordination-program-specialist",
+  "title": "Care Coordination Program Specialist",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Care Coordinator": 2854,
+   "Care Navigator": 172,
+   "Patient Navigator": 245,
+   "Population Health Coordinator": 14,
+   "Care Management Specialist": 24
+  }
+ },
+ {
+  "id": "fraud-strategy-detection-analyst",
+  "title": "Fraud Strategy & Detection Analyst",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Fraud Strategy Analyst": 5,
+   "Fraud Analyst": 81,
+   "Fraud Detection Analyst": 2,
+   "Fraud Operations Specialist": 2,
+   "Financial Crimes Investigator": 5
+  }
+ },
+ {
+  "id": "aml-kyc-compliance-analyst",
+  "title": "AML / KYC Compliance Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "AML Analyst": 63,
+   "KYC Analyst": 9,
+   "BSA/AML Investigator": 11,
+   "Transaction Monitoring Analyst": 3,
+   "Financial Crimes Compliance Analyst": 3
+  }
+ },
+ {
+  "id": "commercial-underwriting-analyst",
+  "title": "Underwriting Automation & Risk Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Commercial Underwriter": 135,
+   "Underwriting Analyst": 34,
+   "Associate Underwriter": 53,
+   "Underwriting Operations Specialist": 8,
+   "Underwriting Assistant": 88
+  }
+ },
+ {
+  "id": "claims-automation-quality-specialist",
+  "title": "Claims Automation & Quality Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Claims Analyst": 157,
+   "Claims Quality Auditor": 1,
+   "Claims Examiner": 211,
+   "Claims Operations Specialist": 6,
+   "SIU Investigator": 50
+  }
+ },
+ {
+  "id": "loss-prevention-security-analyst",
+  "title": "Loss Prevention & Security Analytics Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Loss Prevention Analyst": 8,
+   "Asset Protection Analyst": 1,
+   "Security Operations Analyst": 55,
+   "Organized Retail Crime Investigator": 0,
+   "Investigations Analyst": 17
+  }
+ },
+ {
+  "id": "disaster-recovery-program-analyst",
+  "title": "Disaster Recovery & Resilience Program Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Disaster Recovery Specialist": 3,
+   "Emergency Management Specialist": 27,
+   "Recovery Program Analyst": 0,
+   "Hazard Mitigation Specialist": 0,
+   "Public Assistance Specialist": 4
+  }
+ },
+ {
+  "id": "grants-management-compliance-analyst",
+  "title": "Grants Management & Compliance Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Grants Management Specialist": 7,
+   "Grants Compliance Analyst": 0,
+   "Grant Administrator": 24,
+   "Post-Award Grants Specialist": 4,
+   "Federal Grants Analyst": 2
+  }
+ },
+ {
+  "id": "benefits-eligibility-case-workflow-specialist",
+  "title": "Benefits Eligibility & Case Workflow Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Eligibility Specialist": 173,
+   "Case Manager": 5187,
+   "Benefits Specialist": 397,
+   "Program Integrity Analyst": 1,
+   "Eligibility Worker": 29
+  }
+ },
+ {
+  "id": "legal-ops-ediscovery-specialist",
+  "title": "Legal Operations & eDiscovery Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Legal Operations Specialist": 37,
+   "eDiscovery Analyst": 10,
+   "Litigation Support Specialist": 25,
+   "Contract Analyst": 176,
+   "Paralegal": 1775
+  }
+ },
+ {
+  "id": "demand-inventory-planning-analyst",
+  "title": "Demand & Inventory Planning Analyst",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Demand Planner": 129,
+   "Inventory Analyst": 174,
+   "Supply Planner": 168,
+   "Inventory Control Analyst": 39,
+   "S&OP Analyst": 71
+  }
+ },
+ {
+  "id": "fleet-dispatch-optimization-coordinator",
+  "title": "Fleet & Dispatch Optimization Coordinator",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Dispatch Supervisor": 43,
+   "Fleet Coordinator": 82,
+   "Transportation Planner": 87,
+   "Route Planner": 3,
+   "Load Planner": 26
+  }
+ },
+ {
+  "id": "distribution-center-operations-lead",
+  "title": "Distribution Center Automation & Operations Lead",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Warehouse Operations Manager": 89,
+   "Distribution Center Operations Manager": 35,
+   "WMS Analyst": 39,
+   "Fulfillment Operations Manager": 15,
+   "Inventory Control Supervisor": 65
+  }
+ },
+ {
+  "id": "integrated-logistics-support-analyst",
+  "title": "Integrated Logistics Support (ILS) Analyst",
+  "set": "broad",
+  "n": 2,
+  "variants": {
+   "ILS Analyst": 3,
+   "Logistics Management Specialist": 42,
+   "Product Support Analyst": 26,
+   "Logistics Engineer": 83,
+   "Provisioning Analyst": 5
+  }
+ },
+ {
+  "id": "retail-field-operations-performance-lead",
+  "title": "Retail Field Operations & Performance Lead",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "District Manager": 1445,
+   "Area Manager": 1825,
+   "Retail Operations Manager": 126,
+   "Field Operations Manager": 111,
+   "Store Operations Analyst": 10
+  }
+ },
+ {
+  "id": "workforce-management-analyst",
+  "title": "Workforce Management (WFM) Analyst",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Workforce Management Analyst": 29,
+   "Labor Scheduling Analyst": 1,
+   "Workforce Planner": 4,
+   "Real-Time Analyst": 242,
+   "Labor Standards Analyst": 0
+  }
+ },
+ {
+  "id": "hospitality-operations-revenue-analyst",
+  "title": "Hospitality Operations & Revenue Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Revenue Manager": 419,
+   "Revenue Analyst": 263,
+   "Guest Experience Manager": 64,
+   "Hotel Operations Analyst": 0,
+   "Reservations Manager": 7
+  }
+ },
+ {
+  "id": "merchandise-planning-pricing-analyst",
+  "title": "Merchandise Planning & Pricing Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Merchandise Planner": 56,
+   "Allocation Analyst": 13,
+   "Pricing Analyst": 317,
+   "Assortment Planner": 3,
+   "Category Analyst": 52
+  }
+ },
+ {
+  "id": "accounting-close-automation-analyst",
+  "title": "Accounting Close Automation Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Senior Accountant": 1751,
+   "Accounting Systems Analyst": 13,
+   "Financial Systems Analyst": 89,
+   "General Ledger Accountant": 34,
+   "Close Process Analyst": 0
+  }
+ },
+ {
+  "id": "fpa-forecasting-analyst",
+  "title": "FP&A Forecasting & Modeling Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "FP&A Analyst": 381,
+   "Financial Analyst": 2360,
+   "Budget Analyst": 199,
+   "Business Finance Analyst": 69,
+   "Senior Financial Analyst": 757
+  }
+ },
+ {
+  "id": "internal-audit-controls-analytics-specialist",
+  "title": "Internal Audit & Controls Analytics Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Internal Auditor": 267,
+   "IT Auditor": 77,
+   "SOX Compliance Analyst": 3,
+   "Audit Data Analyst": 7,
+   "Internal Controls Analyst": 11
+  }
+ },
+ {
+  "id": "ap-ar-process-automation-specialist",
+  "title": "AP/AR Process Automation Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Accounts Payable Specialist": 583,
+   "Accounts Receivable Analyst": 62,
+   "Procure-to-Pay Analyst": 59,
+   "Collections Analyst": 43,
+   "Billing Specialist": 767
+  }
+ },
+ {
+  "id": "people-analytics-hr-operations-analyst",
+  "title": "People Analytics & HR Operations Analyst",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "HR Operations Analyst": 16,
+   "People Analytics Analyst": 16,
+   "HRIS Analyst": 141,
+   "HR Data Analyst": 14,
+   "People Operations Specialist": 23
+  }
+ },
+ {
+  "id": "talent-acquisition-operations-specialist",
+  "title": "Talent Acquisition Operations Specialist",
+  "set": "broad",
+  "n": 12,
+  "variants": {
+   "Recruiting Coordinator": 189,
+   "Talent Sourcer": 60,
+   "Recruiting Operations Specialist": 11,
+   "Talent Acquisition Partner": 254,
+   "Recruiter": 2963
+  }
+ },
+ {
+  "id": "ai-enabled-instructional-designer",
+  "title": "AI-Enabled Instructional Designer",
+  "set": "broad",
+  "n": 3,
+  "variants": {
+   "Instructional Designer": 238,
+   "Learning Experience Designer": 18,
+   "eLearning Developer": 8,
+   "Curriculum Developer": 37,
+   "Training and Development Specialist": 17
+  }
+ },
+ {
+  "id": "adult-learning-workforce-tutoring-specialist",
+  "title": "Adult Learning & Workforce Tutoring Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Adult Education Instructor": 30,
+   "Workforce Development Specialist": 37,
+   "Career Coach": 58,
+   "Academic Success Coach": 7,
+   "Online Tutor": 16
+  }
+ },
+ {
+  "id": "support-operations-qa-lead",
+  "title": "Support Operations & QA Lead",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Support Operations Analyst": 52,
+   "Customer Support QA Specialist": 0,
+   "Contact Center Supervisor": 25,
+   "Quality Assurance Analyst": 148,
+   "Support Operations Specialist": 134
+  }
+ },
+ {
+  "id": "implementation-onboarding-specialist",
+  "title": "Implementation & Customer Onboarding Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Implementation Specialist": 216,
+   "Onboarding Specialist": 188,
+   "Implementation Consultant": 238,
+   "Customer Onboarding Manager": 11,
+   "Solutions Consultant": 301
+  }
+ },
+ {
+  "id": "support-knowledge-content-specialist",
+  "title": "Support Knowledge Base & Self-Service Content Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Knowledge Management Specialist": 14,
+   "Knowledge Base Specialist": 1,
+   "Technical Writer": 396,
+   "Content Designer": 62,
+   "Documentation Specialist": 239
+  }
+ },
+ {
+  "id": "customer-success-retention-manager",
+  "title": "Customer Success Manager (AI-Assisted Retention)",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Customer Success Manager": 821,
+   "Client Success Manager": 177,
+   "Customer Success Specialist": 95,
+   "Renewals Manager": 30,
+   "Account Manager": 8070
+  }
+ },
+ {
+  "id": "revenue-operations-analyst",
+  "title": "Revenue Operations Analyst",
+  "set": "broad",
+  "n": 67,
+  "variants": {
+   "Revenue Operations Analyst": 67,
+   "Sales Operations Analyst": 89,
+   "CRM Administrator": 20,
+   "Salesforce Administrator": 89,
+   "GTM Operations Analyst": 5
+  }
+ },
+ {
+  "id": "solutions-sales-engineer",
+  "title": "Solutions Engineer / Sales Engineer",
+  "set": "broad",
+  "n": 35,
+  "variants": {
+   "Sales Engineer": 1097,
+   "Solutions Engineer": 866,
+   "Pre-Sales Consultant": 6913,
+   "Technical Sales Engineer": 85,
+   "Applications Engineer": 562
+  }
+ },
+ {
+  "id": "technical-key-account-manager",
+  "title": "Technical Key Account Manager",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Key Account Manager": 517,
+   "Territory Manager": 2304,
+   "Technical Sales Representative": 160,
+   "Account Executive": 7472,
+   "Outside Sales Representative": 2363
+  }
+ },
+ {
+  "id": "sales-enablement-proposal-specialist",
+  "title": "Sales Enablement & Proposal Specialist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "Proposal Manager": 170,
+   "Proposal Writer": 62,
+   "RFP Specialist": 10,
+   "Sales Enablement Specialist": 35,
+   "Bid Manager": 14
+  }
+ },
+ {
+  "id": "marketing-operations-automation-specialist",
+  "title": "Marketing Operations & Automation Specialist",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Marketing Operations Specialist": 34,
+   "Marketing Automation Specialist": 28,
+   "Email Marketing Specialist": 33,
+   "Lifecycle Marketing Manager": 99,
+   "HubSpot Administrator": 6
+  }
+ },
+ {
+  "id": "seo-ai-search-content-strategist",
+  "title": "SEO & AI Search Content Strategist",
+  "set": "broad",
+  "n": 0,
+  "variants": {
+   "SEO Specialist": 38,
+   "Content Strategist": 78,
+   "SEO Content Writer": 2,
+   "Content Marketing Manager": 79,
+   "Editor": 602
+  }
+ },
+ {
+  "id": "communications-public-affairs-specialist",
+  "title": "Communications & Public Affairs Specialist",
+  "set": "broad",
+  "n": 4,
+  "variants": {
+   "Communications Specialist": 467,
+   "Public Relations Specialist": 47,
+   "Public Information Officer": 8,
+   "Internal Communications Manager": 37,
+   "Public Affairs Specialist": 28
+  }
+ },
+ {
+  "id": "ai-assisted-video-creative-producer",
+  "title": "AI-Assisted Video & Creative Producer",
+  "set": "broad",
+  "n": 1,
+  "variants": {
+   "Video Producer": 86,
+   "Content Producer": 137,
+   "Multimedia Specialist": 36,
+   "Creative Producer": 85,
+   "Video Editor": 116
+  }
+ }
+]

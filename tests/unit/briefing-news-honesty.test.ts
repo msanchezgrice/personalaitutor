@@ -4,9 +4,11 @@ import { briefingToNewsStories } from "@/lib/daily-briefing";
 
 /**
  * E. "Why relevant" / "Action" must be per-story and derived only from REAL
- * ranking signals: recomputed keyword matches against the path's search
- * terms (the same extractKeywords the ranking engine uses), the persisted
- * cross-feed trending count, and rank position. No fabrication.
+ * selection signals: the whole phrases the story matched (stored per story
+ * since 2026-12-10, recomputed with the same matcher for older rows) and the
+ * persisted cross-feed trending count. No fabrication, and no relevance
+ * percentage (expectation changed 2026-12-10: "It mentions ..." and "#N in
+ * today's picks" were replaced by "Matched: ...").
  */
 
 function story(input: {
@@ -63,21 +65,38 @@ function fixtureBriefing(): DailyBriefing {
 describe("briefing news honesty copy", () => {
   const stories = briefingToNewsStories(fixtureBriefing(), 5);
 
-  test("whyRelevant is per-story, built from matched keywords and trending count", () => {
+  test("whyRelevant is per-story, built from matched phrases and trending count", () => {
     expect(stories).toHaveLength(2);
     const [top, hit] = stories;
 
     expect(top.whyRelevant).not.toBe(hit.whyRelevant);
-    // Real keyword match, quoted, from the path's actual search terms.
-    expect(top.whyRelevant).toContain("It mentions ");
-    expect(top.whyRelevant).toContain("Marketing & SEO");
+    // Real whole-phrase matches from the catalog phrases for this briefing.
+    expect(top.whyRelevant).toMatch(/^Matched: /);
+    expect(top.matchedPhrases.length).toBeGreaterThan(0);
+    expect(top.whyRelevant).toContain("programmatic SEO");
     // Real persisted trending signal.
     expect(top.whyRelevant).toContain("3 news feeds ran it today.");
 
-    // The keyword-free story cannot claim a keyword match or trending.
-    expect(hit.whyRelevant).not.toContain("It mentions ");
-    expect(hit.whyRelevant).not.toContain("news feeds ran it");
-    expect(hit.whyRelevant).toContain("#2");
+    // The phrase-free story claims nothing: no match, no trending, no rank line.
+    expect(hit.matchedPhrases).toEqual([]);
+    expect(hit.whyRelevant).toBe("");
+  });
+
+  test("stored matched phrases are used as-is", () => {
+    const briefing = fixtureBriefing();
+    briefing.topStory = { ...briefing.topStory!, matchedPhrases: ["prior authorization"] };
+    const [top] = briefingToNewsStories(briefing, 1);
+    expect(top.matchedPhrases).toEqual(["prior authorization"]);
+    expect(top.whyRelevant).toContain("Matched: prior authorization.");
+  });
+
+  test("there is no relevance percentage anywhere in the story shape", () => {
+    for (const entry of stories) {
+      expect(entry).not.toHaveProperty("relevanceScore");
+      expect(entry).not.toHaveProperty("rankingScore");
+      expect(entry.whyRelevant).not.toMatch(/\d+%/);
+      expect(entry.whyRelevant).not.toMatch(/relevance/i);
+    }
   });
 
   test("recommendedAction varies between stories and names the source", () => {

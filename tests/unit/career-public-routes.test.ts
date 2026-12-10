@@ -51,6 +51,33 @@ test("career map, Remapped, the launch film and agent files are public", async (
   expect(privateApi.status).toBe(401);
 });
 
+test("role catalog pages, free tools and their public APIs need no account", async () => {
+  for (const path of [
+    "/roles",
+    "/roles/product-manager",
+    "/roles.json",
+    "/roles.csv",
+    "/tools",
+    "/tools/job-title-translator",
+    "/tools/job-title-translator?title=Teacher",
+    "/tools/job-search",
+    "/tools/resume-updater",
+    "/careers-after",
+    "/careers-after/store-manager",
+    "/api/tools/resume-updater",
+    "/api/mcp",
+  ]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.headers.get("location"), path).toBeNull();
+    expect(response.status, path).toBe(200);
+  }
+  // Neighbouring private API paths stay private.
+  for (const path of ["/api/mcp-admin", "/api/toolsx"]) {
+    const response = await request(async () => ({ userId: null }), makeRequest(path));
+    expect(response.status, path).toBe(401);
+  }
+});
+
 test("the privacy policy and terms are public", async () => {
   for (const path of ["/privacy", "/terms"]) {
     const response = await request(async () => ({ userId: null }), makeRequest(path));

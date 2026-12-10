@@ -1,7 +1,8 @@
-import { getCareerMapTitle, type CareerMapTitle, type RemappedRoute } from "@aitutor/shared";
+import { describeCareerMapRole, getCareerMapTitle, type CareerMapRoleDescription, type CareerMapTitle, type RemappedRoute } from "@aitutor/shared";
 
 /**
- * Remapped: the public library of career routes (old job -> AI-era title).
+ * Remapped: the public library of career routes (old job -> a job title
+ * employers post, from the career catalog).
  *
  * One route goes public each Monday. A route whose `publishAt` is in the future
  * is hidden everywhere: the index, the route page (404), the sitemap and the
@@ -10,7 +11,10 @@ import { getCareerMapTitle, type CareerMapTitle, type RemappedRoute } from "@ait
  *
  * Editorial rules for every route: no statistics, no salary figures, no hiring
  * demand claims, no named companies or products, and never a promise of a job.
- * Every `toTitleId` must exist in CAREER_MAP_TITLES (tests enforce this).
+ * Every `toTitleId` must be a live, offerable role family in the career
+ * catalog (tests enforce this). Since 2026-12-10 the destinations are real
+ * posted titles; routes renamed or dropped then redirect permanently (see
+ * REMAPPED_REDIRECTS and next.config.ts).
  */
 
 export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
@@ -74,17 +78,17 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
       ],
     },
     watchOuts: [
-      "The title is new and used loosely. Some postings mean marketing operations, some mean sales engineering. Read the tasks, not the title.",
+      "Postings with this title vary. Some mean marketing operations, some mean sales engineering. Read the tasks, not the title.",
       "Much of the job is fixing dull breakages: expired connections, renamed fields, tools that change. If that sounds tiring, try it for a month before you commit.",
       "A workflow you ran on a test launch is a start, not a track record. Do not describe it as if it ran a real one.",
     ],
   },
   {
-    slug: "qa-tester-to-model-evaluator",
+    slug: "qa-tester-to-ai-trainer",
     publishAt: "2026-11-16",
     fromTitle: "QA Tester",
     fromField: "Game Studio",
-    toTitleId: "model-evaluator",
+    toTitleId: "ai-trainer",
     intro:
       "Automated checks now cover more of a test pass. What they still miss is the strange case. The instinct a good tester has, finding the input that breaks the thing, is exactly what teams building AI need when they test a model.",
     translations: [
@@ -139,74 +143,9 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
       ],
     },
     watchOuts: [
-      "Some evaluation work is contract rating paid by the task. It is a real way in, but it is not the same as a staff evaluator role. Know which one you are applying for.",
+      "Some evaluation work is contract rating paid by the task. It is a real way in, but it is not the same as a salaried staff job. Know which one you are applying for.",
       "Grading is easy to do and hard to do consistently. Expect long debates about what pass means.",
       "Model teams expect some comfort with scripts and data. You do not need to be an engineer, but you cannot avoid it entirely.",
-    ],
-  },
-  {
-    slug: "game-designer-to-ai-environment-designer",
-    publishAt: "2026-11-09",
-    fromTitle: "Game Designer",
-    fromField: "Game Studio",
-    toTitleId: "ai-environment-designer",
-    intro:
-      "Game design is the craft of building rules, goals and feedback that hold up when someone tries to break them. AI agents are now trained and tested inside designed environments, and those environments need exactly that craft.",
-    translations: [
-      {
-        before: "Wrote level goals, win states and fail states",
-        now: "Defines agent tasks and success criteria",
-        explanation:
-          "An environment for an agent needs a goal it can reach, a clear end and a way to fail. You have written all three for players.",
-      },
-      {
-        before: "Tuned economies and difficulty curves from playtest data",
-        now: "Designs reward and scoring rules",
-        explanation:
-          "Scoring an agent has the same trap as tuning a reward loop. Reward the wrong thing and you get the wrong behavior, fast.",
-      },
-      {
-        before: "Found and closed exploits players used to skip content",
-        now: "Hunts reward hacking",
-        explanation:
-          "Agents find shortcuts the way speedrunners do. Spotting the exploit before it is used is a skill many engineers lack.",
-      },
-      {
-        before: "Wrote design docs engineers built from",
-        now: "Writes environment specs",
-        explanation:
-          "An environment spec lists the world, the allowed actions, the rules and the scoring. It is a design doc with less room for interpretation.",
-      },
-    ],
-    gaps: [
-      {
-        gap: "You have not watched a model act inside a task you designed.",
-        closeWith: "Run an AI agent through a simple text task and read every move it makes.",
-      },
-      {
-        gap: "Specs for agents must be more precise than specs for people.",
-        closeWith: "Rewrite one of your design docs so a script could check every rule.",
-      },
-      {
-        gap: "Your shipped work belongs to your old studio.",
-        closeWith: "Make a small public environment that you own and can show.",
-      },
-    ],
-    firstProject: {
-      title: "Design a tiny text environment and watch an agent play it",
-      steps: [
-        "Design a small puzzle with a clear goal, a handful of allowed actions and a scoring rule. A text inventory puzzle works well.",
-        "Write the rules as a spec precise enough that a script could check every move.",
-        "Give the spec to a model acting as the player and have it attempt the puzzle ten times. Save each run.",
-        "Read the runs. Note where it got stuck, where it cheated and where your rules were unclear.",
-        "Close one loophole, change the scoring once, and run it ten more times.",
-        "Publish the spec, the runs before and after, and what you learned about your own rules.",
-      ],
-    },
-    watchOuts: [
-      "This is a young specialty and the title is not standard. Postings may say task designer, eval designer or environment engineer. Read the work described.",
-      "Many of these roles sit close to research teams and expect some coding. Plan to learn enough to read and edit simple scripts.",
-      "The work rewards precision more than feel. If designing for fun was the part you loved, it may feel dry.",
     ],
   },
   {
@@ -275,13 +214,13 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     ],
   },
   {
-    slug: "concept-artist-to-ai-art-director",
+    slug: "concept-artist-to-graphic-designer",
     publishAt: "2026-10-26",
     fromTitle: "Concept Artist",
     fromField: "Game Studio",
-    toTitleId: "ai-art-director",
+    toTitleId: "graphic-designer",
     intro:
-      "Generative tools now turn out early exploration images in bulk, and that has changed what studios ask of concept artists. What those tools cannot do is decide what a game should look like and keep every image on one look. That is art direction, and concept artists are trained for it.",
+      "Generative tools now turn out early exploration images in bulk, and that has changed what studios ask of concept artists. What those tools cannot do is decide what a piece should look like, keep every image on one look and finish it into files a team can use. That is design work, and concept artists are trained for most of it.",
     translations: [
       {
         before: "Painted exploration sheets to find a game's look",
@@ -314,7 +253,7 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
         closeWith: "Learn one image tool well enough to control style, composition and variation, so your critique of it is informed.",
       },
       {
-        gap: "Art direction means making decisions in writing, not only in paint.",
+        gap: "Design work means making decisions in writing, not only in paint.",
         closeWith: "Write a visual direction document that a model and a junior artist could both follow.",
       },
       {
@@ -329,13 +268,14 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
         "Turn the brief into a style reference: rules, banned traits and a fixed prompt structure.",
         "Generate a batch of variations and pick the few worth pushing. Write one line on why for each.",
         "Paint over or correct the picks until they match the brief.",
+        "Finish one piece as a layout a team could use, such as a store banner or a poster, with the type set.",
         "Publish the brief, the rejected batch, the picks and the final set side by side.",
       ],
     },
     watchOuts: [
       "Many artists object to generative tools on ethical and legal grounds, and some studios ban them. Decide where you stand before you build a portfolio around them.",
-      "Art director is a senior title that people usually reach after leading other artists. A first project shows direction skill. It does not make you a director.",
-      "Your painting still matters. A director who cannot fix an image by hand loses the room in reviews.",
+      "Graphic designer postings ask for finished pieces: layouts, brand materials and files ready to use, not only images. Art Director is also posted, but it is a senior title people usually reach after leading other artists.",
+      "Your painting still matters. A designer who cannot fix an image by hand loses the room in reviews.",
     ],
   },
   {
@@ -403,13 +343,13 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     ],
   },
   {
-    slug: "copywriter-to-ai-content-strategist",
+    slug: "copywriter-to-content-manager",
     publishAt: "2026-11-30",
     fromTitle: "Copywriter",
     fromField: "Copywriting",
-    toTitleId: "ai-content-strategist",
+    toTitleId: "content-manager",
     intro:
-      "First drafts are cheap now, and that changes what a writer is paid for. Someone still has to decide what gets written, in what voice, and what is good enough to publish. That is a content strategist's job, and writers are best placed to do it.",
+      "First drafts are cheap now, and that changes what a writer is paid for. Someone still has to decide what gets written, in what voice, and what is good enough to publish. That is a content manager's job, and writers are well placed to do it.",
     translations: [
       {
         before: "Wrote from creative briefs on tight deadlines",
@@ -462,82 +402,17 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
       ],
     },
     watchOuts: [
-      "A team usually needs one content strategist, not several. Expect to compete with editors and marketers for the same seat.",
+      "A team usually needs one content manager, not several. Expect to compete with editors and marketers for the same seat.",
       "Fact-checking AI drafts is slow, unglamorous work, and you will own the mistakes that slip through.",
       "Some clients will still want you to write. Keep your craft sharp. It is what makes your edits credible.",
     ],
   },
   {
-    slug: "community-manager-to-ai-community-lead",
-    publishAt: "2026-12-07",
-    fromTitle: "Community Manager",
-    fromField: "Community",
-    toTitleId: "ai-community-lead",
-    intro:
-      "In many communities, AI agents now answer routine questions and do first-pass moderation. They need someone to write their rules, watch what they say, and step in when they get it wrong. A community manager already knows the people and the edge cases.",
-    translations: [
-      {
-        before: "Wrote the server rules and enforced them",
-        now: "Writes moderation policies for agents",
-        explanation:
-          "An agent needs rules for the edge cases, not just the obvious ones. You know the edge cases because you handled them at midnight.",
-      },
-      {
-        before: "Answered the same questions in every channel",
-        now: "Builds the knowledge an answer bot uses",
-        explanation:
-          "An answer bot is only as good as its source pages. You know which questions come up and which answers actually land.",
-      },
-      {
-        before: "Escalated serious issues to the right team",
-        now: "Designs escalation paths for agents",
-        explanation:
-          "The most important rule for an agent is when to stop and hand off to a person. You have made that call many times.",
-      },
-      {
-        before: "Read community sentiment and reported it upward",
-        now: "Monitors agent conversations for problems",
-        explanation:
-          "Someone has to read what the agent said and spot the pattern before it turns into a pile-on. That is sentiment reading with a new source.",
-      },
-    ],
-    gaps: [
-      {
-        gap: "You have not set up an AI agent yourself.",
-        closeWith: "Set up a simple answer bot on a test server using pages you wrote.",
-      },
-      {
-        gap: "Agent policies need testing, not just writing.",
-        closeWith: "Write a set of tricky messages and check how the agent handles each one.",
-      },
-      {
-        gap: "Your reports may rest on screenshots and gut feel.",
-        closeWith: "Learn to tag conversations by type so your reports show patterns.",
-      },
-    ],
-    firstProject: {
-      title: "Set up and test an answer agent for a small community",
-      steps: [
-        "Write a short FAQ and rules page for a community you know or invent.",
-        "Set up an answer agent on a test server with those pages as its only source.",
-        "Write the escalation rules: the topics and tones where it must hand off to a person.",
-        "Send it twenty-five test messages, including hostile, off-topic and borderline ones.",
-        "Log every bad answer, fix the source pages or the rules, and test again.",
-        "Publish the rules, the test log and what you changed.",
-      ],
-    },
-    watchOuts: [
-      "Communities can turn on AI quickly if it feels like the team stopped listening. Part of the job is knowing where not to use it.",
-      "Moderation agents make mistakes that hurt real people, and you will be accountable for them. Test more than you think you need to.",
-      "The title is new, and many teams still post this work as community manager. Look at the tasks in the posting.",
-    ],
-  },
-  {
-    slug: "support-lead-to-ai-support-operations-lead",
+    slug: "support-lead-to-support-operations-specialist",
     publishAt: "2026-12-14",
     fromTitle: "Support Lead",
     fromField: "Customer Support",
-    toTitleId: "ai-support-ops-lead",
+    toTitleId: "support-operations-specialist",
     intro:
       "In many support teams, an AI agent now answers the first message. Someone has to decide what it may answer, keep its sources accurate, and catch the tickets it gets wrong. A support lead already does most of that for a team of people.",
     translations: [
@@ -592,208 +467,15 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     watchOuts: [
       "Some companies use AI to shrink support teams rather than to improve support. Ask how a team measures success before you join it.",
       "You will be judged on the AI's mistakes as well as the team's. Make sure the role gives you the authority to fix its sources.",
-      "Customers can tell when they are stuck with a bot. Good support operations leads fight for an easy way to reach a person.",
+      "Customers can tell when they are stuck with a bot. Good support operations people fight for an easy way to reach a person.",
     ],
   },
   {
-    slug: "brand-designer-to-generative-brand-designer",
-    publishAt: "2026-12-21",
-    fromTitle: "Brand Designer",
-    fromField: "Brand Design",
-    toTitleId: "generative-brand-designer",
-    intro:
-      "Teams now generate social images, ad variants and campaign art with AI, often with no designer involved. The results drift off brand fast. A brand designer who can turn a brand system into rules a model follows becomes the person who stops the drift.",
-    translations: [
-      {
-        before: "Built identity systems and brand guidelines",
-        now: "Builds generative brand systems",
-        explanation:
-          "A brand guide for a model needs style references, color and type rules, and clear examples of what is off brand.",
-      },
-      {
-        before: "Adapted campaign assets to every size and channel",
-        now: "Produces variations from templates and prompts",
-        explanation:
-          "Resizing and versioning are where generation saves the most time. Your job moves to setting the template and checking the output.",
-      },
-      {
-        before: "Checked other teams' work for brand compliance",
-        now: "Reviews generated assets for brand fit",
-        explanation: "Off-brand work now arrives in volume. Fast, consistent review is the skill most teams are missing.",
-      },
-      {
-        before: "Kept the library of logos, photos and source files in order",
-        now: "Curates reference sets for models",
-        explanation:
-          "Models follow the references you give them. A clean, tagged reference set is now part of the brand system itself.",
-      },
-    ],
-    gaps: [
-      {
-        gap: "You may not have held a style steady in a generative tool.",
-        closeWith: "Learn to keep one look across a batch using reference images and fixed prompt parts.",
-      },
-      {
-        gap: "Generative systems need written rules as well as visual ones.",
-        closeWith: "Write the rules a non-designer would need to make on-brand work.",
-      },
-      {
-        gap: "Rights and disclosure questions are still unsettled.",
-        closeWith: "Know which tools you would trust for commercial work and how you would disclose AI use.",
-      },
-    ],
-    firstProject: {
-      title: "Turn one brand into a generative kit and test it",
-      steps: [
-        "Pick a brand you designed or invent a small one. Collect on-brand and off-brand reference images.",
-        "Write the generative rules: palette, type, composition, mood and banned traits.",
-        "Build a prompt template and generate a batch of social images from it.",
-        "Review the batch, note every off-brand result and tighten the rules.",
-        "Give the kit to a friend who is not a designer and see what they make with it.",
-        "Publish the kit, the batches before and after, and what your friend produced.",
-      ],
-    },
-    watchOuts: [
-      "Some brands ban generated imagery outright. This route fits teams that already use it, which narrows where you can apply.",
-      "Volume work can get dull. Keep a craft project going so your eye stays sharp.",
-      "A kit that works in your hands may fail in a marketer's. Test it with non-designers before you call it done.",
-    ],
-  },
-  {
-    slug: "product-manager-to-agent-operations-lead",
-    publishAt: "2026-12-28",
-    fromTitle: "Product Manager",
-    fromField: "Product Management",
-    toTitleId: "agent-ops-lead",
-    intro:
-      "Teams are putting AI agents into real workflows, and each agent needs an owner who watches its runs, fixes failures and decides what it should do next. A product manager already owns outcomes across teams.",
-    translations: [
-      {
-        before: "Wrote requirements and acceptance criteria",
-        now: "Writes agent instructions and success checks",
-        explanation:
-          "An agent needs what an engineer needs: what to do, what done looks like, and what never to do.",
-      },
-      {
-        before: "Watched product dashboards and chose what to measure",
-        now: "Monitors agent runs",
-        explanation:
-          "Agent runs need a dashboard too. You know how to pick the few signals that matter and ignore the rest.",
-      },
-      {
-        before: "Ran bug triage and prioritized fixes",
-        now: "Triages agent failures",
-        explanation:
-          "Agents fail by misreading the task, using the wrong tool or going in circles. Sorting those and fixing the costliest first is triage.",
-      },
-      {
-        before: "Managed stakeholders across several teams",
-        now: "Coordinates the owners of agent workflows",
-        explanation:
-          "Every agent touches a team that relies on it. Someone has to keep those teams informed and agree changes with them.",
-      },
-    ],
-    gaps: [
-      {
-        gap: "You may not have run an agent yourself.",
-        closeWith: "Build a small agent in a no-code tool and use it for a real task each day.",
-      },
-      {
-        gap: "Fixing agents means reading run logs.",
-        closeWith: "Learn to read a run log well enough to find the step where an agent went wrong.",
-      },
-      {
-        gap: "Operations work is hands-on in a way product work often is not.",
-        closeWith: "Plan to make the fixes yourself, not just file tickets for them.",
-      },
-    ],
-    firstProject: {
-      title: "Run one agent for a week and keep its operations log",
-      steps: [
-        "Pick a repeatable task you do, such as summarizing feedback or sorting an inbox, and build an agent for it in a no-code tool.",
-        "Write its instructions, list its tools, and write a short list of things it must never do.",
-        "Run it every day for a week and save every run.",
-        "Log each failure with its cause: the instructions, a tool, the data or the model itself.",
-        "Fix the two most common causes and compare the next runs.",
-        "Publish the log, the fixes and what you would monitor if it ran for a whole team.",
-      ],
-    },
-    watchOuts: [
-      "This role is new and many teams have not defined it. You may have to describe the job to the people hiring for it.",
-      "It can feel like a step away from strategy. The work is closer to operations than to setting a roadmap.",
-      "Agents built on tools that change often can break without warning. Expect a steady stream of small fixes.",
-    ],
-  },
-  {
-    slug: "paralegal-to-legal-ai-operations-specialist",
-    publishAt: "2027-01-04",
-    fromTitle: "Paralegal",
-    fromField: "Legal",
-    toTitleId: "legal-ai-ops-specialist",
-    intro:
-      "Document review, first drafts and research summaries are moving onto AI tools in many legal teams. Those tools need someone who knows legal work, sets up the review steps, and checks the output before a lawyer relies on it. Paralegals already do the checking.",
-    translations: [
-      {
-        before: "Ran first-pass document review in discovery",
-        now: "Runs AI-assisted review with quality checks",
-        explanation: "AI can sort documents fast. Someone has to design the sample checks that show the sorting is right.",
-      },
-      {
-        before: "Drafted routine letters and filings from templates",
-        now: "Builds drafting templates for AI",
-        explanation:
-          "A good template with clear rules makes AI drafts safer. You know which clauses change and which never should.",
-      },
-      {
-        before: "Cite-checked briefs before filing",
-        now: "Verifies AI research output",
-        explanation:
-          "AI research tools can invent cases that do not exist. Checking every citation is already your habit, and now it is a core safeguard.",
-      },
-      {
-        before: "Kept case files organized and deadlines tracked",
-        now: "Manages the documents AI tools draw on",
-        explanation:
-          "AI tools answer from the files you give them. Clean, current, well-labeled files are the base of good output.",
-      },
-    ],
-    gaps: [
-      {
-        gap: "You may not have used AI tools on legal work beyond a demo.",
-        closeWith: "Use a general model on published court opinions and check its summaries line by line.",
-      },
-      {
-        gap: "Operations roles need written procedures, not only good habits.",
-        closeWith: "Write a review procedure a lawyer could sign off on, including how errors are caught and fixed.",
-      },
-      {
-        gap: "Confidentiality rules limit what you can practice on.",
-        closeWith: "Use only public documents, such as published opinions, for every practice project.",
-      },
-    ],
-    firstProject: {
-      title: "Build a checked AI summary process for public court opinions",
-      steps: [
-        "Choose five published court opinions in an area of law you know.",
-        "Write a summary template: parties, issue, holding, reasoning and cited authorities.",
-        "Have a model summarize each opinion using the template.",
-        "Check every statement and citation against the opinion and log each error.",
-        "Change the template or instructions to prevent the most common errors, then run it again.",
-        "Publish the template, the error log and your written review procedure.",
-      ],
-    },
-    watchOuts: [
-      "Legal teams move carefully with AI, and some will not use it on client work yet. Look for firms and in-house teams that already have a written AI policy.",
-      "This role does not give legal advice, and your title should not suggest it does. Keep a lawyer as the final reviewer in anything you publish.",
-      "Mistakes here have real consequences, so adoption is slow and heavily documented. Expect to write a lot of procedure.",
-    ],
-  },
-  {
-    slug: "financial-analyst-to-finance-automation-analyst",
+    slug: "financial-analyst-to-financial-systems-analyst",
     publishAt: "2026-12-07",
     fromTitle: "Financial Analyst",
     fromField: "Finance",
-    toTitleId: "finance-automation-analyst",
+    toTitleId: "financial-systems-analyst",
     intro:
       "Close work, variance notes and vendor contract reviews used to take days of copying between sheets and documents. Finance teams now automate the extraction and first-pass commentary while keeping deterministic math inside spreadsheets and ledgers. Someone has to build those checks and catch silent errors before leadership sees them.",
     translations: [
@@ -854,11 +536,11 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     ],
   },
   {
-    slug: "account-executive-to-ai-sales-engineer",
+    slug: "account-executive-to-sales-engineer",
     publishAt: "2026-12-07",
     fromTitle: "Account Executive",
     fromField: "Sales",
-    toTitleId: "ai-sales-engineer",
+    toTitleId: "solutions-engineer",
     intro:
       "Buyers tune out generic cold outreach, yet enterprise teams still struggle to picture how an AI workflow fits their real day-to-day operations. An account executive who knows how to run discovery, uncover operational pain and map value already holds the hardest part of sales engineering.",
     translations: [
@@ -918,11 +600,11 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     ],
   },
   {
-    slug: "project-manager-to-ai-operations-lead",
+    slug: "project-manager-to-ai-specialist",
     publishAt: "2026-12-07",
     fromTitle: "Project Manager",
     fromField: "Operations",
-    toTitleId: "ai-operations-lead",
+    toTitleId: "ai-specialist",
     intro:
       "Project managers already spend their weeks turning scattered updates, unclear handoffs and shifting priorities into repeatable delivery systems. Moving repeatable coordination onto AI workflows requires the same clarity about owners, inputs, review gates and edge cases.",
     translations: [
@@ -978,16 +660,16 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
     },
     watchOuts: [
       "Operations teams care about reliability more than novelty. A simple workflow with clear error handling beats a fragile chain of ten tools.",
-      "Some job descriptions use operations lead when they actually want a full-time software engineer. Check the daily tools and coding expectations early.",
+      "Some AI Specialist postings actually want a full-time software engineer. Check the daily tools and coding expectations early.",
       "Do not treat an internal test run as a company-wide rollout. Be plain about the scope you tested.",
     ],
   },
   {
-    slug: "hr-business-partner-to-ai-enablement-lead",
+    slug: "hr-business-partner-to-ai-enablement-manager",
     publishAt: "2026-12-07",
     fromTitle: "HR Business Partner",
     fromField: "Human Resources",
-    toTitleId: "ai-enablement-lead",
+    toTitleId: "ai-enablement-manager",
     intro:
       "Most companies buy AI tools and then watch adoption stall because teams lack safe playbooks, role-specific training and clear boundaries. HR business partners already know how to coach managers, roll out change across departments and balance speed with fairness and compliance.",
     translations: [
@@ -1051,26 +733,46 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
 
 /**
  * Other stations on each destination's line, drawn on the route map and listed
- * under it. Hand-picked per route; every id is on the same line as `toTitleId`.
+ * under it. Hand-picked per route; every id is a live family on the same line
+ * as `toTitleId` (the creative line has only two families, so one stop there).
  */
 const NEARBY_STOPS: Readonly<Record<string, readonly string[]>> = {
-  "marketing-manager-to-go-to-market-engineer": ["lifecycle-automation-lead", "creative-ops-engineer"],
-  "qa-tester-to-model-evaluator": ["ai-quality-lead", "ai-policy-analyst"],
-  "game-designer-to-ai-environment-designer": ["model-evaluator", "ai-policy-analyst"],
-  "producer-to-ai-product-manager": ["agent-ops-lead", "conversation-designer"],
-  "concept-artist-to-ai-art-director": ["generative-brand-designer", "ai-technical-artist"],
-  "recruiter-to-ai-trainer": ["annotation-program-lead", "model-evaluator"],
-  "copywriter-to-ai-content-strategist": ["lifecycle-automation-lead", "creative-ops-engineer"],
-  "community-manager-to-ai-community-lead": ["ai-content-strategist", "lifecycle-automation-lead"],
-  "support-lead-to-ai-support-operations-lead": ["knowledge-ops-lead", "ai-automation-specialist"],
-  "brand-designer-to-generative-brand-designer": ["ai-art-director", "ai-video-producer"],
-  "product-manager-to-agent-operations-lead": ["ai-product-manager", "forward-deployed-engineer"],
-  "paralegal-to-legal-ai-operations-specialist": ["knowledge-ops-lead", "ai-operations-lead"],
-  "financial-analyst-to-finance-automation-analyst": ["ai-operations-lead", "ai-automation-specialist"],
-  "account-executive-to-ai-sales-engineer": ["revops-automation-lead", "gtm-engineer"],
-  "project-manager-to-ai-operations-lead": ["ai-automation-specialist", "knowledge-ops-lead"],
-  "hr-business-partner-to-ai-enablement-lead": ["ai-talent-partner", "ai-operations-lead"],
+  "marketing-manager-to-go-to-market-engineer": ["marketing-operations-manager", "revenue-operations-manager"],
+  "qa-tester-to-ai-trainer": ["qa-analyst", "ai-governance-manager"],
+  "producer-to-ai-product-manager": ["product-manager", "ai-program-manager"],
+  "concept-artist-to-graphic-designer": ["video-editor"],
+  "recruiter-to-ai-trainer": ["qa-analyst", "ai-governance-manager"],
+  "copywriter-to-content-manager": ["social-media-manager", "communications-specialist"],
+  "support-lead-to-support-operations-specialist": ["technical-writer", "automation-specialist"],
+  "financial-analyst-to-financial-systems-analyst": ["accountant", "automation-specialist"],
+  "account-executive-to-sales-engineer": ["ai-solutions-engineer", "revenue-operations-manager"],
+  "project-manager-to-ai-specialist": ["automation-specialist", "operations-analyst"],
+  "hr-business-partner-to-ai-enablement-manager": ["hr-generalist", "ai-specialist"],
 };
+
+/**
+ * Slugs retired on 2026-12-10, when the destinations moved to real posted
+ * titles. Each one redirects permanently (next.config.ts keeps a copy, so the
+ * config does not import app code; a unit test checks the two match):
+ * a renamed route to its new slug, a dropped route to the role page of the
+ * live family its old destination maps to.
+ */
+export const REMAPPED_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
+  { from: "qa-tester-to-model-evaluator", to: "/remapped/qa-tester-to-ai-trainer" },
+  { from: "concept-artist-to-ai-art-director", to: "/remapped/concept-artist-to-graphic-designer" },
+  { from: "copywriter-to-ai-content-strategist", to: "/remapped/copywriter-to-content-manager" },
+  { from: "support-lead-to-ai-support-operations-lead", to: "/remapped/support-lead-to-support-operations-specialist" },
+  { from: "financial-analyst-to-finance-automation-analyst", to: "/remapped/financial-analyst-to-financial-systems-analyst" },
+  { from: "account-executive-to-ai-sales-engineer", to: "/remapped/account-executive-to-sales-engineer" },
+  { from: "project-manager-to-ai-operations-lead", to: "/remapped/project-manager-to-ai-specialist" },
+  { from: "hr-business-partner-to-ai-enablement-lead", to: "/remapped/hr-business-partner-to-ai-enablement-manager" },
+  // Dropped routes: the old destination was a coined title; send readers to the real role.
+  { from: "game-designer-to-ai-environment-designer", to: "/roles/ai-trainer" },
+  { from: "community-manager-to-ai-community-lead", to: "/roles/social-media-manager" },
+  { from: "brand-designer-to-generative-brand-designer", to: "/roles/graphic-designer" },
+  { from: "paralegal-to-legal-ai-operations-specialist", to: "/roles/paralegal" },
+  { from: "product-manager-to-agent-operations-lead", to: "/roles/ai-product-manager" },
+];
 
 /** Milliseconds at which a route goes public (00:00 UTC on its publish date). */
 export function remappedRoutePublishTime(route: Pick<RemappedRoute, "publishAt">): number {
@@ -1109,8 +811,20 @@ export function isLinkableRemappedHref(href: string, now: Date = new Date()): bo
 /** Catalog entry for a route's destination title. Throws if the catalog is missing it (tests guard this). */
 export function getRemappedDestination(route: RemappedRoute): CareerMapTitle {
   const title = getCareerMapTitle(route.toTitleId);
-  if (!title) throw new Error(`REMAPPED_UNKNOWN_TITLE:${route.toTitleId}`);
+  // Retired ids resolve for old maps, but a route must name a live family directly.
+  if (!title || title.retired) throw new Error(`REMAPPED_UNKNOWN_TITLE:${route.toTitleId}`);
   return title;
+}
+
+/**
+ * The destination as employers post it: posted title, dated posting count,
+ * reach and barrier, from the career catalog. Read counts only after
+ * `await ensureLiveTitleCounts()` on the server page.
+ */
+export function getRemappedDestinationRole(route: RemappedRoute): CareerMapRoleDescription {
+  const role = describeCareerMapRole({ titleId: route.toTitleId });
+  if (!role) throw new Error(`REMAPPED_UNKNOWN_TITLE:${route.toTitleId}`);
+  return role;
 }
 
 /** Other catalog titles on the destination's line, for the route map. */
@@ -1139,6 +853,6 @@ export function formatRemappedDate(publishAt: string): string {
 
 /** One-line description used in metadata and JSON-LD. */
 export function describeRemappedRoute(route: RemappedRoute): string {
-  const destination = getRemappedDestination(route);
-  return `${route.fromTitle} to ${destination.title}: the skills that carry over, the gaps to close, and a first project you can finish in a week.`;
+  const destination = getRemappedDestinationRole(route);
+  return `${route.fromTitle} to ${destination.postedTitle}: the skills that carry over, the gaps to close, and a first project you can finish in a week.`;
 }

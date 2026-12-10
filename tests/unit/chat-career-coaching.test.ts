@@ -64,7 +64,8 @@ describe("Career Map coach context", () => {
     expect(coach.grounded).toBe(true);
     expect(coach.primaryRole).toEqual({ title: "AI Product Manager", fit: "strong match" });
     expect(coach.alternates).toHaveLength(3);
-    expect(coach.alternates[0]).toEqual({ title: "Agent Operations Lead", fit: "good match" });
+    // Retired ids (stored before 2026-12-10) show the live family that replaced them.
+    expect(coach.alternates[0]).toEqual({ title: "AI Specialist", fit: "good match" });
     expect(coach.alternates[2].fit).toBeNull();
     // whatCounted + translation evidence, de-duplicated (the checklist line appears in both).
     expect(coach.resumeLines).toEqual([
@@ -83,7 +84,7 @@ describe("Career Map coach context", () => {
     const block = buildCoachGroundingBlock(coach);
     expect(block).toContain("Background: Claims Supervisor (Insurance), 11 years");
     expect(block).toContain("Primary target AI role: AI Product Manager (strong match)");
-    expect(block).toContain("Alternate roles: Agent Operations Lead (good match); Model Evaluator (stretch match); ");
+    expect(block).toContain("Alternate roles: AI Specialist (good match); AI Trainer (stretch match); ");
     expect(block).toContain('R1. "led a team of 9 adjusters through a new claims platform rollout"');
     expect(block).toContain("Audited adjuster files → Writing eval test cases");
     expect(block).toContain("G1. Has not measured model output quality yet — close with: Build a 20-case eval set from past claims");

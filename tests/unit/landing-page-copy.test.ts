@@ -5,15 +5,17 @@ import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/serv
 import { describe, expect, test, vi } from "vitest";
 
 import { LandingPage, type LandingPageProps } from "@/components/landing/landing-page";
-import { LANDING_FAQS, LANDING_META_TITLE, LANDING_STATS } from "@/components/landing/landing-content";
+import { LANDING_EXAMPLE, LANDING_FAQS, LANDING_META_TITLE, LANDING_STATS } from "@/components/landing/landing-content";
+import { landingCatalogFacts, landingCatalogSentence } from "@/components/landing/landing-catalog-stat";
+import { CAREER_MAP_ROLE_COUNT, COUNTS_SNAPSHOT, EXAMPLE_CAREER_MAP, LEGACY_CAREER_MAP_TITLES, describeCareerMapRole } from "@aitutor/shared";
 
 vi.stubGlobal("React", React);
 
 const homePagePath = path.resolve(process.cwd(), "apps/web/app/page.tsx");
 
 const routes = [
-  { slug: "qa-tester-to-model-evaluator", fromTitle: "QA Tester", toTitle: "Model Evaluator" },
-  { slug: "game-designer-to-ai-environment-designer", fromTitle: "Game Designer", toTitle: "AI Environment Designer" },
+  { slug: "qa-tester-to-ai-trainer", fromTitle: "QA Tester", toTitle: "AI Trainer" },
+  { slug: "producer-to-ai-product-manager", fromTitle: "Producer", toTitle: "AI Product Manager" },
 ];
 const guides = [
   { slug: "career-mapping-transferable-skills", title: "Career mapping guide", description: "Map your work.", category: "Career Proof", readingTime: "6 min read" },
@@ -41,7 +43,7 @@ describe("landing page copy", () => {
     expect(body).toContain("For experienced professionals moving into AI-era work");
     expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
     expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
-    expect(body).toContain("Paste your résumé for a free Career Map: 4 matched AI-era roles with quoted résumé lines and LinkedIn/Indeed search strings.");
+    expect(body).toContain("Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title.");
     expect(body).toContain("Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.");
     expect(body).toContain("What did you do before?");
     expect(body).toContain("Remap my résumé — free");
@@ -87,7 +89,9 @@ describe("landing page copy", () => {
     expect(pricingBody).toContain("90-Day Career Switch");
     expect(pricingBody).toContain("$99");
     expect(pricingBody).toContain("one-time · no subscription · 7-day money-back guarantee");
-    expect(pricingBody).toContain("Get 90-Day Access — $99");
+    expect(pricingBody).toContain("Get the 90-Day Career Switch — $99");
+    expect(pricingBody).not.toContain("90-Day Access");
+    expect(pricingBody).not.toContain("90-Day Pass");
     expect(pricingBody).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
     expect(pricingBody).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
     expect(pricingBody).toContain("Verified skill badges anyone can check — add them to LinkedIn");
@@ -100,12 +104,21 @@ describe("landing page copy", () => {
     expect(pricingBody).not.toContain("299");
   });
 
-  test("shows exactly the three sourced statistics, each with its source", () => {
+  test("shows the two sourced statistics and the catalog line computed from the job-title catalog", () => {
     const body = text(render());
-    expect(LANDING_STATS.map((stat) => stat.value)).toEqual(["1 in 3", "170M", "62%"]);
+    expect(LANDING_STATS.map((stat) => stat.value)).toEqual(["1 in 3", "62%"]);
     expect(body).toContain("1 in 3 U.S. game workers surveyed were laid off in the last two years. Source: GDC State of the Game Industry 2026");
-    expect(body).toContain("170M new jobs are expected worldwide by 2030. Source: World Economic Forum, Future of Jobs Report 2025");
     expect(body).toContain("62% average pay premium for workers with AI skills. Source: PwC 2026 Global AI Jobs Barometer");
+    const facts = landingCatalogFacts();
+    expect(facts.families).toBe(CAREER_MAP_ROLE_COUNT);
+    expect(facts.titles).toBeGreaterThan(facts.families);
+    expect(facts.checkedAt).toBe(COUNTS_SNAPSHOT.checkedAt);
+    const sentence = landingCatalogSentence(facts);
+    expect(sentence).toMatch(/^\d+ job titles tracked across \d+ role families, each checked against US postings on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/);
+    expect(sentence).toContain(`${facts.titles} job titles tracked across ${CAREER_MAP_ROLE_COUNT} role families`);
+    expect(body).toContain(sentence);
+    expect(body).not.toContain("170M");
+    expect(body).not.toContain("World Economic Forum");
   });
 
   test("makes no fabricated social proof or forbidden claims", () => {
@@ -133,7 +146,7 @@ describe("landing page copy", () => {
     }
     // Every percentage or large number on the page is one of the sourced stats or the price.
     const numbers = body.match(/\b\d[\d,.]*\s?(%|m\b|k\b)/g) ?? [];
-    const allowed = new Set(["62%", "170m", "12m", "90k"]);
+    const allowed = new Set(["62%", "12m", "90k"]);
     for (const value of numbers) expect(allowed.has(value.replace(/\s/g, "")), value).toBe(true);
     // No emoji.
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -142,7 +155,7 @@ describe("landing page copy", () => {
   test("labels Maya as an example wherever she appears", () => {
     const html = render();
     const body = text(html);
-    expect(body).toContain("Example: Maya, a game-studio marketing manager, remapped to Go-to-Market Engineer.");
+    expect(body).toContain("Example: Maya, a senior marketing manager at a game studio. Her top match is still posted as Marketing Manager");
     expect(body).toContain("Maya and her studio are fictional.");
     const example = html.slice(html.indexOf('data-testid="landing-example"'));
     expect(text(example.slice(0, 600))).toContain("Example");
@@ -175,5 +188,30 @@ describe("landing page copy", () => {
     expect(source).toContain("description: LANDING_META_DESCRIPTION");
     expect(source).not.toContain("GeminiStaticPage");
     expect(source).not.toContain("AI Upskilling for Working Professionals");
+  });
+
+  test("uses only real posted titles: no coined title anywhere on the page", () => {
+    const html = render();
+    const body = text(html);
+    for (const legacy of LEGACY_CAREER_MAP_TITLES) {
+      // A few legacy titles were real posted titles all along (AI Trainer, AI Product Manager, AI Engineer...).
+      if (describeCareerMapRole({ titleId: legacy.id })?.retired === false) continue;
+      expect(body, legacy.title).not.toContain(legacy.title);
+    }
+    expect(body).toContain("Her top match Marketing Manager");
+  });
+
+  test("Maya's example matches the shared example map", () => {
+    const primary = describeCareerMapRole(EXAMPLE_CAREER_MAP.primary);
+    expect(LANDING_EXAMPLE.newTitle).toBe(primary?.postedTitle);
+    expect(LANDING_EXAMPLE.rows.map((row) => row.before)).toEqual(EXAMPLE_CAREER_MAP.translations.slice(0, 3).map((row) => row.before));
+    expect(LANDING_EXAMPLE.rows.map((row) => row.now)).toEqual(EXAMPLE_CAREER_MAP.translations.slice(0, 3).map((row) => row.now));
+  });
+
+  test("footer links to the job-title index and free tools; news promise is field-only", () => {
+    const html = render();
+    expect(html).toMatch(/<a href="\/roles"[^>]*>Job-title index<\/a>/);
+    expect(html).toMatch(/<a href="\/tools"[^>]*>Free tools<\/a>/);
+    expect(text(html).toLowerCase()).not.toContain("170m new jobs");
   });
 });

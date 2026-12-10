@@ -1,4 +1,4 @@
-import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_TITLES, type CareerMapSource } from "@aitutor/shared";
+import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_ROLE_COUNT, type CareerMapSource } from "@aitutor/shared";
 
 /**
  * Pure helpers for the /map input flow and the map result page: input
@@ -120,7 +120,7 @@ export function careerMapProgressStepStates(
 
 export const CAREER_MAP_PROGRESS_STAGES: ReadonlyArray<{ afterSeconds: number; message: string }> = [
   { afterSeconds: 0, message: "Reading what you did, line by line…" },
-  { afterSeconds: 4, message: `Mapping ${CAREER_MAP_TITLES.length} AI-era titles…` },
+  { afterSeconds: 4, message: `Mapping ${CAREER_MAP_ROLE_COUNT} posted job titles…` },
   { afterSeconds: 10, message: "Drafting your proof plan…" },
   { afterSeconds: 18, message: "Checking every translation against your own words…" },
   { afterSeconds: 30, message: "Still working. A translation that did not match your text gets redone, which adds time." },
@@ -387,6 +387,17 @@ export function careerMapSourceWords(source: CareerMapSource | null | undefined)
     /** Heading over the gaps. */
     gapsHeading: resume ? "What your résumé doesn't show yet" : "What you wrote doesn't show yet",
   };
+}
+
+/**
+ * "Backed by 2 lines of what you wrote". Pass the quotes that are actually
+ * listed under the chip so the number and the list always agree. Repeated
+ * quotes count once; no quotes means no chip (null).
+ */
+export function careerMapEvidenceLabel(quotes: readonly string[], noun: string): string | null {
+  const count = new Set(quotes.map((quote) => quote.trim()).filter(Boolean)).size;
+  if (count === 0) return null;
+  return `Backed by ${count} ${count === 1 ? "line" : "lines"} of ${noun}`;
 }
 
 /** Label of the right-hand column on a person's own map: where the work can go, not what they do now. */

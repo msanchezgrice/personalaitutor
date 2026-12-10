@@ -1,4 +1,5 @@
-import { CAREER_MAP_FIT_LABELS, getCareerMapTitle } from "@aitutor/shared";
+import { CAREER_MAP_FIT_LABELS } from "@aitutor/shared";
+import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import { RouteStrip } from "@/components/remap/translation-list";
 import type { YourRouteCardData } from "@/components/dashboard/route-data";
 import { pickNextProofStep } from "@/components/dashboard/route-pieces";
@@ -52,7 +53,8 @@ function WithoutMap() {
 function WithMap({ data }: { data: YourRouteCardData }) {
   if (data.map.status !== "ok") return null;
   const { map } = data.map.value;
-  const newTitle = getCareerMapTitle(map.primary.titleId)?.title ?? map.primary.titleId;
+  // The posted title; old maps with retired ids resolve too. Never a raw id.
+  const newTitle = careerMapPrimaryTitle(map);
   const next = data.statuses ? pickNextProofStep(data.statuses) : { kind: "unknown" as const };
 
   return (
@@ -61,7 +63,7 @@ function WithMap({ data }: { data: YourRouteCardData }) {
         <p id="your-route-title" className="rm-kicker">
           Your route
         </p>
-        <RouteStrip fromTitle={map.person.previousTitle} toTitle={newTitle} />
+        {newTitle ? <RouteStrip fromTitle={map.person.previousTitle} toTitle={newTitle} /> : null}
         <div className={styles.chips}>
           <span className="rm-chip rm-chip--green">{CAREER_MAP_FIT_LABELS[map.primary.fit]}</span>
         </div>

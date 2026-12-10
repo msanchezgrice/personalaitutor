@@ -186,7 +186,8 @@ describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () =
     const monthlyIdx = html.indexOf("Monthly");
     expect(passIdx).toBeGreaterThan(-1);
     expect(passIdx).toBeLessThan(monthlyIdx);
-    expect(html).toContain("Get 90-Day Access — $99");
+    expect(html).toContain("Get the 90-Day Career Switch — $99");
+    expect(html).not.toContain("90-Day Access");
     expect(html).toContain("Your dashboard is ready.");
     expect(html).toContain("Prefer annual? $299/year with a 7-day trial");
   });
@@ -196,7 +197,8 @@ describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () =
       createElement(BillingGateOverlay, { billingStatus: "expired", existingPlanType: "career_switch_90d" }),
     );
     expect(html).toContain("Your 90-Day Career Switch pass has ended.");
-    expect(html).toContain("Buy Another 90-Day Pass — $99");
+    expect(html).toContain("Buy another 90-Day Career Switch — $99");
+    expect(html).not.toContain("90-Day Pass");
     expect(html).toContain("Your earned verified skill badges stay verifiable permanently");
   });
 });

@@ -169,11 +169,11 @@ export const aiCareerGuideArticles: LearnArticle[] = [
           "Most office jobs now have an AI-era version that keeps the domain knowledge and changes the tools. The person who knows the work is the one best placed to run the AI that does parts of it.",
         ],
         bullets: [
-          "QA tester to [Model Evaluator](/remapped/qa-tester-to-model-evaluator): writing the test cases that show where AI is wrong.",
+          "QA tester to [AI Trainer](/remapped/qa-tester-to-ai-trainer): writing the test cases and grades that show where AI is wrong.",
           "Recruiter to [AI Trainer](/remapped/recruiter-to-ai-trainer): teaching models a domain by writing and grading examples.",
-          "Support lead to [AI Support Operations Lead](/remapped/support-lead-to-ai-support-operations-lead): AI answers first, people handle the rest.",
-          "Paralegal to [Legal AI Operations Specialist](/remapped/paralegal-to-legal-ai-operations-specialist): AI-assisted review with checks a lawyer signs off.",
-          "Financial analyst to [Finance Automation Analyst](/remapped/financial-analyst-to-finance-automation-analyst): automating the close and auditing the output.",
+          "Support lead to [Support Operations Specialist](/remapped/support-lead-to-support-operations-specialist): running the tools, rules and checks behind a support team, AI included.",
+          "Paralegals keep the [Paralegal](/roles/paralegal) title: the work now includes AI-assisted review, with checks a lawyer signs off.",
+          "Financial analyst to [Financial Systems Analyst](/remapped/financial-analyst-to-financial-systems-analyst): running the finance software and checking what it produces.",
         ],
       },
       {
@@ -198,7 +198,7 @@ export const aiCareerGuideArticles: LearnArticle[] = [
     faq: [
       { question: "Which jobs will AI not replace?", answer: "Jobs built on hands-on work, accountable judgment, trusted relationships or setting the standard for what good looks like hold up best. Even there, AI changes the tasks, so the people who learn to direct it keep the advantage." },
       { question: "Will AI take my job?", answer: "More likely it will take some of your tasks. What happens next depends on whether you move toward the parts that need you and learn to run the AI doing the rest. Mapping your tasks is the first step." },
-      { question: "What jobs are growing because of AI?", answer: "Roles that build, test and run AI systems inside a business: model evaluators, AI trainers, AI operations leads, automation specialists and AI product managers. Most of them value domain experience as much as technical skill." },
+      { question: "What jobs are growing because of AI?", answer: "Roles that build, test and run AI systems inside a business: AI trainers, AI specialists, automation specialists and AI product managers. Most of them value domain experience as much as technical skill." },
       { question: "Should I retrain for a completely new career?", answer: "Usually not first. Your domain knowledge is what makes you useful next to AI. Map your current job to its AI-era version before starting over from zero." },
     ],
     relatedSlugs: ["how-to-get-into-ai-without-a-degree", "how-to-become-an-ai-trainer", "ai-skills-for-resume"],
@@ -239,10 +239,9 @@ export const aiCareerGuideArticles: LearnArticle[] = [
             type: "table",
             columns: ["Role", "What you do", "Background that fits", "Code needed"],
             rows: [
-              ["Model Evaluator", "Write tests and grading rules for AI output", "QA, editing, compliance", "Little to none"],
-              ["AI Trainer", "Write and grade examples in your field", "Any expert field", "None"],
-              ["AI Operations Lead", "Move a team's repeated work onto AI workflows", "Operations, project management", "No-code tools"],
-              ["AI Automation Specialist", "Build and maintain no-code automations", "Ops, admin, marketing ops", "Low-code"],
+              ["AI Trainer", "Write, grade and correct AI answers in your field, often against a written rubric", "QA, editing, compliance or any expert field", "None"],
+              ["AI Specialist", "Set up AI tools for a team's daily work and support the people using them", "Operations, project management", "No-code tools"],
+              ["Automation Specialist", "Build and maintain the automations that move work between systems", "Ops, admin, marketing ops", "Low-code"],
               ["AI Product Manager", "Decide what an AI feature does and when it ships", "Product, design, research", "Reading level"],
               ["AI Engineer", "Build features on top of models", "Any, with programming practice", "Yes"],
             ],

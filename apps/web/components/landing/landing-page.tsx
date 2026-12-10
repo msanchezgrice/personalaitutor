@@ -2,6 +2,7 @@ import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { TranslationList } from "@/components/remap/translation-list";
 import { HeroForm } from "./hero-form";
+import { landingCatalogStat } from "./landing-catalog-stat";
 import { HeroNetworkMap } from "./hero-network-map";
 import { LaunchFilm } from "./launch-film";
 import { PricingPlans } from "./pricing-plans";
@@ -43,6 +44,8 @@ function ExampleChip() {
 }
 
 export function LandingPage({ signedIn }: LandingPageProps) {
+  // The catalog line is computed from the job-title catalog on every render.
+  const stats = [LANDING_STATS[0], landingCatalogStat(), ...LANDING_STATS.slice(1)];
   return (
     <div className={`rm ${styles.page}`} data-testid="landing-page" data-landing="remap">
       <RemapSiteHeader signedIn={signedIn} />
@@ -90,7 +93,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
               {LANDING_GAP_HEADING}
             </h2>
             <div className={styles.stats}>
-              {LANDING_STATS.map((stat) => (
+              {stats.map((stat) => (
                 <figure key={stat.value} className={`${styles.stat} ${STAT_TONE_CLASS[stat.tone]}`}>
                   <div className={styles.statValue}>{stat.value}</div>
                   <p className={styles.statLabel}>{stat.label}</p>

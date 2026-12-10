@@ -19,7 +19,7 @@ import { BUILD_LOG_NOTES_MAX_CHARS, BUILD_LOG_NOTES_MIN_CHARS } from "@/lib/buil
 export { BUILD_LOG_NOTES_MAX_CHARS, BUILD_LOG_NOTES_MIN_CHARS };
 
 export type BuildLogDraftContext = {
-  /** The learner's new title from their career map, e.g. "Go-to-Market Engineer". */
+  /** The learner's title from their career map, as employers post it, e.g. "Marketing Manager". */
   newTitle?: string | null;
   /** The previous job title, for framing only. */
   previousTitle?: string | null;

@@ -89,7 +89,8 @@ describe("career map input validation", () => {
 describe("career map progress copy", () => {
   test("messages advance with elapsed time and never show a percentage", () => {
     expect(careerMapProgressMessage(0)).toBe(CAREER_MAP_PROGRESS_STAGES[0].message);
-    expect(careerMapProgressMessage(6)).toContain(`${CAREER_MAP_TITLES.length} AI-era titles`);
+    // One number, read from the catalog (live offerable role families).
+    expect(careerMapProgressMessage(6)).toContain(`${CAREER_MAP_TITLES.length} posted job titles`);
     expect(careerMapProgressMessage(12)).toContain("proof plan");
     expect(careerMapProgressMessage(20)).toContain("your own words");
     expect(careerMapProgressMessage(500)).toBe(CAREER_MAP_PROGRESS_STAGES[CAREER_MAP_PROGRESS_STAGES.length - 1].message);

@@ -1,9 +1,11 @@
-import { CAREER_MAP_FIT_LABELS, getCareerMapTitle } from "@aitutor/shared";
+import { CAREER_MAP_FIT_LABELS, describeCareerMapRoles } from "@aitutor/shared";
 import { RouteMap } from "@/components/remap/route-map";
 import { TranslationList } from "@/components/remap/translation-list";
+import { ResumeUpdateIntro, hasResumeUpdate } from "@/components/remap/resume-update";
+import { RoleAboutLink, RoleCount, RoleDetails, RoleLabels, RoleSearch } from "@/components/career-map/role-facts";
 import { RouteCopyLink } from "@/components/dashboard/route-copy-link";
 import type { LearnerCareerMap } from "@/components/dashboard/route-data";
-import { CAREER_MAP_DESTINATION_LABEL, careerMapSourceWords } from "@/components/career-map/input-helpers";
+import { CAREER_MAP_DESTINATION_LABEL, careerMapEvidenceLabel, careerMapSourceWords } from "@/components/career-map/input-helpers";
 import {
   PROOF_PIECES,
   PROOF_PIECE_STATE_LABELS,
@@ -16,7 +18,9 @@ import styles from "@/components/dashboard/route-dashboard.module.css";
 /**
  * The learner's latest career map inside the dashboard (/dashboard/map).
  * Mirrors the public result page (CareerMap.dc.html) and turns the proof plan
- * into three steps that open the matching Proof Studio editors.
+ * into three steps that open the matching Proof Studio editors. Titles come
+ * from describeCareerMapRoles, so old maps with retired ids show the real
+ * posted title (and a short note), never a raw id.
  */
 
 function formatDate(iso: string) {
@@ -32,15 +36,17 @@ export function mapSharePath(token: string) {
 export function RouteCareerMapView({ value, statuses = null }: { value: LearnerCareerMap; statuses?: ProofStatuses | null }) {
   const { map, token, createdAt, source } = value;
   const words = careerMapSourceWords(source);
-  const primary = getCareerMapTitle(map.primary.titleId);
-  const newTitle = primary?.title ?? map.primary.titleId;
-  const alternates = map.alternates.map((entry) => ({
-    title: getCareerMapTitle(entry.titleId)?.title ?? entry.titleId,
-    reason: entry.reason,
-  }));
+  const roles = describeCareerMapRoles(map);
+  const primary = roles.primary;
+  const newTitle = primary?.postedTitle ?? null;
+  const alternates = (map.alternates ?? []).flatMap((entry) => {
+    const role = roles.alternates.find((candidate) => candidate.titleId === entry.titleId);
+    return role ? [{ role, reason: entry.reason }] : [];
+  });
   const drawn = formatDate(createdAt);
   const sharePath = mapSharePath(token);
-  const evidenceCount = map.translations.length;
+  // Counts the quotes the translation list below shows (evidence, or the "before" line when a row has none).
+  const evidenceLabel = careerMapEvidenceLabel(map.translations.map((row) => row.evidence || row.before), words.noun);
   const plan: Record<ProofPieceKey, { heading: string; summary: string }> = {
     site: { heading: map.proofPlan.site.headline, summary: map.proofPlan.site.summary },
     model: { heading: `${map.proofPlan.model.name}, tuned on your ${map.proofPlan.model.sampleType}`, summary: map.proofPlan.model.summary },
@@ -53,36 +59,52 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
         <p className="rm-kicker rm-kicker--muted">
           Your career map{drawn ? ` · drawn ${drawn}` : ""}
         </p>
-        <h1 id="dashboard-map-title" className="rm-h1" style={{ fontSize: "clamp(2rem, 4.4vw, 3.25rem)" }}>
-          Your new title: <span className="rm-accent">{newTitle}</span>
+        <h1 id="dashboard-map-title" className="rm-h1" style={{ fontSize: "clamp(2rem, 4.4vw, 3.25rem)", overflowWrap: "anywhere" }}>
+          {newTitle ? (
+            <>
+              Your top match: <span className="rm-accent">{newTitle}</span>
+            </>
+          ) : (
+            "Your career map"
+          )}
         </h1>
         <p className="rm-lede">{map.primary.summary}</p>
         <div className={styles.chips}>
           <span className="rm-chip rm-chip--green">{CAREER_MAP_FIT_LABELS[map.primary.fit]}</span>
-          <span className="rm-chip">
-            Backed by {evidenceCount} {evidenceCount === 1 ? "line" : "lines"} of {words.noun}
-          </span>
+          {evidenceLabel ? <span className="rm-chip">{evidenceLabel}</span> : null}
         </div>
+        {primary ? (
+          <div className={styles.section} data-testid="dashboard-map-primary-facts">
+            <RoleLabels role={primary} />
+            <RoleCount role={primary} showMethod={Boolean(primary.count)} />
+            <RoleSearch role={primary} showNote />
+            <RoleDetails role={primary} />
+            <RoleAboutLink role={primary} />
+          </div>
+        ) : null}
       </section>
 
-      <section aria-label="Route map" className={`rm-card rm-card--raised ${styles.routeCard}`}>
-        <RouteMap
-          fromTitle={map.person.previousTitle}
-          fromField={map.person.previousField}
-          toTitle={newTitle}
-          toLineId={primary?.line ?? "growth"}
-          alternates={alternates.map((entry) => entry.title)}
-        />
-      </section>
+      {newTitle ? (
+        <section aria-label="Route map" className={`rm-card rm-card--raised ${styles.routeCard}`}>
+          <RouteMap
+            fromTitle={map.person.previousTitle}
+            fromField={map.person.previousField}
+            toTitle={newTitle}
+            toLineId={primary?.line ?? "growth"}
+            alternates={alternates.map((entry) => entry.role.postedTitle)}
+          />
+        </section>
+      ) : null}
 
       <section className={styles.section} aria-labelledby="dashboard-map-translations">
         <h2 id="dashboard-map-translations" className="rm-h2" style={{ fontSize: "2rem" }}>
           What you did, translated
         </h2>
         <p className="rm-p">
-          Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the AI-era skill that work can grow into, not
+          Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the skill that work can grow into, not
           something you already do. If a translation looks wrong, it probably is: change it on your site.
         </p>
+        <ResumeUpdateIntro show={map.translations.some(hasResumeUpdate)} />
         <div className="rm-card" style={{ paddingBlock: 8 }}>
           <TranslationList
             beforeLabel={words.fromLabel}
@@ -92,6 +114,9 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
               evidence: row.evidence,
               now: row.now,
               explanation: row.explanation,
+              postedAs: row.postedAs,
+              updatedBullet: row.updatedBullet,
+              expectedTool: row.expectedTool,
             }))}
           />
         </div>
@@ -99,12 +124,17 @@ export function RouteCareerMapView({ value, statuses = null }: { value: LearnerC
 
       <section className={`rm-card ${styles.split}`} aria-label="Alternates and gaps">
         <div className={styles.section}>
-          <h2 className="rm-h3">Two other stops on your line</h2>
+          <h2 className="rm-h3">{alternates.length === 1 ? "One other title that fits" : "Other titles that fit"}</h2>
           <ul className={styles.list}>
-            {alternates.map((entry) => (
-              <li key={entry.title}>
-                <h3 className="rm-h4">{entry.title}</h3>
-                <p className="rm-p">{entry.reason}</p>
+            {alternates.map(({ role, reason }, index) => (
+              <li key={`${role.titleId}-${index}`} className={styles.section} data-testid="dashboard-map-alternate">
+                <h3 className="rm-h4" style={{ overflowWrap: "anywhere" }}>{role.postedTitle}</h3>
+                <RoleLabels role={role} />
+                <RoleCount role={role} showMethod={!primary?.count && index === alternates.findIndex((alt) => alt.role.count)} />
+                <RoleSearch role={role} />
+                <p className="rm-p">{reason}</p>
+                <RoleDetails role={role} />
+                <RoleAboutLink role={role} />
               </li>
             ))}
           </ul>
@@ -184,7 +214,7 @@ export function RouteCareerMapEmpty() {
           You don&apos;t have a career map yet
         </h1>
         <p className="rm-lede">
-          A career map takes what you did before, from your résumé or a description of your last job, and maps it to one AI-era job title. Every skill on it is backed by a line you wrote, and it ends with a three-step plan to prove the new title in public.
+          A career map takes what you did before, from your résumé or a description of your last job, and maps it to job titles employers post. Every skill on it is backed by a line you wrote, and it ends with a three-step plan to prove the new title in public.
         </p>
         <div className={styles.actions}>
           <a href="/map" className="rm-btn rm-btn--primary" data-testid="dashboard-map-draw">

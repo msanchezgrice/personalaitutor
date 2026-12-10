@@ -1,9 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
-import { ALL_CAREER_MAP_TITLES } from "@aitutor/shared";
+import { CAREER_MAP_FIELD_COUNT, CAREER_MAP_ROLE_COUNT } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
+import { CAREER_MAP_OFFER_CTA } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF, isModelLabFrom } from "@/lib/model-lab/intent";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
@@ -69,7 +70,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
                 Ready to build hands-on AI proof? The map picks the workflows worth building for your new title, and your result links straight to Career Builder. Already know what to build?{" "}
                 <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
-                  {signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
+                  {signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA}
                 </a>
                 .
               </p>
@@ -78,7 +79,10 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
           <div className={styles.inputPanel}>
             <CareerMapInput from={from} startWithUpload={startWithUpload} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
-              What we store and who sees it: <a href="/privacy#career-map">Privacy Policy</a>
+              What we store and who sees it:{" "}
+              <a href="/privacy#career-map" className={styles.privacyLink}>
+                Privacy Policy
+              </a>
             </p>
           </div>
           <div className={styles.inputSteps}>
@@ -89,7 +93,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                 </span>
                 <span>
                   <span className={styles.stepTitle}>4 matched AI-era roles</span>
-                  One strongest match from {ALL_CAREER_MAP_TITLES.length} AI-era roles across 12 industries and three alternate paths, each with suggested LinkedIn and Indeed search strings.
+                  One strongest match from {CAREER_MAP_ROLE_COUNT} job titles employers post, across {CAREER_MAP_FIELD_COUNT} fields, and three alternate paths, each with LinkedIn and Indeed searches for the exact title.
                 </span>
               </li>
               <li className={styles.step}>

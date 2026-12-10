@@ -5,6 +5,7 @@ import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-ma
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
+import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME } from "@/lib/career-map/constants";
 import { getAuthSeed } from "@/lib/auth";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
@@ -90,7 +91,7 @@ export default async function TrainYourOwnModelPage() {
   const signedIn = Boolean(seed?.userId);
   const paid = LANDING_PRICING.paid;
   const trialHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  const trialLabel = signedIn ? "Open Career Builder" : "Get 90-Day Access — $99";
+  const trialLabel = signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA;
 
   return (
     <div className="rm" data-testid="train-model-landing">
@@ -98,7 +99,7 @@ export default async function TrainYourOwnModelPage() {
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: trialHref, label: signedIn ? "Open studio" : "Get 90-Day Access", testId: "cta-train-model-nav" }}
+        primaryAction={{ href: trialHref, label: signedIn ? "Open studio" : CAREER_MAP_OFFER_NAME, testId: "cta-train-model-nav" }}
       />
       <main>
         <section className="rm-section">
