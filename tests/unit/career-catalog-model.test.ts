@@ -47,7 +47,7 @@ describe("catalog shape", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect([...LIVE_FAMILY_IDS]).toEqual(ids);
-    expect(CAREER_ROLE_FAMILIES.length).toBe(133);
+    expect(CAREER_ROLE_FAMILIES.length).toBe(137);
   });
 
   test("every family uses a known field, line and learning path", () => {

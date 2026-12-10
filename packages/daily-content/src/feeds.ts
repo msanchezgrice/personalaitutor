@@ -73,7 +73,8 @@ export const FEEDS: FeedSource[] = [
   // ── Marketing / Product / Founder vertical signal ──
   { source: "Marketing AI Institute", url: "https://www.marketingaiinstitute.com/blog/rss.xml", tier: "indie", fields: ["marketing"] },
   { source: "Lenny's Newsletter", url: "https://www.lennysnewsletter.com/feed", tier: "indie", fields: ["product"] },
-  { source: "Search Engine Land", url: "https://searchengineland.com/feed", tier: "press", fields: ["marketing"] },
+  // Search Engine Land (searchengineland.com/feed) answered 403 to this fetcher on 2026-12-10; replaced by its sister desk.
+  { source: "Search Engine Roundtable", url: "https://www.seroundtable.com/index.rdf", tier: "press", fields: ["marketing"] },
   { source: "Social Media Today", url: "https://www.socialmediatoday.com/feeds/news/", tier: "press", fields: ["marketing"] },
   { source: "Product Hunt", url: "https://www.producthunt.com/feed", tier: "indie" },
 ];
@@ -111,9 +112,13 @@ export const FIELD_FEEDS: FeedSource[] = [
   { source: "MarTech", url: "https://martech.org/feed/", tier: "press", fields: ["marketing"] },
   { source: "Search Engine Journal", url: "https://www.searchenginejournal.com/feed/", tier: "press", fields: ["marketing"] },
 
-  // ── sales (short: no sales trade desk with a working feed was found) ──
+  // ── sales ── (re-checked 2026-12-10 with the engine's user agent and parser)
+  { source: "Sales & Marketing Management", url: "https://salesandmarketing.com/feed/", tier: "press", fields: ["sales"] },
+  { source: "Entrepreneur (sales)", url: "https://www.entrepreneur.com/topic/sales.rss", tier: "press", fields: ["sales"] },
   { source: "SaaStr", url: "https://www.saastr.com/feed/", tier: "indie", fields: ["sales"] },
-  // Vendor blog (HubSpot). Kept because sales has no other working feed; lowest tier.
+  // Sales training firm's blog (Sales Gravy); lowest tier.
+  { source: "Sales Gravy", url: "https://salesgravy.com/feed/", tier: "indie", fields: ["sales"] },
+  // Vendor blog (HubSpot); lowest tier.
   { source: "HubSpot Sales Blog", url: "https://blog.hubspot.com/sales/rss.xml", tier: "indie", fields: ["sales"] },
 
   // ── customer ──

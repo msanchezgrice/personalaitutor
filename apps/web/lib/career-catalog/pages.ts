@@ -708,6 +708,10 @@ export const CAREERS_AFTER_ORIGINS: readonly CareersAfterOrigin[] = [
   { slug: "store-manager", label: "retail store manager", plural: "retail store managers", backgrounds: ["Store Manager"] },
   { slug: "journalist-editor", label: "journalist or editor", plural: "journalists and editors", backgrounds: ["Journalist", "Editor"] },
   { slug: "project-coordinator", label: "project coordinator", plural: "project coordinators", backgrounds: ["Project Coordinator"] },
+  { slug: "cashier", label: "cashier", plural: "cashiers", backgrounds: ["Cashier"] },
+  { slug: "retail-sales-associate", label: "retail sales associate", plural: "retail sales associates", backgrounds: ["Retail Sales Associate", "Sales Associate"] },
+  { slug: "warehouse-associate", label: "warehouse associate", plural: "warehouse associates", backgrounds: ["Warehouse Associate"] },
+  { slug: "delivery-driver", label: "delivery driver", plural: "delivery drivers", backgrounds: ["Delivery Driver"] },
 ];
 
 /** A careers-after page is generated only when at least this many families list the origin. */

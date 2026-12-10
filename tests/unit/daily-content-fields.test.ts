@@ -142,14 +142,23 @@ describe("field categories from the catalog", () => {
 });
 
 describe("field feeds", () => {
-  test("each field has at least 2 tagged working feeds; sales is the known short field", () => {
-    const shortFields: string[] = [];
+  test("every field has at least 3 tagged feeds, and sales has at least 4", () => {
     for (const field of CAREER_FIELDS) {
-      const count = feedsTaggedForField(field.id).length;
-      expect(count, field.id).toBeGreaterThanOrEqual(2);
-      if (count < 3) shortFields.push(field.id);
+      expect(feedsTaggedForField(field.id).length, field.id).toBeGreaterThanOrEqual(3);
     }
-    expect(shortFields).toEqual(["sales"]);
+    expect(feedsTaggedForField("sales").length).toBeGreaterThanOrEqual(4);
+  });
+
+  test("a field's feeds have no duplicate URLs, and every feed has a source name", () => {
+    for (const field of CAREER_FIELDS) {
+      const urls = feedsTaggedForField(field.id).map((feed) => feed.url);
+      expect(new Set(urls).size, field.id).toBe(urls.length);
+    }
+    for (const feed of allFeeds()) expect(feed.source.trim().length, feed.url).toBeGreaterThan(0);
+  });
+
+  test("feeds that answered 403 to the briefing fetcher are not configured", () => {
+    expect(allFeeds().map((feed) => feed.url)).not.toContain("https://searchengineland.com/feed");
   });
 
   test("field feeds use the existing four trust tiers, https, and no duplicate URLs anywhere", () => {

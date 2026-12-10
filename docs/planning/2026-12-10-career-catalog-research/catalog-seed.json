@@ -1345,6 +1345,82 @@
    ]
   },
   {
+   "id": "warehouse-associate",
+   "field": "supply-chain",
+   "headline": "Warehouse Associate",
+   "headlinePostings30d": 5182,
+   "alsoPostedAs": [
+    {
+     "title": "Material Handler",
+     "postings30d": 3694
+    },
+    {
+     "title": "Forklift Operator",
+     "postings30d": 2490
+    },
+    {
+     "title": "Fulfillment Associate",
+     "postings30d": 869
+    },
+    {
+     "title": "Warehouse Worker",
+     "postings30d": 852
+    },
+    {
+     "title": "Warehouse Clerk",
+     "postings30d": 372
+    },
+    {
+     "title": "Order Picker",
+     "postings30d": 247
+    },
+    {
+     "title": "Package Handler",
+     "postings30d": 193
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "delivery-driver",
+   "field": "supply-chain",
+   "headline": "Delivery Driver",
+   "headlinePostings30d": 11420,
+   "alsoPostedAs": [
+    {
+     "title": "Route Driver",
+     "postings30d": 1033
+    },
+    {
+     "title": "Courier",
+     "postings30d": 916
+    },
+    {
+     "title": "Van Driver",
+     "postings30d": 716
+    },
+    {
+     "title": "Delivery Associate",
+     "postings30d": 459
+    },
+    {
+     "title": "Box Truck Driver",
+     "postings30d": 324
+    },
+    {
+     "title": "Route Sales Driver",
+     "postings30d": 187
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
    "id": "accountant",
    "field": "finance",
    "headline": "Accountant",
@@ -2975,6 +3051,82 @@
    "reach": "open",
    "baseFamily": null,
    "legacyIds": []
+  },
+  {
+   "id": "cashier",
+   "field": "retail",
+   "headline": "Cashier",
+   "headlinePostings30d": 10562,
+   "alsoPostedAs": [
+    {
+     "title": "Checkout Associate",
+     "postings30d": 2120
+    },
+    {
+     "title": "Retail Cashier",
+     "postings30d": 745
+    },
+    {
+     "title": "Cashier Associate",
+     "postings30d": 641
+    },
+    {
+     "title": "Front End Associate",
+     "postings30d": 413
+    },
+    {
+     "title": "Head Cashier",
+     "postings30d": 275
+    },
+    {
+     "title": "Customer Service Cashier",
+     "postings30d": 228
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
+  },
+  {
+   "id": "retail-sales-associate",
+   "field": "retail",
+   "headline": "Sales Associate",
+   "headlinePostings30d": 30529,
+   "alsoPostedAs": [
+    {
+     "title": "Retail Associate",
+     "postings30d": 16187
+    },
+    {
+     "title": "Retail Sales Associate",
+     "postings30d": 12145
+    },
+    {
+     "title": "Store Associate",
+     "postings30d": 4478
+    },
+    {
+     "title": "Retail Sales Consultant",
+     "postings30d": 1121
+    },
+    {
+     "title": "Key Holder",
+     "postings30d": 1080
+    },
+    {
+     "title": "Retail Sales Specialist",
+     "postings30d": 516
+    },
+    {
+     "title": "Sales Floor Associate",
+     "postings30d": 275
+    }
+   ],
+   "kind": "reshaped",
+   "reach": "open",
+   "baseFamily": null,
+   "legacyIds": []
   }
  ],
  "counts": {
@@ -3719,7 +3871,7 @@
   "Lineworker": 26,
   "Truck Driver": 6253,
   "CDL Driver": 11297,
-  "Delivery Driver": 11350,
+  "Delivery Driver": 11420,
   "Substation Technician": 40,
   "Commissioning Technician": 110,
   "Critical Facilities Engineer": 38,
@@ -3784,11 +3936,36 @@
   "Office Administrator": 589,
   "Front Desk Receptionist": 488,
   "Medical Receptionist": 1175,
-  "Cashier": 10528,
-  "Sales Associate": 30433,
-  "Retail Sales Associate": 12117,
-  "Warehouse Associate": 5108,
+  "Cashier": 10562,
+  "Sales Associate": 30529,
+  "Retail Sales Associate": 12145,
+  "Warehouse Associate": 5182,
   "Bank Teller": 109,
-  "Teaching Assistant": 328
+  "Teaching Assistant": 328,
+  "Box Truck Driver": 324,
+  "Cashier Associate": 641,
+  "Checkout Associate": 2120,
+  "Courier": 916,
+  "Customer Service Cashier": 228,
+  "Delivery Associate": 459,
+  "Forklift Operator": 2490,
+  "Front End Associate": 413,
+  "Fulfillment Associate": 869,
+  "Head Cashier": 275,
+  "Key Holder": 1080,
+  "Material Handler": 3694,
+  "Order Picker": 247,
+  "Package Handler": 193,
+  "Retail Associate": 16187,
+  "Retail Cashier": 745,
+  "Retail Sales Consultant": 1121,
+  "Retail Sales Specialist": 516,
+  "Route Driver": 1033,
+  "Route Sales Driver": 187,
+  "Sales Floor Associate": 275,
+  "Store Associate": 4478,
+  "Van Driver": 716,
+  "Warehouse Clerk": 372,
+  "Warehouse Worker": 852
  }
 }

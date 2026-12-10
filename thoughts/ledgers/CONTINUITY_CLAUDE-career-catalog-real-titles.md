@@ -37,7 +37,8 @@ Every title the product shows is a string employers post, backed by a dated post
   - [ ] Site-wide marketing shell pass (landing spacing, footer wrap) after the profile work
 - Remaining:
   - [ ] Manual, owner only: publish the MCP server to the official registry / connector directories (steps in `docs/mcp/PUBLISHING.md`)
-  - [ ] Follow-up idea: role families for large frontline titles not in the catalog yet (Cashier 10,528; Sales Associate 30,433; Warehouse Associate 5,108; Delivery Driver 11,350 postings on 2026-12-10; counts in `docs/planning/2026-12-10-career-catalog-research/data/entry-level-titles-counts-2026-12-10.json`)
+  - [x] Frontline families added on branch `fix/readiness-data` (worktree aitutor-design-20261210, not committed): `cashier`, `retail-sales-associate` (retail), `warehouse-associate`, `delivery-driver` (supply-chain); 137 families; counts re-queried through treg 2026-12-10 and written to the seed + snapshot; careers-after origins cashier / retail-sales-associate / warehouse-associate (delivery-driver origin configured, page not built until 3 families list it); tests in `tests/unit/career-catalog-frontline.test.ts`
+  - [x] Sales news feeds: Sales & Marketing Management, Entrepreneur (sales), Sales Gravy added (5 total); Search Engine Land (403) replaced by Search Engine Roundtable
   - [ ] Career Map API rate limit (per IP per hour) blocks more than ~6 test maps an hour; plan live checks around it
 
 ## Open questions
