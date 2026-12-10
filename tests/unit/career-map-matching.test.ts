@@ -211,4 +211,16 @@ describe("own title in a paragraph", () => {
     expect(ids).not.toContain("solutions-engineer");
     expect(findTitlesInText("I was an accounts payable clerk for four years at a distributor that sold construction supplies across three states, keying invoices every day.").map((entry) => entry.family.id)).toEqual(["accounts-payable-specialist"]);
   });
+  it("puts related families ahead of a one-word match from another field", () => {
+    const text = "Accounts payable clerk at a regional distributor for 6 years. Entered about 200 vendor invoices weekly into the accounting system. Matched invoices to purchase orders and receiving slips.";
+    const candidates = selectCareerMapCandidates(text);
+    const ids = candidates.map((entry) => entry.family.id);
+    expect(ids[0]).toBe("accounts-payable-specialist");
+    const sales = candidates.find((entry) => entry.family.id === "account-executive");
+    if (sales) {
+      expect(sales.reason).toBe("breadth");
+      expect(ids.indexOf("account-executive")).toBeGreaterThan(ids.indexOf("payroll-specialist"));
+    }
+    expect(candidates.filter((entry) => entry.reason === "match").every((entry) => entry.score >= 3)).toBe(true);
+  });
 });

@@ -260,7 +260,11 @@ export function selectCareerMapCandidates(inputText: string, context: CareerMapM
 
   if (context.ownTitleFamilyId) add(getFamily(context.ownTitleFamilyId), "own-title");
   for (const match of findTitlesInText(inputText).slice(0, MAX_HISTORY_TITLES)) add(match.family, "title-history");
-  for (const entry of scored.slice(0, SCORED_CANDIDATES)) add(entry.family, "match");
+  // Strong matches first. A single shared word (an accounts payable clerk whose
+  // employer is a "distributor" scoring for a sales family) is a weak match: it
+  // waits until the families related to the strong ones have had their turn.
+  const top = scored.slice(0, SCORED_CANDIDATES);
+  for (const entry of top) if (entry.score >= BASE_MATCH_MIN_SCORE) add(entry.family, "match");
 
   if (out.length < CAREER_MAP_CANDIDATE_MIN) {
     for (const anchor of [...out]) {
@@ -269,6 +273,10 @@ export function selectCareerMapCandidates(inputText: string, context: CareerMapM
         if (related.reach === "open") add(related, "related");
       }
     }
+  }
+  for (const entry of top) {
+    if (out.length >= CAREER_MAP_CANDIDATE_MIN) break;
+    add(entry.family, "breadth");
   }
   if (out.length < CAREER_MAP_CANDIDATE_MIN) {
     for (const { id } of CAREER_FIELDS) {
