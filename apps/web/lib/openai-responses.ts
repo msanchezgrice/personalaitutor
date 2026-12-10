@@ -35,3 +35,16 @@ export {
   type OpenAiResponsesPayload,
   type OpenAiStreamEvent,
 } from "@aitutor/shared";
+
+/** The Images API client (packages/shared/src/openai-images.ts). */
+export {
+  OpenAiImageError,
+  generateImage,
+  resolveOpenAiImageModel,
+  resolveOpenAiImageQuality,
+  type GenerateImageInput,
+  type GenerateImageResult,
+  type OpenAiImageErrorKind,
+  type OpenAiImageQuality,
+  type OpenAiImageSize,
+} from "@aitutor/shared";

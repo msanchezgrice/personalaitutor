@@ -239,7 +239,8 @@ function fallbackApplies(failure: AttemptFailure): boolean {
 // ──────────────────────────────────────────────────────────────────────────
 
 export type OpenAiCallLog = {
-  tier: OpenAiModelTier;
+  /** "image": the Images API client (openai-images.ts). */
+  tier: OpenAiModelTier | "image";
   model: string;
   feature: string;
   durationMs: number;

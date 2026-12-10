@@ -10,6 +10,7 @@ export * from "./posthog";
 export * from "./store";
 export * from "./http";
 export * from "./openai-responses";
+export * from "./openai-images";
 export * from "./artifact-content";
 export * from "./verification-gating";
 export * from "./briefing-rescore";
