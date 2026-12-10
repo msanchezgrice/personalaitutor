@@ -11,6 +11,8 @@ import {
   resolveOpenAiModel,
   resolveOpenAiModelForTier,
   resolveOpenAiWritingModel,
+  resetTemperatureMemoForTests,
+  streamOpenAiResponses,
 } from "@aitutor/shared";
 
 type FetchInit = { body: string; signal?: AbortSignal };
@@ -369,3 +371,91 @@ describe("an overall deadline", () => {
   });
 });
 
+
+describe("models that do not take a temperature setting", () => {
+  const REFUSAL = JSON.stringify({ error: { message: "Unsupported parameter: 'temperature' is not supported with this model.", param: "temperature" } });
+
+  function sse(events: Array<Record<string, unknown>>) {
+    const body = events.map((event) => `event: ${String(event.type)}\ndata: ${JSON.stringify(event)}\n\n`).join("");
+    return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+  }
+
+  beforeEach(() => {
+    resetTemperatureMemoForTests();
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    vi.stubEnv("OPENAI_FALLBACK_MODEL", "");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    resetTemperatureMemoForTests();
+  });
+
+  test("after one refusal, later calls to that model leave temperature out from the start", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(400, REFUSAL))
+      .mockResolvedValueOnce(okResponse("first"))
+      .mockResolvedValueOnce(okResponse("second"))
+      .mockResolvedValueOnce(okResponse("other model"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await callOpenAiResponses({ prompt: "x", model: "reasoner", temperature: 0.4 })).toBe("first");
+    expect(await callOpenAiResponses({ prompt: "x", model: "reasoner", temperature: 0.4 })).toBe("second");
+    expect(await callOpenAiResponses({ prompt: "x", model: "classic", temperature: 0.4 })).toBe("other model");
+
+    const bodies = sentBodies(fetchMock);
+    expect(bodies).toHaveLength(4);
+    expect(bodies[0].temperature).toBe(0.4);
+    expect(bodies[1]).not.toHaveProperty("temperature");
+    expect(bodies[2]).not.toHaveProperty("temperature");
+    // Another model is not affected.
+    expect(bodies[3].temperature).toBe(0.4);
+  });
+
+  test("a chat stream refused over temperature is sent again without it, and the reply still streams", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(400, REFUSAL))
+      .mockResolvedValueOnce(
+        sse([
+          { type: "response.output_text.delta", delta: "Hel" },
+          { type: "response.output_text.delta", delta: "lo" },
+          { type: "response.completed", response: { usage: { input_tokens: 3, output_tokens: 2 } } },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        sse([
+          { type: "response.output_text.delta", delta: "Again" },
+          { type: "response.completed", response: { usage: { input_tokens: 3, output_tokens: 1 } } },
+        ]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    let text = "";
+    for await (const delta of streamOpenAiResponses({ prompt: "x", model: "reasoner-stream", temperature: 0.6 })) text += delta;
+    expect(text).toBe("Hello");
+
+    text = "";
+    for await (const delta of streamOpenAiResponses({ prompt: "x", model: "reasoner-stream", temperature: 0.6 })) text += delta;
+    expect(text).toBe("Again");
+
+    const bodies = sentBodies(fetchMock);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[0].temperature).toBe(0.6);
+    expect(bodies[1]).not.toHaveProperty("temperature");
+    expect(bodies[2]).not.toHaveProperty("temperature");
+  });
+
+  test("a chat stream refused for another reason is not sent again", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(errorResponse(400, JSON.stringify({ error: { message: "Invalid prompt." } })));
+    vi.stubGlobal("fetch", fetchMock);
+    const read = async () => {
+      for await (const _ of streamOpenAiResponses({ prompt: "x", model: "plain-stream" })) void _;
+    };
+    await expect(read()).rejects.toThrow(/OPENAI_RESPONSE_FAILED:400/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

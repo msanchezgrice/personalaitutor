@@ -61,7 +61,8 @@ describe("career map generation", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.stubEnv("OPENAI_API_KEY", "test-key");
-    vi.stubEnv("OPENAI_MODEL", "test-model");
+    vi.stubEnv("OPENAI_MODEL", "everyday-model");
+    vi.stubEnv("OPENAI_WRITING_MODEL", "test-model");
   });
 
   afterEach(() => {
@@ -534,7 +535,8 @@ describe("career map time budget", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     vi.stubEnv("OPENAI_API_KEY", "test-key");
-    vi.stubEnv("OPENAI_MODEL", "test-model");
+    vi.stubEnv("OPENAI_MODEL", "everyday-model");
+    vi.stubEnv("OPENAI_WRITING_MODEL", "test-model");
     vi.stubEnv("OPENAI_FALLBACK_MODEL", "");
     vi.stubEnv("OPENAI_TIMEOUT_MS", "");
     vi.spyOn(console, "log").mockImplementation(() => undefined);

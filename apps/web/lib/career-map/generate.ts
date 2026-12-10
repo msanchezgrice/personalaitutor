@@ -23,7 +23,7 @@ import {
   type ResumeUpdateVocabularyEntry,
 } from "@aitutor/shared";
 import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
-import { callOpenAiResponsesDetailed, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponsesDetailed, resolveOpenAiWritingModel } from "@/lib/openai-responses";
 import {
   applyRoleGates,
   buildCandidateFamiliesPromptBlock,
@@ -919,7 +919,7 @@ async function callModel(prompt: string, model: string, temperature: number, dea
     return await callOpenAiResponsesDetailed({
       prompt,
       model,
-      tier: "everyday",
+      tier: "writing",
       feature: "career-map",
       temperature,
       textFormat: { type: "json_object" },
@@ -942,7 +942,8 @@ export async function generateCareerMap(input: {
   /** The request's deadline (epoch ms) for both prompts; see aiDeadlineFor. */
   deadlineAt?: number;
 }): Promise<{ map: GeneratedCareerMap; model: string }> {
-  const model = resolveOpenAiModel();
+  // The quality tier: the map is the product's first impression and what every later screen builds on.
+  const model = resolveOpenAiWritingModel();
   // Newest posting counts first, so offerable families and posted titles are current. Never throws.
   await ensureLiveTitleCounts();
 

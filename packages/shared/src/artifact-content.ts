@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callOpenAiResponsesDetailed, resolveOpenAiModel } from "./openai-responses";
+import { callOpenAiResponsesDetailed, resolveOpenAiWritingModel } from "./openai-responses";
 import type { ArtifactKind } from "./types";
 
 /**
@@ -313,7 +313,7 @@ export async function generateArtifactContent(input: {
   model?: string;
 }): Promise<{ contentKind: ArtifactContentKind; content: ArtifactContent; model: string }> {
   const contentKind = artifactContentKindFor(input.kind);
-  const model = input.model ?? resolveOpenAiModel();
+  const model = input.model ?? resolveOpenAiWritingModel();
   const prompt = buildArtifactContentPrompt({ kind: input.kind, context: input.context });
 
   let raw: string;
@@ -323,7 +323,7 @@ export async function generateArtifactContent(input: {
     const result = await callOpenAiResponsesDetailed({
       prompt,
       model,
-      tier: "everyday",
+      tier: "writing",
       feature: `artifact-content:${contentKind}`,
       temperature: 0.5,
       textFormat: { type: "json_object" },

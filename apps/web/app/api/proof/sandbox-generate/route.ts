@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@aitutor/shared";
-import { aiDeadlineFor, callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { aiDeadlineFor, callOpenAiResponses, resolveOpenAiWritingModel } from "@/lib/openai-responses";
 import { resolveProofSiteAccess } from "@/lib/proof/site-access";
 import { revalidatePublicProfile } from "@/lib/proof/site-api";
 import { getPublishedSandboxApp, publishSandboxApp, reserveSandboxAiGeneration, unpublishSandboxApp, type SandboxAiBudget } from "@/lib/proof/sandbox-store";
@@ -177,8 +177,8 @@ async function create(input: GenerateInput, learnerProfileId: string, deadlineAt
     try {
       raw = await callOpenAiResponses({
         prompt: buildSandboxGeneratePrompt(input, attempt > 0 ? issues : undefined),
-        model: resolveOpenAiModel(),
-        tier: "everyday",
+        model: resolveOpenAiWritingModel(),
+        tier: "writing",
         feature: "sandbox-generate",
         temperature: attempt > 0 ? 0.3 : 0.6,
         textFormat: { type: "json_object" },
@@ -266,8 +266,8 @@ async function refine(input: GenerateInput, learnerProfileId: string, deadlineAt
     try {
       raw = await callOpenAiResponses({
         prompt: buildSandboxRefinePrompt({ app: current, instruction, role: input.role }, attempt > 0 ? issues : undefined),
-        model: resolveOpenAiModel(),
-        tier: "everyday",
+        model: resolveOpenAiWritingModel(),
+        tier: "writing",
         feature: "sandbox-refine",
         temperature: attempt > 0 ? 0.2 : 0.4,
         textFormat: { type: "json_object" },

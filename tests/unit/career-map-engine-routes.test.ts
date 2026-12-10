@@ -97,7 +97,8 @@ describe("POST /api/career-map", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.stubEnv("OPENAI_API_KEY", "test-key");
-    vi.stubEnv("OPENAI_MODEL", "test-model");
+    vi.stubEnv("OPENAI_MODEL", "everyday-model");
+    vi.stubEnv("OPENAI_WRITING_MODEL", "test-model");
     vi.stubEnv("RESEND_API_KEY", "");
     mockGetAuthSeed.mockReset();
     mockGetAuthSeed.mockResolvedValue(null);

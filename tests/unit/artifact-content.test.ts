@@ -263,7 +263,7 @@ describe("generateArtifactContent", () => {
     const result = await generateArtifactContent({ kind: "website", context: baseContext() });
     expect(result.contentKind).toBe("website");
     expect((result.content as { title: string }).title).toContain("Maya Chen");
-    expect(result.model).toBe("gpt-4.1-mini");
+    expect(result.model).toBe("gpt-4.1");
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.openai.com/v1/responses");

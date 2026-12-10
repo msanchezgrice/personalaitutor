@@ -284,6 +284,7 @@ describe("POST /api/proof/sandbox-generate (refine mode)", () => {
     vi.doMock("@/lib/openai-responses", () => ({
       aiDeadlineFor: (seconds: number) => Date.now() + seconds * 1000 - 9000,
       resolveOpenAiModel: () => "test-model",
+      resolveOpenAiWritingModel: () => "test-model",
       callOpenAiResponses: async (input: { prompt: string }) => {
         if (!options.llm) throw new Error("OPENAI_API_KEY_MISSING");
         return options.llm(input.prompt);

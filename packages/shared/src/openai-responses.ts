@@ -198,6 +198,22 @@ function isRetryable(failure: AttemptFailure): boolean {
   return failure.status === 408 || failure.status === 409 || failure.status === 429 || failure.status >= 500;
 }
 
+/**
+ * Models that have answered "temperature is not supported" in this process.
+ * Later calls leave the setting out from the start instead of paying for a
+ * rejected request every time.
+ */
+const modelsWithoutTemperature = new Set<string>();
+
+/** For tests: forget which models rejected `temperature`. */
+export function resetTemperatureMemoForTests() {
+  modelsWithoutTemperature.clear();
+}
+
+function temperatureFor(model: string, requested: number | undefined): number | null {
+  return modelsWithoutTemperature.has(model) ? null : (requested ?? 0.2);
+}
+
 /** A 400 saying the model does not take `temperature`. */
 function isTemperatureUnsupported(failure: AttemptFailure): boolean {
   if (failure.kind !== "http" || failure.status !== 400) return false;
@@ -394,7 +410,7 @@ export async function callOpenAiResponsesDetailed(input: OpenAiCallInput): Promi
   const canStart = (waitMs = 0) => left() - waitMs >= openAiClientTiming.minAttemptMs;
   let attempts = 0;
   let fallbackUsed = false;
-  let temperature: number | null = input.temperature ?? 0.2;
+  let temperature: number | null = temperatureFor(model, input.temperature);
 
   const run = (modelId: string) => {
     attempts += 1;
@@ -459,6 +475,7 @@ export async function callOpenAiResponsesDetailed(input: OpenAiCallInput): Promi
         if (!canStart()) return fail(error, model);
         droppedTemperature = true;
         temperature = null;
+        modelsWithoutTemperature.add(model);
         continue;
       }
       if (!retried && isRetryable(error.failure)) {
@@ -477,7 +494,7 @@ export async function callOpenAiResponsesDetailed(input: OpenAiCallInput): Promi
   // Fallback model: one attempt, with the caller's temperature.
   const fallbackModel = envModel("OPENAI_FALLBACK_MODEL") as string;
   fallbackUsed = true;
-  temperature = input.temperature ?? 0.2;
+  temperature = temperatureFor(fallbackModel, input.temperature);
   try {
     return finish(await run(fallbackModel), fallbackModel);
   } catch (error) {
@@ -581,6 +598,7 @@ export async function* streamOpenAiResponses(input: {
   // Stays "cancelled" when the caller stops reading early.
   let outcome: OpenAiCallLog["outcome"] = "cancelled";
   let errorKind: string | undefined;
+  let attempts = 1;
   // No per-attempt timeout or retry here: a chat stream can run long. The
   // caller's signal or the deadline stops it. One log line when it ends.
   const deadline = typeof input.deadlineAt === "number" && Number.isFinite(input.deadlineAt) ? input.deadlineAt : null;
@@ -601,7 +619,18 @@ export async function* streamOpenAiResponses(input: {
       }, deadline - openAiClientTiming.now());
     }
     try {
-      yield* streamOnce();
+      try {
+        yield* streamOnce(temperatureFor(model, input.temperature));
+      } catch (error) {
+        // The model does not take `temperature`: the request was refused
+        // before any text arrived, so it is safe to send it again without.
+        const refused = /^OPENAI_RESPONSE_FAILED:400:(.*)$/s.exec(error instanceof Error ? error.message : "");
+        if (deadlineHit || !refused || modelsWithoutTemperature.has(model)) throw error;
+        if (!isTemperatureUnsupported({ kind: "http", status: 400, detail: refused[1], retryAfterMs: null })) throw error;
+        modelsWithoutTemperature.add(model);
+        attempts = 2;
+        yield* streamOnce(null);
+      }
     } catch (error) {
       if (deadlineHit) throw new Error(failureMessage({ kind: "deadline" }));
       throw error;
@@ -635,14 +664,14 @@ export async function* streamOpenAiResponses(input: {
       durationMs: Date.now() - started,
       inputTokens: typeof seen.usage?.input_tokens === "number" ? seen.usage.input_tokens : null,
       outputTokens: typeof seen.usage?.output_tokens === "number" ? seen.usage.output_tokens : null,
-      attempts: 1,
+      attempts,
       fallbackUsed: false,
       outcome,
       ...(errorKind ? { errorKind } : {}),
     });
   }
 
-  async function* streamOnce(): AsyncGenerator<string, void, void> {
+  async function* streamOnce(temperature: number | null): AsyncGenerator<string, void, void> {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -653,7 +682,7 @@ export async function* streamOpenAiResponses(input: {
       body: JSON.stringify({
         model,
         input: input.prompt,
-        temperature: input.temperature ?? 0.2,
+        ...(temperature === null ? {} : { temperature }),
         stream: true,
         ...(input.maxOutputTokens ? { max_output_tokens: input.maxOutputTokens } : {}),
       }),
