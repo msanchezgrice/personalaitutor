@@ -69,6 +69,7 @@ import {
 } from "@aitutor/shared";
 import { BRAND_NAME, getSiteUrl } from "./site";
 import { collectGamificationActivitySignalsSafe } from "./gamification-signals";
+import { fetchAllPagedRows } from "./supabase-paging";
 // Spine phase 2: the 30-day plan drives the starter project seed and the
 // module-recommendation order (logic lives in plan-progress, not here).
 import { getPlanModuleTitlesForProfile, getStarterProjectSeedForProfile } from "./plan-progress";
@@ -200,6 +201,12 @@ type ProfileRow = {
 
 const PROFILE_SELECT_FIELDS =
   "id,handle,full_name,headline,bio,career_path_id,published,tokens_used,goals,tools,social_links,acquisition,contact_email,stripe_customer_id,created_at,updated_at";
+const ONBOARDING_SESSION_SELECT_FIELDS =
+  "id,learner_profile_id,situation,career_path_id,linkedin_url,resume_filename,ai_knowledge_score,goals,acquisition,status,created_at,updated_at";
+const ASSESSMENT_ATTEMPT_SELECT_FIELDS =
+  "id,learner_profile_id,score,started_at,submitted_at,answers,recommended_career_path_ids,updated_at";
+const OAUTH_CONNECTION_SELECT_FIELDS =
+  "learner_profile_id,platform,connected,account_label,connected_at,last_error_code";
 
 type BillingSubscriptionRow = {
   learner_profile_id: string;
@@ -649,23 +656,35 @@ function toSkillRows(rows: Array<{ skill_name: string; status: string; score: nu
 async function getProfileRowById(userId: string) {
   const supabase = getSupabaseAdmin();
   const normalizedUserId = normalizeUserId(userId);
-  const { data, error } = await supabase
-    .from("learner_profiles")
-    .select(PROFILE_SELECT_FIELDS)
-    .eq("id", normalizedUserId)
-    .single();
-
-  if (!error && data) {
-    return data;
+  if (isUuid(userId)) {
+    const { data, error } = await supabase
+      .from("learner_profiles")
+      .select(PROFILE_SELECT_FIELDS)
+      .eq("id", normalizedUserId)
+      .maybeSingle();
+    return !error && data ? data : null;
   }
 
-  if (!isUuid(userId)) {
-    const { data: byExternal } = await supabase
+  // Clerk user IDs are not UUIDs. Query both id and external_user_id in parallel
+  // so accounts whose PK differs from normalizeUserId(clerkId) pay 1 RTT, not 2.
+  const [byId, byExternal] = await Promise.all([
+    supabase
+      .from("learner_profiles")
+      .select(PROFILE_SELECT_FIELDS)
+      .eq("id", normalizedUserId)
+      .maybeSingle(),
+    supabase
       .from("learner_profiles")
       .select(PROFILE_SELECT_FIELDS)
       .eq("external_user_id", userId)
-      .maybeSingle();
-    if (byExternal) return byExternal;
+      .maybeSingle(),
+  ]);
+
+  if (!byId.error && byId.data) {
+    return byId.data;
+  }
+  if (!byExternal.error && byExternal.data) {
+    return byExternal.data;
   }
 
   return null;
@@ -992,9 +1011,11 @@ async function projectFromRow(row: {
   created_at: string;
   updated_at: string;
 }): Promise<Project> {
-  const artifacts = await getProjectArtifacts(row.id);
-  const moduleSteps = await getProjectModuleSteps(row.id);
-  const buildLog = await getBuildLog(row.id);
+  const [artifacts, moduleSteps, buildLog] = await Promise.all([
+    getProjectArtifacts(row.id),
+    getProjectModuleSteps(row.id),
+    getBuildLog(row.id),
+  ]);
   return {
     id: row.id,
     userId: row.learner_profile_id,
@@ -1015,6 +1036,21 @@ async function projectFromRow(row: {
   };
 }
 
+function logPagedReadError(
+  table: string,
+  from: number,
+  to: number,
+  projectCount: number,
+  error: { code?: string; message?: string },
+) {
+  // Same result as before (the page reads as empty); now it is visible.
+  console.warn(`[runtime] ${table} page read failed; rows ${from}-${to} treated as empty`, {
+    projects: projectCount,
+    code: error.code ?? null,
+    message: error.message ?? null,
+  });
+}
+
 async function getProjectsByUserFromDb(userId: string) {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
@@ -1024,11 +1060,102 @@ async function getProjectsByUserFromDb(userId: string) {
     .order("created_at", { ascending: false });
 
   const rows = data ?? [];
-  const mapped: Project[] = [];
-  for (const row of rows) {
-    mapped.push(await projectFromRow(row));
+  if (!rows.length) return [];
+
+  const projectIds = rows.map((row) => row.id);
+  const [artifactRows, stepRows, logRows] = await Promise.all([
+    fetchAllPagedRows(async (from, to) => {
+      const { data, error } = await supabase
+        .from("project_artifacts")
+        .select("id,project_id,kind,url,created_at,metadata")
+        .in("project_id", projectIds)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) logPagedReadError("project_artifacts", from, to, projectIds.length, error);
+      return data ?? [];
+    }, undefined, "project_artifacts"),
+    fetchAllPagedRows(async (from, to) => {
+      const { data, error } = await supabase
+        .from("project_module_steps")
+        .select("id,project_id,learner_profile_id,step_key,title,order_index,status,completed_at,updated_at")
+        .in("project_id", projectIds)
+        .order("order_index", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) logPagedReadError("project_module_steps", from, to, projectIds.length, error);
+      return data ?? [];
+    }, undefined, "project_module_steps"),
+    fetchAllPagedRows(async (from, to) => {
+      const { data, error } = await supabase
+        .from("build_log_entries")
+        .select("id,message,level,created_at,metadata,project_id,learner_profile_id")
+        .in("project_id", projectIds)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) logPagedReadError("build_log_entries", from, to, projectIds.length, error);
+      return data ?? [];
+    }, undefined, "build_log_entries"),
+  ]);
+
+  const artifactsByProject = new Map<string, Project["artifacts"]>();
+  for (const entry of artifactRows ?? []) {
+    const list = artifactsByProject.get(entry.project_id) ?? [];
+    list.push({
+      kind: entry.kind,
+      url: entry.url,
+      createdAt: entry.created_at,
+      metadata: entry.metadata ?? {},
+    });
+    artifactsByProject.set(entry.project_id, list);
   }
-  return mapped;
+
+  const stepsByProject = new Map<string, ProjectModuleStep[]>();
+  for (const row of stepRows ?? []) {
+    const list = stepsByProject.get(row.project_id) ?? [];
+    list.push({
+      id: row.id,
+      projectId: row.project_id,
+      userId: row.learner_profile_id,
+      stepKey: row.step_key,
+      title: row.title,
+      orderIndex: Number(row.order_index ?? 0),
+      status: row.status as ProjectModuleStepStatus,
+      completedAt: row.completed_at ?? null,
+      updatedAt: row.updated_at,
+    });
+    stepsByProject.set(row.project_id, list);
+  }
+
+  const logsByProject = new Map<string, BuildLogEntry[]>();
+  for (const row of logRows ?? []) {
+    const list = logsByProject.get(row.project_id) ?? [];
+    list.push({
+      id: row.id,
+      projectId: row.project_id,
+      userId: row.learner_profile_id,
+      message: row.message,
+      level: row.level as BuildLogEntry["level"],
+      createdAt: row.created_at,
+      metadata: row.metadata ?? {},
+    });
+    logsByProject.set(row.project_id, list);
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.learner_profile_id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    state: row.state,
+    artifacts: artifactsByProject.get(row.id) ?? [],
+    moduleSteps: stepsByProject.get(row.id) ?? [],
+    buildLog: logsByProject.get(row.id) ?? [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
 }
 
 // NOTE: the following persistence helpers are exported for sibling runtime
@@ -1243,7 +1370,11 @@ export async function runtimeCreateOnboardingSession(input: {
     status: "started",
   };
 
-  const { data, error } = await supabase.from("onboarding_sessions").insert(row).select("*").single();
+  const { data, error } = await supabase
+    .from("onboarding_sessions")
+    .insert(row)
+    .select(ONBOARDING_SESSION_SELECT_FIELDS)
+    .single();
   if (error || !data) {
     throw new Error(`ONBOARDING_SESSION_CREATE_FAILED:${error?.message ?? "UNKNOWN"}`);
   }
@@ -1280,7 +1411,11 @@ export async function runtimeFindOnboardingSession(sessionId: string) {
   if (mode() === "memory") return memFindOnboardingSession(sessionId);
 
   const supabase = getSupabaseAdmin();
-  const { data } = await supabase.from("onboarding_sessions").select("*").eq("id", sessionId).maybeSingle();
+  const { data } = await supabase
+    .from("onboarding_sessions")
+    .select(ONBOARDING_SESSION_SELECT_FIELDS)
+    .eq("id", sessionId)
+    .maybeSingle();
   if (!data) return null;
 
   return {
@@ -1763,7 +1898,11 @@ export async function runtimeStartAssessment(userId: string) {
     started_at: new Date().toISOString(),
   };
 
-  const { data, error } = await supabase.from("assessment_attempts").insert(row).select("*").single();
+  const { data, error } = await supabase
+    .from("assessment_attempts")
+    .insert(row)
+    .select(ASSESSMENT_ATTEMPT_SELECT_FIELDS)
+    .single();
   if (error || !data) return null;
 
   return {
@@ -1787,7 +1926,7 @@ export async function runtimeSubmitAssessment(input: {
   const supabase = getSupabaseAdmin();
   const { data: attempt } = await supabase
     .from("assessment_attempts")
-    .select("*")
+    .select(ASSESSMENT_ATTEMPT_SELECT_FIELDS)
     .eq("id", input.assessmentId)
     .maybeSingle();
   if (!attempt) return null;
@@ -1885,7 +2024,7 @@ export async function runtimeSubmitAssessment(input: {
     .from("learner_profiles")
     .update({
       career_path_id: recommendedCareerPathIds[0],
-      tokens_used: Number(attempt.tokens_used ?? 0) + 500,
+      tokens_used: Number((attempt as Record<string, unknown>).tokens_used ?? 0) + 500,
       updated_at: new Date().toISOString(),
     })
     .eq("id", attempt.learner_profile_id);
@@ -2477,13 +2616,17 @@ export async function runtimeListProjectsByUser(userId: string) {
 export async function runtimeListOAuthConnections(userId: string): Promise<OAuthConnection[]> {
   if (mode() === "memory") return memListOAuthConnections(userId);
   const supabase = getSupabaseAdmin();
-  const profile = await runtimeFindUserById(userId);
-  if (!profile) return [];
+  let profileId = isUuid(userId) ? userId : null;
+  if (!profileId) {
+    const profile = await runtimeFindUserById(userId);
+    if (!profile) return [];
+    profileId = profile.id;
+  }
 
   const { data } = await supabase
     .from("oauth_connections")
     .select("learner_profile_id,platform,connected,account_label,connected_at,last_error_code")
-    .eq("learner_profile_id", profile.id);
+    .eq("learner_profile_id", profileId);
 
   const rows = data ?? [];
   const byPlatform = new Map<string, OAuthConnection>();
@@ -2501,7 +2644,7 @@ export async function runtimeListOAuthConnections(userId: string): Promise<OAuth
   for (const platform of ["linkedin_profile", "linkedin", "x"] as const) {
     if (!byPlatform.has(platform)) {
       byPlatform.set(platform, {
-        userId: profile.id,
+        userId: profileId,
         platform,
         connected: false,
         accountLabel: null,
@@ -2519,20 +2662,53 @@ function projectModuleStepKey(title: string, index: number) {
   return `step-${index + 1}-${base}`;
 }
 
+export function projectModuleStepsAlreadySynced(
+  existing: ReadonlyArray<Pick<ProjectModuleStep, "stepKey" | "title" | "orderIndex">>,
+  steps: readonly string[],
+) {
+  if (existing.length !== steps.length) return false;
+  for (let index = 0; index < steps.length; index += 1) {
+    const current = existing[index];
+    const title = steps[index];
+    if (!current) return false;
+    if (current.stepKey !== projectModuleStepKey(title, index)) return false;
+    if (current.title !== title) return false;
+    if (current.orderIndex !== index + 1) return false;
+  }
+  return true;
+}
+
 export async function runtimeSyncProjectModuleSteps(input: {
   projectId: string;
   userId: string;
   steps: string[];
+  /** Optional already-loaded project owned by `userId` to avoid redundant reads when steps are in sync. */
+  project?: Project | null;
 }) {
   if (mode() === "memory") return memSyncProjectModuleSteps(input);
 
-  const project = await runtimeFindProjectById(input.projectId);
-  const profile = await runtimeFindUserById(input.userId);
+  const preloadedProject =
+    input.project && input.project.id === input.projectId && input.project.userId === normalizeUserId(input.userId)
+      ? input.project
+      : null;
+
+  if (preloadedProject && projectModuleStepsAlreadySynced(preloadedProject.moduleSteps, input.steps)) {
+    return preloadedProject;
+  }
+
+  const [project, profile] = preloadedProject
+    ? [preloadedProject, { id: preloadedProject.userId }]
+    : await Promise.all([runtimeFindProjectById(input.projectId), runtimeFindUserById(input.userId)]);
   if (!project || !profile || project.userId !== profile.id) return null;
 
+  const existing = project.moduleSteps;
+  if (projectModuleStepsAlreadySynced(existing, input.steps)) {
+    return project;
+  }
+
   const supabase = getSupabaseAdmin();
-  const existing = await getProjectModuleSteps(project.id);
   const existingByKey = new Map(existing.map((step) => [step.stepKey, step]));
+  const nowIso = new Date().toISOString();
   const normalizedSteps = input.steps.map((title, index) => {
     const stepKey = projectModuleStepKey(title, index);
     const current = existingByKey.get(stepKey);
@@ -2545,21 +2721,34 @@ export async function runtimeSyncProjectModuleSteps(input: {
       order_index: index + 1,
       status: current?.status ?? "not_started",
       completed_at: current?.completedAt ?? null,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     };
   });
 
-  if (normalizedSteps.length) {
-    await supabase.from("project_module_steps").upsert(normalizedSteps, { onConflict: "project_id,step_key" });
-  }
-
   const nextKeys = new Set(normalizedSteps.map((step) => step.step_key));
   const staleIds = existing.filter((step) => !nextKeys.has(step.stepKey)).map((step) => step.id);
-  if (staleIds.length) {
-    await supabase.from("project_module_steps").delete().in("id", staleIds);
-  }
 
-  return runtimeFindProjectById(project.id);
+  await Promise.all([
+    normalizedSteps.length
+      ? supabase.from("project_module_steps").upsert(normalizedSteps, { onConflict: "project_id,step_key" })
+      : Promise.resolve(),
+    staleIds.length ? supabase.from("project_module_steps").delete().in("id", staleIds) : Promise.resolve(),
+  ]);
+
+  return {
+    ...project,
+    moduleSteps: normalizedSteps.map((row) => ({
+      id: row.id,
+      projectId: row.project_id,
+      userId: row.learner_profile_id,
+      stepKey: row.step_key,
+      title: row.title,
+      orderIndex: row.order_index,
+      status: row.status as ProjectModuleStepStatus,
+      completedAt: row.completed_at,
+      updatedAt: row.updated_at,
+    })),
+  };
 }
 
 export async function runtimeUpdateProjectModuleStep(input: {
@@ -3230,14 +3419,44 @@ export async function runtimeGetDashboardSummary(
      * upserts it first). Skips a second upsert of the same row.
      */
     profile?: UserProfile | null;
+    /**
+     * "lean" skips agent_jobs and daily_update_emails and returns no
+     * latestEvents, for dashboard pages that never display them. It still
+     * reads every input gamification depends on (events, onboarding,
+     * assessment, social drafts, activity signals), so `gamification` is
+     * identical to the full summary's for the same learner.
+     */
+    scope?: "full" | "lean";
+    /** Defaults to true for "full", false for "lean". */
+    includePendingJobs?: boolean;
+    /** Defaults to true for "full", false for "lean". */
+    includeDailyUpdate?: boolean;
   },
 ): Promise<DashboardSummary | null> {
+  const scope = options?.scope === "lean" ? "lean" : "full";
+  const includePendingJobs = options?.includePendingJobs ?? scope === "full";
+  const includeDailyUpdate = options?.includeDailyUpdate ?? scope === "full";
+
   if (mode() === "memory") {
     const [activity, planModuleTitles] = await Promise.all([
       collectGamificationActivitySignalsSafe(userId),
       getPlanModuleTitlesForProfile(userId),
     ]);
-    return memGetDashboardSummary(userId, activity, planModuleTitles);
+    const summary = memGetDashboardSummary(userId, activity, planModuleTitles);
+    if (!summary) return null;
+    if (scope === "lean") {
+      return {
+        ...summary,
+        pendingJobs: [],
+        latestEvents: [],
+        dailyUpdate: null,
+      };
+    }
+    return {
+      ...summary,
+      pendingJobs: includePendingJobs ? summary.pendingJobs : [],
+      dailyUpdate: includeDailyUpdate ? summary.dailyUpdate : null,
+    };
   }
 
   // With an email in the seed the profile is upserted anyway, so the plain
@@ -3295,7 +3514,9 @@ export async function runtimeGetDashboardSummary(
   const supabase = getSupabaseAdmin();
 
   // Everything below needs only the profile id, so it is read in one round
-  // instead of one query after another.
+  // instead of one query after another. Lean pages skip the pending-jobs and
+  // daily-update reads only; gamification inputs are read in both scopes so the
+  // level, XP and achievements never differ between dashboard pages.
   const [
     projects,
     daily,
@@ -3308,15 +3529,18 @@ export async function runtimeGetDashboardSummary(
     { data: socialDrafts },
   ] = await Promise.all([
     loadProjects(),
-    getLatestDailyUpdate(profile.id),
+    includeDailyUpdate ? getLatestDailyUpdate(profile.id) : Promise.resolve(null),
     collectGamificationActivitySignalsSafe(profile.id),
     getPlanModuleTitlesForProfile(profile.id),
-    supabase
-      .from("agent_jobs")
-      .select("id,type,status,attempts,max_attempts,payload,created_at,updated_at,lease_until,last_error_code,project_id,learner_profile_id")
-      .eq("learner_profile_id", profile.id)
-      .in("status", ["queued", "claimed", "running"])
-      .order("created_at", { ascending: false }),
+    includePendingJobs
+      ? supabase
+          .from("agent_jobs")
+          .select("id,type,status,attempts,max_attempts,payload,created_at,updated_at,lease_until,last_error_code,project_id,learner_profile_id")
+          .eq("learner_profile_id", profile.id)
+          .in("status", ["queued", "claimed", "running"])
+          .order("created_at", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [] as never[] }),
     supabase
       .from("agent_job_events")
       .select("id,job_id,learner_profile_id,project_id,event_type,message,created_at,payload")
@@ -3406,7 +3630,8 @@ export async function runtimeGetDashboardSummary(
       leaseUntil: job.lease_until,
       lastErrorCode: job.last_error_code,
     })),
-    latestEvents,
+    // Lean pages never display events; they were read only for gamification.
+    latestEvents: scope === "lean" ? [] : latestEvents,
     moduleRecommendations: orderModuleTracksByPlan(
       MODULE_TRACKS.filter((track) => track.careerPathId === profile.careerPathId),
       planModuleTitles,
@@ -3562,7 +3787,7 @@ async function getLatestOnboardingSessionForUser(userId: string) {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from("onboarding_sessions")
-    .select("*")
+    .select(ONBOARDING_SESSION_SELECT_FIELDS)
     .eq("learner_profile_id", userId)
     .order("updated_at", { ascending: false })
     .limit(1)
@@ -4138,8 +4363,9 @@ async function getAgentMemoryRowsForUser(userId: string) {
 async function assembleLearnerNewsContext(input: {
   userId: string;
   seed?: { name?: string; handleBase?: string; avatarUrl?: string | null; email?: string | null };
+  profile?: UserProfile | null;
 }) {
-  const summary = await runtimeGetDashboardSummary(input.userId, input.seed);
+  const summary = await runtimeGetDashboardSummary(input.userId, input.seed, { profile: input.profile });
   if (!summary) return null;
 
   const [onboarding, assessment, memoryRows] = await Promise.all([
@@ -4230,18 +4456,21 @@ export async function runtimeGenerateSocialIdeas(input: {
     avatarUrl?: string | null;
     email?: string | null;
   };
+  billing?: RuntimeBillingAccessState | null;
 }) {
-  const billing = await runtimeGetBillingAccessState({
-    userId: input.userId,
-    seed: input.seed,
-  });
+  const billing =
+    input.billing ??
+    (await runtimeGetBillingAccessState({
+      userId: input.userId,
+      seed: input.seed,
+    }));
   if (!billing.accessAllowed) {
     return { ok: false as const, errorCode: "SUBSCRIPTION_REQUIRED", ideas: null, memorySignals: [] as string[] };
   }
   const summary =
     mode() === "memory"
       ? memGetDashboardSummary(input.userId)
-      : await runtimeGetDashboardSummary(input.userId, input.seed);
+      : await runtimeGetDashboardSummary(input.userId, input.seed, { profile: billing.profile });
 
   if (!summary) {
     return { ok: false as const, errorCode: "USER_NOT_FOUND", ideas: null, memorySignals: [] as string[] };
@@ -4292,41 +4521,37 @@ export async function runtimeGenerateSocialIdeas(input: {
   // (posted title, move type, the family's task vocabulary and gaps), their own
   // build log, and today's briefing for their field. Every lookup is
   // failure-isolated: a missing map or store error just means less context.
-  let careerMapRecord: Awaited<ReturnType<typeof getLatestCareerMapForProfile>> = null;
-  try {
-    careerMapRecord = await getLatestCareerMapForProfile(summary.user.id);
-  } catch {
-    careerMapRecord = null;
-  }
+  const [careerMapRecord, buildLogPosts, newsHooks] = await Promise.all([
+    getLatestCareerMapForProfile(summary.user.id).catch(() => null),
+    listBuildLogPosts(summary.user.id)
+      .then((posts) =>
+        posts
+          .slice()
+          .sort((left, right) => Number(right.status === "published") - Number(left.status === "published"))
+          .slice(0, 3)
+          .map((post) => ({ title: post.title, summary: post.summary })),
+      )
+      .catch(() => [] as Array<{ title: string; summary: string }>),
+    (async (): Promise<SocialIdeasContext["newsHooks"]> => {
+      try {
+        const target = await loadLearnerNewsTarget({
+          learnerProfileId: summary.user.id,
+          pathIds: [summary.user.careerPathId],
+        });
+        // Read only: post ideas never trigger a briefing build.
+        const briefingRecord = await getLatestDailyBriefing({ careerPathId: target.key });
+        const briefing = briefingRecord?.briefing;
+        if (!briefing) return [];
+        return [...(briefing.topStory ? [briefing.topStory] : []), ...briefing.quickHits]
+          .slice(0, 3)
+          .map((story) => ({ headline: story.headline, source: story.source, url: story.url }));
+      } catch {
+        return [];
+      }
+    })(),
+  ]);
   const careerMap = careerMapRecord?.status === "completed" ? careerMapRecord.map : null;
   const mapContext = careerMapSocialContext(careerMap);
-
-  let buildLogPosts: Array<{ title: string; summary: string }> = [];
-  try {
-    const posts = await listBuildLogPosts(summary.user.id);
-    buildLogPosts = posts
-      .slice()
-      .sort((left, right) => Number(right.status === "published") - Number(left.status === "published"))
-      .slice(0, 3)
-      .map((post) => ({ title: post.title, summary: post.summary }));
-  } catch {
-    buildLogPosts = [];
-  }
-
-  let newsHooks: SocialIdeasContext["newsHooks"] = [];
-  try {
-    const target = await loadLearnerNewsTarget({ learnerProfileId: summary.user.id, pathIds: [summary.user.careerPathId] });
-    // Read only: post ideas never trigger a briefing build.
-    const briefingRecord = await getLatestDailyBriefing({ careerPathId: target.key });
-    const briefing = briefingRecord?.briefing;
-    if (briefing) {
-      newsHooks = [...(briefing.topStory ? [briefing.topStory] : []), ...briefing.quickHits]
-        .slice(0, 3)
-        .map((story) => ({ headline: story.headline, source: story.source, url: story.url }));
-    }
-  } catch {
-    newsHooks = [];
-  }
 
   const ideasContext: SocialIdeasContext = {
     targetUrl,
@@ -4602,7 +4827,7 @@ export async function runtimeConnectOAuth(userId: string, platform: "linkedin_pr
   const { data, error } = await supabase
     .from("oauth_connections")
     .upsert(payload, { onConflict: "learner_profile_id,platform" })
-    .select("*")
+    .select(OAUTH_CONNECTION_SELECT_FIELDS)
     .single();
 
   if (error || !data) {
@@ -4634,7 +4859,7 @@ export async function runtimeMarkOAuthFailure(userId: string, platform: "linkedi
   const { data } = await supabase
     .from("oauth_connections")
     .upsert(payload, { onConflict: "learner_profile_id,platform" })
-    .select("*")
+    .select(OAUTH_CONNECTION_SELECT_FIELDS)
     .single();
 
   return {
@@ -4727,12 +4952,17 @@ export async function runtimeRefreshRelevantNews(options?: {
   seed?: { name?: string; handleBase?: string; avatarUrl?: string | null; email?: string | null };
   maxStories?: number;
   preferFresh?: boolean;
+  billing?: RuntimeBillingAccessState | null;
 }) {
+  let billingProfile: UserProfile | null = options?.billing?.profile ?? null;
   if (options?.userId) {
-    const billing = await runtimeGetBillingAccessState({
-      userId: options.userId,
-      seed: options.seed,
-    });
+    const billing =
+      options.billing ??
+      (await runtimeGetBillingAccessState({
+        userId: options.userId,
+        seed: options.seed,
+      }));
+    billingProfile = billing.profile;
     if (!billing.accessAllowed) {
       return { ok: false as const, errorCode: "SUBSCRIPTION_REQUIRED", insights: [] };
     }
@@ -4850,6 +5080,7 @@ export async function runtimeRefreshRelevantNews(options?: {
   const context = await assembleLearnerNewsContext({
     userId: options.userId,
     seed: options.seed,
+    profile: billingProfile,
   });
 
   if (!context) {
@@ -4860,17 +5091,18 @@ export async function runtimeRefreshRelevantNews(options?: {
   // latest Career Map, else the learning path on the profile, else the general
   // "AI and work" briefing. Resolved before the cache check so a learner who
   // drew a new map does not keep the old field's cached stories.
-  const target = await loadLearnerNewsTarget({
-    learnerProfileId: context.user.id,
-    pathIds: [context.user.careerPathId, ...(context.assessment?.recommendedCareerPathIds ?? [])],
-  });
-
-  const { data: cachedPersonalizedRows } = await supabase
-    .from("news_insights")
-    .select("id,title,url,summary,career_path_ids,published_at,learner_profile_id,metadata")
-    .eq("learner_profile_id", context.user.id)
-    .order("published_at", { ascending: false })
-    .limit(maxStories);
+  const [target, { data: cachedPersonalizedRows }] = await Promise.all([
+    loadLearnerNewsTarget({
+      learnerProfileId: context.user.id,
+      pathIds: [context.user.careerPathId, ...(context.assessment?.recommendedCareerPathIds ?? [])],
+    }),
+    supabase
+      .from("news_insights")
+      .select("id,title,url,summary,career_path_ids,published_at,learner_profile_id,metadata")
+      .eq("learner_profile_id", context.user.id)
+      .order("published_at", { ascending: false })
+      .limit(maxStories),
+  ]);
 
   const todayUtc = new Date().toISOString().slice(0, 10);
   const newestCached = (cachedPersonalizedRows ?? [])[0];

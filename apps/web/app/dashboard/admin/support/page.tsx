@@ -29,7 +29,7 @@ export default async function DashboardAdminSupportPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const state = await getDashboardServerState();
+  const state = await getDashboardServerState({ summaryScope: "lean" });
 
   if (!state.seed?.userId) {
     redirect("/sign-in" as Route);

@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
@@ -265,8 +267,9 @@ export default async function DashboardPage({
                 <p className="text-sm text-gray-400">Next: {continuationText}</p>
               </div>
             </div>
-            <a
-              href="/dashboard/projects/#pack-workbench"
+            <Link
+              href={"/dashboard/projects#pack-workbench" as Route}
+              prefetch={false}
               data-dashboard-home-hero-cta="1"
               className="btn btn-primary whitespace-nowrap relative z-10"
               data-analytics-event="dashboard_home_cta_clicked"
@@ -275,7 +278,7 @@ export default async function DashboardPage({
               data-analytics-destination="/dashboard/projects/#pack-workbench"
             >
               Start Recommended Work
-            </a>
+            </Link>
           </div>
 
           {homeCards ? (
@@ -298,33 +301,34 @@ export default async function DashboardPage({
               <div className="mt-5 grid gap-4 md:grid-cols-4">
                 {[
                   {
-                    href: "/dashboard/projects/#pack-workbench",
+                    href: "/dashboard/projects#pack-workbench" as Route,
                     title: "1. Projects",
                     copy: "Complete the checklist and attach proof to the matching step.",
                     icon: "fa-folder-open",
                   },
                   {
-                    href: "/dashboard/chat/",
+                    href: "/dashboard/chat" as Route,
                     title: "2. Chat Tutor",
                     copy: "Ask for help when a step is unclear or you need a tighter draft.",
                     icon: "fa-comments",
                   },
                   {
-                    href: "/dashboard/updates/",
+                    href: "/dashboard/updates" as Route,
                     title: "3. Activity",
                     copy: "See badge unlocks, project progress, and shipped milestones in one feed.",
                     icon: "fa-clock-rotate-left",
                   },
                   {
-                    href: "/dashboard/profile/",
+                    href: "/dashboard/profile" as Route,
                     title: "4. Profile",
                     copy: "Launch your public profile only after you have proof you want employers to see.",
                     icon: "fa-user",
                   },
                 ].map((entry) => (
-                  <a
+                  <Link
                     key={entry.title}
                     href={entry.href}
+                    prefetch={false}
                     className="rounded-2xl border border-white/10 bg-black/20 p-4 transition hover:bg-white/5"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
@@ -332,7 +336,7 @@ export default async function DashboardPage({
                     </div>
                     <div className="mt-4 text-sm font-medium text-white">{entry.title}</div>
                     <p className="mt-2 text-xs leading-5 text-gray-400">{entry.copy}</p>
-                  </a>
+                  </Link>
                 ))}
               </div>
             </section>
@@ -345,8 +349,9 @@ export default async function DashboardPage({
                   <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
                     <i className="fa-solid fa-folder-open text-amber-400"></i> Active Projects
                   </h2>
-                  <a
-                    href="/dashboard/projects/"
+                  <Link
+                    href="/dashboard/projects"
+                    prefetch={false}
                     className="text-xs text-emerald-400 hover:text-emerald-300"
                     data-analytics-event="dashboard_home_cta_clicked"
                     data-analytics-cta="view_all_projects"
@@ -354,11 +359,12 @@ export default async function DashboardPage({
                     data-analytics-destination="/dashboard/projects/"
                   >
                     View All
-                  </a>
+                  </Link>
                 </div>
                 <div data-dashboard-home-card-grid="1" className="grid sm:grid-cols-2 gap-4">
-                  <a
-                    href="/dashboard/projects/"
+                  <Link
+                    href="/dashboard/projects"
+                    prefetch={false}
                     data-dashboard-home-card="1"
                     className="glass p-5 rounded-xl hover:bg-white/5 border border-white/10 hover:border-emerald-500/40 transition group cursor-pointer block"
                     data-analytics-event="dashboard_home_cta_clicked"
@@ -385,9 +391,10 @@ export default async function DashboardPage({
                     <div className="w-full bg-black/40 h-1.5 rounded-full">
                       <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${activeProgressPct}%` }}></div>
                     </div>
-                  </a>
-                  <a
-                    href="/dashboard/projects/"
+                  </Link>
+                  <Link
+                    href="/dashboard/projects"
+                    prefetch={false}
                     data-dashboard-home-card="1"
                     className="glass p-5 rounded-xl hover:bg-white/5 border border-emerald-500/30 bg-emerald-500/5 transition group cursor-pointer block relative overflow-hidden"
                     data-analytics-event="dashboard_home_cta_clicked"
@@ -416,7 +423,7 @@ export default async function DashboardPage({
                     <div className="text-xs text-emerald-400 flex items-center gap-1 font-medium mt-auto relative z-10">
                       <i className="fa-solid fa-award"></i> {completedProject ? "Proof published" : "Recommended pack ready"}
                     </div>
-                  </a>
+                  </Link>
                 </div>
               </section>
 
@@ -544,8 +551,9 @@ export default async function DashboardPage({
                   >
                     &quot;Preparing a first-person draft from your active project context.&quot;
                   </p>
-                  <a
-                    href="/dashboard/social/"
+                  <Link
+                    href="/dashboard/social"
+                    prefetch={false}
                     data-dashboard-home-social-cta="1"
                     className="btn bg-[#0077b5] hover:bg-[#005582] text-white w-full py-2 text-sm"
                     data-analytics-event="dashboard_home_cta_clicked"
@@ -554,7 +562,7 @@ export default async function DashboardPage({
                     data-analytics-destination="/dashboard/social/"
                   >
                     Open Social Drafts
-                  </a>
+                  </Link>
                 </div>
               </section>
 
@@ -563,8 +571,9 @@ export default async function DashboardPage({
                   <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
                     <i className="fa-solid fa-newspaper text-sky-400"></i> AI News
                   </h2>
-                  <a
-                    href="/dashboard/ai-news/"
+                  <Link
+                    href="/dashboard/ai-news"
+                    prefetch={false}
                     className="text-xs text-sky-300 hover:text-sky-200"
                     data-analytics-event="dashboard_home_cta_clicked"
                     data-analytics-cta="view_all_ai_news"
@@ -572,11 +581,12 @@ export default async function DashboardPage({
                     data-analytics-destination="/dashboard/ai-news/"
                   >
                     View all
-                  </a>
+                  </Link>
                 </div>
                 <div data-dashboard-home-news-list="1" className="space-y-3">
-                  <a
-                    href="/dashboard/ai-news/"
+                  <Link
+                    href="/dashboard/ai-news"
+                    prefetch={false}
                     data-dashboard-home-news-card="1"
                     className="block glass p-4 rounded-xl border border-sky-500/20 bg-sky-500/5 hover:bg-white/5 transition flex gap-3"
                     data-analytics-event="dashboard_home_cta_clicked"
@@ -591,9 +601,10 @@ export default async function DashboardPage({
                       <h4 className="font-medium text-white text-sm mb-0.5">Preparing AI News</h4>
                       <p className="text-xs text-gray-400 line-clamp-2">Here are relevant AI news stories so you can stay current on what impacts your role.</p>
                     </div>
-                  </a>
-                  <a
-                    href="/dashboard/ai-news/"
+                  </Link>
+                  <Link
+                    href="/dashboard/ai-news"
+                    prefetch={false}
                     data-dashboard-home-news-card="1"
                     className="block glass p-4 rounded-xl border border-sky-500/20 bg-sky-500/5 hover:bg-white/5 transition flex gap-3"
                     data-analytics-event="dashboard_home_cta_clicked"
@@ -608,7 +619,7 @@ export default async function DashboardPage({
                       <h4 className="font-medium text-white text-sm mb-0.5">Session cache warming</h4>
                       <p className="text-xs text-gray-400 line-clamp-2">The feed is prepared in the background so the AI News tab opens warm.</p>
                     </div>
-                  </a>
+                  </Link>
                 </div>
               </section>
             </div>

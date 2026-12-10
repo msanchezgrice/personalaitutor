@@ -10,7 +10,7 @@ export default async function DashboardCourseModulePage({ params }: { params: Pr
   const ref = getCurriculumModuleById(moduleId);
   if (!ref) notFound();
 
-  const state = await getDashboardServerState();
+  const state = await getDashboardServerState({ summaryScope: "lean" });
   const course = state.course;
   const level = COURSE_LEVELS.find((entry) => entry.id === ref.level);
   const levelLabel = level ? `Level ${level.number}: ${level.title}` : "Course";

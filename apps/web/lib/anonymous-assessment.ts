@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomBytes, randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { AssessmentAnswer, AssessmentReport } from "@/lib/assessment-report";
@@ -521,6 +522,34 @@ export async function getLatestAssessmentReport(
   return history.length ? history[history.length - 1] : null;
 }
 
+const listAssessmentReportsForProfileCached = cache(
+  async (normalized: string): Promise<AssessmentReportRecord[]> => {
+    if (mode() === "memory") {
+      return Array.from(memoryReports.values())
+        .flat()
+        .filter((entry) => entry.learnerProfileId === normalized)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .map((entry) => ({ ...entry }));
+    }
+
+    const supabase = getSupabaseAdminClient();
+    const { data } = await supabase
+      .from("assessment_report_history")
+      .select(REPORT_SELECT_FIELDS)
+      .eq("learner_profile_id", normalized)
+      .order("created_at", { ascending: true });
+
+    return ((data ?? []) as AssessmentReportHistoryRow[]).map(reportFromRow);
+  },
+);
+
+const getLatestAssessmentReportForProfileCached = cache(
+  async (normalized: string): Promise<AssessmentReportRecord | null> => {
+    const history = await listAssessmentReportsForProfileCached(normalized);
+    return history.length ? history[history.length - 1] : null;
+  },
+);
+
 /**
  * Latest readiness report for a signed-in learner (linked via
  * `linkAnonymousAssessmentsToProfile`). Used to personalize artifact
@@ -532,25 +561,7 @@ export async function getLatestAssessmentReportForProfile(
 ): Promise<AssessmentReportRecord | null> {
   const normalized = cleanText(learnerProfileId, 80);
   if (!normalized) return null;
-
-  if (mode() === "memory") {
-    const matches = Array.from(memoryReports.values())
-      .flat()
-      .filter((entry) => entry.learnerProfileId === normalized)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    return matches.length ? { ...matches[matches.length - 1] } : null;
-  }
-
-  const supabase = getSupabaseAdminClient();
-  const { data } = await supabase
-    .from("assessment_report_history")
-    .select(REPORT_SELECT_FIELDS)
-    .eq("learner_profile_id", normalized)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  return data ? reportFromRow(data as AssessmentReportHistoryRow) : null;
+  return getLatestAssessmentReportForProfileCached(normalized);
 }
 
 /**
@@ -563,23 +574,7 @@ export async function listAssessmentReportsForProfile(
 ): Promise<AssessmentReportRecord[]> {
   const normalized = cleanText(learnerProfileId, 80);
   if (!normalized) return [];
-
-  if (mode() === "memory") {
-    return Array.from(memoryReports.values())
-      .flat()
-      .filter((entry) => entry.learnerProfileId === normalized)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map((entry) => ({ ...entry }));
-  }
-
-  const supabase = getSupabaseAdminClient();
-  const { data } = await supabase
-    .from("assessment_report_history")
-    .select(REPORT_SELECT_FIELDS)
-    .eq("learner_profile_id", normalized)
-    .order("created_at", { ascending: true });
-
-  return ((data ?? []) as AssessmentReportHistoryRow[]).map(reportFromRow);
+  return listAssessmentReportsForProfileCached(normalized);
 }
 
 // --- account linking ---------------------------------------------------------

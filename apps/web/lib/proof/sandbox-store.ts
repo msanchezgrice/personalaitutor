@@ -312,6 +312,7 @@ export async function reserveSandboxAiGeneration(learnerProfileId: string, now =
         .select("created_at")
         .eq("learner_profile_id", learnerProfileId)
         .eq("type", SANDBOX_AI_USE_JOB_TYPE)
+        .eq("status", "completed")
         .gte("created_at", new Date(now - DAY_MS).toISOString())
         .order("created_at", { ascending: false })
         .limit(SANDBOX_AI_LIMITS.perDay + 1);

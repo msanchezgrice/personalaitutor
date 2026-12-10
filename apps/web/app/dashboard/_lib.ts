@@ -11,7 +11,7 @@ import {
   runtimeGetDashboardSummary,
 } from "@/lib/runtime";
 import { syncBillingFromCheckoutSession } from "@/lib/stripe-server";
-import { loadCourseForLearner } from "@/lib/course";
+import { buildCourseForLearnerFromSignals, loadCourseForLearner, loadCourseSignalsForLearner } from "@/lib/course";
 import { courseSidebarLevel, type CourseView } from "@/lib/course-model";
 import type {
   BillingPlanType,
@@ -22,6 +22,8 @@ import type {
   UserProfile,
 } from "@aitutor/shared";
 
+export type DashboardSummaryScope = "full" | "lean";
+
 export type DashboardRuntimeBootstrap = {
   auth: {
     userId: string;
@@ -30,6 +32,10 @@ export type DashboardRuntimeBootstrap = {
     avatarUrl: string | null;
   };
   summary: DashboardSummary | null;
+  /** Server render timestamp (epoch ms) used to prevent stale Router Cache / BFCache payloads from poisoning the client cache. */
+  generatedAt: number;
+  /** "lean" when pending jobs, latest events and the daily update were left out for a page that does not display them. Gamification is identical in both scopes. */
+  summaryScope?: DashboardSummaryScope;
   billing?: {
     planType: BillingPlanType | null;
     status: BillingSubscriptionStatus;
@@ -45,6 +51,9 @@ export type DashboardServerState = {
     accessAllowed: boolean;
   };
   summary: DashboardSummary | null;
+  summaryScope: DashboardSummaryScope;
+  /** Epoch ms stamped before any data read, so a render that started before a save never looks newer than it. */
+  generatedAt: number;
   user: UserProfile | null;
   activeProject: Project | null;
   completedProject: Project | null;
@@ -233,12 +242,17 @@ const summaryInFlight = new Map<string, ReturnType<typeof runtimeGetDashboardSum
 
 function getSharedDashboardSummary(...args: Parameters<typeof runtimeGetDashboardSummary>) {
   const userId = args[0];
-  const pending = summaryInFlight.get(userId);
+  const opts = args[2];
+  const scope: DashboardSummaryScope = opts?.scope === "lean" ? "lean" : "full";
+  const includePendingJobs = opts?.includePendingJobs ?? scope === "full";
+  const includeDailyUpdate = opts?.includeDailyUpdate ?? scope === "full";
+  const key = `${userId}:${scope}:${includePendingJobs ? "1" : "0"}:${includeDailyUpdate ? "1" : "0"}`;
+  const pending = summaryInFlight.get(key) ?? (scope === "lean" ? summaryInFlight.get(`${userId}:full:1:1`) : undefined);
   if (pending) return pending;
   const read = runtimeGetDashboardSummary(...args).finally(() => {
-    if (summaryInFlight.get(userId) === read) summaryInFlight.delete(userId);
+    if (summaryInFlight.get(key) === read) summaryInFlight.delete(key);
   });
-  summaryInFlight.set(userId, read);
+  summaryInFlight.set(key, read);
   return read;
 }
 
@@ -276,6 +290,8 @@ export function buildDashboardRuntimeBootstrap(state: DashboardServerState): Das
       avatarUrl: state.seed?.avatarUrl ?? state.user?.avatarUrl ?? null,
     },
     summary: state.summary,
+    generatedAt: state.generatedAt,
+    summaryScope: state.summaryScope,
     billing: state.billing.subscription
       ? {
           planType: state.billing.subscription.planType ?? "subscription",
@@ -289,7 +305,14 @@ export function buildDashboardRuntimeBootstrap(state: DashboardServerState): Das
 export async function getDashboardServerState(options?: {
   checkoutSessionId?: string | null;
   onboardingSessionId?: string | null;
+  /** "lean" skips the agent_jobs and daily_update_emails reads and returns no latestEvents, for pages that do not show them. Gamification is identical in both scopes. */
+  summaryScope?: DashboardSummaryScope;
+  includePendingJobs?: boolean;
+  includeDailyUpdate?: boolean;
 }): Promise<DashboardServerState> {
+  const summaryScope: DashboardSummaryScope = options?.summaryScope ?? "full";
+  const includePendingJobs = options?.includePendingJobs ?? false;
+  const includeDailyUpdate = options?.includeDailyUpdate ?? summaryScope === "full";
   const stateStartedAt = Date.now();
   const [seed, billingState] = await Promise.all([
     getRequestAuthSeed(),
@@ -306,6 +329,8 @@ export async function getDashboardServerState(options?: {
       seed,
       billing,
       summary: null,
+      summaryScope,
+      generatedAt: stateStartedAt,
       user: null,
       activeProject: null,
       completedProject: null,
@@ -335,6 +360,8 @@ export async function getDashboardServerState(options?: {
       seed,
       billing,
       summary: null,
+      summaryScope,
+      generatedAt: stateStartedAt,
       user: billingUser,
       activeProject: null,
       completedProject: null,
@@ -356,16 +383,34 @@ export async function getDashboardServerState(options?: {
   }
 
   const tSummary = Date.now();
-  const summary = await getSharedDashboardSummary(
-    seed.userId,
-    {
-      name: seed.name,
-      handleBase: seed.handleBase,
-      avatarUrl: seed.avatarUrl ?? null,
-      email: seed.email ?? null,
-    },
-    { profile: billingUser },
-  );
+  const courseSignalsPromise = billingUser?.id
+    ? loadCourseSignalsForLearner({
+        learnerProfileId: billingUser.id,
+        published: Boolean(billingUser.published),
+      }).catch((error) => {
+        console.warn("[dashboard] course signals load failed", error instanceof Error ? error.message : error);
+        return null;
+      })
+    : Promise.resolve(null);
+
+  const [summary, preloadedCourseSignals] = await Promise.all([
+    getSharedDashboardSummary(
+      seed.userId,
+      {
+        name: seed.name,
+        handleBase: seed.handleBase,
+        avatarUrl: seed.avatarUrl ?? null,
+        email: seed.email ?? null,
+      },
+      {
+        profile: billingUser,
+        scope: summaryScope,
+        includePendingJobs,
+        includeDailyUpdate,
+      },
+    ),
+    courseSignalsPromise,
+  ]);
   const summaryMs = Date.now() - tSummary;
 
   const user = summary?.user ?? billingUser ?? null;
@@ -388,10 +433,12 @@ export async function getDashboardServerState(options?: {
   const firstName = displayName.split(" ")[0] || displayName;
   const gamification = summary?.gamification;
   const course = user
-    ? await loadCourseForLearner({ user, projects }).catch((error) => {
-        console.warn("[dashboard] course load failed", error instanceof Error ? error.message : error);
-        return null;
-      })
+    ? preloadedCourseSignals && billingUser?.id === user.id && Boolean(billingUser.published) === Boolean(user.published)
+      ? buildCourseForLearnerFromSignals({ signals: preloadedCourseSignals, user, projects })
+      : await loadCourseForLearner({ user, projects }).catch((error) => {
+          console.warn("[dashboard] course load failed", error instanceof Error ? error.message : error);
+          return null;
+        })
     : null;
   // The course level is the learner's level; XP stays as the total.
   const courseLevel = course ? courseSidebarLevel(course) : null;
@@ -406,6 +453,8 @@ export async function getDashboardServerState(options?: {
     seed,
     billing,
     summary,
+    summaryScope,
+    generatedAt: stateStartedAt,
     user,
     activeProject,
     completedProject,

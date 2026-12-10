@@ -20,7 +20,10 @@ async function loadProjectContext(req: NextRequest, context: { params: Promise<{
   if (!access.ok) {
     return { error: access.response } as const;
   }
-  const [profile, project] = await Promise.all([runtimeFindUserById(userId), runtimeFindProjectById(id)]);
+  const [profile, project] = await Promise.all([
+    access.billing?.profile ? Promise.resolve(access.billing.profile) : runtimeFindUserById(userId),
+    runtimeFindProjectById(id),
+  ]);
   if (!profile) {
     return { error: jsonError("USER_NOT_FOUND", "Profile was not found", 404) } as const;
   }

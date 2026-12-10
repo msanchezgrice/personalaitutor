@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS,
+  maxTimestampByProfileId,
+  selectProfilesNeedingMemoryRefresh,
+} from "./memory-refresh-policy.js";
+import {
   BILLING_CHECKOUT_REMINDER_KEYS,
   CAREER_PATHS,
   EMAIL_PRODUCT_NAME,
@@ -54,6 +59,14 @@ const workerId = process.env.WORKER_ID ?? `worker_${Math.random().toString(36).s
 const claimLimit = Number(process.env.CLAIM_LIMIT ?? "5");
 const pollMs = Number(process.env.WORKER_POLL_MS ?? "2500");
 const schedulerMs = Number(process.env.SCHEDULER_POLL_MS ?? "60000");
+const memoryRefreshMinIntervalMs = (() => {
+  const parsed = Number(process.env.MEMORY_REFRESH_MIN_INTERVAL_MS ?? String(DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS));
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_MEMORY_REFRESH_MIN_INTERVAL_MS;
+})();
+const newsRefreshMinIntervalMs = (() => {
+  const parsed = Number(process.env.NEWS_REFRESH_MIN_INTERVAL_MS ?? String(6 * 60 * 60 * 1000));
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 6 * 60 * 60 * 1000;
+})();
 const defaultUserRef = process.env.DEFAULT_USER_ID ?? "user_test_0001";
 const defaultBaseUrl = "https://www.myaiskilltutor.com";
 
@@ -2330,7 +2343,7 @@ async function processMemoryRefreshJob(job: ClaimedJob) {
     })),
   };
 
-  await supabase.from("agent_memory").upsert(
+  const { error: refreshSlotError } = await supabase.from("agent_memory").upsert(
     {
       learner_profile_id: userId,
       memory_key: "refresh_slot",
@@ -2339,6 +2352,12 @@ async function processMemoryRefreshJob(job: ClaimedJob) {
     },
     { onConflict: "learner_profile_id,memory_key" },
   );
+  if (refreshSlotError) {
+    console.warn("[worker] memory refresh_slot upsert failed", {
+      learnerProfileId: userId,
+      error: refreshSlotError.message,
+    });
+  }
 }
 
 async function scheduleRetryOrFail(job: ClaimedJob, failureCode: string) {
@@ -2384,15 +2403,19 @@ async function scheduleRetryOrFail(job: ClaimedJob, failureCode: string) {
 
 async function processClaimedJob(job: ClaimedJob) {
   const forceFailCode = typeof job.payload?.forceFailCode === "string" ? job.payload.forceFailCode : null;
+  const isScheduledMemoryRefresh =
+    job.type === "memory.refresh" && job.payload?.reason === "scheduler_refresh_slot";
 
   await setJobStatus(job, "running", { lease_until: new Date(Date.now() + 60_000).toISOString(), last_error_code: null });
-  await insertJobEvent({
-    jobId: job.id,
-    userId: job.learner_profile_id,
-    projectId: job.project_id,
-    type: "job.running",
-    message: `${job.type} is running`,
-  });
+  if (!isScheduledMemoryRefresh) {
+    await insertJobEvent({
+      jobId: job.id,
+      userId: job.learner_profile_id,
+      projectId: job.project_id,
+      type: "job.running",
+      message: `${job.type} is running`,
+    });
+  }
 
   if (forceFailCode) {
     if (job.project_id && job.learner_profile_id) {
@@ -2428,13 +2451,15 @@ async function processClaimedJob(job: ClaimedJob) {
   }
 
   await setJobStatus(job, "completed", { lease_until: null, last_error_code: null });
-  await insertJobEvent({
-    jobId: job.id,
-    userId: job.learner_profile_id,
-    projectId: job.project_id,
-    type: "job.completed",
-    message: `${job.type} completed`,
-  });
+  if (!isScheduledMemoryRefresh) {
+    await insertJobEvent({
+      jobId: job.id,
+      userId: job.learner_profile_id,
+      projectId: job.project_id,
+      type: "job.completed",
+      message: `${job.type} completed`,
+    });
+  }
 }
 
 async function claimJobs() {
@@ -2474,6 +2499,15 @@ async function processClaimedJobs() {
 
 async function refreshRelevantNews() {
   const supabase = supabaseAdmin();
+  const since = new Date(Date.now() - newsRefreshMinIntervalMs).toISOString();
+  const { data: recentGlobal } = await supabase
+    .from("news_insights")
+    .select("id")
+    .is("learner_profile_id", null)
+    .gte("published_at", since)
+    .limit(1);
+  if (recentGlobal?.length) return;
+
   const publishedAt = nowIso();
   const rows = [
     {
@@ -2569,6 +2603,18 @@ async function createDailyUpdateForDefaultUser() {
     return;
   }
 
+  // The scheduler runs every minute. Without this check it wrote one row per
+  // minute (405k rows by December 2026), which made every dashboard read of
+  // this table slow. One row a day is the intent.
+  const since = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
+  const { data: recent } = await supabase
+    .from("daily_update_emails")
+    .select("id")
+    .eq("learner_profile_id", profileId)
+    .gte("created_at", since)
+    .limit(1);
+  if (recent?.length) return;
+
   const { data: personalizedNews } = await supabase
     .from("news_insights")
     .select("id")
@@ -2609,7 +2655,7 @@ async function queueMemoryRefreshJobs() {
   const supabase = supabaseAdmin();
   const { data: profiles } = await supabase
     .from("learner_profiles")
-    .select("id")
+    .select("id,updated_at")
     .order("updated_at", { ascending: false })
     .limit(60);
 
@@ -2618,24 +2664,100 @@ async function queueMemoryRefreshJobs() {
     return;
   }
 
-  let queuedCount = 0;
-  for (const profile of profiles) {
-    const { data: existing } = await supabase
+  const profileIds = profiles.map((profile) => profile.id);
+
+  // One parallel batched round for all 60 candidate profiles instead of 60
+  // sequential per-profile queries every minute.
+  const [
+    { data: activeJobs, error: activeJobsError },
+    { data: existingMemory, error: existingMemoryError },
+    { data: projectTimestamps, error: projectTimestampsError },
+    { data: skillTimestamps, error: skillTimestampsError },
+    { data: assessmentTimestamps, error: assessmentTimestampsError },
+  ] = await Promise.all([
+    supabase
       .from("agent_jobs")
-      .select("id")
-      .eq("learner_profile_id", profile.id)
+      .select("learner_profile_id")
+      .in("learner_profile_id", profileIds)
       .eq("type", "memory.refresh")
-      .in("status", ["queued", "claimed", "running"])
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .in("status", ["queued", "claimed", "running"]),
+    supabase
+      .from("agent_memory")
+      .select("learner_profile_id,refreshed_at")
+      .in("learner_profile_id", profileIds)
+      .eq("memory_key", "refresh_slot"),
+    supabase
+      .from("projects")
+      .select("learner_profile_id,updated_at")
+      .in("learner_profile_id", profileIds)
+      .order("updated_at", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("user_skill_evidence")
+      .select("learner_profile_id,updated_at")
+      .in("learner_profile_id", profileIds)
+      .order("updated_at", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("assessment_attempts")
+      .select("learner_profile_id,updated_at")
+      .in("learner_profile_id", profileIds)
+      .order("updated_at", { ascending: false })
+      .limit(1000),
+  ]);
 
-    if (existing?.id) continue;
+  // Without the last-refresh times (or the in-flight jobs) every candidate
+  // would look due, so a database blip would queue up to 60 jobs a minute.
+  // Skip this pass instead; the next tick retries.
+  if (existingMemoryError || activeJobsError) {
+    console.warn("[worker] memory refresh skipped: candidate check failed", {
+      candidates: profileIds.length,
+      agentMemoryError: existingMemoryError?.message ?? null,
+      agentJobsError: activeJobsError?.message ?? null,
+    });
+    return;
+  }
+  for (const [table, error] of [
+    ["projects", projectTimestampsError],
+    ["user_skill_evidence", skillTimestampsError],
+    ["assessment_attempts", assessmentTimestampsError],
+  ] as const) {
+    if (error) {
+      console.warn("[worker] memory refresh change check failed; that table counts as unchanged this pass", {
+        table,
+        candidates: profileIds.length,
+        error: error.message,
+      });
+    }
+  }
 
-    const jobId = randomUUID();
-    await supabase.from("agent_jobs").insert({
-      id: jobId,
-      learner_profile_id: profile.id,
+  const activeJobProfileIds = new Set(
+    (activeJobs ?? [])
+      .map((row) => (typeof row.learner_profile_id === "string" ? row.learner_profile_id : ""))
+      .filter(Boolean),
+  );
+  const profileIdsToQueue = selectProfilesNeedingMemoryRefresh({
+    profiles: profiles.map((profile) => ({
+      id: profile.id,
+      updatedAt: typeof profile.updated_at === "string" ? profile.updated_at : null,
+    })),
+    activeJobProfileIds,
+    lastRefreshedAtByProfile: maxTimestampByProfileId(existingMemory ?? [], "refreshed_at"),
+    latestProjectUpdatedAtByProfile: maxTimestampByProfileId(projectTimestamps ?? [], "updated_at"),
+    latestSkillUpdatedAtByProfile: maxTimestampByProfileId(skillTimestamps ?? [], "updated_at"),
+    latestAssessmentUpdatedAtByProfile: maxTimestampByProfileId(assessmentTimestamps ?? [], "updated_at"),
+    minIntervalMs: memoryRefreshMinIntervalMs,
+  });
+
+  if (!profileIdsToQueue.length) {
+    console.log("[worker] memory refresh jobs queued: 0");
+    return;
+  }
+
+  await supabase.from("agent_jobs").insert(
+    profileIdsToQueue.map((profileId) => ({
+      id: randomUUID(),
+      learner_profile_id: profileId,
       project_id: null,
       type: "memory.refresh",
       payload: {
@@ -2644,12 +2766,10 @@ async function queueMemoryRefreshJobs() {
       status: "queued",
       attempts: 0,
       max_attempts: 3,
-    });
+    })),
+  );
 
-    queuedCount += 1;
-  }
-
-  console.log(`[worker] memory refresh jobs queued: ${queuedCount}`);
+  console.log(`[worker] memory refresh jobs queued: ${profileIdsToQueue.length}`);
 }
 
 async function runSchedulers() {

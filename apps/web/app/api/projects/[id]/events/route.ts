@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     return access.response;
   }
   const [profile, project] = await Promise.all([
-    runtimeFindUserById(userId),
+    access.billing?.profile ? Promise.resolve(access.billing.profile) : runtimeFindUserById(userId),
     runtimeFindProjectById(id),
   ]);
   if (!profile || !project) {

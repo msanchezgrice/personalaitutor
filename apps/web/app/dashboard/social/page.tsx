@@ -3,7 +3,7 @@ import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 
 export default async function DashboardSocialPage() {
-  const state = await getDashboardServerState();
+  const state = await getDashboardServerState({ summaryScope: "lean" });
   const user = state.user;
   return (
     <DashboardShell

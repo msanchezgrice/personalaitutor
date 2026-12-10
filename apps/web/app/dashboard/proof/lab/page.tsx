@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { ModelLab } from "@/components/proof/model-lab";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { runsLeftThisMonth } from "@/lib/model-lab/caps";
 import { getModelLabConfig } from "@/lib/model-lab/config";
 import { canTrainOn } from "@/lib/model-lab/pairs";
@@ -18,40 +19,57 @@ export const metadata: Metadata = {
 
 /** Proof Studio: fine-tune a small open model (LoRA, on River) on the learner's own writing. */
 export default async function DashboardProofLabPage() {
-  const state = await getDashboardServerState();
-  const user = state.user;
-  const learnerProfileId = user?.id ?? null;
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfileId = billingGate.accessAllowed ? billingGate.profile?.id ?? null : null;
   const config = getModelLabConfig();
 
-  const models = learnerProfileId ? await listVoiceModelsForProfile(learnerProfileId) : [];
-  // The sensitive-text check runs here too, so the warning shows before a run
-  // is requested; POST /api/model-lab/runs checks again. A failed read skips it.
-  const sensitiveByModel = new Map<string, SensitiveSampleFinding[]>();
-  if (config.enabled) {
-    await Promise.all(
-      models
-        .filter((model) => canTrainOn(model.sampleCount))
-        .map(async (model) => {
-          try {
-            const rows = await listVoiceModelSamples(model.id);
-            sensitiveByModel.set(model.id, scanSamplesForSensitive(rows.map((row) => ({ content: row.content, title: row.title }))));
-          } catch {
-            // The server check still runs when training starts.
-          }
-        }),
-    );
-  }
-  let runs: ModelLabRunView[] = [];
-  let runsLeft = config.runsPerMonth;
-  let loadError = false;
-  if (learnerProfileId) {
-    try {
-      runs = (await failStaleModelLabRuns(await listModelLabRunsForProfile(learnerProfileId))).map(toModelLabRunView);
-      runsLeft = await runsLeftThisMonth({ learnerProfileId, config });
-    } catch {
-      loadError = true;
-    }
-  }
+  const modelsWithSensitivityPromise = gateProfileId
+    ? (async () => {
+        const models = await listVoiceModelsForProfile(gateProfileId);
+        const sensitiveByModel = new Map<string, SensitiveSampleFinding[]>();
+        if (config.enabled) {
+          await Promise.all(
+            models
+              .filter((model) => canTrainOn(model.sampleCount))
+              .map(async (model) => {
+                try {
+                  const rows = await listVoiceModelSamples(model.id);
+                  sensitiveByModel.set(
+                    model.id,
+                    scanSamplesForSensitive(rows.map((row) => ({ content: row.content, title: row.title }))),
+                  );
+                } catch {
+                  // The server check still runs when training starts.
+                }
+              }),
+          );
+        }
+        return { models, sensitiveByModel };
+      })()
+    : Promise.resolve({ models: [], sensitiveByModel: new Map<string, SensitiveSampleFinding[]>() });
+
+  const runsStatePromise = gateProfileId
+    ? (async () => {
+        try {
+          const [rawRuns, runsLeft] = await Promise.all([
+            listModelLabRunsForProfile(gateProfileId),
+            runsLeftThisMonth({ learnerProfileId: gateProfileId, config }),
+          ]);
+          const runs = (await failStaleModelLabRuns(rawRuns)).map(toModelLabRunView);
+          return { runs, runsLeft, loadError: false };
+        } catch {
+          return { runs: [] as ModelLabRunView[], runsLeft: config.runsPerMonth, loadError: true };
+        }
+      })()
+    : Promise.resolve({ runs: [] as ModelLabRunView[], runsLeft: config.runsPerMonth, loadError: false });
+
+  const [state, { models, sensitiveByModel }, { runs, runsLeft, loadError }] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    modelsWithSensitivityPromise,
+    runsStatePromise,
+  ]);
+  const user = state.user;
+  const learnerProfileId = user?.id ?? null;
 
   return (
     <DashboardShell
@@ -75,7 +93,7 @@ export default async function DashboardProofLabPage() {
     >
       <div className="rm" style={{ minHeight: 0, background: "transparent" }}>
         <p style={{ margin: 0, padding: "16px clamp(16px, 3vw, 32px) 0", maxWidth: 1040, marginInline: "auto" }}>
-          <a href="/dashboard/proof">← Proof Studio</a>
+          <Link href="/dashboard/proof" prefetch={false}>← Proof Studio</Link>
         </p>
         {learnerProfileId ? (
           <>

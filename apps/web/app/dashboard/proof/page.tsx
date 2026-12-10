@@ -1,7 +1,7 @@
 import React from "react";
 import { getCareerMapTitle, resolveLearnerRoleLabel, type Project } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { loadLearnerCareerMap, loadProofStatuses } from "@/components/dashboard/route-data";
 import { ProofStudioHub, type ProofStudioLabSummary } from "@/components/dashboard/route-proof-hub";
 import { InteractiveProofTool } from "@/components/proof/interactive-proof-tool";
@@ -49,24 +49,39 @@ async function loadLabSummary(learnerProfileId: string | null): Promise<ProofStu
 }
 
 export default async function DashboardProofStudioPage() {
-  const state = await getDashboardServerState();
-  const user = state.user;
-  const learnerProfileId = user?.id ?? null;
-  const published = Boolean(user?.published);
-  const projectsPromise: Promise<Project[]> = user ? runtimeListProjectsByUser(user.id).catch(() => []) : Promise.resolve([]);
-  const [mapResult, statuses, lab, savedToolConfig, publishedSandboxApp, projects, proofSite, savedWebsite] = await Promise.all([
-    loadLearnerCareerMap(learnerProfileId),
-    learnerProfileId
-      ? loadProofStatuses({ learnerProfileId, published })
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfile = billingGate.accessAllowed ? billingGate.profile : null;
+  const gateProfileId = gateProfile?.id ?? null;
+  const gatePublished = Boolean(gateProfile?.published);
+
+  const [state, mapResult, statuses, lab, savedToolConfig, publishedSandboxApp, proofSite, savedWebsite] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    loadLearnerCareerMap(gateProfileId),
+    gateProfileId
+      ? loadProofStatuses({ learnerProfileId: gateProfileId, published: gatePublished })
       : Promise.resolve({ site: null, model: null, log: null }),
-    loadLabSummary(learnerProfileId),
-    learnerProfileId ? getProofToolConfig(learnerProfileId).catch(() => null) : Promise.resolve(null),
-    learnerProfileId ? getPublishedSandboxApp(learnerProfileId).catch(() => null) : Promise.resolve(null),
-    projectsPromise,
-    learnerProfileId ? getProofSite(learnerProfileId).catch(() => null) : Promise.resolve(null),
-    learnerProfileId ? getProofWebsiteConfig(learnerProfileId).catch(() => null) : Promise.resolve(null),
+    loadLabSummary(gateProfileId),
+    gateProfileId ? getProofToolConfig(gateProfileId).catch(() => null) : Promise.resolve(null),
+    gateProfileId ? getPublishedSandboxApp(gateProfileId).catch(() => null) : Promise.resolve(null),
+    gateProfileId ? getProofSite(gateProfileId).catch(() => null) : Promise.resolve(null),
+    gateProfileId ? getProofWebsiteConfig(gateProfileId).catch(() => null) : Promise.resolve(null),
   ]);
-  const verifiedBadges = user ? await listVerifiedBadgesForLearner({ profile: user, projects }).catch(() => []) : [];
+  const user = state.user;
+  const published = Boolean(user?.published);
+  const projects: Project[] =
+    state.summary?.projects ?? (user ? await runtimeListProjectsByUser(user.id).catch(() => []) : []);
+  const [verifiedBadges, siteLive] = await Promise.all([
+    user
+      ? listVerifiedBadgesForLearner({
+          profile: user,
+          projects,
+          targetRole: proofSite?.newTitle ?? null,
+        }).catch(() => [])
+      : Promise.resolve([]),
+    user && proofSite
+      ? isProofSiteLive({ site: proofSite, profilePublished: published }).catch(() => false)
+      : Promise.resolve(false),
+  ]);
   const newTitle = mapResult.status === "ok" ? getCareerMapTitle(mapResult.value.map.primary.titleId)?.title ?? null : null;
   const resolvedRole = newTitle ?? resolveLearnerRoleLabel({ headline: user?.headline, careerPathId: user?.careerPathId });
   const initialToolConfig = savedToolConfig ?? {
@@ -77,8 +92,6 @@ export default async function DashboardProofStudioPage() {
     }),
   };
   const ownerName = user?.name ?? state.seed?.name ?? "Learner";
-
-  const siteLive = user && proofSite ? await isProofSiteLive({ site: proofSite, profilePublished: published }).catch(() => false) : false;
   const pageLive = published && (proofSite ? siteLive : true);
   const handle = user?.handle ?? null;
   const publicPath = handle ? `/u/${handle}` : null;
@@ -167,7 +180,14 @@ export default async function DashboardProofStudioPage() {
                 id: "sandbox",
                 label: "Mini-App Sandbox",
                 caption: "Build · refine · publish",
-                content: <SandboxStudio initialApp={publishedSandboxApp} publicPath={state.publicProfileUrl ?? undefined} targetRole={resolvedRole} />,
+                content: (
+                  <SandboxStudio
+                    initialApp={publishedSandboxApp}
+                    publicPath={state.publicProfileUrl ?? undefined}
+                    targetRole={resolvedRole}
+                    initialAiAvailable={Boolean(process.env.OPENAI_API_KEY?.trim())}
+                  />
+                ),
               },
               {
                 id: "workbench",

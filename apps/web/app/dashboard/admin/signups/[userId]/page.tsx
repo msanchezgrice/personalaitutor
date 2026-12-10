@@ -76,7 +76,7 @@ export default async function DashboardAdminSignupDetailPage({
   params: Promise<{ userId: string }>;
 }) {
   const { userId } = await params;
-  const state = await getDashboardServerState();
+  const state = await getDashboardServerState({ summaryScope: "lean" });
 
   if (!state.seed?.userId) {
     redirect("/sign-in" as Route);
