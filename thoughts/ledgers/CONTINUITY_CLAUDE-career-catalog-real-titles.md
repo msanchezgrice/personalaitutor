@@ -43,7 +43,7 @@ Every title the product shows is a string employers post, backed by a dated post
 - Now: [→] Owner-only follow-ups below
 - Owner-only (as of 2026-12-10 20:30 UTC):
   - [ ] Redeploy the Render worker (service srv-d6jfa7fkijhs73c5rhng) from main; until then the old worker still writes a daily-update row, a memory.refresh job and three placeholder shared news rows every minute. After it is live: delete the three shared placeholder rows in `news_insights` (learner_profile_id is null) and re-run the junk-row cleanup
-  - [ ] MCP registry: key at `~/.mcp-registry/myaiskilltutor/key.pem` (outside the repo), proof line in `proof.txt` next to it; add it as an apex TXT record, then `mcp-publisher login dns --algorithm ecdsap384 ...`, `mcp-publisher publish` from `docs/mcp/`
+  - [x] MCP registry: `com.myaiskilltutor/job-titles` 1.0.0 published 2026-12-10 20:29 UTC (status active). Apex TXT proof record rec_c71678f5af572e1f38a299a3; signing key at `~/.mcp-registry/myaiskilltutor/key.pem` (outside the repo). To change the listing, bump `version` in `docs/mcp/server.json` and publish again. Still owner-only: Claude connector directory and ChatGPT submissions (`docs/mcp/PUBLISHING.md` sections 2 and 3)
   - [ ] Signed-in checks nobody has done: dashboard navigation after the speed work, Proof screens, style picker + private cheat sheet, "Draft it from my map", site launcher
   - [ ] Decide on newer default models (docs/planning/2026-12-10-model-inventory-and-upgrade.md); the plumbing is in, switching is an env change
   - [ ] Scheduled check of the first count-cron run: task `mast-title-count-first-run-check`, 2026-12-11 08:00 CT
@@ -52,7 +52,6 @@ Every title the product shows is a string employers post, backed by a dated post
   - [x] `design/public-pages` (worktree aitutor-design-20261210): public proof page rebuilt, six site styles + accent, four new example profiles with catalog titles. Owner rule: the before → now mapping is the user's private cheat sheet and is never shown to employers; user sites need not use our brand style
   - [x] Site-wide marketing shell pass (landing spacing, footer wrap) after the profile work
 - Remaining:
-  - [ ] Manual, owner only: publish the MCP server to the official registry / connector directories (steps in `docs/mcp/PUBLISHING.md`)
   - [x] Frontline families added on branch `fix/readiness-data` (shipped): `cashier`, `retail-sales-associate` (retail), `warehouse-associate`, `delivery-driver` (supply-chain); 137 families; counts re-queried through treg 2026-12-10 and written to the seed + snapshot; careers-after origins cashier / retail-sales-associate / warehouse-associate (delivery-driver origin configured, page not built until 3 families list it); tests in `tests/unit/career-catalog-frontline.test.ts`
   - [x] Sales news feeds: Sales & Marketing Management, Entrepreneur (sales), Sales Gravy added (5 total); Search Engine Land (403) replaced by Search Engine Roundtable
   - [ ] Career Map API rate limit (per IP per hour) blocks more than ~6 test maps an hour; plan live checks around it
