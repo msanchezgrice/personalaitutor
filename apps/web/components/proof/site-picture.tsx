@@ -26,15 +26,16 @@ export function SitePicture({
   testId?: string;
 }) {
   const ref = useRef<HTMLImageElement | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The address that failed, not a plain flag: a new picture (regenerate) is tried afresh.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   // A picture that failed before the page became interactive never fires onError.
   useEffect(() => {
     const el = ref.current;
-    if (el && el.complete && el.naturalWidth === 0) setFailed(true);
-  }, []);
+    if (el && el.complete && el.naturalWidth === 0) setFailedSrc(src);
+  }, [src]);
 
-  if (failed) return null;
+  if (failedSrc === src) return null;
   return (
     <img
       ref={ref}
@@ -46,7 +47,7 @@ export function SitePicture({
       decoding="async"
       loading={priority ? undefined : "lazy"}
       fetchPriority={priority ? "high" : undefined}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       data-testid={testId}
     />
   );
