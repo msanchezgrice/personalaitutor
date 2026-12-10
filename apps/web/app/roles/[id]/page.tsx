@@ -60,10 +60,7 @@ export default async function RolePage({ params, searchParams }: RoleRouteProps)
     <div className="rm">
       <RemapSiteHeader />
       <RolePageBody view={view} />
-      <RemapSiteFooter>
-        <a href="/roles">Job titles</a>
-        <a href="/tools">Free tools</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={buildOccupationLd(view.family, siteUrl)} />
       {view.faq.length ? <JsonLd data={buildFaqLd(view.faq)} /> : null}
       <JsonLd data={breadcrumbLd} />

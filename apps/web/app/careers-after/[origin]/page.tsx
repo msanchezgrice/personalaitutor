@@ -52,7 +52,7 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
   return (
     <div className="rm">
       <RemapSiteHeader />
-      <main id="main">
+      <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/careers-after", label: "Careers after" }, { label: capitalize(view.origin.label) }]} />
           <h1 className="rm-h1">Jobs {view.origin.plural} often move into</h1>
@@ -112,10 +112,7 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
           />
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/roles">Job titles</a>
-        <a href="/tools">Free tools</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={listLd} />
     </div>
   );

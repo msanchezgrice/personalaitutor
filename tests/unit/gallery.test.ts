@@ -186,7 +186,7 @@ describe("/gallery page", () => {
     expect(read("apps/web/app/sitemap.ts")).toContain("`${appBaseUrl}/gallery`");
     const chrome = read("apps/web/components/remap/site-chrome.tsx");
     expect(chrome).toContain('href: "/gallery"');
-    expect(chrome).toContain('<a href="/gallery">');
+    expect(chrome).toContain('{ href: "/gallery", label:'); // footer group link
     expect(read("apps/web/components/learning-footer.tsx")).toContain('href="/gallery"');
     expect(read("apps/web/proxy.ts")).toContain('"/gallery"');
   });

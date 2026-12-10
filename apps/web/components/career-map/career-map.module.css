@@ -42,7 +42,6 @@
   color: var(--rm-muted);
 }
 .title {
-  font-size: clamp(2.25rem, 5vw, 4rem);
   overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
@@ -72,10 +71,9 @@
 }
 .routeCard {
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(16px, 2.4vw, 24px);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
 }
 .routeCard :global(.rm-routemap) {
   overflow: visible;
@@ -119,7 +117,7 @@
 /* Translations */
 .translations {
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: 8px clamp(18px, 3vw, 28px);
   margin: 0;
@@ -132,7 +130,7 @@
   padding: 22px 0;
 }
 .translation + .translation {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
 }
 .translationFrom {
   flex: 1 1 300px;
@@ -179,8 +177,8 @@
 /* Alternates + gaps band */
 .band {
   background: var(--rm-surface);
-  border-top: 1.5px solid var(--rm-hairline);
-  border-bottom: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
+  border-bottom: 1px solid var(--rm-hairline);
 }
 .bandInner {
   display: flex;
@@ -196,7 +194,7 @@
   gap: 20px;
 }
 .alternate {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
   padding-top: 18px;
   display: flex;
   flex-direction: column;
@@ -218,7 +216,7 @@
   flex-direction: column;
 }
 .gap {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
   padding: 16px 0;
   display: flex;
   gap: 14px;
@@ -269,7 +267,7 @@
   flex: 1 1 300px;
   min-width: 0;
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(20px, 2.6vw, 26px);
   display: flex;
@@ -296,7 +294,7 @@
 }
 .saveCard {
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(20px, 3vw, 28px);
   display: flex;
@@ -306,14 +304,14 @@
 }
 .saveCardPrimary {
   background: var(--rm-green-wash);
-  border: 1.5px solid var(--rm-green);
+  border: 1px solid var(--rm-green);
 }
 .proofEmailWrap {
   margin-top: 4px;
 }
 .proofEmailCard {
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-green);
+  border: 1px solid var(--rm-green);
 }
 .saveCopy {
   flex: 1 1 320px;
@@ -363,9 +361,9 @@
   z-index: 50;
   width: min(360px, calc(100vw - 32px));
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius-sm);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--rm-shadow-menu);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -428,7 +426,7 @@
   }
 }
 .inputH1 {
-  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  overflow-wrap: anywhere;
 }
 .steps {
   margin: 0;
@@ -442,11 +440,11 @@
   gap: 14px;
   align-items: flex-start;
   padding: 14px 0;
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
   color: var(--rm-body);
 }
 .step:last-child {
-  border-bottom: 1.5px solid var(--rm-hairline);
+  border-bottom: 1px solid var(--rm-hairline);
 }
 .stepNum {
   flex: none;
@@ -455,7 +453,7 @@
   margin-top: 2px;
   border-radius: 50%;
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
   color: var(--rm-ink);
   font-family: var(--rm-display);
   font-weight: 700;
@@ -490,7 +488,7 @@
 
 .formCard {
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(18px, 3vw, 28px);
   box-shadow: var(--rm-shadow);
@@ -529,7 +527,7 @@
   min-height: 44px;
   padding: 10px 14px;
   border-radius: var(--rm-radius-sm);
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
   background: var(--rm-surface);
   font-weight: 600;
   font-size: 0.9375rem;
@@ -599,7 +597,7 @@
   padding: 12px 14px;
   border-radius: var(--rm-radius-sm);
   background: var(--rm-ground);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   font-size: 0.9375rem;
   color: var(--rm-body);
 }
@@ -789,8 +787,9 @@
 .pageRoot > main {
   flex: 1 0 auto;
 }
-.narrowFooter :global(.rm-footer__inner) {
-  max-width: 1120px;
+/* The shared container is already 1120px wide; nothing to narrow. Kept as a hook. */
+.narrowFooter {
+  min-width: 0;
 }
 
 /* Lean 3-role result, What counted quotes, two-step save & delete styles */
@@ -804,7 +803,7 @@
 .trialStep2Box {
   flex: 1 1 100%;
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius-sm);
   padding: 16px 18px;
   display: flex;
@@ -832,7 +831,7 @@
 .copyInlineBtn {
   flex: none;
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
   border-radius: 6px;
   padding: 4px 10px;
   font-size: 0.8125rem;
@@ -852,7 +851,7 @@
 .roleCard {
   min-width: 0;
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(18px, 2.5vw, 24px);
   display: flex;
@@ -862,7 +861,7 @@
 .roleCardPrimary {
   grid-column: 1 / -1;
   border-color: var(--rm-green);
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.04) 0%, var(--rm-surface) 100%);
+  background: var(--rm-surface);
 }
 .roleCardHead {
   display: flex;
@@ -949,7 +948,7 @@
   gap: 10px;
   padding: 16px 18px;
   border-radius: var(--rm-radius-sm);
-  border: 1.5px solid var(--rm-green);
+  border: 1px solid var(--rm-green);
   background: var(--rm-green-wash);
   color: var(--rm-ink);
 }
@@ -1046,7 +1045,7 @@
 .starterChipsRow .starterChip {
   flex: none;
   background: var(--rm-ground);
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
   border-radius: 999px;
   padding: 6px 12px;
   min-height: 36px;
@@ -1102,7 +1101,7 @@
   gap: 8px;
   padding: 14px 16px;
   border-radius: var(--rm-radius-sm);
-  border: 1.5px solid var(--rm-green);
+  border: 1px solid var(--rm-green);
   background: var(--rm-green-wash);
 }
 .waitEmailLabel {
@@ -1128,7 +1127,7 @@
 .waitEmailSaved {
   padding: 12px 14px;
   border-radius: var(--rm-radius-sm);
-  border: 1.5px solid var(--rm-green);
+  border: 1px solid var(--rm-green);
   background: var(--rm-green-wash);
   display: flex;
   flex-direction: column;
@@ -1156,7 +1155,7 @@
   padding: 16px 20px;
   border-radius: var(--rm-radius);
   background: var(--rm-surface);
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
 }
 .verdictPassCopy {
   flex: 1 1 260px;
@@ -1320,10 +1319,8 @@
     gap: 8px;
     align-items: center;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    border-top: 1.5px solid var(--rm-hairline);
-    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1);
+    background: var(--rm-surface);
+    border-top: 1px solid var(--rm-hairline);
     box-sizing: border-box;
     min-height: var(--cm-mobile-bar-height);
     /* Hidden until the reader scrolls past the top-match card (CareerMapMobileBar sets data-visible). */

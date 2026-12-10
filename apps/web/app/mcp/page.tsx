@@ -37,7 +37,7 @@ export default async function McpPage() {
   return (
     <div className="rm">
       <RemapSiteHeader />
-      <main id="main">
+      <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/", label: "Home" }, { href: "/tools", label: "Free tools" }, { label: "MCP server" }]} />
           <h1 className="rm-h1">Job-title MCP server</h1>
@@ -129,10 +129,7 @@ export default async function McpPage() {
           </ul>
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/roles">Job titles</a>
-        <a href="/tools">Free tools</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={ld} />
     </div>
   );

@@ -285,6 +285,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
 
         {/* Final CTA */}
         <section className={`rm-container ${styles.final}`} aria-labelledby="final-heading">
+          <div className={styles.finalCard}>
           <div className={styles.finalBar} aria-hidden="true" />
           <h2 id="final-heading" className={styles.finalHeading}>
             {LANDING_FINAL.heading}
@@ -293,6 +294,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
           <a href="/map" className={`rm-btn rm-btn--primary rm-btn--lg ${styles.finalCta}`} data-testid="cta-map-career-bottom" data-agent-action="start-career-map" data-cta-location="bottom">
             {LANDING_FINAL.cta}
           </a>
+          </div>
         </section>
       </main>
 

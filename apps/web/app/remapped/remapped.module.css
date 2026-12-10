@@ -9,10 +9,10 @@
   flex-direction: column;
 }
 .routeItem {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
 }
 .routeItem:last-child {
-  border-bottom: 1.5px solid var(--rm-hairline);
+  border-bottom: 1px solid var(--rm-hairline);
 }
 .routeLink {
   display: flex;
@@ -114,8 +114,8 @@
 
 /* Index */
 .indexHero {
-  padding-top: clamp(48px, 7vw, 80px);
-  padding-bottom: clamp(32px, 4vw, 48px);
+  padding-top: var(--rm-space-7);
+  padding-bottom: var(--rm-space-6);
 }
 .indexIntro {
   display: flex;
@@ -124,10 +124,10 @@
   max-width: 46rem;
 }
 .indexTitle {
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  overflow-wrap: anywhere;
 }
 .indexList {
-  padding-bottom: clamp(48px, 7vw, 80px);
+  padding-bottom: var(--rm-space-7);
 }
 
 /* CTA card (both pages) */
@@ -160,7 +160,7 @@
 
 /* Route page */
 .hero {
-  padding-top: clamp(48px, 7vw, 72px);
+  padding-top: var(--rm-space-7);
   padding-bottom: 32px;
   display: flex;
   flex-direction: column;
@@ -175,7 +175,7 @@
   gap: 10px;
 }
 .mapSection {
-  padding-bottom: clamp(48px, 7vw, 72px);
+  padding-bottom: var(--rm-space-7);
 }
 .mapCard {
   padding: clamp(12px, 2.4vw, 24px);
@@ -360,7 +360,7 @@
   max-width: 52em;
 }
 .related {
-  padding-bottom: clamp(56px, 8vw, 88px);
+  padding-bottom: var(--rm-section);
 }
 .relatedHead {
   display: flex;

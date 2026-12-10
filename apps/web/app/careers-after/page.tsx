@@ -59,10 +59,7 @@ export default async function CareersAfterIndexPage() {
           />
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/roles">Job titles</a>
-        <a href="/tools">Free tools</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
     </div>
   );
 }

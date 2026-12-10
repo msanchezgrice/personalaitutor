@@ -79,7 +79,7 @@ describe("/pricing page", () => {
 
     const chrome = readFileSync(path.resolve(process.cwd(), "apps/web/components/remap/site-chrome.tsx"), "utf8");
     expect(chrome).toContain('href: "/pricing"');
-    expect(chrome).toContain('<a href="/pricing">');
+    expect(chrome).toContain('{ href: "/pricing", label:'); // footer group link
   });
 });
 

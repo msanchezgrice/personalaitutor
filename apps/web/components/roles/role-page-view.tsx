@@ -14,7 +14,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
   const showReach = view.barrier !== null || view.baseFamily !== null;
 
   return (
-    <main id="main">
+    <main id="main" className="rm-page--read">
       <article>
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/roles", label: "Job titles" }, { href: `/roles#field-${view.family.field}`, label: view.fieldLabel }, { label: view.title }]} />
@@ -37,7 +37,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {others.length ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="also-posted-heading">
-            <h2 id="also-posted-heading" className="rm-h3">
+            <h2 id="also-posted-heading" className="rm-h2">
               Also posted as
             </h2>
             <div className="rm-card rm-stack">
@@ -61,7 +61,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {view.sourceBackgrounds.length ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="backgrounds-heading">
-            <h2 id="backgrounds-heading" className="rm-h3">
+            <h2 id="backgrounds-heading" className="rm-h2">
               Who moves into it
             </h2>
             <p className="rm-p">Titles people commonly hold before {withIndefiniteArticle(view.title)} job:</p>
@@ -77,7 +77,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {showReach ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="reach-heading">
-            <h2 id="reach-heading" className="rm-h3">
+            <h2 id="reach-heading" className="rm-h2">
               {view.reachLabel}: what employers usually want first
             </h2>
             {view.barrier ? <p className="rm-p rm-catalog-note">{view.barrier}</p> : null}
@@ -103,7 +103,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {view.typicalGaps.length ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="gaps-heading">
-            <h2 id="gaps-heading" className="rm-h3">
+            <h2 id="gaps-heading" className="rm-h2">
               What to learn first
             </h2>
             <ul className="rm-catalog-list">
@@ -116,7 +116,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {view.honestObstacleNote ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="obstacle-heading">
-            <h2 id="obstacle-heading" className="rm-h3">
+            <h2 id="obstacle-heading" className="rm-h2">
               What stays hard
             </h2>
             <p className="rm-p rm-catalog-note">{view.honestObstacleNote}</p>
@@ -136,7 +136,7 @@ export function RolePageBody({ view }: { view: RolePageView }) {
 
         {view.related.length ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="related-heading">
-            <h2 id="related-heading" className="rm-h3">
+            <h2 id="related-heading" className="rm-h2">
               Related job titles
             </h2>
             <ul className="rm-catalog-fieldnav">

@@ -58,7 +58,7 @@ export default function ResumeUpdaterPage() {
   return (
     <div className="rm">
       <RemapSiteHeader />
-      <main id="main">
+      <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: "Résumé updater" }]} />
           <h1 className="rm-h1">Update old résumé lines to today&apos;s wording</h1>
@@ -118,11 +118,7 @@ export default function ResumeUpdaterPage() {
           />
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/tools">Free tools</a>
-        <a href="/roles">Job titles</a>
-        <a href="/tools/job-search">Job search by title</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={appLd} />
       <JsonLd data={faqLd} />
       <JsonLd data={breadcrumbLd} />

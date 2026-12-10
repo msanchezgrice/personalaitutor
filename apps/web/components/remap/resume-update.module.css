@@ -3,7 +3,7 @@
   margin-top: 10px;
   padding: 12px 14px;
   border-radius: var(--rm-radius-sm);
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   background: var(--rm-ground);
   display: flex;
   flex-direction: column;
@@ -39,7 +39,7 @@
   min-height: 32px;
   padding: 2px 12px;
   border-radius: 8px;
-  border: 1.5px solid var(--rm-border);
+  border: 1px solid var(--rm-border);
   background: var(--rm-surface);
   font: inherit;
   font-size: 0.8125rem;

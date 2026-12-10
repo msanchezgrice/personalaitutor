@@ -166,19 +166,8 @@ export function FaqList({ items }: { items: readonly FaqItem[] }) {
   );
 }
 
-export function Crumbs({ items }: { items: readonly { href?: string; label: string }[] }) {
-  return (
-    <nav aria-label="Breadcrumb">
-      <ol className="rm-catalog-crumbs">
-        {items.map((item) => (
-          <li key={item.label} aria-current={item.href ? undefined : "page"}>
-            {item.href ? <a href={item.href}>{item.label}</a> : item.label}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
+/** Breadcrumbs for catalog pages: the shared site component. */
+export { Breadcrumbs as Crumbs } from "@/components/remap/breadcrumbs";
 
 /** The call to action to the free Career Map that ends every catalog page. */
 export function MapCta({ title, body, testId }: { title: string; body: ReactNode; testId: string }) {

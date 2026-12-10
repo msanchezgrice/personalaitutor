@@ -115,25 +115,76 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
   );
 }
 
+/**
+ * Footer links, grouped. Each destination appears once; the legal pages sit in
+ * the bottom row. Exported so tests can check every destination is listed.
+ */
+export const FOOTER_GROUPS: ReadonlyArray<{
+  heading: string;
+  links: ReadonlyArray<{ href: string; label: string; testId?: string }>;
+}> = [
+  {
+    heading: "Product",
+    links: [
+      { href: "/map", label: "Career map" },
+      { href: "/assessment", label: "AI skills assessment" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/employers", label: "For employers" },
+    ],
+  },
+  {
+    heading: "Tools",
+    links: [
+      { href: "/tools", label: "Free tools", testId: "footer-tools" },
+      { href: "/roles", label: "Job-title index", testId: "footer-roles" },
+      { href: "/tools/job-search", label: "Job search by title" },
+    ],
+  },
+  {
+    heading: "Learn",
+    links: [
+      { href: "/learn", label: "Guides" },
+      { href: "/remapped", label: "Remapped" },
+      { href: "/gallery", label: "Sites learners built" },
+    ],
+  },
+];
+
+export const FOOTER_LEGAL: ReadonlyArray<{ href: string; label: string; testId: string }> = [
+  { href: "/privacy", label: "Privacy", testId: "footer-privacy" },
+  { href: "/terms", label: "Terms", testId: "footer-terms" },
+];
+
+/** Extra links passed as children go in the bottom row, after the legal links. */
 export function RemapSiteFooter({ children }: { children?: ReactNode }) {
   return (
     <footer className="rm-footer">
       <div className="rm-container rm-footer__inner">
-        <span style={{ flex: "1 1 240px", display: "inline-flex", alignItems: "center", gap: 10, color: "var(--rm-ink)", fontFamily: "var(--rm-display)", fontWeight: 600 }}>
+        <span className="rm-footer__brand">
           <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} />
           {BRAND_NAME}
         </span>
-        <a href="/map">Career map</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/remapped">Remapped</a>
-        <a href="/roles" data-testid="footer-roles">Job-title index</a>
-        <a href="/tools" data-testid="footer-tools">Free tools</a>
-        <a href="/learn">Guides</a>
-        <a href="/gallery">Sites learners built</a>
-        <a href="/employers">For employers</a>
-        <a href="/assessment">AI skills assessment</a>
-        <a href="/privacy" data-testid="footer-privacy">Privacy</a>
-        <a href="/terms" data-testid="footer-terms">Terms</a>
+        {FOOTER_GROUPS.map((group) => (
+          <nav key={group.heading} className="rm-footer__group" aria-label={group.heading}>
+            <h2 className="rm-footer__heading">{group.heading}</h2>
+            <ul className="rm-footer__links">
+              {group.links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} data-testid={link.testId}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="rm-container rm-footer__bottom">
+        {FOOTER_LEGAL.map((link) => (
+          <a key={link.href} href={link.href} data-testid={link.testId}>
+            {link.label}
+          </a>
+        ))}
         {children}
       </div>
     </footer>

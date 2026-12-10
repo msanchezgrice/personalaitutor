@@ -106,9 +106,7 @@ export default async function ToolsHubPage() {
           />
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/roles">Job titles</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={listLd} />
     </div>
   );

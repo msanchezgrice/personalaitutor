@@ -5,7 +5,7 @@
  */
 
 .page {
-  padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 88px);
+  padding-block: var(--rm-space-7) var(--rm-section);
 }
 
 /* Anchored sections land below the sticky header. */
@@ -18,7 +18,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 40px 56px;
   align-items: start;
-  margin-bottom: clamp(48px, 7vw, 72px);
+  margin-bottom: var(--rm-space-7);
 }
 
 .heroMain {
@@ -29,32 +29,11 @@
 }
 
 .heroTitle {
-  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  overflow-wrap: anywhere;
 }
 
 .chip {
   align-self: flex-start;
-}
-
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9375rem;
-  color: var(--rm-muted);
-}
-
-.crumbs li + li::before {
-  content: "/";
-  margin-right: 8px;
-  color: var(--rm-faint);
-}
-
-.crumbs a {
-  color: var(--rm-muted);
 }
 
 .meta {
@@ -103,7 +82,7 @@
 }
 
 .takeaways li {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
   padding-block: 12px;
   color: var(--rm-body);
 }
@@ -134,7 +113,7 @@
 }
 
 .block {
-  margin-bottom: clamp(48px, 7vw, 72px);
+  margin-bottom: var(--rm-space-7);
 }
 
 /* Guide cards */
@@ -202,7 +181,7 @@
 }
 
 .linkList li {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
 }
 
 .linkList a {
@@ -286,7 +265,7 @@
 }
 
 .faqItem {
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
   padding-block: 16px;
 }
 
@@ -355,7 +334,7 @@ ol.list {
 .tableWrap {
   max-width: 100%;
   overflow-x: auto;
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius-sm);
   background: var(--rm-surface);
 }
@@ -374,7 +353,7 @@ ol.list {
   color: var(--rm-ink);
   font-weight: 600;
   padding: 10px 14px;
-  border-bottom: 1.5px solid var(--rm-hairline);
+  border-bottom: 1px solid var(--rm-hairline);
   vertical-align: bottom;
 }
 
@@ -398,7 +377,7 @@ ol.list {
 
 /* Footer band (components/learning-footer.tsx) */
 .next {
-  padding-block: clamp(40px, 6vw, 64px);
+  padding-block: var(--rm-space-7);
 }
 
 .nextInner {

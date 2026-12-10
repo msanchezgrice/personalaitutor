@@ -1,7 +1,7 @@
 /* Long-form layout for /privacy and /terms. Colours and type come from the rm system (app/remap.css). */
 
 .page {
-  padding-block: clamp(32px, 6vw, 64px) clamp(56px, 8vw, 88px);
+  padding-block: var(--rm-space-7) var(--rm-section);
 }
 
 .article {
@@ -19,14 +19,14 @@
 }
 
 .title {
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  overflow-wrap: anywhere;
 }
 
 .summary {
   background: var(--rm-green-wash);
-  border: 1.5px solid var(--rm-green-tint);
+  border: 1px solid var(--rm-green-tint);
   border-radius: var(--rm-radius);
-  padding: clamp(18px, 3vw, 26px);
+  padding: var(--rm-card-pad);
   margin-bottom: 28px;
 }
 
@@ -49,10 +49,10 @@
 }
 
 .toc {
-  border: 1.5px solid var(--rm-hairline);
+  border: 1px solid var(--rm-hairline);
   background: var(--rm-surface);
   border-radius: var(--rm-radius);
-  padding: clamp(18px, 3vw, 26px);
+  padding: var(--rm-card-pad);
   margin-bottom: 12px;
 }
 
@@ -118,7 +118,7 @@
 .other {
   margin-top: 40px;
   padding-top: 20px;
-  border-top: 1.5px solid var(--rm-hairline);
+  border-top: 1px solid var(--rm-hairline);
 }
 
 .summaryList li::marker,

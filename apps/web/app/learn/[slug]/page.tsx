@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/remap/breadcrumbs";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LearnPageTracking } from "@/components/learn-page-tracking";
@@ -210,13 +211,7 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
       <main id="main" className={`rm-container ${styles.page}`}>
         <section className={styles.hero} aria-labelledby="guide-title">
           <div className={styles.heroMain}>
-            <nav aria-label="Breadcrumb">
-              <ol className={styles.crumbs}>
-                <li><a href="/">Home</a></li>
-                <li><a href="/learn">Guides</a></li>
-                <li aria-current="page">{article.title}</li>
-              </ol>
-            </nav>
+            <Breadcrumbs items={[{ href: "/", label: "Home" }, { href: "/learn", label: "Guides" }, { label: article.title }]} />
             <span className={`rm-chip rm-chip--green ${styles.chip}`}>{article.category}</span>
             <h1 id="guide-title" className={`rm-h1 ${styles.heroTitle}`}>{article.title}</h1>
             <p className="rm-lede">{article.heroSummary}</p>

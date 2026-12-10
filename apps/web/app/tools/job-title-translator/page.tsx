@@ -141,7 +141,7 @@ export default async function JobTitleTranslatorPage({ searchParams }: Translato
   return (
     <div className="rm">
       <RemapSiteHeader />
-      <main id="main">
+      <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: "Job-title translator" }]} />
           <h1 className="rm-h1">What is my job called now?</h1>
@@ -189,10 +189,7 @@ export default async function JobTitleTranslatorPage({ searchParams }: Translato
           />
         </section>
       </main>
-      <RemapSiteFooter>
-        <a href="/tools">Free tools</a>
-        <a href="/roles">Job titles</a>
-      </RemapSiteFooter>
+      <RemapSiteFooter />
       <JsonLd data={appLd} />
       <JsonLd data={breadcrumbLd} />
     </div>
