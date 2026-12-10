@@ -10,6 +10,7 @@ type DashboardEntryTrackingProps = {
   billingIntent?: string | null;
   checkoutSessionId?: string | null;
   onboardingSessionId?: string | null;
+  planType?: string | null;
   locked?: boolean;
 };
 
@@ -17,6 +18,7 @@ export function DashboardEntryTracking({
   billingIntent = null,
   checkoutSessionId = null,
   onboardingSessionId = null,
+  planType = null,
   locked = false,
 }: DashboardEntryTrackingProps) {
   const landingTrackedRef = useRef(false);
@@ -48,18 +50,25 @@ export function DashboardEntryTracking({
       // Continue and attempt the conversion relay once.
     }
 
+    const isPass = planType === "career_switch_90d";
+    const resolvedPlanId = isPass ? "career_switch_90d" : "monthly_subscription";
+
     trackAdCheckoutCompleted({
       sessionId: checkoutSessionId,
       source: "dashboard_billing_success",
+      planId: resolvedPlanId,
+      value: isPass ? 99 : undefined,
     });
-    captureAnalyticsEvent("trial_started", {
+    captureAnalyticsEvent(isPass ? "billing_pass_purchased" : "trial_started", {
       funnel: "acquisition_activation",
       checkout_session_id: checkoutSessionId,
+      plan: resolvedPlanId,
       source: "dashboard_billing_success",
     });
     captureAnalyticsEvent("billing_checkout_completed", {
       funnel: "acquisition_activation",
       checkout_session_id: checkoutSessionId,
+      plan: resolvedPlanId,
       source: "dashboard_billing_success",
     });
 
@@ -68,7 +77,7 @@ export function DashboardEntryTracking({
     } catch {
       // Ignore storage failures; event already sent.
     }
-  }, [billingIntent, checkoutSessionId, locked]);
+  }, [billingIntent, checkoutSessionId, locked, planType]);
 
   return null;
 }

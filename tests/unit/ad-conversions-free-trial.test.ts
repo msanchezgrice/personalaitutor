@@ -11,16 +11,17 @@ import {
  * relayed by the first-paid-invoice webhook (billing-conversion-relay).
  */
 
-describe("ad conversion free-trial values", () => {
-  test("checkout start still defaults to the first billed monthly price", () => {
-    expect(resolveCheckoutStartedConversionValue()).toBe(49.99);
+describe("ad conversion offer & free-trial values", () => {
+  test("checkout start defaults to the primary $99 90-Day Career Switch pass price", () => {
+    expect(resolveCheckoutStartedConversionValue()).toBe(99);
   });
 
-  test("checkout complete does not default to the first billed monthly price during the free trial", () => {
+  test("checkout complete does not default to a monetary price during a free trial", () => {
     expect(resolveCheckoutCompletedConversionValue()).toBeUndefined();
   });
 
-  test("checkout complete preserves an explicit override when one is provided", () => {
+  test("checkout complete preserves explicit pass or subscription revenue values", () => {
+    expect(resolveCheckoutCompletedConversionValue(99)).toBe(99);
     expect(resolveCheckoutCompletedConversionValue(49.99)).toBe(49.99);
   });
 });

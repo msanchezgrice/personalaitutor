@@ -29,7 +29,7 @@ vi.mock("@/lib/posthog-server", () => ({
   captureServerPosthogEvent: mockCapturePosthog,
 }));
 
-import { relayFirstPaidInvoiceConversion } from "@/lib/billing-conversion-relay";
+import { relayFirstPaidInvoiceConversion, relayPaidPassConversion } from "@/lib/billing-conversion-relay";
 import { parseGaClientId } from "@/lib/ga4-server";
 
 describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", () => {
@@ -152,5 +152,108 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
     expect(ga4Calls).toHaveLength(2);
     const ga4Names = ga4Calls.map(([, init]) => JSON.parse(String(init?.body)).events[0].name);
     expect(ga4Names).toEqual(["purchase", "billing_first_paid_invoice"]);
+  });
+
+  test("sends Meta CAPI Purchase ($99 USD, no Subscribe) and GA4 MP purchase with plan=career_switch_90d for 90-day pass", async () => {
+    process.env.META_PIXEL_ID = "1245045833736130";
+    process.env.META_CONVERSIONS_ACCESS_TOKEN = "meta_capi_secret";
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-537WWFYHRQ";
+    process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = "ga4_mp_secret";
+    process.env.NEXT_PUBLIC_APP_URL = "https://www.myaiskilltutor.com";
+
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ events_received: 1 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await relayPaidPassConversion({
+      userId: "user_pass_1",
+      profile: {
+        id: "prof_pass_1",
+        contactEmail: "PassBuyer@Example.com",
+        acquisition: {
+          last: {
+            utmSource: "facebook",
+            utmMedium: "paid_social",
+            utmCampaign: "pass_90d",
+            fbclid: "fbclid_pass_1",
+            capturedAt: "2026-12-09T12:00:00.000Z",
+          },
+        },
+      },
+      session: {
+        id: "cs_live_pass_90d_1",
+        amountTotal: 9900,
+        currency: "usd",
+        paymentStatus: "paid",
+        created: 1_765_300_000,
+        paidAtUnix: 1_765_300_010,
+        priceId: "price_1UkvLQBtpRI57wXoeoz6OHQy",
+        paymentIntentId: "pi_pass_1",
+      },
+      plan: "career_switch_90d",
+    });
+
+    expect(res.skipped).toBe(false);
+    expect(res.eventId).toBe("pass_purchase_cs_live_pass_90d_1");
+    expect(res.relays).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: "meta", delivered: true }),
+        expect.objectContaining({ provider: "ga4", delivered: true }),
+      ]),
+    );
+
+    const metaCall = fetchMock.mock.calls.find(([url]) => String(url).includes("graph.facebook.com/v19.0/1245045833736130/events"));
+    const metaBody = JSON.parse(String(metaCall?.[1]?.body));
+    expect(metaBody.data).toHaveLength(1);
+    expect(metaBody.data[0]).toMatchObject({
+      event_name: "Purchase",
+      event_id: "pass_purchase_cs_live_pass_90d_1",
+      custom_data: {
+        value: 99,
+        currency: "USD",
+        order_id: "cs_live_pass_90d_1",
+        content_type: "product",
+        plan: "career_switch_90d",
+      },
+    });
+    expect(metaBody.data[0].event_name).not.toBe("Subscribe");
+
+    const ga4Calls = fetchMock.mock.calls.filter(([url]) => String(url).includes("www.google-analytics.com/mp/collect"));
+    expect(ga4Calls).toHaveLength(1);
+    const ga4Event = JSON.parse(String(ga4Calls[0]?.[1]?.body)).events[0];
+    expect(ga4Event.name).toBe("purchase");
+    expect(ga4Event.params).toMatchObject({
+      value: 99,
+      currency: "USD",
+      transaction_id: "cs_live_pass_90d_1",
+      plan: "career_switch_90d",
+    });
+  });
+
+  test("relayPaidPassConversion is idempotent on repeat webhooks and skips unpaid sessions", async () => {
+    const unpaid = await relayPaidPassConversion({
+      userId: "user_pass_1",
+      profile: { id: "prof_pass_1" },
+      session: {
+        id: "cs_unpaid",
+        amountTotal: 9900,
+        currency: "usd",
+        paymentStatus: "unpaid",
+      },
+    });
+    expect(unpaid).toEqual({ skipped: true, reason: "PASS_PAYMENT_NOT_ELIGIBLE" });
+
+    mockLimit.mockResolvedValueOnce({ data: [{ id: "existing_row" }], error: null });
+    const duplicate = await relayPaidPassConversion({
+      userId: "user_pass_1",
+      profile: { id: "prof_pass_1" },
+      session: {
+        id: "cs_live_pass_90d_1",
+        amountTotal: 9900,
+        currency: "usd",
+        paymentStatus: "paid",
+      },
+    });
+    expect(duplicate).toEqual({ skipped: true, reason: "PASS_PURCHASE_ALREADY_RECORDED" });
+    expect(mockRecordFunnel).not.toHaveBeenCalled();
   });
 });

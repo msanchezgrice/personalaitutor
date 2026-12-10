@@ -1,7 +1,7 @@
 /**
  * Left panel of /sign-up when the visitor arrives from a career map
  * (`?from=map`, see CAREER_MAP_SIGNUP_HREF). Says the map is saved and what
- * Proof Studio builds next. Without `from=map` the page keeps its default panel.
+ * Career Builder unlocks next. Without `from=map` the page keeps its default panel.
  */
 
 export function isSignUpFromMap(from: string | string[] | undefined | null) {
@@ -10,9 +10,18 @@ export function isSignUpFromMap(from: string | string[] | undefined | null) {
 }
 
 const PIECES = [
-  { title: "A public site", copy: "A page with your new title and how what you did before translates to it." },
-  { title: "A voice model", copy: "Tuned in context on your own writing. Visitors compare it with the untuned model." },
-  { title: "A build log", copy: "Short public posts about what you built, what broke and what you changed." },
+  {
+    title: "Your portfolio site",
+    copy: "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool.",
+  },
+  {
+    title: "Verified skill badges",
+    copy: "Verified skill badges anyone can check — add them straight to LinkedIn.",
+  },
+  {
+    title: "Coach & scenarios",
+    copy: "Guided skill modules, an AI coach that knows your Career Map, and 8 workplace AI scenarios.",
+  },
 ] as const;
 
 export function SignUpMapPanel() {
@@ -26,7 +35,7 @@ export function SignUpMapPanel() {
           Your map is saved. Now build the proof.
         </h1>
         <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
-          Create your account and your career map comes with you. Next, Proof Studio helps you build three public pieces that back up your new title.
+          Create your account and your Career Map comes with you. Start your 90-Day Career Switch to build live proof hiring managers can test.
         </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
@@ -40,7 +49,7 @@ export function SignUpMapPanel() {
         ))}
       </ol>
       <p className="text-sm leading-6 text-slate-600" data-testid="sign-up-from-map-pricing">
-        7-day free trial, then $49.99/month. Card required. Cancel any time. Or choose Annual ($299/year, $24.92/mo) at checkout.
+        Free Career Map · $99 for 90 days when you&apos;re ready (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.
       </p>
     </section>
   );

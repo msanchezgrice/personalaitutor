@@ -48,7 +48,8 @@
 ## Pricing
 
 - The career map is free and needs no account.
-- One paid plan ("Career Builder") at $49.99/month, or $299/year, with a 7-day free trial. Card required to start the trial; no charge if cancelled before the trial ends. Cancel anytime. Proof Studio is part of this plan.
+- Primary offer: "90-Day Career Switch" ($99 one-time for 90 days, no subscription, 7-day money-back guarantee). After 90 days, earned verified skill badges remain verifiable forever and published public portfolio sites remain live read-only.
+- Secondary monthly option: Career Builder at $49.99/month with a 7-day free trial (or annual at checkout). Proof Studio, verified badges, guided modules, AI coach, and 8 workplace AI scenarios are included.
 
 ## Agent Notes
 

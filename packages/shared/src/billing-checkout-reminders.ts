@@ -120,9 +120,43 @@ export function buildBillingCheckoutReminderEmail(input: {
   campaignKey: BillingCheckoutReminderKey;
   learnerName?: string | null;
   resumeUrl: string;
+  plan?: "career_switch_90d" | "month" | "year";
 }): BillingCheckoutReminderTemplate {
   const learnerFirstName = firstName(input.learnerName);
   const isEarlyReminder = input.campaignKey === "billing_checkout_reminder_1h";
+  const isPass = input.plan === "career_switch_90d";
+
+  if (isPass) {
+    const subject = isEarlyReminder
+      ? `Pick up where you left off with your ${EMAIL_PRODUCT_NAME} 90-day pass`
+      : `Your ${EMAIL_PRODUCT_NAME} 90-day pass is still waiting`;
+    const previewText = isEarlyReminder
+      ? `Your ${EMAIL_PRODUCT_NAME} workspace is ready whenever you are.`
+      : `Unlock 90 days of full access for $99 one-time with a 7-day money-back guarantee.`;
+    const rendered = renderEmail({
+      eyebrow: "Checkout Reminder",
+      title: isEarlyReminder
+        ? `${learnerFirstName}, your 90-Day Career Switch is ready`
+        : `Your ${EMAIL_PRODUCT_NAME} workspace is still waiting`,
+      paragraphs: [
+        "Your personalized skill modules, AI coach, 8 workplace AI scenarios, and public portfolio site builder are ready the moment you jump back in.",
+        "$99 one-time gives you 90 days of full access with no subscription and no auto-renew, backed by a 7-day money-back guarantee.",
+        isEarlyReminder
+          ? "After 90 days, your verified badges stay verifiable permanently and your published portfolio site stays live read-only."
+          : "Prefer monthly? A $49.99/mo option with a 7-day trial is also available at checkout.",
+      ],
+      ctaLabel: "Complete your 90-day access",
+      ctaUrl: input.resumeUrl,
+      footer: "$99 one-time for 90 days · no auto-renew · 7-day money-back guarantee.",
+    });
+    return {
+      subject,
+      previewText,
+      html: rendered.html,
+      text: rendered.text,
+    };
+  }
+
   const subject = isEarlyReminder
     ? `Pick up where you left off with your ${EMAIL_PRODUCT_NAME} trial`
     : `Your ${EMAIL_PRODUCT_NAME} trial is still waiting`;

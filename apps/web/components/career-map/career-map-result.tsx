@@ -183,7 +183,7 @@ export type CareerMapResultProps = {
   isShortInput?: boolean;
   /** Absolute share URL of this page. */
   shareUrl: string;
-  /** The visitor came in through a Model Lab ad page: lead with Model Lab. */
+  /** The visitor came in through a fine-tuning ad page: lead with hands-on AI studio. */
   modelLabIntent?: boolean;
 };
 
@@ -227,7 +227,7 @@ export function CareerMapResult({
         cta={
           <CareerMapCtaLink
             href={ctaHref}
-            label={modelLabIntent ? (signedIn ? "Open Model Lab" : "Train it in Model Lab") : signedIn ? "Open Proof Studio" : "Start building"}
+            label={signedIn ? "Open Career Builder" : modelLabIntent ? "Get 90-Day Access" : "Start building"}
             mapId={mapId}
             titleId={primary.id}
             placement="header"
@@ -408,13 +408,11 @@ export function CareerMapResult({
               Your live proof &amp; badge plan
             </h2>
             <p className="rm-p">
-              {modelLabIntent
-                ? "Work through guided modules, publish your interactive live proof tool and build log on /u/[handle], earn a checkable /verify/[id] badge, then train your model in Model Lab."
-                : "Don't just claim you fit the title — work through guided skill modules, publish a working interactive live proof tool employers can test on /u/[handle], and earn a publicly checkable /verify/[id] verified skill badge."}
+              Don&apos;t just claim you fit the title — work through guided skill modules with an AI coach, publish your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, earn verified skill badges anyone can check, and complete 8 hands-on workplace AI scenarios.
             </p>
             <div className={styles.liveDemoBar} data-testid="career-map-live-demos">
               <a href="/u/demo" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-live-tool-demo">
-                Try live interactive proof tool (/u/demo) →
+                Try live interactive proof tool demo →
               </a>
               <a href="/verify/demo-ai-workflow-ops" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-verified-badge-demo">
                 Inspect checkable verified badge →
@@ -424,22 +422,22 @@ export function CareerMapResult({
 
           <ol className={styles.proofCards}>
             <li className={styles.proofCard}>
-              <span className={styles.fieldLabelNew}>1. Proof site &amp; interactive live tool</span>
+              <span className={styles.fieldLabelNew}>1. Public portfolio site &amp; interactive live tool</span>
               <h3 className={styles.h3}>{plan.site.headline}</h3>
               <p className="rm-p">{plan.site.summary}</p>
               <p className="rm-small">
-                Includes an interactive proof mini-tool hiring managers can run right on your /u/[handle] page.{" "}
+                Includes a live, interactive proof tool on your public portfolio site (yourname.myaiskilltutor.app) that hiring managers can run directly.{" "}
                 <a href="/u/demo">See live demo</a>.
               </p>
             </li>
             <li className={styles.proofCard}>
-              <span className={styles.fieldLabelNew}>2. Voice model</span>
+              <span className={styles.fieldLabelNew}>2. Custom AI writing &amp; workflow style</span>
               <h3 className={styles.h3}>
                 {plan.model.name}, tuned on your {plan.model.sampleType}
               </h3>
               <p className="rm-p">{plan.model.summary}</p>
               <p className="rm-small">
-                How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}. To change the model&apos;s weights, train the same samples in Model Lab.
+                How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}, plus 8 hands-on workplace AI scenarios with instant scoring.
               </p>
             </li>
             <li className={styles.proofCard}>
@@ -449,9 +447,9 @@ export function CareerMapResult({
             </li>
             <li className={styles.proofCard} data-testid="career-map-verified-badge-card">
               <span className={styles.fieldLabelNew}>4. Verified skill badge</span>
-              <h3 className={styles.h3}>Publicly checkable /verify/[id] badge</h3>
+              <h3 className={styles.h3}>Verified skill badges anyone can check — add them to LinkedIn</h3>
               <p className="rm-p">
-                Complete a guided skill module and linked artifact to earn a Verified Skill Badge with its own verification code, embeddable SVG, and Add to LinkedIn link.
+                Complete a guided skill module and linked artifact to earn a Verified Skill Badge with its own verification code, embeddable SVG, and Add to LinkedIn link. Earned badges stay verifiable forever.
               </p>
               <p className="rm-small">
                 No sign-in required for employers to check.{" "}
@@ -460,10 +458,10 @@ export function CareerMapResult({
             </li>
             {modelLabIntent ? (
               <li className={styles.proofCard} data-testid="career-map-model-lab-card">
-                <span className={styles.fieldLabelNew}>Then: Model Lab</span>
-                <h3 className={styles.h3}>Fine-tune a real model on your {plan.model.sampleType}</h3>
+                <span className={styles.fieldLabelNew}>Then: Hands-on AI tuning studio</span>
+                <h3 className={styles.h3}>Fine-tune a real open model on your {plan.model.sampleType}</h3>
                 <p className="rm-p">
-                  Use the same samples to train a LoRA adapter on an open model, watch the loss curve, and compare your model with the untuned
+                  Use the same samples to train an open AI model, watch the loss curve, and compare your model with the untuned
                   base on any prompt. Real fine-tuning: the weights change.
                 </p>
               </li>
@@ -473,15 +471,7 @@ export function CareerMapResult({
           <div className={styles.ctaRow}>
             <CareerMapCtaLink
               href={ctaHref}
-              label={
-                modelLabIntent
-                  ? signedIn
-                    ? "Open Model Lab"
-                    : "Start the 7-day trial, open Model Lab"
-                  : signedIn
-                    ? "Start building in Proof Studio"
-                    : "Start 7-day free trial"
-              }
+              label={signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
               mapId={mapId}
               titleId={primary.id}
               placement="proof_plan"
@@ -490,8 +480,8 @@ export function CareerMapResult({
             />
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
-                ? "Proof Studio, live proof tools, verified skill badges, and guided skill modules are part of the Career Builder plan."
-                : "Free for 7 days, then $49.99/mo (card required, cancel anytime). Annual option ($299/yr) available at checkout."}
+                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and 8 workplace AI scenarios are ready in Career Builder."
+                : "$99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial."}
             </span>
           </div>
           {showEmailForm ? (
@@ -506,7 +496,7 @@ export function CareerMapResult({
                 placement="proof_plan"
                 inputId="save-email-proof"
                 testId="career-map-email-form-proof"
-                heading="Not ready for the trial? Email me my map"
+                heading="Not ready yet? Email me my free map"
                 description={`Keep your free map link in your inbox so you can revisit your ${totalRolesCount} roles, search strings, translations, and build plan anytime.`}
                 buttonVariant="ink"
               />

@@ -44,6 +44,7 @@ type RelayInput = {
 };
 
 const FIRST_PAID_INVOICE_EVENT_KEY = "billing_first_paid_invoice";
+const PASS_PURCHASE_EVENT_KEY = "billing_pass_purchased";
 
 function cleanText(value: string | null | undefined) {
   if (typeof value !== "string") return null;
@@ -470,5 +471,215 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
   return {
     skipped: false as const,
     relays: [meta, google, ga4],
+  };
+}
+
+export type PaidPassRelayInput = {
+  userId: string;
+  profile: {
+    id: string;
+    contactEmail?: string | null;
+    acquisition?: {
+      first?: AcquisitionPoint;
+      last?: AcquisitionPoint;
+    };
+  };
+  session: {
+    id: string;
+    amountTotal: number | null | undefined;
+    currency: string | null | undefined;
+    paymentStatus: string | null | undefined;
+    created?: number | null;
+    paidAtUnix?: number | null;
+    priceId?: string | null;
+    paymentIntentId?: string | null;
+  };
+  plan?: string | null;
+};
+
+async function hasRecordedPassPurchase(eventId: string) {
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from("learner_funnel_events")
+    .select("id")
+    .eq("event_key", PASS_PURCHASE_EVENT_KEY)
+    .eq("event_id", eventId)
+    .limit(1);
+
+  if (error) {
+    throw new Error(`PASS_PURCHASE_LOOKUP_FAILED:${error.message}`);
+  }
+
+  return Boolean(data?.length);
+}
+
+export async function relayPaidPassConversion(input: PaidPassRelayInput) {
+  const amountCents = Number(input.session.amountTotal ?? 0);
+  if (input.session.paymentStatus !== "paid" || !Number.isFinite(amountCents) || amountCents <= 0) {
+    return {
+      skipped: true as const,
+      reason: "PASS_PAYMENT_NOT_ELIGIBLE",
+    };
+  }
+
+  const eventId = `pass_purchase_${input.session.id}`;
+  if (await hasRecordedPassPurchase(eventId)) {
+    return {
+      skipped: true as const,
+      reason: "PASS_PURCHASE_ALREADY_RECORDED",
+    };
+  }
+
+  const plan = cleanText(input.plan) ?? "career_switch_90d";
+  const value = amountCents / 100;
+  const currency = uppercaseCurrency(input.session.currency);
+  const paidAtUnix =
+    typeof input.session.paidAtUnix === "number" && Number.isFinite(input.session.paidAtUnix) && input.session.paidAtUnix > 0
+      ? Math.trunc(input.session.paidAtUnix)
+      : typeof input.session.created === "number" && Number.isFinite(input.session.created) && input.session.created > 0
+        ? Math.trunc(input.session.created)
+        : Math.floor(Date.now() / 1000);
+  const occurredAt = new Date(paidAtUnix * 1000).toISOString();
+  const first = input.profile.acquisition?.first;
+  const last = input.profile.acquisition?.last;
+  const paidSource = normalizePaidSource(input.profile.acquisition);
+
+  await recordPersistedFunnelEvent({
+    eventKey: PASS_PURCHASE_EVENT_KEY,
+    eventId,
+    occurredAt,
+    authUserId: input.userId === input.profile.id ? null : input.userId,
+    learnerProfileId: input.profile.id,
+    utmSource: last?.utmSource ?? first?.utmSource ?? null,
+    utmMedium: last?.utmMedium ?? first?.utmMedium ?? null,
+    utmCampaign: last?.utmCampaign ?? first?.utmCampaign ?? null,
+    utmContent: last?.utmContent ?? first?.utmContent ?? null,
+    utmTerm: last?.utmTerm ?? first?.utmTerm ?? null,
+    firstUtmSource: first?.utmSource ?? null,
+    firstUtmMedium: first?.utmMedium ?? null,
+    firstUtmCampaign: first?.utmCampaign ?? null,
+    firstUtmContent: first?.utmContent ?? null,
+    firstUtmTerm: first?.utmTerm ?? null,
+    landingPath: last?.landingPath ?? first?.landingPath ?? null,
+    firstLandingPath: first?.landingPath ?? null,
+    referrer: last?.referrer ?? first?.referrer ?? null,
+    firstReferrer: first?.referrer ?? null,
+    paidSource,
+    properties: {
+      checkout_session_id: input.session.id,
+      payment_intent_id: input.session.paymentIntentId ?? null,
+      price_id: input.session.priceId ?? null,
+      plan,
+      amount_paid: value,
+      currency,
+    },
+  });
+
+  const relayMetaPass = async (): Promise<RelayResult> => {
+    const pixelId = process.env.META_PIXEL_ID?.trim() || process.env.NEXT_PUBLIC_FB_PIXEL_ID?.trim();
+    const token = process.env.META_CONVERSIONS_ACCESS_TOKEN?.trim();
+    if (!pixelId || !token) {
+      return { provider: "meta", delivered: false, reason: "MISSING_CONFIG" };
+    }
+
+    const contentIds = [plan, cleanText(input.session.priceId)].filter((v): v is string => Boolean(v));
+    const body = {
+      data: [
+        {
+          event_name: "Purchase",
+          event_time: paidAtUnix,
+          action_source: "website",
+          event_id: eventId,
+          event_source_url: `${getSiteUrl()}/dashboard?billing=success`,
+          custom_data: {
+            value,
+            currency,
+            order_id: input.session.id,
+            content_type: "product",
+            content_ids: contentIds,
+            plan,
+          },
+          user_data: {
+            em: sha256(input.profile.contactEmail ?? null) ?? undefined,
+            external_id: sha256(input.profile.id) ?? undefined,
+            fbc: buildMetaFbc(input.profile.acquisition),
+          },
+        },
+      ],
+    };
+
+    const res = await fetch(
+      `https://graph.facebook.com/v19.0/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(token)}`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      },
+    );
+
+    return {
+      provider: "meta",
+      delivered: res.ok,
+      status: res.status,
+      reason: res.ok ? undefined : "META_RELAY_FAILED",
+    };
+  };
+
+  const relayGa4Pass = async (): Promise<RelayResult> => {
+    const res = await sendGa4MeasurementEvent({
+      name: "purchase",
+      clientId: input.profile.id,
+      timestampMicros: paidAtUnix * 1000 * 1000,
+      params: {
+        value,
+        currency,
+        transaction_id: input.session.id,
+        plan,
+        utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
+        utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
+        utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+        utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+        paid_source: paidSource,
+      },
+    });
+    return {
+      provider: "ga4",
+      delivered: res.delivered,
+      status: res.status,
+      reason: res.reason,
+    };
+  };
+
+  const [meta, ga4] = await Promise.all([
+    relayMetaPass(),
+    relayGa4Pass(),
+    captureServerPosthogEvent({
+      event: PASS_PURCHASE_EVENT_KEY,
+      distinctId: input.userId || input.profile.id,
+      insertId: eventId,
+      timestamp: occurredAt,
+      properties: {
+        funnel: "acquisition_activation",
+        learner_profile_id: input.profile.id,
+        checkout_session_id: input.session.id,
+        payment_intent_id: input.session.paymentIntentId ?? undefined,
+        plan,
+        revenue: value,
+        value,
+        currency,
+        utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
+        utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
+        utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+        landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
+      },
+    }),
+  ]);
+
+  return {
+    skipped: false as const,
+    eventId,
+    relays: [meta, ga4],
   };
 }

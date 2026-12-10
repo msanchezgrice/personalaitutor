@@ -236,8 +236,12 @@ export function upsertBillingSubscription(input: {
   stripeSubscriptionId: string;
   stripePriceId: string;
   status: BillingSubscription["status"];
+  planType?: BillingSubscription["planType"];
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
   trialEndsAt: string | null;
   currentPeriodEndsAt: string | null;
+  passExpiresAt?: string | null;
   cancelAtPeriodEnd: boolean;
   lastWebhookEventId?: string | null;
   lastWebhookReceivedAt?: string | null;
@@ -249,6 +253,7 @@ export function upsertBillingSubscription(input: {
 
   const existing = state.billingSubscriptions.find((entry) => entry.userId === input.userId);
   const now = nowIso();
+  const planType = input.planType ?? "subscription";
   const next: BillingSubscription = existing
     ? {
         ...existing,
@@ -256,8 +261,12 @@ export function upsertBillingSubscription(input: {
         stripeSubscriptionId: input.stripeSubscriptionId,
         stripePriceId: input.stripePriceId,
         status: input.status,
+        planType,
+        stripeCheckoutSessionId: input.stripeCheckoutSessionId ?? null,
+        stripePaymentIntentId: input.stripePaymentIntentId ?? null,
         trialEndsAt: input.trialEndsAt,
         currentPeriodEndsAt: input.currentPeriodEndsAt,
+        passExpiresAt: input.passExpiresAt ?? null,
         cancelAtPeriodEnd: input.cancelAtPeriodEnd,
         lastWebhookEventId: input.lastWebhookEventId ?? existing.lastWebhookEventId ?? null,
         lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? existing.lastWebhookReceivedAt ?? null,
@@ -269,8 +278,12 @@ export function upsertBillingSubscription(input: {
         stripeSubscriptionId: input.stripeSubscriptionId,
         stripePriceId: input.stripePriceId,
         status: input.status,
+        planType,
+        stripeCheckoutSessionId: input.stripeCheckoutSessionId ?? null,
+        stripePaymentIntentId: input.stripePaymentIntentId ?? null,
         trialEndsAt: input.trialEndsAt,
         currentPeriodEndsAt: input.currentPeriodEndsAt,
+        passExpiresAt: input.passExpiresAt ?? null,
         cancelAtPeriodEnd: input.cancelAtPeriodEnd,
         lastWebhookEventId: input.lastWebhookEventId ?? null,
         lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? null,

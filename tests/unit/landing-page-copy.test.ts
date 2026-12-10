@@ -77,17 +77,27 @@ describe("landing page copy", () => {
     expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
   });
 
-  test("pricing keeps the plan facts: free map, $49.99 Career Builder, 7-day free trial, card required", () => {
-    const body = text(render());
+  test("pricing leads with free map + $99 90-Day Career Switch one-time pass + secondary monthly link", () => {
+    const html = render();
+    const body = text(html);
+    const pricingHtml = html.slice(html.indexOf('data-testid="landing-pricing"'), html.indexOf('data-testid="landing-faq"'));
+    const pricingBody = text(pricingHtml);
     expect(body).toContain("Career map Free");
     expect(body).toContain("4 matched roles total");
-    expect(body).toContain("Career Builder");
-    expect(body).toContain("$49.99");
-    expect(body).toContain("per month, after a 7-day free trial");
-    expect(body).toContain("Start 7-day free trial");
-    expect(body).toContain("Free for 7 days, then $49.99/mo (card required, cancel anytime");
-    expect(body).toContain("interactive live proof tool");
-    expect(body).toContain("/verify/[id] verified skill badges");
+    expect(pricingBody).toContain("90-Day Career Switch");
+    expect(pricingBody).toContain("$99");
+    expect(pricingBody).toContain("one-time · no subscription · 7-day money-back guarantee");
+    expect(pricingBody).toContain("Get 90-Day Access — $99");
+    expect(pricingBody).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
+    expect(pricingBody).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
+    expect(pricingBody).toContain("Verified skill badges anyone can check — add them to LinkedIn");
+    expect(pricingBody).toContain("Guided skill modules + an AI coach that knows your Career Map");
+    expect(pricingBody).toContain("8 hands-on workplace AI scenarios with instant scoring");
+    expect(pricingBody).not.toContain("/u/[handle]");
+    expect(pricingBody).not.toContain("/verify/[id]");
+    expect(pricingBody).not.toContain("Model Lab");
+    expect(pricingBody).not.toContain("voice model");
+    expect(pricingBody).not.toContain("299");
   });
 
   test("shows exactly the three sourced statistics, each with its source", () => {

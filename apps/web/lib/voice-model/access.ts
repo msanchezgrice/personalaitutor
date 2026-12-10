@@ -27,7 +27,7 @@ export async function resolveVoiceModelOwner(
   const access = await requireBillingAccess({
     userId,
     seed: billingSeedFromAuthSeed(seed),
-    message: "Start your 7-day free trial to tune a model on your writing.",
+    message: "Get 90-Day Access ($99) or start a monthly trial to tune a custom AI model on your writing.",
   });
   if (!access.ok) return { ok: false, response: access.response };
   const profile = access.billing.profile;

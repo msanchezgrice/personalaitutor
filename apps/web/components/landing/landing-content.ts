@@ -61,7 +61,7 @@ export const LANDING_STEPS = [
   },
   {
     title: "3. Show live proof",
-    body: "Publish your hosted page at /u/[handle] with a working interactive live proof tool employers can actually try, plus a publicly checkable /verify/[id] verified skill badge.",
+    body: "Publish your own public portfolio site (yourname.myaiskilltutor.app) with a working interactive live proof tool employers can actually try, plus verified skill badges anyone can check.",
     dot: "arrived",
   },
 ] as const;
@@ -89,7 +89,7 @@ export const LANDING_PROOF = {
   badgeDemoLabel: "Inspect a verified skill badge →",
   site: {
     title: "A site of your own — with a working live proof tool",
-    body: "Your new title, translated skills, and an interactive proof mini-tool on one hosted page at /u/[handle]. Hiring managers can tweak weights, test scenarios, or paste their own CSV and run it live.",
+    body: "Your new title, translated skills, and an interactive proof mini-tool on your own public portfolio site (yourname.myaiskilltutor.app). Hiring managers can tweak weights, test scenarios, or paste their own CSV and run it live.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
     headline: "Go-to-market engineer for game studios",
@@ -98,7 +98,7 @@ export const LANDING_PROOF = {
   },
   badge: {
     title: "A verified skill badge anyone can check",
-    body: "When you complete a guided skill module and artifact, you earn a Verified Skill Badge with its own checkable /verify/[id] link, verification code, embeddable SVG, and Add to LinkedIn button.",
+    body: "When you complete a guided skill module and artifact, you earn a Verified Skill Badge anyone can check — with its own verification link, verification code, embeddable SVG, and Add to LinkedIn button.",
     url: "myaiskilltutor.com/verify/demo-ai-workflow-ops",
     skill: "AI Workflow Operations & Triage",
     issuer: "Verified by My AI Skill Tutor",
@@ -147,25 +147,28 @@ export const LANDING_PRICING = {
     features: [
       "Your best-fit AI-era role and three alternate paths (4 matched roles total)",
       "Quoted lines from your résumé behind every role card, plus suggested LinkedIn and Indeed search strings",
-      "The gaps to close first and a plan for your hosted proof page",
+      "The gaps to close first and a plan for your public portfolio site",
       "A private link to your map you can keep, share, or delete any time",
     ],
     cta: "Remap my résumé",
   },
   paid: {
-    title: "Career Builder",
-    price: "$49.99",
-    cadence: "per month, after a 7-day free trial",
+    badge: "90-Day Pass · Best value",
+    title: "90-Day Career Switch",
+    price: "$99",
+    cadence: "one-time · no subscription · 7-day money-back guarantee",
+    guaranteeNote: "7-day money-back guarantee — full refund on request within 7 days, no questions asked.",
     features: [
-      "Proof Studio: your /u/[handle] site with an interactive live proof tool, voice model, Model Lab, and build log",
-      "Publicly checkable /verify/[id] verified skill badges with Add to LinkedIn",
-      "Guided weekly skill modules for your target title and an AI tutor",
-      "Daily AI news for your field",
+      "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
+      "Verified skill badges anyone can check — add them to LinkedIn",
+      "Guided skill modules + an AI coach that knows your Career Map",
+      "8 hands-on workplace AI scenarios with instant scoring",
+      "Keep your earned badges and read-only portfolio site live forever after 90 days",
     ],
-    cta: "Start 7-day free trial",
-    ctaSignedIn: "Open Proof Studio",
-    annualNote: "Or choose Annual ($299/year, $24.92/mo billed annually) at checkout.",
-    note: "Free for 7 days, then $49.99/mo (card required, cancel anytime before day 7 and you pay nothing).",
+    cta: "Get 90-Day Access — $99",
+    ctaSignedIn: "Open Career Builder",
+    note: "$99 one-time for 90 days. No auto-renewal. 7-day money-back guarantee.",
+    monthlyFallback: "Prefer monthly? $49.99/mo with a 7-day trial",
   },
 } as const;
 

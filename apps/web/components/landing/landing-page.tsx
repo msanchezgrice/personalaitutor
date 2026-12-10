@@ -44,6 +44,9 @@ function ExampleChip() {
 
 export function LandingPage({ signedIn }: LandingPageProps) {
   const trialHref = signedIn ? CAREER_MAP_SIGNED_IN_HREF : PRICING_SIGNUP_HREF;
+  const monthlyHref = signedIn
+    ? "/dashboard?return_to=%2Fdashboard%2Fproof&plan=month"
+    : "/sign-up?redirect_url=%2Fdashboard%3Freturn_to%3D%252Fdashboard%252Fproof%26plan%3Dmonth&from=pricing&plan=month";
 
   return (
     <div className={`rm ${styles.page}`} data-testid="landing-page" data-landing="remap">
@@ -276,23 +279,52 @@ export function LandingPage({ signedIn }: LandingPageProps) {
               </a>
             </div>
             <div className={`${styles.plan} ${styles.planPaid}`}>
+              <div className={styles.planBadgeRow}>
+                <span className={styles.planHighlightBadge}>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2.25l2.92 6.08 6.68.92-4.86 4.68 1.18 6.64L12 17.38l-5.92 3.19 1.18-6.64L2.4 9.25l6.68-.92L12 2.25z" />
+                  </svg>
+                  {LANDING_PRICING.paid.badge}
+                </span>
+              </div>
               <h3 className={styles.planTitle}>{LANDING_PRICING.paid.title}</h3>
               <div className={styles.planPriceRow}>
                 <span className={styles.planPrice}>{LANDING_PRICING.paid.price}</span>
                 <span className={styles.planCadence}>{LANDING_PRICING.paid.cadence}</span>
               </div>
-              <p className="rm-small" style={{ color: "var(--rm-accent-dark, #047857)", fontWeight: 600 }}>
-                {LANDING_PRICING.paid.annualNote}
+              <p className={`rm-small ${styles.planGuarantee}`}>
+                {LANDING_PRICING.paid.guaranteeNote}
               </p>
               <ul className={styles.planList}>
                 {LANDING_PRICING.paid.features.map((feature) => (
                   <li key={feature}>{feature}</li>
                 ))}
               </ul>
-              <a href={trialHref} className={`rm-btn rm-btn--primary ${styles.planCta}`} data-testid="cta-start-trial-pricing" data-agent-action="start-trial" data-cta-location="pricing">
+              <a
+                href={trialHref}
+                className={`rm-btn rm-btn--primary ${styles.planCta}`}
+                data-testid="cta-start-trial-pricing"
+                data-agent-action="start-pass-90d"
+                data-cta-location="pricing"
+              >
                 {signedIn ? LANDING_PRICING.paid.ctaSignedIn : LANDING_PRICING.paid.cta}
               </a>
               <p className="rm-small">{LANDING_PRICING.paid.note}</p>
+              <a
+                href={monthlyHref}
+                className={styles.planSecondaryLink}
+                data-testid="cta-monthly-pricing"
+                data-agent-action="start-monthly-trial"
+                data-cta-location="pricing"
+              >
+                {LANDING_PRICING.paid.monthlyFallback}
+              </a>
             </div>
           </div>
         </section>

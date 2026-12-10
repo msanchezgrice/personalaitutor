@@ -728,6 +728,39 @@
   border: 3px solid var(--rm-green);
   box-shadow: 0 24px 60px rgba(16, 185, 129, 0.14);
 }
+.planBadgeRow {
+  display: flex;
+  align-items: center;
+}
+.planHighlightBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--rm-green-deep);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.planGuarantee {
+  margin: 0;
+  color: var(--rm-green-deep);
+  font-weight: 600;
+}
+.planSecondaryLink {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rm-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.planSecondaryLink:hover {
+  color: var(--rm-ink);
+}
 .planTitle {
   margin: 0;
   font-family: var(--rm-display);

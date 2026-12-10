@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { EMAIL_PRODUCT_NAME } from "@aitutor/shared";
+import { billingAccessAllowed } from "@/lib/billing";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 /**
@@ -80,13 +81,28 @@ export async function listActiveSubscribers(limit: number): Promise<ActiveSubscr
   const supabase = getSupabaseAdminClient();
   const { data: subscriptions } = await supabase
     .from("billing_subscriptions")
-    .select("learner_profile_id,status")
+    .select("learner_profile_id,status,plan_type,stripe_subscription_id,pass_expires_at,current_period_ends_at")
     .in("status", ["trialing", "active"])
     .limit(limit);
 
-  const profileIds = ((subscriptions ?? []) as Array<{ learner_profile_id: string }>).map(
-    (row) => row.learner_profile_id,
-  );
+  const profileIds = ((subscriptions ?? []) as Array<{
+    learner_profile_id: string;
+    status: string;
+    plan_type?: string | null;
+    stripe_subscription_id?: string | null;
+    pass_expires_at?: string | null;
+    current_period_ends_at?: string | null;
+  }>)
+    .filter((row) =>
+      billingAccessAllowed({
+        status: row.status as "trialing" | "active",
+        planType: row.plan_type === "career_switch_90d" ? "career_switch_90d" : "subscription",
+        stripeSubscriptionId: row.stripe_subscription_id ?? "",
+        passExpiresAt: row.pass_expires_at ?? null,
+        currentPeriodEndsAt: row.current_period_ends_at ?? null,
+      }),
+    )
+    .map((row) => row.learner_profile_id);
   if (!profileIds.length) return [];
 
   const { data: profiles } = await supabase

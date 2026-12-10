@@ -67,10 +67,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
-                Here for Model Lab? The map picks the model worth training for your new title, and your result links straight to it. Already
-                know what to train?{" "}
+                Ready to build hands-on AI proof? The map picks the workflows worth building for your new title, and your result links straight to Career Builder. Already know what to build?{" "}
                 <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
-                  {signedIn ? "Open Model Lab" : "Start the 7-day trial and open Model Lab"}
+                  {signedIn ? "Open Career Builder" : "Get 90-Day Access — $99"}
                 </a>
                 .
               </p>

@@ -11,7 +11,7 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals f
 
 ## Key Routes
 
-- `/` — landing page: the launch film, how the career map works, Proof Studio, pricing ($49.99/month after a 7-day free trial), FAQ.
+- `/` — landing page: the launch film, how the career map works, Proof Studio, pricing ($99 one-time 90-Day Career Switch, optional $49.99/month with a 7-day free trial), FAQ.
 - `/map` — free career map, no account. Three ways in: paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Generation takes about 10 to 30 seconds.
 - `/map/{token}` — one person's career map result. A private link; disallowed in robots.txt. Do not share, index or republish it.
 - `/remapped` and `/remapped/{slug}` — public library of career routes (old job to AI-era title), one new route every Monday.
@@ -27,7 +27,7 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals f
 
 1. Send the user to `/map` to get their free career map. They paste, upload or describe their own experience. Confirm with the user before you submit any résumé text or file for them.
 2. The result page shows their new title, two alternates, skill translations with the résumé line behind each, gaps and a proof plan. It is a starting hypothesis, not a hiring prediction.
-3. To build the proof (site, voice model, build log), the user creates an account via `/sign-up` and starts the Career Builder plan: $49.99/month with a 7-day free trial. A card is required to start the trial and is not charged if the user cancels before the trial ends.
+3. To build proof (portfolio site, verified skill badges, custom AI workflow, build log), the user creates an account via `/sign-up` and purchases the 90-Day Career Switch ($99 one-time, no subscription, 7-day money-back guarantee) or starts the optional Career Builder monthly plan ($49.99/month with a 7-day free trial).
 4. The workspace lives under `/dashboard/`. Proof Studio is at `/dashboard/proof`. Nothing becomes public until the user publishes it.
 
 ## Stable Selectors

@@ -5,26 +5,32 @@ import { describe, expect, test } from "vitest";
 const billingGateOverlayPath = path.resolve(process.cwd(), "apps/web/components/billing-gate-overlay.tsx");
 
 describe("billing gate overlay", () => {
-  test("renders the approved trial messaging and actions", () => {
+  test("renders the 90-Day Career Switch pass as default with monthly secondary and quiet annual link", () => {
     const source = readFileSync(billingGateOverlayPath, "utf8");
 
-    expect(source).toContain("Your dashboard is ready. Start your 7-day free trial");
-    expect(source).toContain("Pay to unlock features including:");
-    expect(source).toContain("Start your 7-day free trial and Model Lab opens next.");
-    expect(source).toContain('data-billing-gate-model-lab="1"');
-    expect(source).toContain("Daily AI news for your field, with cited sources");
-    expect(source).toContain("A weekly plan of AI skills modules for your new title, with a tutor to help");
-    expect(source).toContain("Card required. Cancel before day 7 and you pay nothing.");
-    expect(source).not.toContain("Satisfaction guaranteed");
-    expect(source).toContain("Start 7-Day Free Trial");
+    expect(source).toContain("Your dashboard is ready. Start your 90-Day Career Switch to build live proof.");
+    expect(source).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
+    expect(source).toContain("Verified skill badges anyone can check — add them to LinkedIn");
+    expect(source).toContain("Guided skill modules + an AI coach that knows your Career Map");
+    expect(source).toContain("8 hands-on workplace AI scenarios with instant scoring");
+    expect(source).toContain("90-Day Career Switch");
+    expect(source).toContain("90 days · no subscription · 7-day money-back guarantee");
+    expect(source).toContain("Get 90-Day Access — $99");
+    expect(source).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
+    expect(source).toContain("Prefer annual? $299/year with a 7-day trial");
+    expect(source).toContain("Your 90-Day Career Switch pass has ended.");
+    expect(source).toContain("Buy Another 90-Day Pass — $99");
     expect(source).toContain("Back to My Report");
-    expect(source).toContain("Auto-renews at $49.99/month unless canceled before trial end.");
+    expect(source).not.toContain("/u/[handle]");
+    expect(source).not.toContain("/verify/[id]");
+    expect(source).not.toContain("Model Lab");
+    expect(source).not.toContain("voice model");
     expect(source).toContain("fixed inset-0");
     expect(source).toContain("returnToReport");
     expect(source).toContain("autoStart");
     expect(source).toContain("resumeEmailDeliveryId");
     expect(source).toContain("resumeEmailCampaignKey");
-    expect(source).toContain("captureAnalyticsEvent(\"billing_checkout_started\"");
+    expect(source).toContain('captureAnalyticsEvent("billing_checkout_started"');
     expect(source).toContain("getOrCreateFunnelVisitorId()");
     expect(source).toContain("window.location.assign(returnToReport)");
     expect(source).toContain("mt-4 text-sm font-medium text-white");
@@ -33,8 +39,8 @@ describe("billing gate overlay", () => {
     expect(source).toContain('data-billing-gate-footnote="1"');
     expect(source).toContain('data-billing-gate-error="1"');
     expect(source).toContain('data-billing-interval-picker="1"');
+    expect(source).toContain('data-billing-plan="career_switch_90d"');
+    expect(source).toContain('data-billing-interval="month"');
     expect(source).toContain('data-billing-interval="year"');
-    expect(source).toContain("$299");
-    expect(source).toContain("Save 50%");
   });
 });

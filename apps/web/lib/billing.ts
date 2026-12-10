@@ -1,12 +1,32 @@
-import type { BillingSubscriptionStatus } from "@aitutor/shared";
+import type { BillingPlanType, BillingSubscription, BillingSubscriptionStatus } from "@aitutor/shared";
 
 export type NormalizedBillingStatus = BillingSubscriptionStatus;
+
+export const CAREER_SWITCH_90D_PLAN = "career_switch_90d" as const;
+export const CAREER_SWITCH_90D_DAYS = 90 as const;
+export const CAREER_SWITCH_90D_PRICE_USD = 99 as const;
+
+export type BillingInterval = "month" | "year";
+export type CheckoutPlan = typeof CAREER_SWITCH_90D_PLAN | BillingInterval;
+
+export function resolveCheckoutPlan(input?: {
+  plan?: CheckoutPlan | null;
+  billingInterval?: BillingInterval | null;
+}): CheckoutPlan {
+  if (input?.plan === CAREER_SWITCH_90D_PLAN || input?.plan === "month" || input?.plan === "year") {
+    return input.plan;
+  }
+  if (input?.billingInterval === "year") return "year";
+  if (input?.billingInterval === "month") return "month";
+  return CAREER_SWITCH_90D_PLAN;
+}
 
 const allowedStatuses = new Set<NormalizedBillingStatus>(["trialing", "active"]);
 const knownStatuses = new Set<NormalizedBillingStatus>([
   "none",
   "trialing",
   "active",
+  "expired",
   "past_due",
   "canceled",
   "unpaid",
@@ -21,8 +41,62 @@ export function normalizeBillingStatus(status: string | null | undefined): Norma
   return knownStatuses.has(normalized as NormalizedBillingStatus) ? (normalized as NormalizedBillingStatus) : "none";
 }
 
-export function billingAccessAllowed(status: string | null | undefined) {
-  return allowedStatuses.has(normalizeBillingStatus(status));
+export type BillingAccessCandidate = Pick<
+  BillingSubscription,
+  "status" | "planType" | "stripeSubscriptionId" | "passExpiresAt" | "currentPeriodEndsAt"
+>;
+
+export function isBillingPassRecord(
+  record: Pick<BillingSubscription, "planType" | "stripeSubscriptionId"> | null | undefined,
+): boolean {
+  if (!record) return false;
+  if (record.planType === CAREER_SWITCH_90D_PLAN) return true;
+  return Boolean(record.stripeSubscriptionId?.startsWith("pass_"));
+}
+
+function toNowMs(now: Date | number = Date.now()): number {
+  return typeof now === "number" ? now : now.getTime();
+}
+
+export function isBillingPassExpired(
+  record: Pick<BillingSubscription, "planType" | "stripeSubscriptionId" | "passExpiresAt" | "currentPeriodEndsAt"> | null | undefined,
+  now: Date | number = Date.now(),
+): boolean {
+  if (!isBillingPassRecord(record)) return false;
+  const expiresIso = record?.passExpiresAt ?? record?.currentPeriodEndsAt ?? null;
+  if (!expiresIso) return true;
+  const expiresMs = Date.parse(expiresIso);
+  if (!Number.isFinite(expiresMs)) return true;
+  return expiresMs <= toNowMs(now);
+}
+
+export function resolveEffectiveBillingStatus(
+  record: BillingAccessCandidate | null | undefined,
+  now: Date | number = Date.now(),
+): NormalizedBillingStatus {
+  if (!record) return "none";
+  const status = normalizeBillingStatus(record.status);
+  if (allowedStatuses.has(status) && isBillingPassRecord(record) && isBillingPassExpired(record, now)) {
+    return "expired";
+  }
+  return status;
+}
+
+export function billingAccessAllowed(
+  statusOrRecord: string | BillingAccessCandidate | null | undefined,
+  now: Date | number = Date.now(),
+): boolean {
+  if (!statusOrRecord) return false;
+  if (typeof statusOrRecord === "string") {
+    return allowedStatuses.has(normalizeBillingStatus(statusOrRecord));
+  }
+  if (!allowedStatuses.has(normalizeBillingStatus(statusOrRecord.status))) {
+    return false;
+  }
+  if (isBillingPassRecord(statusOrRecord) && isBillingPassExpired(statusOrRecord, now)) {
+    return false;
+  }
+  return true;
 }
 
 export function buildBillingGateRedirect(pathnameWithSearch: string) {
@@ -38,9 +112,24 @@ export function buildOnboardingReportReturnUrl(sessionId?: string | null) {
   return `/onboarding?${params.toString()}`;
 }
 
-export function shouldRedirectBlockedDashboardPath(pathname: string, status: string | null | undefined) {
-  if (billingAccessAllowed(status)) return false;
+export function shouldRedirectBlockedDashboardPath(
+  pathname: string,
+  statusOrBilling: string | BillingAccessCandidate | { accessAllowed: boolean } | null | undefined,
+  now: Date | number = Date.now(),
+) {
+  if (statusOrBilling && typeof statusOrRecordAccessAllowed(statusOrBilling) === "boolean") {
+    if (statusOrRecordAccessAllowed(statusOrBilling)) return false;
+    return pathname !== "/dashboard";
+  }
+  if (billingAccessAllowed(statusOrBilling as string | BillingAccessCandidate | null | undefined, now)) return false;
   return pathname !== "/dashboard";
+}
+
+function statusOrRecordAccessAllowed(value: unknown): boolean | null {
+  if (value && typeof value === "object" && "accessAllowed" in value && typeof (value as { accessAllowed: unknown }).accessAllowed === "boolean") {
+    return (value as { accessAllowed: boolean }).accessAllowed;
+  }
+  return null;
 }
 
 export function sanitizeDashboardReturnTo(value: string | null | undefined) {
@@ -61,7 +150,21 @@ export function buildCheckoutUrls(input: { appUrl: string; returnTo?: string | n
   };
 }
 
+function sanitizeStripeMetadata(input: Record<string, string | null | undefined> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input) return out;
+  for (const [key, raw] of Object.entries(input)) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    out[key.slice(0, 40)] = trimmed.slice(0, 500);
+  }
+  return out;
+}
+
 export function buildStripeCheckoutSessionParams(input: {
+  mode?: "subscription" | "payment";
+  plan?: string;
   priceId: string;
   successUrl: string;
   cancelUrl: string;
@@ -69,7 +172,35 @@ export function buildStripeCheckoutSessionParams(input: {
   customerEmail?: string | null;
   userId: string;
   trialDays: number;
+  metadata?: Record<string, string | null | undefined>;
 }) {
+  const mode = input.mode ?? "subscription";
+  const sharedMetadata = sanitizeStripeMetadata({
+    ...(input.metadata ?? {}),
+    userId: input.userId,
+    ...(input.plan ? { plan: input.plan } : {}),
+  });
+
+  if (mode === "payment") {
+    return {
+      mode: "payment" as const,
+      payment_method_types: ["card", "link"] as Array<"card" | "link">,
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      line_items: [{ price: input.priceId, quantity: 1 }],
+      payment_intent_data: {
+        metadata: sharedMetadata,
+      },
+      metadata: sharedMetadata,
+      ...(input.customerId
+        ? { customer: input.customerId }
+        : {
+            customer_creation: "always" as const,
+            ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
+          }),
+    };
+  }
+
   return {
     mode: "subscription" as const,
     payment_method_collection: "always" as const,
@@ -78,15 +209,48 @@ export function buildStripeCheckoutSessionParams(input: {
     line_items: [{ price: input.priceId, quantity: 1 }],
     subscription_data: {
       ...(input.trialDays > 0 ? { trial_period_days: input.trialDays } : {}),
-      metadata: {
-        userId: input.userId,
-      },
+      metadata: sharedMetadata,
     },
-    metadata: {
-      userId: input.userId,
-    },
+    metadata: sharedMetadata,
     ...(input.customerId ? { customer: input.customerId } : {}),
     ...(!input.customerId && input.customerEmail ? { customer_email: input.customerEmail } : {}),
+  };
+}
+
+export function computePassExpiryIso(paidAtUnixSeconds: number, days: number = CAREER_SWITCH_90D_DAYS): string {
+  const baseMs = Number.isFinite(paidAtUnixSeconds) && paidAtUnixSeconds > 0
+    ? paidAtUnixSeconds * 1000
+    : Date.now();
+  return new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+export function buildCareerSwitchPassRecord(input: {
+  userId: string;
+  checkoutSessionId: string;
+  paymentIntentId?: string | null;
+  stripeCustomerId: string | null;
+  stripePriceId: string;
+  paidAtUnixSeconds: number;
+  lastWebhookEventId?: string | null;
+  lastWebhookReceivedAt?: string | null;
+}) {
+  const expiresAt = computePassExpiryIso(input.paidAtUnixSeconds, CAREER_SWITCH_90D_DAYS);
+  const planType: BillingPlanType = CAREER_SWITCH_90D_PLAN;
+  return {
+    userId: input.userId,
+    stripeCustomerId: input.stripeCustomerId,
+    stripeSubscriptionId: `pass_${input.checkoutSessionId}`,
+    stripePriceId: input.stripePriceId,
+    status: "active" as const,
+    planType,
+    stripeCheckoutSessionId: input.checkoutSessionId,
+    stripePaymentIntentId: input.paymentIntentId ?? null,
+    trialEndsAt: null,
+    currentPeriodEndsAt: expiresAt,
+    passExpiresAt: expiresAt,
+    cancelAtPeriodEnd: false,
+    lastWebhookEventId: input.lastWebhookEventId ?? null,
+    lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? null,
   };
 }
 

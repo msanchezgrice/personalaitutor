@@ -77,7 +77,7 @@ import { briefingNewsForPath } from "./daily-briefing";
 import { mergeAttribution } from "./attribution";
 import { recordPersistedFunnelEvent } from "./funnel-events-server";
 import { captureServerPosthogEvent } from "./posthog-server";
-import { billingAccessAllowed, normalizeBillingStatus } from "./billing";
+import { billingAccessAllowed, normalizeBillingStatus, resolveEffectiveBillingStatus } from "./billing";
 import { avoidReservedProfileHandle, isReservedProfileHandle } from "./reserved-handles";
 import { isSyntheticOrQaHandle } from "./handle-hygiene";
 
@@ -188,8 +188,12 @@ type BillingSubscriptionRow = {
   stripe_customer_id: string | null;
   stripe_price_id: string;
   status: string;
+  plan_type?: string | null;
+  stripe_checkout_session_id?: string | null;
+  stripe_payment_intent_id?: string | null;
   trial_ends_at: string | null;
   current_period_ends_at: string | null;
+  pass_expires_at?: string | null;
   cancel_at_period_end: boolean;
   last_webhook_event_id: string | null;
   last_webhook_received_at: string | null;
@@ -666,8 +670,12 @@ function billingSubscriptionFromRow(row: BillingSubscriptionRow): BillingSubscri
     stripeSubscriptionId: row.stripe_subscription_id,
     stripePriceId: row.stripe_price_id,
     status: row.status as BillingSubscription["status"],
+    planType: (row.plan_type === "career_switch_90d" ? "career_switch_90d" : "subscription"),
+    stripeCheckoutSessionId: row.stripe_checkout_session_id ?? null,
+    stripePaymentIntentId: row.stripe_payment_intent_id ?? null,
     trialEndsAt: row.trial_ends_at,
     currentPeriodEndsAt: row.current_period_ends_at,
+    passExpiresAt: row.pass_expires_at ?? null,
     cancelAtPeriodEnd: row.cancel_at_period_end,
     lastWebhookEventId: row.last_webhook_event_id,
     lastWebhookReceivedAt: row.last_webhook_received_at,
@@ -682,7 +690,7 @@ async function getBillingSubscriptionRowByUserId(userId: string) {
   const { data } = await supabase
     .from("billing_subscriptions")
     .select(
-      "learner_profile_id,stripe_subscription_id,stripe_customer_id,stripe_price_id,status,trial_ends_at,current_period_ends_at,cancel_at_period_end,last_webhook_event_id,last_webhook_received_at,created_at,updated_at",
+      "learner_profile_id,stripe_subscription_id,stripe_customer_id,stripe_price_id,status,plan_type,stripe_checkout_session_id,stripe_payment_intent_id,trial_ends_at,current_period_ends_at,pass_expires_at,cancel_at_period_end,last_webhook_event_id,last_webhook_received_at,created_at,updated_at",
     )
     .eq("learner_profile_id", normalizedUserId)
     .maybeSingle();
@@ -1945,13 +1953,13 @@ export async function runtimeGetBillingAccessState(input: {
     acquisition: input.seed?.acquisition,
   });
   const subscription = await runtimeGetBillingSubscription(profile.id);
-  const status = normalizeBillingStatus(subscription?.status);
+  const status = resolveEffectiveBillingStatus(subscription);
 
   return {
     profile,
     subscription,
     status,
-    accessAllowed: billingAccessAllowed(status),
+    accessAllowed: billingAccessAllowed(subscription),
   };
 }
 
@@ -2076,8 +2084,12 @@ export async function runtimeUpsertBillingSubscription(input: {
   stripeSubscriptionId: string;
   stripePriceId: string;
   status: BillingSubscription["status"];
+  planType?: BillingSubscription["planType"];
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
   trialEndsAt: string | null;
   currentPeriodEndsAt: string | null;
+  passExpiresAt?: string | null;
   cancelAtPeriodEnd: boolean;
   lastWebhookEventId?: string | null;
   lastWebhookReceivedAt?: string | null;
@@ -2101,14 +2113,19 @@ export async function runtimeUpsertBillingSubscription(input: {
       .eq("id", profile.id);
   }
 
+  const planType = input.planType === "career_switch_90d" ? "career_switch_90d" : "subscription";
   const row = {
     learner_profile_id: profile.id,
     stripe_customer_id: input.stripeCustomerId,
     stripe_subscription_id: input.stripeSubscriptionId,
     stripe_price_id: input.stripePriceId,
     status: input.status,
+    plan_type: planType,
+    stripe_checkout_session_id: input.stripeCheckoutSessionId ?? null,
+    stripe_payment_intent_id: input.stripePaymentIntentId ?? null,
     trial_ends_at: input.trialEndsAt,
     current_period_ends_at: input.currentPeriodEndsAt,
+    pass_expires_at: input.passExpiresAt ?? null,
     cancel_at_period_end: input.cancelAtPeriodEnd,
     last_webhook_event_id: input.lastWebhookEventId ?? null,
     last_webhook_received_at: input.lastWebhookReceivedAt ?? null,
@@ -2119,7 +2136,7 @@ export async function runtimeUpsertBillingSubscription(input: {
     .from("billing_subscriptions")
     .upsert(row, { onConflict: "learner_profile_id" })
     .select(
-      "learner_profile_id,stripe_subscription_id,stripe_customer_id,stripe_price_id,status,trial_ends_at,current_period_ends_at,cancel_at_period_end,last_webhook_event_id,last_webhook_received_at,created_at,updated_at",
+      "learner_profile_id,stripe_subscription_id,stripe_customer_id,stripe_price_id,status,plan_type,stripe_checkout_session_id,stripe_payment_intent_id,trial_ends_at,current_period_ends_at,pass_expires_at,cancel_at_period_end,last_webhook_event_id,last_webhook_received_at,created_at,updated_at",
     )
     .single();
 
@@ -2129,12 +2146,13 @@ export async function runtimeUpsertBillingSubscription(input: {
 
   const subscription = billingSubscriptionFromRow(data as BillingSubscriptionRow);
 
-  const wasActiveBefore = previous ? ["trialing", "active"].includes(previous.status) : false;
-  const isActiveNow = ["trialing", "active"].includes(subscription.status);
+  const wasActiveBefore = billingAccessAllowed(previous);
+  const isActiveNow = billingAccessAllowed(subscription);
   if (isActiveNow && !wasActiveBefore) {
+    const completionEventId = subscription.stripeCheckoutSessionId || subscription.stripeSubscriptionId;
     await recordPersistedFunnelEvent({
       eventKey: "billing_checkout_completed",
-      eventId: subscription.stripeSubscriptionId,
+      eventId: completionEventId,
       occurredAt: subscription.updatedAt,
       authUserId: input.userId === profile.id ? null : input.userId,
       learnerProfileId: profile.id,
@@ -2155,7 +2173,9 @@ export async function runtimeUpsertBillingSubscription(input: {
       paidSource: null,
       properties: {
         billing_status: subscription.status,
+        plan_type: subscription.planType ?? "subscription",
         stripe_subscription_id: subscription.stripeSubscriptionId,
+        stripe_checkout_session_id: subscription.stripeCheckoutSessionId ?? null,
         stripe_customer_id: subscription.stripeCustomerId,
       },
     });
@@ -2163,13 +2183,15 @@ export async function runtimeUpsertBillingSubscription(input: {
     await captureServerPosthogEvent({
       event: "billing_checkout_completed",
       distinctId: input.userId || profile.id,
-      insertId: `checkout_completed_${subscription.stripeSubscriptionId}`,
+      insertId: `checkout_completed_${completionEventId}`,
       timestamp: subscription.updatedAt,
       properties: {
         funnel: "acquisition_activation",
         learner_profile_id: profile.id,
         billing_status: subscription.status,
+        plan_type: subscription.planType ?? "subscription",
         stripe_subscription_id: subscription.stripeSubscriptionId,
+        stripe_checkout_session_id: subscription.stripeCheckoutSessionId ?? undefined,
         stripe_customer_id: subscription.stripeCustomerId,
         utm_source: profile.acquisition?.last?.utmSource ?? profile.acquisition?.first?.utmSource ?? undefined,
         utm_medium: profile.acquisition?.last?.utmMedium ?? profile.acquisition?.first?.utmMedium ?? undefined,

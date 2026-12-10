@@ -55,7 +55,7 @@ const STEPS = [
   },
   {
     title: "Train it",
-    body: "Model Lab fine-tunes a LoRA adapter on a small open model with your samples. You see the loss curve as it learns.",
+    body: "Use our hands-on fine-tuning studio to train a LoRA adapter on a small open model with your samples. You see the loss curve as it learns.",
   },
   {
     title: "Test it against the base",
@@ -81,20 +81,20 @@ const FAQS = [
   {
     question: "Can I really train a model today?",
     answer:
-      "Yes, in Career Builder. Start the 7-day trial, open Model Lab in Proof Studio, add at least five samples of your own writing, and train. Each account has a monthly limit on training runs.",
+      "Yes, in Career Builder. Get the 90-Day Career Switch pass ($99 one-time), open the fine-tuning studio, add at least five samples of your own writing, and train.",
   },
   {
     question: "Do I need to code?",
-    answer: "No. Model Lab and the tutor walk you through each step in plain language, so you can explain what happened in an interview.",
+    answer: "No. Guided steps and an AI coach walk you through every stage in plain language, so you can explain what happened in an interview.",
   },
   {
     question: "Is it real fine-tuning or a prompt trick?",
     answer:
-      "Real fine-tuning. Model Lab trains a LoRA adapter on an open-weight model, so the model's weights change. Each run shows the base model and training settings it used.",
+      "Real fine-tuning. It trains a LoRA adapter on an open-weight model, so the model's weights change. Each run shows the base model and training settings it used.",
   },
   {
     question: "What does it cost?",
-    answer: `The Career Map is free. Model Lab is part of Career Builder: ${LANDING_PRICING.paid.price} a month after a 7-day free trial, or $299 a year. Training runs are included up to a monthly limit.`,
+    answer: `The Career Map is free. Full access is ${LANDING_PRICING.paid.price} one-time for 90 days (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.`,
   },
   {
     question: "What can I upload?",
@@ -144,8 +144,8 @@ function ExampleCard({ landing }: { landing: AdLanding }) {
 
 function StepsCard({ threeSteps = false }: { threeSteps?: boolean }) {
   return (
-    <div className="rm-card rm-card--raised rm-stack" style={{ gap: 12 }} aria-label="What happens in Model Lab">
-      <p className="rm-kicker rm-kicker--muted">What happens in Model Lab</p>
+    <div className="rm-card rm-card--raised rm-stack" style={{ gap: 12 }} aria-label="How model training works">
+      <p className="rm-kicker rm-kicker--muted">How custom training works</p>
       {(threeSteps
         ? [
             "Add 5+ samples of your writing (6+ unlocks the held-out test)",
@@ -179,7 +179,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
   const trialHref = signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF;
   const primary =
     landing.primaryCta === "trial"
-      ? { href: trialHref, label: signedIn ? "Open Model Lab" : "Start 7-day free trial", agent: "start-trial" }
+      ? { href: trialHref, label: signedIn ? "Open Career Builder" : "Get 90-Day Access — $99", agent: "start-pass-90d" }
       : { href: mapHref, label: "Map my career, free", agent: "start-career-map" };
   const secondary =
     landing.primaryCta === "trial"
@@ -195,7 +195,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? "Start trial" : "Start free", testId: "cta-lp-nav" }}
+        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? "Get 90-Day Access" : "Start free", testId: "cta-lp-nav" }}
       />
       <main>
         <section className="rm-section">
@@ -220,7 +220,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
               </div>
               <p className="rm-small">
                 {landing.primaryCta === "trial"
-                  ? "Card required to start the trial. Cancel before day 7 and you pay nothing. The Career Map is free and needs no account."
+                  ? "$99 one-time for 90 days · no subscription · 7-day money-back guarantee. The Career Map is free and needs no account."
                   : "No coding. The Career Map is free and needs no account."}
               </p>
             </div>
@@ -232,8 +232,8 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
           <div className="rm-container rm-split">
             <h2 className="rm-h2">Real fine-tuning, not a prompt trick.</h2>
             <p className="rm-lede">
-              Most &quot;custom AI&quot; demos paste your examples into a prompt. Model Lab changes the model&apos;s weights: it trains a LoRA adapter on an
-              open model, then tests it against the untuned base, so you can explain every step in an interview.
+              Most &quot;custom AI&quot; demos paste your examples into a prompt. Here you change the model&apos;s weights: train a LoRA adapter on an
+              open model, then test it against the untuned base, so you can explain every step in an interview.
             </p>
           </div>
         </section>
@@ -255,8 +255,8 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
             </ol>
             <p className="rm-small">
               {landing.id === "three_steps"
-                ? "All three happen in Model Lab, part of Career Builder. Card required to start the 7-day trial."
-                : "Step 1 is free and needs no account. Steps 2 to 4 happen in Model Lab, part of Career Builder."}
+                ? "All three are included in your 90-Day Career Switch ($99 one-time, 7-day money-back guarantee)."
+                : "Step 1 is free and needs no account. Steps 2 to 4 are included in Career Builder ($99 one-time for 90 days)."}
             </p>
           </div>
         </section>
@@ -285,20 +285,20 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 10 }}>
               <p className="rm-kicker">Pricing</p>
-              <h2 className="rm-h2">The map is free. Model Lab is part of Career Builder.</h2>
+              <h2 className="rm-h2">The map is free. 90-Day Career Switch is one payment.</h2>
               <p className="rm-lede">
-                Career Builder includes Model Lab at no extra cost, with Proof Studio, a weekly plan, the tutor and daily AI news for your field.
+                Get your own public portfolio site, verified skill badges, guided skill modules with an AI coach, 8 scored workplace AI scenarios, and custom model training for 90 days.
               </p>
             </div>
             <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>
               <p className="rm-h1" style={{ margin: 0 }}>
                 {paid.price} <span className="rm-p">{paid.cadence}</span>
               </p>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.annualNote}</p>
+              <p className="rm-small" style={{ margin: 0 }}>{paid.guaranteeNote}</p>
               <a href={primary.href} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-lp-pricing" data-cta-location="pricing">
                 {primary.label}
               </a>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.note}</p>
+              <p className="rm-small" style={{ margin: 0 }}>{paid.monthlyFallback}</p>
             </div>
           </div>
         </section>

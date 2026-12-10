@@ -6,12 +6,14 @@ import { extractAttributionFromRequest } from "@/lib/attribution";
 import { getAuthSeed } from "@/lib/auth";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
+import { resolveCheckoutPlan } from "@/lib/billing";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createStripeCheckoutSession } from "@/lib/stripe-server";
 
 const bodySchema = z
   .object({
     returnTo: z.string().max(500).optional().nullable(),
+    plan: z.enum(["career_switch_90d", "month", "year"]).optional(),
     billingInterval: z.enum(["month", "year"]).optional(),
     visitorId: z.string().max(160).optional().nullable(),
     resumeEmailDeliveryId: z.string().max(200).optional().nullable(),
@@ -34,7 +36,10 @@ export async function POST(req: NextRequest) {
       return jsonError("UNAUTHENTICATED", "Sign in required", 401);
     }
 
-    const billingInterval = parsed.data?.billingInterval === "year" ? "year" : "month";
+    const plan = resolveCheckoutPlan({
+      plan: parsed.data?.plan,
+      billingInterval: parsed.data?.billingInterval,
+    });
     const requestAttribution = extractAttributionFromRequest(req) ?? undefined;
     const { profile, session } = await createStripeCheckoutSession({
       userId,
@@ -44,7 +49,8 @@ export async function POST(req: NextRequest) {
       handleBase: seed?.handleBase,
       acquisition: requestAttribution,
       returnTo: parsed.data?.returnTo ?? "/dashboard",
-      billingInterval,
+      plan,
+      billingInterval: parsed.data?.billingInterval,
       resumeEmailDeliveryId: parsed.data?.resumeEmailDeliveryId ?? null,
       resumeEmailCampaignKey: parsed.data?.resumeEmailCampaignKey ?? null,
     });
@@ -77,7 +83,8 @@ export async function POST(req: NextRequest) {
       properties: {
         checkout_session_id: session.id,
         return_to: parsed.data?.returnTo ?? "/dashboard",
-        billing_interval: billingInterval,
+        plan,
+        billing_interval: plan === "career_switch_90d" ? "one_time_90d" : plan,
         reminder_campaign: parsed.data?.resumeEmailCampaignKey ?? null,
       },
     });
@@ -91,7 +98,8 @@ export async function POST(req: NextRequest) {
         checkout_session_id: session.id,
         learner_profile_id: profile.id,
         return_to: parsed.data?.returnTo ?? "/dashboard",
-        billing_interval: billingInterval,
+        plan,
+        billing_interval: plan === "career_switch_90d" ? "one_time_90d" : plan,
         utm_source: profile.acquisition?.last?.utmSource ?? profile.acquisition?.first?.utmSource ?? undefined,
         utm_medium: profile.acquisition?.last?.utmMedium ?? profile.acquisition?.first?.utmMedium ?? undefined,
         utm_campaign: profile.acquisition?.last?.utmCampaign ?? profile.acquisition?.first?.utmCampaign ?? undefined,
@@ -102,6 +110,7 @@ export async function POST(req: NextRequest) {
     return jsonOk({
       sessionId: session.id,
       url: session.url,
+      plan,
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN";

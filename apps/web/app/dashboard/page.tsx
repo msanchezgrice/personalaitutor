@@ -109,6 +109,9 @@ export default async function DashboardPage({
   const returnTo = sanitizeDashboardReturnTo(readQueryParam(params.return_to));
   const returnToReport = buildOnboardingReportReturnUrl(onboardingSessionId);
   const autoStartBillingCheckout = readQueryParam(params.billing_resume) === "1";
+  const requestedPlanParam = readQueryParam(params.plan);
+  const defaultBillingPlan =
+    requestedPlanParam === "month" || requestedPlanParam === "year" ? requestedPlanParam : "career_switch_90d";
   const resumeEmailDeliveryId = readQueryParam(params.email_delivery_id) || null;
   const resumeEmailCampaignKey = readQueryParam(params.email_campaign_key) || null;
   const stateOptions = {
@@ -125,7 +128,15 @@ export default async function DashboardPage({
   const state = await getDashboardServerState(stateOptions);
 
   if (billingIntent === "success" && state.billing.accessAllowed && returnTo !== "/dashboard") {
-    redirect(returnTo as Parameters<typeof redirect>[0]);
+    const redirectUrl = new URL(returnTo, "https://www.myaiskilltutor.com");
+    redirectUrl.searchParams.set("billing", "success");
+    if (checkoutSessionId) {
+      redirectUrl.searchParams.set("session_id", checkoutSessionId);
+    }
+    if (state.billing.subscription?.planType) {
+      redirectUrl.searchParams.set("plan", state.billing.subscription.planType);
+    }
+    redirect(`${redirectUrl.pathname}${redirectUrl.search}` as Parameters<typeof redirect>[0]);
   }
 
   const user = state.user;
@@ -195,6 +206,7 @@ export default async function DashboardPage({
           billingIntent={billingIntent || null}
           checkoutSessionId={checkoutSessionId || null}
           onboardingSessionId={onboardingSessionId || null}
+          planType={state.billing.subscription?.planType ?? null}
           locked={!state.billing.accessAllowed}
         />
       ) : null}
@@ -211,6 +223,9 @@ export default async function DashboardPage({
             returnTo={returnTo}
             returnToReport={returnToReport}
             autoStart={autoStartBillingCheckout}
+            defaultPlan={defaultBillingPlan}
+            billingStatus={state.billing.status}
+            existingPlanType={state.billing.subscription?.planType ?? null}
             resumeEmailDeliveryId={resumeEmailDeliveryId}
             resumeEmailCampaignKey={resumeEmailCampaignKey === "billing_checkout_reminder_1h" || resumeEmailCampaignKey === "billing_checkout_reminder_24h"
               ? resumeEmailCampaignKey

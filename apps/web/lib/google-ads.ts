@@ -108,6 +108,19 @@ export function trackGoogleAdsConversion(
   }
 }
 
+export function trackGa4Event(name: string, params?: Record<string, unknown>) {
+  const gtag = browserGtag();
+  const measurementId = cleanText(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+  if (!gtag || !measurementId) return false;
+
+  try {
+    gtag("event", name, params ?? {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 declare global {
   interface Window {
     dataLayer?: unknown[];

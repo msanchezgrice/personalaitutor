@@ -168,17 +168,21 @@ describe("legal content", () => {
     for (const id of ["plan-and-billing", "your-content", "public-pages", "acceptable-use", "ai-output", "ending", "disclaimers", "liability", "governing-law", "changes", "contact"]) {
       expect(ids, id).toContain(id);
     }
+    expect(terms).toContain("90-Day Career Switch");
+    expect(terms).toContain("$99 one-time");
+    expect(terms).toContain("does not auto-renew");
+    expect(terms).toContain("7-day money-back guarantee");
+    expect(terms).toContain("within 7 days of purchase");
+    expect(terms).toContain("earned verified skill badges stay verifiable permanently");
     expect(terms).toContain("Career Builder");
     expect(terms).toContain("$49.99 per month");
     expect(terms).toContain("$299 per year");
-    expect(terms).toContain("Both the monthly and the yearly option start with a 7-day free trial");
-    expect(terms).toContain("$299 on the yearly option, then again every year after that");
+    expect(terms).toContain("Recurring monthly and yearly subscriptions start with a 7-day free trial");
     expect(terms).toContain('with the "Manage billing" button at the top of your dashboard');
     expect(terms).toContain("you keep access until the end of your trial or of the month or year you have paid for");
     expect(terms).not.toMatch(/again every month after that until you cancel\./);
-    expect(terms).toContain("7-day free trial");
     expect(terms).toContain("You need to add a card to start the trial");
-    expect(terms).toContain("Fees are not refundable, except where the law requires a refund.");
+    expect(terms).toContain("Recurring subscription charges after a trial ends are not refundable, except where the law requires a refund.");
     expect(terms).toContain("You own your content.");
     expect(terms).toContain("not a job offer, a prediction that you will be hired");
     expect(terms).toContain("State of Texas");

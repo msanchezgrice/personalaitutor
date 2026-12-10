@@ -56,7 +56,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
       primaryText:
         "\"Have you ever fine-tuned a model?\" Next time, say yes. Train a small AI model on your own past work and keep the before-and-after test to show. No code.",
       headline: "Train your first AI model",
-      description: "Included in Career Builder. 7-day free trial.",
+      description: "Included in 90-Day Career Switch. $99 one-time.",
       metaCta: "LEARN_MORE",
     },
     metaTitle: "Have you ever fine-tuned a model? Train one on your own work",
@@ -100,7 +100,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
       primaryText:
         "Marketers: your old campaign briefs can train an AI model. Turn them into a brief writer that sounds like you, plus a résumé line you can explain in any interview.",
       headline: "Your briefs, your model",
-      description: "Free career map. Model Lab in Career Builder.",
+      description: "Free career map. Full AI studio in 90-Day Career Switch.",
       metaCta: "LEARN_MORE",
     },
     metaTitle: "Marketers: train an AI model on your own campaign briefs",
@@ -148,11 +148,11 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     },
     metaTitle: "Fine-tune your first AI model in three steps. No code.",
     metaDescription:
-      "Upload samples of your own work, train an open model on them, and compare it with the base model. Included in Career Builder with a 7-day free trial.",
-    chip: "Included in Career Builder · 7-day free trial",
+      "Upload samples of your own work, train an open model on them, and compare it with the base model. Included in 90-Day Career Switch ($99 one-time).",
+    chip: "Included in 90-Day Career Switch · $99 one-time",
     h1: "Fine-tune your first AI model. No code.",
     lede:
-      "Three steps: paste in samples of your past work, train an open model on them, and compare it with the untuned base. Model Lab walks you through each one in plain language.",
+      "Three steps: paste in samples of your past work, train an open model on them, and compare it with the untuned base. Our guided studio walks you through each one in plain language.",
     primaryCta: "trial",
     showExample: false,
   },

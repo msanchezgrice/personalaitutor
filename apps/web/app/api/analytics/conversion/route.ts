@@ -29,6 +29,7 @@ const schema = z.object({
   visitorId: z.string().max(160).nullable().optional(),
   value: z.number().finite().optional(),
   currency: z.string().max(10).optional(),
+  plan: z.string().max(80).optional(),
   sessionId: z.string().max(80).nullable().optional(),
   careerCategory: z.string().max(80).optional(),
   score: z.number().finite().optional(),
@@ -129,6 +130,7 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
         custom_data: {
           currency: payload.currency ?? "USD",
           value: payload.value,
+          ...(payload.plan ? { content_type: "product", content_ids: [payload.plan], plan: payload.plan } : {}),
           session_id: payload.sessionId ?? undefined,
           score: payload.score,
           career_category: payload.careerCategory,

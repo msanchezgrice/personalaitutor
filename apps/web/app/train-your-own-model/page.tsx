@@ -15,11 +15,10 @@ import { BRAND_NAME, getSiteUrl } from "@/lib/site";
  * `landing_page_viewed` and `landing_cta_clicked` with a `landing_variant`
  * property so the funnel can be compared.
  *
- * Model Lab (real LoRA fine-tuning on River) is live in Career Builder since
- * 2026-12-08, after its first successful training run. Since the Dec 9 QA the
- * main button starts the trial and opens Model Lab; the free Career Map is the
- * second button. Kept out of the sitemap and noindexed: it is
- * an ad landing page, not a search page.
+ * Real LoRA fine-tuning on River is live inside the hands-on AI studio since
+ * 2026-12-08. The main CTA leads with the 90-Day Career Switch pass ($99
+ * one-time); the free Career Map is the second button. Kept out of the sitemap
+ * and noindexed: it is an ad landing page, not a search page.
  */
 
 export const dynamic = "force-dynamic";
@@ -54,7 +53,7 @@ const STEPS = [
   },
   {
     title: "Show the proof",
-    body: "Keep the held-out test and side-by-side results to walk through in interviews, and put your voice model and build log on your proof site.",
+    body: "Keep the held-out test and side-by-side results to walk through in interviews, and publish your custom AI model and build log on your public portfolio site.",
   },
 ] as const;
 
@@ -69,16 +68,16 @@ const FAQS = [
   {
     question: "Can I train a model today?",
     answer:
-      "Yes, in Career Builder. Start the 7-day trial, open Model Lab in Proof Studio, add at least five samples of your own writing, and train. Each account has a monthly limit on training runs.",
+      "Yes, in Career Builder. Get the 90-Day Career Switch pass ($99 one-time), open the fine-tuning studio, add at least five samples of your own writing, and train.",
   },
   {
     question: "Do I need to know how to code?",
-    answer: "No. The tutor walks you through each step and explains what is happening, so you can talk about it in interviews.",
+    answer: "No. Guided steps and an AI coach walk you through each stage and explain what is happening, so you can talk about it in interviews.",
   },
   {
     question: "Is it real fine-tuning?",
     answer:
-      "Yes. Model Lab trains a LoRA adapter on an open-weight model, so the model's weights change. That is different from pasting examples into a prompt, and each run shows the base model and training settings it used.",
+      "Yes. Our custom fine-tuning studio trains a LoRA adapter on an open-weight model, so the model's weights change. That is different from pasting examples into a prompt, and each run shows the base model and training settings it used.",
   },
   {
     question: "What can I upload?",
@@ -91,7 +90,7 @@ export default async function TrainYourOwnModelPage() {
   const signedIn = Boolean(seed?.userId);
   const paid = LANDING_PRICING.paid;
   const trialHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  const trialLabel = signedIn ? "Open Model Lab" : "Start 7-day free trial";
+  const trialLabel = signedIn ? "Open Career Builder" : "Get 90-Day Access — $99";
 
   return (
     <div className="rm" data-testid="train-model-landing">
@@ -99,18 +98,18 @@ export default async function TrainYourOwnModelPage() {
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: trialHref, label: signedIn ? "Open Model Lab" : "Start trial", testId: "cta-train-model-nav" }}
+        primaryAction={{ href: trialHref, label: signedIn ? "Open studio" : "Get 90-Day Access", testId: "cta-train-model-nav" }}
       />
       <main>
         <section className="rm-section">
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 20 }}>
               <span className="rm-chip rm-chip--green" style={{ alignSelf: "flex-start" }}>
-                Model Lab · now live in Career Builder
+                90-Day Career Switch · $99 one-time
               </span>
               <h1 className="rm-h1">Train a real AI model on your own work.</h1>
               <p className="rm-lede">
-                Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Train one in Model Lab on your own emails, briefs or
+                Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Train one in our hands-on AI studio on your own emails, briefs or
                 specs, then test it against the untuned base. Not sure what to train? A free Career Map picks the model worth building.
               </p>
               <div className="rm-row" style={{ flexWrap: "wrap", gap: 12 }}>
@@ -119,7 +118,7 @@ export default async function TrainYourOwnModelPage() {
                   className="rm-btn rm-btn--primary rm-btn--lg"
                   data-testid="cta-train-model-hero"
                   data-cta-location="hero"
-                  data-agent-action="start-trial"
+                  data-agent-action="start-pass-90d"
                 >
                   {trialLabel}
                 </a>
@@ -128,7 +127,7 @@ export default async function TrainYourOwnModelPage() {
                 </a>
               </div>
               <p className="rm-small">
-                No coding. Card required to start the trial; cancel before day 7 and you pay nothing. The Career Map is free and needs no account.
+                No coding. $99 one-time for 90 days (no subscription, 7-day money-back guarantee). The Career Map is free and needs no account.
               </p>
             </div>
 
@@ -203,7 +202,7 @@ export default async function TrainYourOwnModelPage() {
                 </li>
               ))}
             </ol>
-            <p className="rm-small">Step 1 is free and needs no account. Steps 2 to 4 happen in Model Lab, part of Career Builder.</p>
+            <p className="rm-small">Step 1 is free and needs no account. Steps 2 to 4 are included in your 90-Day Career Switch ($99 one-time).</p>
           </div>
         </section>
 
@@ -229,21 +228,20 @@ export default async function TrainYourOwnModelPage() {
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 10 }}>
               <p className="rm-kicker">Pricing</p>
-              <h2 className="rm-h2">The map is free. Model Lab is part of Career Builder.</h2>
+              <h2 className="rm-h2">The map is free. 90-Day Career Switch is one payment.</h2>
               <p className="rm-lede">
-                Career Builder includes Model Lab at no extra cost, along with the proof studio, a weekly plan, the tutor and daily AI news for
-                your field.
+                Includes your own public portfolio site, verified skill badges, guided skill modules with an AI coach, 8 scored workplace AI scenarios, and custom model training for 90 days.
               </p>
             </div>
             <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>
               <p className="rm-h1" style={{ margin: 0 }}>
                 {paid.price} <span className="rm-p">{paid.cadence}</span>
               </p>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.annualNote}</p>
+              <p className="rm-small" style={{ margin: 0 }}>{paid.guaranteeNote}</p>
               <a href={trialHref} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-train-model-pricing" data-cta-location="pricing">
                 {trialLabel}
               </a>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.note}</p>
+              <p className="rm-small" style={{ margin: 0 }}>{paid.monthlyFallback}</p>
             </div>
           </div>
         </section>

@@ -22,7 +22,7 @@ export async function resolveProofSiteAccess(
   const access = await requireBillingAccess({
     userId,
     seed: billingSeedFromAuthSeed(seed),
-    message: "Start your 7-day free trial to build your proof site.",
+    message: "Get 90-Day Access ($99) or start a monthly trial to build and edit your public portfolio site.",
   });
   if (!access.ok && options.requireBilling !== false) {
     return { ok: false, response: access.response };

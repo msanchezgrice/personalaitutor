@@ -21,9 +21,11 @@ describe("train-your-own-model landing variant", () => {
     expect(sitemap).not.toContain("train-your-own-model");
   });
 
-  test("says Model Lab is live and how to use it", () => {
-    expect(page).toContain("Model Lab · now live in Career Builder");
-    expect(page).toContain("open Model Lab in Proof Studio");
+  test("leads with 90-Day Career Switch ($99 one-time) with zero Model Lab / $299 jargon", () => {
+    expect(page).toContain("90-Day Career Switch · $99 one-time");
+    expect(page).toContain("Get 90-Day Access — $99");
+    expect(page).not.toContain("voice model");
+    expect(page).not.toContain("$299");
     expect(page).not.toContain("Not inside the app yet.");
     expect(page).not.toContain("when it opens");
     expect(page).toContain("Illustrative example, not a real training run.");

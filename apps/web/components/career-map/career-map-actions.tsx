@@ -281,13 +281,13 @@ export function CareerMapEmailForm({
                 Optional next step: build live proof for {topRoleTitle}
               </h3>
               <p className="rm-small">
-                Start Career Builder for guided skill modules for your target title, an AI tutor, a working interactive live proof tool on /u/[handle], and publicly checkable verified skill badges at /verify/[id].
+                Start your 90-Day Career Switch to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, guided skill modules with an AI coach, and 8 workplace AI scenarios.
               </p>
             </div>
             <div className={styles.trialStep2Actions}>
               <CareerMapCtaLink
                 href={signupHref}
-                label="Start 7-day free trial →"
+                label="Get 90-Day Access — $99 →"
                 mapId={mapId}
                 titleId={topRoleId}
                 placement="save_card_step2"
@@ -295,7 +295,7 @@ export function CareerMapEmailForm({
                 testId="career-map-trial-step2-cta"
               />
               <p className="rm-small" data-testid="career-map-save-trial-terms">
-                Free for 7 days, then $49.99/mo (card required, cancel anytime). Annual option ($299/yr) available at checkout.
+                $99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.
               </p>
             </div>
           </div>

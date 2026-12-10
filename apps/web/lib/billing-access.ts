@@ -39,7 +39,7 @@ export function toBillingPayload(input: { status: string; accessAllowed: boolean
 
 export function jsonSubscriptionRequired(
   billing: { status: string; accessAllowed: boolean },
-  message = "Start your 7-day free trial to unlock this feature.",
+  message = "Get the 90-Day Career Switch pass ($99) or start a monthly subscription to unlock this feature.",
 ) {
   return jsonError("SUBSCRIPTION_REQUIRED", message, 402, {
     billing: toBillingPayload(billing),

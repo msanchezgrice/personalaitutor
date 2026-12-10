@@ -100,28 +100,32 @@ describe("career map result view", () => {
     expect(html).toContain("What you wrote doesn&#x27;t show yet");
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(html).toContain(gap.gap);
 
-    // Proof plan + live demos + CTA (truthful live proof tools & verified skill badge, zero unsourced pay ranges)
+    // Proof plan + live demos + CTA (truthful live proof tools & verified skill badge, zero dev placeholders/jargon)
     expect(html).toContain("Your live proof &amp; badge plan");
     expect(html).toContain('href="/u/demo"');
     expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
-    expect(html).toContain("1. Proof site &amp; interactive live tool");
+    expect(html).toContain("1. Public portfolio site &amp; interactive live tool");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.site.headline);
-    expect(html).toContain("2. Voice model");
+    expect(html).toContain("2. Custom AI writing &amp; workflow style");
     expect(html).toContain("maya-voice, tuned on your launch emails");
     expect(html).toContain(VOICE_MODEL_METHOD_LABEL.toLowerCase());
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
     expect(html).toContain("4. Verified skill badge");
-    expect(html).toContain("Start 7-day free trial");
-    expect(html).toContain("Free for 7 days, then $49.99/mo (card required, cancel anytime).");
+    expect(html).toContain("Get 90-Day Access — $99");
+    expect(html).toContain("$99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.");
     expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
+    expect(html).not.toContain("/u/[handle]");
+    expect(html).not.toContain("/verify/[id]");
+    expect(html).not.toContain("Model Lab");
+    expect(html).not.toContain("voice model");
     expect(html).not.toContain("BLS OEWS");
 
     // Save + share + disclaimer (strict two-step #save: email alone first, no combined card button)
     expect(html).toContain("Keep this map for Go-to-Market Engineer");
     expect(html).toContain("Send my Career Map");
     expect(html).not.toContain("Email my map + start my free 7 days");
-    expect(html).toContain("Not ready for the trial? Email me my map");
+    expect(html).toContain("Not ready yet? Email me my free map");
     expect(html).toContain('data-testid="career-map-email-form-proof"');
     expect(html).toContain('href="#save"');
     expect(html).toContain("Copy link");
@@ -138,12 +142,12 @@ describe("career map result view", () => {
     expect(html).toContain('data-testid="career-map-cta-header"');
   });
 
-  test("signed-in viewers get the Proof Studio href and no email form", () => {
+  test("signed-in viewers get the Career Builder href and no email form", () => {
     const html = render({ signedIn: true });
     expect(html).not.toContain("Send my Career Map");
     expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
     expect(html).not.toContain(escapeHref(CAREER_MAP_SIGNUP_HREF));
-    expect(html).toContain("Start building in Proof Studio");
+    expect(html).toContain("Open Career Builder");
   });
 
   test("only an uploaded file is called a résumé; pasted and typed text is what you wrote", () => {

@@ -667,6 +667,7 @@ describe("Wave 2 platform security & Ember UX fixes", () => {
         userId: returningProfile.id,
         email: null,
         returnTo: "/dashboard",
+        plan: "month",
       });
 
       expect(mockStripeCheckoutCreate).toHaveBeenCalledTimes(1);

@@ -132,15 +132,18 @@ describe("sign-up page: from=map", () => {
     expect(isSignUpFromMap(null)).toBe(false);
   });
 
-  test("the map panel says the map is saved and what Proof Studio builds, with honest pricing", () => {
+  test("the map panel says the map is saved and what Career Builder includes, with honest pass & monthly pricing", () => {
     const html = renderToStaticMarkup(createElement(SignUpMapPanel));
     expect(html).toContain("Your map is saved");
-    expect(html).toContain("Proof Studio");
-    expect(html).toContain("A public site");
-    expect(html).toContain("A voice model");
-    expect(html).toContain("Tuned in context on your own writing");
-    expect(html).toContain("A build log");
-    expect(html).toContain("7-day free trial, then $49.99/month. Card required.");
+    expect(html).toContain("90-Day Career Switch");
+    expect(html).toContain("Your portfolio site");
+    expect(html).toContain("Verified skill badges");
+    expect(html).toContain("Coach &amp; scenarios");
+    expect(html).toContain("Free Career Map · $99 for 90 days when you&#x27;re ready (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.");
+    expect(html).not.toContain("/u/[handle]");
+    expect(html).not.toContain("/verify/[id]");
+    expect(html).not.toContain("voice model");
+    expect(html).not.toContain("Model Lab");
     expect(html).not.toContain("AI-readiness score");
   });
 
@@ -152,41 +155,48 @@ describe("sign-up page: from=map", () => {
     expect(source).toContain("Your score is saved. Create your account to start raising it.");
     expect(source).toContain("AI-readiness score");
     expect(read("apps/web/app/assessment/report/[token]/page.tsx")).toContain("from=assessment");
-    // Everyone else sees the general panel, which promises no score.
+    // Everyone else sees the general panel with honest pass price line.
     expect(source).toContain("Let&apos;s map it.");
+    expect(source).toContain("Free Career Map · $99 for 90 days when you&apos;re ready");
   });
 });
 
-describe("billing gate overlay: Model Lab and Proof Studio", () => {
-  test("lists Model Lab, Proof Studio, modules and news", () => {
+describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () => {
+  test("lists plain-English deliverables with zero dev placeholders or Model Lab/voice model jargon", () => {
     const source = read("apps/web/components/billing-gate-overlay.tsx");
     for (const line of [
-      "Model Lab: fine-tune a real open model on your own writing",
-      "Proof Studio: a public site, a voice model tuned on your own writing, and a build log",
-      "A weekly plan of AI skills modules for your new title, with a tutor to help",
-      "Daily AI news for your field, with cited sources",
+      "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
+      "Verified skill badges anyone can check — add them to LinkedIn",
+      "Guided skill modules + an AI coach that knows your Career Map",
+      "8 hands-on workplace AI scenarios with instant scoring",
     ]) {
       expect(source).toContain(line);
     }
-    // Lines the product does not deliver as written stay out.
+    expect(source).not.toContain("/u/[handle]");
+    expect(source).not.toContain("/verify/[id]");
+    expect(source).not.toContain("Model Lab");
+    expect(source).not.toContain("voice model");
     expect(source).not.toContain("suggested tweets");
     expect(source).not.toContain("Satisfaction guaranteed");
   });
 
-  test("renders Model Lab first, then Proof Studio, before the news line", () => {
+  test("defaults to 90-Day Career Switch ($99) with Monthly second and quiet Annual option", () => {
     const html = renderToStaticMarkup(createElement(BillingGateOverlay, {}));
-    const labIndex = html.indexOf("Model Lab: fine-tune");
-    const proofIndex = html.indexOf("Proof Studio: a public site");
-    expect(labIndex).toBeGreaterThan(-1);
-    expect(labIndex).toBeLessThan(proofIndex);
-    expect(proofIndex).toBeLessThan(html.indexOf("Daily AI news for your field"));
-    expect(html).toContain("Start 7-Day Free Trial");
+    const passIdx = html.indexOf("90-Day Career Switch");
+    const monthlyIdx = html.indexOf("Monthly");
+    expect(passIdx).toBeGreaterThan(-1);
+    expect(passIdx).toBeLessThan(monthlyIdx);
+    expect(html).toContain("Get 90-Day Access — $99");
     expect(html).toContain("Your dashboard is ready.");
+    expect(html).toContain("Prefer annual? $299/year with a 7-day trial");
   });
 
-  test("leads with Model Lab when the visitor is on the way to the lab", () => {
-    const html = renderToStaticMarkup(createElement(BillingGateOverlay, { returnTo: "/dashboard/proof/lab" }));
-    expect(html).toContain("Start your 7-day free trial and Model Lab opens next.");
-    expect(html).not.toContain("Your dashboard is ready.");
+  test("renders renew pass copy when the 90-day pass has expired", () => {
+    const html = renderToStaticMarkup(
+      createElement(BillingGateOverlay, { billingStatus: "expired", existingPlanType: "career_switch_90d" }),
+    );
+    expect(html).toContain("Your 90-Day Career Switch pass has ended.");
+    expect(html).toContain("Buy Another 90-Day Pass — $99");
+    expect(html).toContain("Your earned verified skill badges stay verifiable permanently");
   });
 });

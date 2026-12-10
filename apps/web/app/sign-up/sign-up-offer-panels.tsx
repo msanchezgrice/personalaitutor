@@ -1,11 +1,10 @@
 /**
  * Left panels of /sign-up for visitors who came for the paid plan rather than
- * the free map (Dec 9 QA):
- * - `?from=model_lab` (ad landing pages, /train-your-own-model): repeats the
- *   Model Lab offer, the 7-day trial and that a card is required.
- * - `?from=pricing` (home page pricing button): the plan, without claiming a
- *   map was saved.
- * Same visual language as SignUpMapPanel so the page stays consistent.
+ * the free map:
+ * - `?from=model_lab` (ad landing pages, /train-your-own-model): explains the
+ *   hands-on AI portfolio studio & 90-Day Career Switch pass.
+ * - `?from=pricing` (home page pricing button): highlights the 90-Day Career
+ *   Switch ($99 one-time) with the monthly option nearby.
  */
 
 export function signUpFromValue(from: string | string[] | undefined | null): string | null {
@@ -18,23 +17,24 @@ const CHIP =
 const H1 = "font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl";
 const LEDE = "max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7";
 const CARD = "rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm";
-const PRICE_LINE = "7-day free trial, then $49.99/month. Card required; cancel before day 7 and you pay nothing. Or choose Annual ($299/year) at checkout.";
+const PRICE_LINE =
+  "90-Day Career Switch: $99 one-time · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.";
 
 const LAB_STEPS = [
-  { title: "Add your samples", copy: "Paste in five or more pieces of your own writing: emails, briefs, specs." },
-  { title: "Train it", copy: "Model Lab fine-tunes a LoRA adapter on an open model. Watch the loss curve as it learns." },
-  { title: "Compare", copy: "Run the same prompt through your model and the untuned base, side by side." },
+  { title: "Add your examples", copy: "Bring five or more real pieces from your work: launch notes, emails, briefs, or specs." },
+  { title: "Train & score", copy: "Customize an AI workflow on your examples and run 8 hands-on workplace AI scenarios with instant scoring." },
+  { title: "Show live proof", copy: "Publish your portfolio site and share verified skill badges hiring managers can inspect without signing in." },
 ] as const;
 
 export function SignUpModelLabPanel() {
   return (
     <section className="min-w-0 max-w-xl space-y-4 sm:space-y-6" data-testid="sign-up-from-model-lab">
-      <span className={CHIP}>Model Lab · 7-day free trial</span>
+      <span className={CHIP}>90-Day Career Switch · $99 one-time</span>
       <div className="space-y-3 sm:space-y-4">
-        <h1 className={H1}>Train a real AI model on your own work.</h1>
+        <h1 className={H1}>Build real AI proof from your own work.</h1>
         <p className={LEDE}>
-          Create your account, start the trial, and Model Lab opens next. Real fine-tuning, no code, and a side-by-side you can walk an
-          interviewer through.
+          Create your account to build custom AI workflows, complete 8 scored workplace scenarios, and publish live proof
+          hiring managers can test.
         </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
@@ -48,7 +48,7 @@ export function SignUpModelLabPanel() {
         ))}
       </ol>
       <p className="text-sm leading-6 text-slate-600" data-testid="sign-up-from-model-lab-pricing">
-        {PRICE_LINE} Model Lab is included, up to a monthly number of training runs.
+        {PRICE_LINE}
       </p>
     </section>
   );
@@ -56,17 +56,25 @@ export function SignUpModelLabPanel() {
 
 const PLAN_PIECES = [
   { title: "Career map", copy: "The AI-era title your work fits, with every skill backed by a line you wrote." },
-  { title: "Model Lab", copy: "Fine-tune an open model on your own writing and compare it with the base." },
-  { title: "Proof Studio", copy: "A public site, a voice model and a build log that back up your new title." },
+  {
+    title: "Portfolio site",
+    copy: "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool.",
+  },
+  {
+    title: "Coaching & badges",
+    copy: "Guided skill modules, an AI coach, 8 workplace AI scenarios, and verified skill badges for LinkedIn.",
+  },
 ] as const;
 
 export function SignUpPricingPanel() {
   return (
     <section className="min-w-0 max-w-xl space-y-4 sm:space-y-6" data-testid="sign-up-from-pricing">
-      <span className={CHIP}>Career Builder · 7-day free trial</span>
+      <span className={CHIP}>90-Day Career Switch · $99 one-time</span>
       <div className="space-y-3 sm:space-y-4">
         <h1 className={H1}>Your experience isn&apos;t obsolete. Build the proof.</h1>
-        <p className={LEDE}>Create your account and start the trial. Everything in Career Builder opens right after.</p>
+        <p className={LEDE}>
+          Free Career Map · $99 for 90 days when you&apos;re ready. No subscription, and your earned badges stay verifiable forever.
+        </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
         {PLAN_PIECES.map((piece) => (

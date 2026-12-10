@@ -103,6 +103,7 @@ export type PersistedFunnelEventKey =
   | "billing_checkout_started"
   | "billing_checkout_completed"
   | "billing_first_paid_invoice"
+  | "billing_pass_purchased"
   | "billing_portal_opened"
   | "project_created"
   | "guest_session_claimed"

@@ -252,6 +252,7 @@ export type BillingSubscriptionStatus =
   | "none"
   | "trialing"
   | "active"
+  | "expired"
   | "past_due"
   | "canceled"
   | "unpaid"
@@ -259,14 +260,20 @@ export type BillingSubscriptionStatus =
   | "incomplete_expired"
   | "paused";
 
+export type BillingPlanType = "subscription" | "career_switch_90d";
+
 export type BillingSubscription = {
   userId: string;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string;
   stripePriceId: string;
   status: BillingSubscriptionStatus;
+  planType?: BillingPlanType;
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
   trialEndsAt: string | null;
   currentPeriodEndsAt: string | null;
+  passExpiresAt?: string | null;
   cancelAtPeriodEnd: boolean;
   lastWebhookEventId?: string | null;
   lastWebhookReceivedAt?: string | null;

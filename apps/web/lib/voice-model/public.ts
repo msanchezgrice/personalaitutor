@@ -42,7 +42,7 @@ export async function voiceModelOwnerHasBillingAccess(learnerProfileId: string, 
   if (cached && cached.expiresAt > now) return cached.allowed;
 
   const subscription = await runtimeGetBillingSubscription(learnerProfileId);
-  const allowed = billingAccessAllowed(subscription?.status);
+  const allowed = billingAccessAllowed(subscription);
 
   if (ownerBillingCache.size >= OWNER_BILLING_CACHE_MAX) {
     for (const [key, entry] of ownerBillingCache) {

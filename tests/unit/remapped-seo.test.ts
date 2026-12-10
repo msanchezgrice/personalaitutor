@@ -71,6 +71,8 @@ describe("agent files", () => {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       expect(parsed.url).toBe("https://www.myaiskilltutor.com");
       expect(raw).toContain("/map");
+      expect(raw).toContain("90-Day Career Switch");
+      expect(raw).toContain("$99");
       expect(raw).toContain("$49.99/month");
       expect(raw).toContain("7-day free trial");
       expect(raw).toContain("in context");
@@ -97,6 +99,8 @@ describe("agent files", () => {
       expect(text, file).toContain("/map");
       expect(text, file).toContain("/remapped");
       expect(text, file).toContain("Proof Studio");
+      expect(text, file).toContain("90-Day Career Switch");
+      expect(text, file).toContain("$99");
       expect(text, file).toContain("$49.99/month");
       expect(text, file).toContain("7-day free trial");
       expect(text, file).toMatch(/tuned in context/);

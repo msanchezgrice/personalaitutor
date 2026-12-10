@@ -12,12 +12,13 @@ import {
   fbInitiateCheckout,
   fbOnboardingComplete,
   fbOnboardingStart,
+  fbPurchase,
   fbQuizComplete,
   fbQuizStart,
   fbStartTrial,
   isPrivatePixelPath,
 } from "@/lib/fb-pixel";
-import { trackGoogleAdsConversion } from "@/lib/google-ads";
+import { trackGa4Event, trackGoogleAdsConversion } from "@/lib/google-ads";
 
 const linkedInSignupConversionId = Number(process.env.NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID || "0") || 0;
 const linkedInLeadConversionId = Number(process.env.NEXT_PUBLIC_LINKEDIN_LEAD_CONVERSION_ID || "0") || 0;
@@ -27,7 +28,7 @@ const googleAdsCheckoutStartedConversionLabel =
   process.env.NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_STARTED_CONVERSION_LABEL?.trim() || "";
 const googleAdsCheckoutCompletedConversionLabel =
   process.env.NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_COMPLETED_CONVERSION_LABEL?.trim() || "";
-const DEFAULT_CHECKOUT_VALUE = 49.99;
+const DEFAULT_CHECKOUT_VALUE = 99;
 
 export function resolveCheckoutStartedConversionValue(value?: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : DEFAULT_CHECKOUT_VALUE;
@@ -68,6 +69,7 @@ type ServerConversionPayload = {
   eventId?: string;
   value?: number;
   currency?: string;
+  plan?: string;
   sessionId?: string | null;
   careerCategory?: string;
   score?: number;
@@ -120,6 +122,7 @@ function sendServerConversion(payload: {
   event: ConversionEvent;
   value?: number;
   currency?: string;
+  plan?: string;
   eventId?: string;
   sessionId?: string | null;
   careerCategory?: string;
@@ -185,6 +188,7 @@ export function buildServerConversionPayload(
     eventId?: string;
     value?: number;
     currency?: string;
+    plan?: string;
     sessionId?: string | null;
     careerCategory?: string;
     score?: number;
@@ -419,14 +423,23 @@ export function trackAdCheckoutStarted(input: {
   source?: string;
   value?: number;
   currency?: string;
+  plan?: string | null;
 }) {
+  const plan = input.plan?.trim() || "career_switch_90d";
   const eventId = input.sessionId?.trim()
     ? `checkout_started_${input.sessionId.trim()}`
     : createAnalyticsEventId("checkout_started");
-  const value = resolveCheckoutStartedConversionValue(input.value);
+  const fallbackValue = plan === "month" ? 49.99 : plan === "year" ? 299 : DEFAULT_CHECKOUT_VALUE;
+  const value = typeof input.value === "number" && Number.isFinite(input.value) ? input.value : fallbackValue;
   const currency = input.currency?.trim() || "USD";
 
-  fbInitiateCheckout(value, currency, eventId);
+  fbInitiateCheckout(value, currency, eventId, [plan]);
+  trackGa4Event("begin_checkout", {
+    value,
+    currency,
+    transaction_id: input.sessionId ?? eventId,
+    plan,
+  });
   trackGoogleAdsConversion(googleAdsCheckoutStartedConversionLabel, {
     value,
     currency,
@@ -437,6 +450,7 @@ export function trackAdCheckoutStarted(input: {
     eventId,
     value,
     currency,
+    plan,
     sessionId: input.sessionId ?? null,
     source: input.source,
   });
@@ -455,30 +469,61 @@ export function trackAdCheckoutCompleted(input: {
   currency?: string;
   planId?: string | null;
 }) {
-  const eventId = input.sessionId?.trim()
-    ? `checkout_completed_${input.sessionId.trim()}`
-    : createAnalyticsEventId("checkout_completed");
-  const value = resolveCheckoutCompletedConversionValue(input.value);
-  const currency = value === undefined ? undefined : input.currency?.trim() || "USD";
+  const planId = input.planId?.trim() || "monthly_subscription";
+  const isOneTimePass = planId === "career_switch_90d";
+  const cleanSessionId = input.sessionId?.trim() || null;
+  const eventId = isOneTimePass
+    ? cleanSessionId
+      ? `pass_purchase_${cleanSessionId}`
+      : createAnalyticsEventId("pass_purchase")
+    : cleanSessionId
+      ? `checkout_completed_${cleanSessionId}`
+      : createAnalyticsEventId("checkout_completed");
+  const currency = input.currency?.trim() || "USD";
 
-  fbStartTrial(value, currency, input.planId ?? "monthly_subscription", eventId);
+  if (isOneTimePass) {
+    const paidValue = resolveCheckoutCompletedConversionValue(input.value) ?? 99;
+    fbPurchase(paidValue, currency, "career_switch_90d", eventId, cleanSessionId ? { order_id: cleanSessionId } : undefined);
+    trackGa4Event("purchase", {
+      transaction_id: cleanSessionId ?? eventId,
+      value: paidValue,
+      currency,
+      plan: "career_switch_90d",
+    });
+    trackGoogleAdsConversion(googleAdsCheckoutCompletedConversionLabel, {
+      value: paidValue,
+      currency,
+      transactionId: cleanSessionId ?? eventId,
+    });
+    captureAdMirror({
+      event: "checkout_completed",
+      eventId,
+      sessionId: cleanSessionId,
+      source: input.source,
+    });
+    return;
+  }
+
+  const value = resolveCheckoutCompletedConversionValue(input.value);
+  fbStartTrial(value, value === undefined ? undefined : currency, planId, eventId);
   trackGoogleAdsConversion(googleAdsCheckoutCompletedConversionLabel, {
     value,
-    currency,
-    transactionId: input.sessionId ?? eventId,
+    currency: value === undefined ? undefined : currency,
+    transactionId: cleanSessionId ?? eventId,
   });
   sendServerConversion({
     event: "checkout_completed",
     eventId,
     value,
-    currency,
-    sessionId: input.sessionId ?? null,
+    currency: value === undefined ? undefined : currency,
+    plan: planId,
+    sessionId: cleanSessionId,
     source: input.source,
   });
   captureAdMirror({
     event: "checkout_completed",
     eventId,
-    sessionId: input.sessionId ?? null,
+    sessionId: cleanSessionId,
     source: input.source,
   });
 }

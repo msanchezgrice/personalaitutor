@@ -112,11 +112,12 @@ describe("billing routes", () => {
     expect(response.status).toBe(200);
     expect(body.ok).toBe(true);
     expect(body.url).toBe("https://checkout.stripe.com/pay/cs_test_123");
+    expect(body.plan).toBe("career_switch_90d");
     expect(mockCreateStripeCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "user_123",
         returnTo: "/dashboard/chat",
-        billingInterval: "month",
+        plan: "career_switch_90d",
       }),
     );
   });

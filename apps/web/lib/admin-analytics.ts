@@ -151,6 +151,7 @@ const TRACKED_STEP_KEYS = [
   "model_lab_resume_kit_copied",
   "model_lab_sensitive_warning_shown",
   "billing_first_paid_invoice",
+  "billing_pass_purchased",
 ] as const;
 
 function roundRate(numerator: number, denominator: number) {

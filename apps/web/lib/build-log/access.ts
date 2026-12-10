@@ -19,7 +19,7 @@ export async function resolveBuildLogAccess(
   const access = await requireBillingAccess({
     userId,
     seed: billingSeedFromAuthSeed(seed),
-    message: "Start your 7-day free trial to write your build log.",
+    message: "Get 90-Day Access ($99) or start a monthly trial to write your build log.",
   });
   if (!access.ok) return { ok: false, response: access.response };
   const profile = access.billing.profile;

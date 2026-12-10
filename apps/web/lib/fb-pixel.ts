@@ -209,10 +209,16 @@ export function fbOnboardingComplete(eventId?: string) {
 }
 
 /** User starts Stripe checkout. */
-export function fbInitiateCheckout(value?: number, currency = "USD", eventId?: string) {
+export function fbInitiateCheckout(
+  value?: number,
+  currency = "USD",
+  eventId?: string,
+  contentIds?: string[],
+) {
   fbEvent("InitiateCheckout", {
     value,
     currency,
+    ...(contentIds?.length ? { content_type: "product", content_ids: contentIds } : {}),
   }, eventId);
 }
 
@@ -249,9 +255,25 @@ export function fbSubscribe(value?: number, currency?: string, planId?: string, 
   fbEvent("Subscribe", params, eventId);
 }
 
-/** Future: One-time purchase. */
-export function fbPurchase(value: number, currency = "USD", contentId?: string, eventId?: string) {
-  fbEvent("Purchase", { value, currency, content_ids: contentId ? [contentId] : undefined }, eventId);
+/** One-time purchase (verified paid). */
+export function fbPurchase(
+  value: number,
+  currency = "USD",
+  contentId?: string,
+  eventId?: string,
+  extras?: Record<string, unknown>,
+) {
+  fbEvent(
+    "Purchase",
+    {
+      value,
+      currency,
+      content_type: "product",
+      content_ids: contentId ? [contentId] : undefined,
+      ...extras,
+    },
+    eventId,
+  );
 }
 
 /* ---------- TypeScript global augmentation ---------- */

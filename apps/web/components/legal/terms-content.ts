@@ -10,15 +10,18 @@ import {
 
 /**
  * Terms of Service content. Billing statements follow lib/billing.ts and
- * lib/stripe-server.ts (Stripe Checkout in subscription mode, a card always
- * collected, a 7-day trial on both the monthly price STRIPE_PRICE_ID and the
- * yearly price STRIPE_ANNUAL_PRICE_ID, access while the subscription is
- * trialing or active) and app/api/billing/portal (the Stripe billing portal
- * behind "Manage billing" in the dashboard header). The prices come from the
- * Stripe prices configured for the plan and the amounts shown in
- * components/billing-gate-overlay.tsx; keep the labels below in step with them.
+ * lib/stripe-server.ts:
+ * - Primary offer: 90-Day Career Switch ($99 one-time for 90 days, mode=payment,
+ *   no trial, no auto-renewal, 7-day money-back guarantee on request).
+ * - Secondary recurring plans: Career Builder monthly ($49.99/month) and yearly
+ *   ($299/year) subscriptions via Stripe Checkout in subscription mode with a
+ *   7-day free trial and Stripe billing portal behind "Manage billing".
  */
 
+export const PASS_PLAN_NAME = "90-Day Career Switch";
+export const PASS_PRICE_LABEL = "$99 one-time";
+export const PASS_DURATION_DAYS = 90;
+export const PASS_REFUND_DAYS = 7;
 export const PLAN_NAME = "Career Builder";
 export const PLAN_PRICE_LABEL = "$49.99 per month";
 export const PLAN_ANNUAL_PRICE_LABEL = "$299 per year";
@@ -46,7 +49,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We help people map their work experience to AI-era job titles and build public proof of their skills. The free career map and the AI readiness assessment need no account. The paid plan adds Proof Studio (a public site, a voice model tuned on your own writing, and a build log), learning modules, an AI tutor and daily AI news.",
+        text: "We help people map their work experience to AI-era job titles and build public proof of their skills. The free career map and the AI readiness assessment need no account. Paid access adds your public portfolio site with a live interactive proof tool, verified skill badges, custom AI profile tools, build logs, guided skill modules, an AI coach, workplace AI scenarios, and daily AI news.",
       },
       {
         kind: "p",
@@ -66,24 +69,29 @@ const sections: LegalSection[] = [
   },
   {
     id: "plan-and-billing",
-    title: "The paid plan, trial and cancelling",
+    title: "Paid pass, subscriptions, refunds and cancelling",
     blocks: [
       {
         kind: "list",
         items: [
-          `There is one paid plan, "${PLAN_NAME}". You can pay ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}, or the price shown at checkout if it is different.`,
-          `Both the monthly and the yearly option start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial. Payments are handled by Stripe. We also email you a reminder before the trial ends.`,
-          `If you do not cancel before the trial ends, your card is charged when the trial ends: $49.99 on the monthly option, then again every month after that, or $299 on the yearly option, then again every year after that. This continues until you cancel.`,
-          "If you cancel before the trial ends, you are not charged.",
+          `Primary option, "${PASS_PLAN_NAME}": ${PASS_PRICE_LABEL} grants ${PASS_DURATION_DAYS} days of full paid access from payment. It has no free trial and does not auto-renew. When the ${PASS_DURATION_DAYS} days end, paid coaching and editing tools lock while your earned verified skill badges stay verifiable permanently and your published public portfolio site remains live read-only; you can buy another ${PASS_DURATION_DAYS}-day pass or switch to a subscription anytime.`,
           [
-            `You can cancel or change your plan at any time with the "${MANAGE_BILLING_LABEL}" button at the top of your dashboard, which opens your billing page at Stripe. You can also email `,
+            `7-day money-back guarantee (${PASS_PLAN_NAME}): if you buy the ${PASS_PLAN_NAME} one-time pass and request a refund within ${PASS_REFUND_DAYS} days of purchase by emailing `,
+            contactLink,
+            " from your account address, we will refund your $99 payment in full.",
+          ],
+          `Optional recurring plans ("${PLAN_NAME}"): you may choose a recurring subscription at ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL} (or the price shown at checkout). Payments are handled by Stripe.`,
+          `Recurring monthly and yearly subscriptions start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial, and we email you a reminder before it ends. If you cancel before the trial ends, you are not charged.`,
+          "If you do not cancel a recurring subscription before the trial ends, your card is charged $49.99 on the monthly option (then monthly) or $299 on the yearly option (then yearly) until you cancel.",
+          [
+            `You can cancel or change a recurring plan at any time with the "${MANAGE_BILLING_LABEL}" button at the top of your dashboard, which opens your billing page at Stripe. You can also email `,
             contactLink,
             " from your account address and we will do it for you.",
           ],
-          "When you cancel, you keep access until the end of your trial or of the month or year you have paid for, and you are not charged again. When that period ends, the paid features are locked.",
-          "If a payment fails, we may pause your access to paid features until it goes through.",
-          "Fees are not refundable, except where the law requires a refund.",
-          "If we change the price, we will tell you before the new price applies to you, and you can cancel before it does.",
+          "When you cancel a recurring subscription, you keep access until the end of your trial or of the month or year you have paid for, and you are not charged again.",
+          "If a subscription payment fails, we may pause your access to paid editing features until it goes through.",
+          "Recurring subscription charges after a trial ends are not refundable, except where the law requires a refund.",
+          "If we change subscription prices, we will tell you before the new price applies to you, and you can cancel before it does.",
         ],
       },
     ],
@@ -112,7 +120,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "When you publish your proof site, voice model or build log posts, anyone on the internet can see them, search engines can index them, and your profile appears in our employer talent directory. Others may copy what they see before you take it down. A published voice model can repeat facts from your writing samples in new words.",
+        text: "When you publish your portfolio site, verified skill badges, custom AI profile or build log posts, anyone on the internet can see them, search engines can index them, and your profile appears in our employer talent directory. Others may copy what they see before you take it down. A published custom AI profile can repeat facts from your writing samples in new words.",
       },
       {
         kind: "p",
@@ -131,7 +139,7 @@ const sections: LegalSection[] = [
           "Do not impersonate anyone, or publish false claims about your own experience or skills.",
           "Do not try to get at other people's maps, accounts or data, for example by guessing map links, and do not try to get around our rate limits or security.",
           "Do not abuse the free tools: no automated or bulk use, no scraping, and no using them to build a competing service.",
-          "Do not use a voice model or any other feature to write spam, harassment, scams or anything illegal, or to try to pull other people's information out of it.",
+          "Do not use a custom AI model or any other feature to write spam, harassment, scams or anything illegal, or to try to pull other people's information out of it.",
           "Do not upload malware or anything that could harm the service or other users.",
         ],
       },
@@ -247,11 +255,12 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   path: "/terms",
   title: "Terms of Service",
   metaTitle: `Terms of Service | ${LEGAL_OPERATOR_NAME}`,
-  description: `The rules for using ${LEGAL_OPERATOR_NAME}: the free career map, the ${PLAN_NAME} plan and its trial, your content, public pages, and what AI output is and is not.`,
+  description: `The rules for using ${LEGAL_OPERATOR_NAME}: the free career map, the ${PASS_PLAN_NAME} (${PASS_PRICE_LABEL}), optional ${PLAN_NAME} subscriptions, your content, public pages, and what AI output is and is not.`,
   lastUpdated: LEGAL_LAST_UPDATED,
   summary: [
     "You own what you submit. We use it only to run the service, and we show what you publish to the public.",
-    `The ${PLAN_NAME} plan is ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}, after a ${PLAN_TRIAL_DAYS}-day free trial. A card is required to start. Cancel before the trial ends and you pay nothing; cancel any time after that under "${MANAGE_BILLING_LABEL}" in your dashboard and you are not charged again.`,
+    `${PASS_PLAN_NAME} is ${PASS_PRICE_LABEL} for ${PASS_DURATION_DAYS} days, does not auto-renew, and includes a ${PASS_REFUND_DAYS}-day money-back guarantee on request. Earned verified badges remain verifiable forever and published portfolio sites remain live read-only after ${PASS_DURATION_DAYS} days.`,
+    `Optional ${PLAN_NAME} subscriptions (${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}) include a ${PLAN_TRIAL_DAYS}-day free trial and can be canceled any time under "${MANAGE_BILLING_LABEL}" in your dashboard.`,
     "Career maps and other AI output are suggestions, not job offers or hiring predictions, and they can be wrong.",
     "Only upload your own information, and do not try to get at anyone else's.",
     `${LEGAL_OPERATING_STATE} law applies. Questions go to our support email.`,

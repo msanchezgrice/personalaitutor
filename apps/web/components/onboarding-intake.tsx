@@ -1752,7 +1752,7 @@ export function OnboardingIntake() {
 
               <div className="flex flex-col gap-3 border-t border-slate-200 pt-6 md:flex-row md:items-center md:justify-between">
                 <p className="text-sm text-slate-500">
-                  You are set. Go to your dashboard to start your 7-day free trial and unlock the first recommended module.
+                  You are set. Go to your dashboard for 90-Day Access ($99 one-time) or a monthly option to start your first recommended module.
                 </p>
                 {!isSignedIn ? (
                   <SignUpButton mode="modal" forceRedirectUrl={nextRedirectHref ?? "/dashboard/?welcome=1"} fallbackRedirectUrl={nextRedirectHref ?? "/dashboard/?welcome=1"}>

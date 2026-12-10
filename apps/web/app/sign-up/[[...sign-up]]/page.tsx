@@ -102,9 +102,14 @@ export default async function SignUpPage({
         </section>
         ) : (
         <section className="max-w-xl space-y-4 sm:space-y-6">
-          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
-            Free to start
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
+              Free to start
+            </span>
+            <span className="text-xs font-medium text-slate-600 sm:text-sm" data-testid="sign-up-price-line">
+              Free Career Map · $99 for 90 days when you&apos;re ready
+            </span>
+          </div>
           <div className="space-y-3 sm:space-y-4">
             <h1 className="font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
               Your experience isn&apos;t obsolete. Let&apos;s map it.
