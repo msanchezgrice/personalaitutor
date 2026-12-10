@@ -50,6 +50,22 @@
 .hero {
   padding-block: 48px 32px;
 }
+/*
+ * Generated cover picture (only when the learner added one). The box size
+ * comes from aspect-ratio, so nothing moves when the file arrives; the
+ * picture is cropped to fit (its prompt keeps the subject in the middle band).
+ */
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  margin: 0 0 32px;
+  border-radius: 8px;
+  border: 1px solid var(--ps-hairline);
+  background: var(--ps-surface);
+}
 .exampleLabel {
   margin: 0 0 16px;
   font-size: 15px;
@@ -216,6 +232,21 @@
 .rowText {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* Case study with a generated picture: picture on the left, text on the right. */
+.caseRow {
+  justify-content: flex-start;
+}
+.caseImage {
+  flex: none;
+  display: block;
+  width: 200px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--ps-hairline);
+  background: var(--ps-surface);
 }
 .rowTitle {
   margin: 0;
@@ -425,6 +456,9 @@
 .page[data-site-style="signal"] .hero .exampleLabel {
   color: var(--ps-band-ink);
 }
+.page[data-site-style="signal"] .hero .cover {
+  border-color: transparent;
+}
 .page[data-site-style="signal"] .hero .avatar {
   background: var(--ps-band-ink);
   color: var(--ps-band-bg);
@@ -441,7 +475,9 @@
 }
 
 /* Grid: technical, mono labels, ruled lines, square corners. */
-.page[data-site-style="grid"] .avatar {
+.page[data-site-style="grid"] .avatar,
+.page[data-site-style="grid"] .cover,
+.page[data-site-style="grid"] .caseImage {
   border-radius: 0;
 }
 .page[data-site-style="grid"] .exampleLabel,
@@ -532,6 +568,13 @@
   }
   .row {
     flex-direction: column;
+  }
+  .cover {
+    aspect-ratio: 3 / 2;
+    margin-bottom: 24px;
+  }
+  .caseImage {
+    width: 100%;
   }
   .logRow,
   .page a.logRow {

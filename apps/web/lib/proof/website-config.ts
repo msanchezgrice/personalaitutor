@@ -19,6 +19,9 @@ import {
   type SiteAccent,
   type SiteStyle,
 } from "@/lib/proof/site-style";
+import { normalizeSiteImage, siteImageUrlPrefixFromEnv, type SiteImage } from "@/lib/proof/site-image";
+
+export type { SiteImage } from "@/lib/proof/site-image";
 
 /** Older theme field, kept so saved designs still parse. The page look now comes from `style` and `accent`. */
 export type ProofWebsiteTheme = "warm-editorial" | "studio-dark" | "executive-clean";
@@ -70,6 +73,8 @@ export type ProofWebsiteCaseStudy = {
   outcome: string;
   /** Optional headline figure, e.g. "6 h/week back". Learner-entered, shown as written. */
   metric: string;
+  /** Optional generated illustration (lib/proof/site-image.ts). Absent in older saves. */
+  image?: SiteImage;
 };
 
 export type ProofWebsiteSections = {
@@ -95,10 +100,25 @@ export type ProofWebsiteConfig = {
   targetTitle: string;
   /** Bio / story override. Empty = the proof site bio. */
   story: string;
+  /** Optional generated cover image for the hero (lib/proof/site-image.ts). Absent in older saves. */
+  coverImage?: SiteImage;
   caseStudies: ProofWebsiteCaseStudy[];
   sections: ProofWebsiteSections;
   updatedAt?: string;
 };
+
+export type ProofWebsiteNormalizeOptions = {
+  /**
+   * Where generated images may live (see siteImageUrlPrefixFromEnv). Defaults
+   * to the server environment; the browser builder passes the server's value.
+   * Null: no image URL is accepted.
+   */
+  imageUrlPrefix?: string | null;
+};
+
+function resolveImagePrefix(options: ProofWebsiteNormalizeOptions | undefined): string | null {
+  return options && "imageUrlPrefix" in options ? (options.imageUrlPrefix ?? null) : siteImageUrlPrefixFromEnv();
+}
 
 export const PROOF_WEBSITE_LIMITS = {
   heroHeadline: 140,
@@ -144,7 +164,7 @@ function caseId(value: unknown, index: number): string {
   return `case-${index + 1}`;
 }
 
-export function normalizeCaseStudy(raw: unknown, index: number): ProofWebsiteCaseStudy | null {
+export function normalizeCaseStudy(raw: unknown, index: number, options?: ProofWebsiteNormalizeOptions): ProofWebsiteCaseStudy | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
   const study: ProofWebsiteCaseStudy = {
@@ -157,7 +177,8 @@ export function normalizeCaseStudy(raw: unknown, index: number): ProofWebsiteCas
   };
   // A case study needs a title and at least one body field to be worth showing.
   if (!study.title || !(study.context || study.approach || study.outcome)) return null;
-  return study;
+  const image = obj.image === undefined ? null : normalizeSiteImage(obj.image, resolveImagePrefix(options));
+  return image ? { ...study, image } : study;
 }
 
 function normalizeSections(raw: unknown): ProofWebsiteSections {
@@ -167,14 +188,16 @@ function normalizeSections(raw: unknown): ProofWebsiteSections {
 }
 
 /** Bounded, cleaned copy of an untrusted config. Never throws; unknown input gives the defaults. */
-export function normalizeProofWebsiteConfig(raw: unknown): ProofWebsiteConfig {
+export function normalizeProofWebsiteConfig(raw: unknown, options?: ProofWebsiteNormalizeOptions): ProofWebsiteConfig {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const imageOptions: ProofWebsiteNormalizeOptions = { imageUrlPrefix: resolveImagePrefix(options) };
+  const coverImage = obj.coverImage === undefined ? null : normalizeSiteImage(obj.coverImage, imageOptions.imageUrlPrefix ?? null);
   const seen = new Set<string>();
   const caseStudies: ProofWebsiteCaseStudy[] = [];
   if (Array.isArray(obj.caseStudies)) {
     for (const entry of obj.caseStudies) {
       if (caseStudies.length >= PROOF_WEBSITE_LIMITS.caseStudies) break;
-      const study = normalizeCaseStudy(entry, caseStudies.length);
+      const study = normalizeCaseStudy(entry, caseStudies.length, imageOptions);
       if (!study) continue;
       let id = study.id;
       let n = 2;
@@ -191,6 +214,8 @@ export function normalizeProofWebsiteConfig(raw: unknown): ProofWebsiteConfig {
     heroHeadline: cleanWebsiteText(obj.heroHeadline, PROOF_WEBSITE_LIMITS.heroHeadline),
     targetTitle: cleanWebsiteText(obj.targetTitle, PROOF_WEBSITE_LIMITS.targetTitle),
     story: cleanWebsiteText(obj.story, PROOF_WEBSITE_LIMITS.story, { multiline: true }),
+    // Only present when set, so older designs normalize exactly as before.
+    ...(coverImage ? { coverImage } : {}),
     caseStudies,
     sections: normalizeSections(obj.sections),
     ...(typeof obj.updatedAt === "string" && obj.updatedAt.length <= 40 ? { updatedAt: obj.updatedAt } : {}),

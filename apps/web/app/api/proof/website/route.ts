@@ -10,6 +10,7 @@ import {
   normalizeProofWebsiteConfig,
 } from "@/lib/proof/website-config";
 import { getProofWebsiteConfig, saveProofWebsiteConfig } from "@/lib/proof/website-store";
+import { SITE_IMAGE_ALT_MAX, SITE_IMAGE_URL_MAX } from "@/lib/proof/site-image";
 
 /**
  * Proof Website Builder API (same access rules as the proof site: signed in + active plan).
@@ -22,6 +23,12 @@ import { getProofWebsiteConfig, saveProofWebsiteConfig } from "@/lib/proof/websi
 
 const text = (max: number) => z.string().max(max * 2).optional();
 
+/** A generated picture. Only URLs in our own storage survive normalizeProofWebsiteConfig. */
+const imageSchema = z
+  .object({ url: z.string().max(SITE_IMAGE_URL_MAX), alt: z.string().max(SITE_IMAGE_ALT_MAX * 2) })
+  .nullable()
+  .optional();
+
 const caseStudySchema = z.object({
   id: z.string().max(80).optional(),
   title: text(PROOF_WEBSITE_LIMITS.caseTitle),
@@ -29,6 +36,7 @@ const caseStudySchema = z.object({
   approach: text(PROOF_WEBSITE_LIMITS.caseApproach),
   outcome: text(PROOF_WEBSITE_LIMITS.caseOutcome),
   metric: text(PROOF_WEBSITE_LIMITS.caseMetric),
+  image: imageSchema,
 });
 
 const configSchema = z.object({
@@ -39,6 +47,7 @@ const configSchema = z.object({
   heroHeadline: text(PROOF_WEBSITE_LIMITS.heroHeadline),
   targetTitle: text(PROOF_WEBSITE_LIMITS.targetTitle),
   story: text(PROOF_WEBSITE_LIMITS.story),
+  coverImage: imageSchema,
   caseStudies: z.array(caseStudySchema).max(PROOF_WEBSITE_LIMITS.caseStudies * 2).optional(),
   sections: z
     .object({

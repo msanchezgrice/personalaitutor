@@ -162,6 +162,7 @@ export function websiteRenderProps(config: ProofWebsiteConfig): ProofSitePageWeb
     style: config.style,
     accent: config.accent,
     heroHeadline: config.heroHeadline,
+    ...(config.coverImage ? { coverImage: config.coverImage } : {}),
     caseStudies: config.caseStudies,
   };
 }

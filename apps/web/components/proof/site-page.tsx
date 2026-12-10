@@ -4,6 +4,7 @@ import { ProofThemeRoot } from "@/components/proof/proof-theme-root";
 import { BRAND_NAME } from "@/lib/site";
 import { dedupeToolNames } from "@/lib/proof/tool-names";
 import type { ProofWebsiteCaseStudy, ProofWebsiteTheme } from "@/lib/proof/website-config";
+import { SITE_IMAGE_HEIGHT, SITE_IMAGE_WIDTH, type SiteImage } from "@/lib/proof/site-image";
 import {
   DEFAULT_SITE_ACCENT,
   DEFAULT_SITE_STYLE,
@@ -88,6 +89,8 @@ export type ProofSitePageWebsite = {
   accent?: SiteAccent;
   /** Big positioning line in the hero. Empty = not shown. */
   heroHeadline?: string;
+  /** Generated cover picture shown at the top of the hero. Already checked by the config normalizer. */
+  coverImage?: SiteImage | null;
   caseStudies?: ProofWebsiteCaseStudy[];
   /** Kept for older callers; the mapping is never shown publicly. */
   showTranslations?: boolean;
@@ -232,7 +235,19 @@ function CaseStudies({ studies }: { studies: ProofWebsiteCaseStudy[] }) {
     <Section id="proof-site-case-studies" title="Case studies" testId="proof-site-case-studies">
       <ul className={styles.rows}>
         {studies.map((study) => (
-          <li key={study.id} className={styles.row}>
+          <li key={study.id} className={study.image ? `${styles.row} ${styles.caseRow}` : styles.row}>
+            {study.image ? (
+              <img
+                className={styles.caseImage}
+                src={study.image.url}
+                alt={study.image.alt}
+                width={SITE_IMAGE_WIDTH}
+                height={SITE_IMAGE_HEIGHT}
+                loading="lazy"
+                decoding="async"
+                data-testid="proof-site-case-image"
+              />
+            ) : null}
             <div className={styles.rowText}>
               <h3 className={styles.rowTitle}>{study.title}</h3>
               {study.context ? <p className={styles.rowDesc}>{study.context}</p> : null}
@@ -350,6 +365,7 @@ export function ProofSitePage({
   const firstName = firstNameOf(data.name);
   const lede = [data.tagline.trim(), data.previousRole?.trim() ? `Previously ${endWithPeriod(data.previousRole)}` : ""].filter(Boolean).join(" ");
   const heroHeadline = website?.heroHeadline?.trim() ?? "";
+  const coverImage = website?.coverImage?.url ? website.coverImage : null;
   const caseStudies = website?.caseStudies ?? [];
   const facts = (data.facts ?? []).filter((fact) => fact.label.trim() && fact.value.trim() && !/^0\b/.test(fact.value.trim()));
   const skills = data.skills ?? [];
@@ -376,6 +392,18 @@ export function ProofSitePage({
               <p className={styles.exampleLabel} data-testid="example-profile-label">
                 Example profile. {data.name} is a fictional person.
               </p>
+            ) : null}
+            {coverImage ? (
+              <img
+                className={styles.cover}
+                src={coverImage.url}
+                alt={coverImage.alt}
+                width={SITE_IMAGE_WIDTH}
+                height={SITE_IMAGE_HEIGHT}
+                decoding="async"
+                fetchPriority="high"
+                data-testid="proof-site-cover-image"
+              />
             ) : null}
             <div className={styles.identity}>
               <div className={styles.avatar} aria-hidden="true">
