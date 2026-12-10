@@ -842,8 +842,9 @@
   // epoch must not write its (now outdated) result into the cache.
   function tutorSessionEpoch(projectId) {
     var bucket = userMemoryBucket();
-    if (!bucket || !projectId || !bucket.tutorSessionEpoch) return 0;
-    return Number(bucket.tutorSessionEpoch[String(projectId)] || 0);
+    if (!bucket || !projectId) return 0;
+    var perProject = bucket.tutorSessionEpoch ? Number(bucket.tutorSessionEpoch[String(projectId)] || 0) : 0;
+    return perProject + Number(bucket.tutorSessionEpochAll || 0);
   }
 
   function invalidateActiveUserDataCache() {
@@ -856,6 +857,9 @@
         bucket.summaryInFlight = null;
         bucket.tutorSessions = {};
         bucket.tutorSessionInFlight = {};
+        // A read already in flight started before this invalidation; it must
+        // not write its result back (see tutorSessionEpoch).
+        bucket.tutorSessionEpochAll = Number(bucket.tutorSessionEpochAll || 0) + 1;
       }
     }
     var summaryKey = dashboardSummaryCacheKey();
