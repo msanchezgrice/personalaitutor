@@ -153,8 +153,11 @@ describe("generated artifact route", () => {
       contextFor("demo", "pdf-support-brief.pdf"),
     );
     expect(brief.status).toBe(200);
-    const briefBytes = Buffer.from(await brief.arrayBuffer());
-    expect(briefBytes.includes(Buffer.from("Example project brief"))).toBe(true);
+    // The PDF writer compresses its text, so read it back the way a PDF reader would.
+    // eslint-disable-next-line import/no-relative-packages -- unpdf is a dependency of apps/web only
+    const { extractText } = await import("../../apps/web/node_modules/unpdf/dist/index.mjs");
+    const { text: briefText } = await extractText(new Uint8Array(await brief.arrayBuffer()), { mergePages: true });
+    expect(briefText).toContain("Example project brief");
 
     const deck = await generatedGet(
       request("/generated/demo/pptx-lead-scraper.pptx"),

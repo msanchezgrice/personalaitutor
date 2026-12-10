@@ -1,6 +1,17 @@
 import { runtimeFindProjectBySlug } from "@/lib/runtime";
 import { getArtifactContentByUrl } from "@/lib/artifact-content-store";
 import { exampleArtifactRecord } from "@/lib/example-artifacts";
+import {
+  briefDocument,
+  buildDocxBuffer,
+  buildPdfBuffer,
+  buildZip,
+  deckDocument,
+  documentToText,
+  escapeXml,
+  resumeDocument,
+  type DocBlock,
+} from "@/lib/artifact-documents";
 import type {
   ArtifactContentRecord,
   BriefContent,
@@ -23,116 +34,6 @@ type PptxSlide = {
   notes?: string | null;
 };
 
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let value = i;
-    for (let bit = 0; bit < 8; bit += 1) {
-      value = (value & 1) !== 0 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
-    }
-    table[i] = value >>> 0;
-  }
-  return table;
-})();
-
-function crc32(buffer: Buffer) {
-  let value = 0xffffffff;
-  for (const byte of buffer) {
-    value = CRC32_TABLE[(value ^ byte) & 0xff] ^ (value >>> 8);
-  }
-  return (value ^ 0xffffffff) >>> 0;
-}
-
-function dosDateTime(input: Date) {
-  const year = Math.max(1980, input.getUTCFullYear());
-  const month = input.getUTCMonth() + 1;
-  const day = input.getUTCDate();
-  const hour = input.getUTCHours();
-  const minute = input.getUTCMinutes();
-  const second = Math.floor(input.getUTCSeconds() / 2);
-
-  const dosDate = ((year - 1980) << 9) | (month << 5) | day;
-  const dosTime = (hour << 11) | (minute << 5) | second;
-
-  return {
-    dosDate: dosDate & 0xffff,
-    dosTime: dosTime & 0xffff,
-  };
-}
-
-function buildZip(entries: Array<{ name: string; data: Buffer }>) {
-  const localParts: Buffer[] = [];
-  const centralParts: Buffer[] = [];
-  let cursor = 0;
-  const now = dosDateTime(new Date());
-
-  for (const entry of entries) {
-    const name = entry.name.replace(/\\/g, "/");
-    const nameBuffer = Buffer.from(name, "utf8");
-    const data = entry.data;
-    const checksum = crc32(data);
-
-    const localHeader = Buffer.alloc(30);
-    localHeader.writeUInt32LE(0x04034b50, 0);
-    localHeader.writeUInt16LE(20, 4);
-    localHeader.writeUInt16LE(0, 6);
-    localHeader.writeUInt16LE(0, 8);
-    localHeader.writeUInt16LE(now.dosTime, 10);
-    localHeader.writeUInt16LE(now.dosDate, 12);
-    localHeader.writeUInt32LE(checksum, 14);
-    localHeader.writeUInt32LE(data.length, 18);
-    localHeader.writeUInt32LE(data.length, 22);
-    localHeader.writeUInt16LE(nameBuffer.length, 26);
-    localHeader.writeUInt16LE(0, 28);
-
-    localParts.push(localHeader, nameBuffer, data);
-
-    const centralHeader = Buffer.alloc(46);
-    centralHeader.writeUInt32LE(0x02014b50, 0);
-    centralHeader.writeUInt16LE(20, 4);
-    centralHeader.writeUInt16LE(20, 6);
-    centralHeader.writeUInt16LE(0, 8);
-    centralHeader.writeUInt16LE(0, 10);
-    centralHeader.writeUInt16LE(now.dosTime, 12);
-    centralHeader.writeUInt16LE(now.dosDate, 14);
-    centralHeader.writeUInt32LE(checksum, 16);
-    centralHeader.writeUInt32LE(data.length, 20);
-    centralHeader.writeUInt32LE(data.length, 24);
-    centralHeader.writeUInt16LE(nameBuffer.length, 28);
-    centralHeader.writeUInt16LE(0, 30);
-    centralHeader.writeUInt16LE(0, 32);
-    centralHeader.writeUInt16LE(0, 34);
-    centralHeader.writeUInt16LE(0, 36);
-    centralHeader.writeUInt32LE(0, 38);
-    centralHeader.writeUInt32LE(cursor, 42);
-
-    centralParts.push(centralHeader, nameBuffer);
-    cursor += localHeader.length + nameBuffer.length + data.length;
-  }
-
-  const centralDirectorySize = centralParts.reduce((sum, chunk) => sum + chunk.length, 0);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(0, 4);
-  end.writeUInt16LE(0, 6);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(centralDirectorySize, 12);
-  end.writeUInt32LE(cursor, 16);
-  end.writeUInt16LE(0, 20);
-
-  return Buffer.concat([...localParts, ...centralParts, end]);
-}
-
-function escapeXml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -140,10 +41,6 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function escapePdf(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
 function sanitizePart(part: string) {
@@ -212,80 +109,14 @@ function descriptorLines(descriptor: ArtifactDescriptor) {
   ];
 }
 
-function buildPdfBuffer(lines: string[]) {
-  const safeLines = lines.slice(0, 36).map((line) => escapePdf(line.slice(0, 110)));
-  const content = [
-    "BT",
-    "/F1 12 Tf",
-    "72 760 Td",
-    "14 TL",
-    ...safeLines.map((line) => `(${line}) Tj T*`),
-    "ET",
-  ].join("\n");
-
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${Buffer.byteLength(content, "utf8")} >>\nstream\n${content}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+function descriptorDocument(descriptor: ArtifactDescriptor): DocBlock[] {
+  return [
+    { type: "title", text: descriptor.title },
+    { type: "paragraph", text: `Project: ${descriptor.projectSlug}` },
+    { type: "paragraph", text: `Artifact type: ${descriptor.kindLabel}` },
+    { type: "paragraph", text: `Generated: ${descriptor.generatedAtIso}` },
+    { type: "paragraph", text: descriptor.description },
   ];
-
-  let body = "%PDF-1.4\n";
-  const offsets: number[] = [];
-
-  for (let i = 0; i < objects.length; i += 1) {
-    offsets.push(Buffer.byteLength(body, "utf8"));
-    body += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
-  }
-
-  const xrefOffset = Buffer.byteLength(body, "utf8");
-  body += `xref\n0 ${objects.length + 1}\n`;
-  body += "0000000000 65535 f \n";
-  for (const offset of offsets) {
-    body += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  }
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
-  return Buffer.from(body, "utf8");
-}
-
-function buildDocxBuffer(lines: string[]) {
-  const paragraphs = lines
-    .slice(0, 80)
-    .map((line) => `<w:p><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`)
-    .join("");
-
-  const contentTypes = [
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
-    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
-    '<Default Extension="xml" ContentType="application/xml"/>',
-    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>',
-    "</Types>",
-  ].join("");
-
-  const rootRels = [
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
-    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>',
-    "</Relationships>",
-  ].join("");
-
-  const documentXml = [
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-    "<w:body>",
-    paragraphs,
-    '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>',
-    "</w:body>",
-    "</w:document>",
-  ].join("");
-
-  return buildZip([
-    { name: "[Content_Types].xml", data: Buffer.from(contentTypes, "utf8") },
-    { name: "_rels/.rels", data: Buffer.from(rootRels, "utf8") },
-    { name: "word/document.xml", data: Buffer.from(documentXml, "utf8") },
-  ]);
 }
 
 function buildSlideXml(slide: PptxSlide) {
@@ -526,42 +357,6 @@ function websiteContentToHtml(content: WebsiteContent, descriptor: ArtifactDescr
   ].join("");
 }
 
-function resumeContentToLines(content: ResumeContent) {
-  return [
-    content.fullName,
-    content.headline,
-    "",
-    "SUMMARY",
-    content.summary,
-    "",
-    "EXPERIENCE HIGHLIGHTS",
-    ...content.experienceBullets.map((bullet) => `- ${bullet}`),
-    "",
-    "SKILLS",
-    content.skills.join(", "),
-    "",
-    "AI PROOF-OF-WORK",
-    ...content.aiProof.map((line) => `- ${line}`),
-  ];
-}
-
-function briefContentToLines(content: BriefContent) {
-  return [
-    content.title,
-    "",
-    content.summary,
-    "",
-    ...content.sections.flatMap((section) => [
-      section.heading.toUpperCase(),
-      section.body,
-      ...(section.bullets ?? []).map((bullet) => `- ${bullet}`),
-      "",
-    ]),
-    "NEXT STEPS",
-    ...content.nextSteps.map((step) => `- ${step}`),
-  ];
-}
-
 function deckContentToSlides(content: DeckContent): PptxSlide[] {
   return [
     { title: content.title, bullets: [content.subtitle] },
@@ -573,21 +368,7 @@ function deckContentToSlides(content: DeckContent): PptxSlide[] {
   ];
 }
 
-function deckContentToLines(content: DeckContent) {
-  return [
-    content.title,
-    content.subtitle,
-    "",
-    ...content.slides.flatMap((slide, index) => [
-      `Slide ${index + 1}: ${slide.title}`,
-      ...slide.bullets.map((bullet) => `- ${bullet}`),
-      `Speaker notes: ${slide.speakerNotes}`,
-      "",
-    ]),
-  ];
-}
-
-function renderStoredContent(record: ArtifactContentRecord, descriptor: ArtifactDescriptor, ext: string): Buffer | null {
+async function renderStoredContent(record: ArtifactContentRecord, descriptor: ArtifactDescriptor, ext: string): Promise<Buffer | null> {
   switch (record.contentKind) {
     case "website": {
       const content = record.content as WebsiteContent;
@@ -595,26 +376,25 @@ function renderStoredContent(record: ArtifactContentRecord, descriptor: Artifact
       return null;
     }
     case "resume": {
-      const content = record.content as ResumeContent;
-      const lines = resumeContentToLines(content);
-      if (ext === "docx") return buildDocxBuffer(lines);
-      if (ext === "pdf") return buildPdfBuffer(lines);
-      if (ext === "txt") return Buffer.from(lines.join("\n"), "utf8");
+      const doc = resumeDocument(record.content as ResumeContent);
+      if (ext === "docx") return buildDocxBuffer(doc);
+      if (ext === "pdf") return buildPdfBuffer(doc);
+      if (ext === "txt") return Buffer.from(documentToText(doc), "utf8");
       return null;
     }
     case "deck": {
       const content = record.content as DeckContent;
       if (ext === "pptx") return buildPptxBuffer(deckContentToSlides(content));
-      if (ext === "pdf") return buildPdfBuffer(deckContentToLines(content));
-      if (ext === "txt") return Buffer.from(deckContentToLines(content).join("\n"), "utf8");
+      const doc = deckDocument(content);
+      if (ext === "pdf") return buildPdfBuffer(doc);
+      if (ext === "txt") return Buffer.from(documentToText(doc), "utf8");
       return null;
     }
     case "brief": {
-      const content = record.content as BriefContent;
-      const lines = briefContentToLines(content);
-      if (ext === "pdf") return buildPdfBuffer(lines);
-      if (ext === "docx") return buildDocxBuffer(lines);
-      if (ext === "txt") return Buffer.from(lines.join("\n"), "utf8");
+      const doc = briefDocument(record.content as BriefContent);
+      if (ext === "pdf") return buildPdfBuffer(doc);
+      if (ext === "docx") return buildDocxBuffer(doc);
+      if (ext === "txt") return Buffer.from(documentToText(doc), "utf8");
       return null;
     }
     default:
@@ -659,7 +439,7 @@ export async function GET(_req: Request, context: { params: Promise<{ slug?: str
   const artifactUrl = `/generated/${parts.join("/")}`;
   const stored = await getArtifactContentByUrl(artifactUrl).catch(() => null);
   if (stored) {
-    const payload = renderStoredContent(stored, descriptor, ext);
+    const payload = await renderStoredContent(stored, descriptor, ext);
     if (payload) {
       return artifactResponse(payload, fileName, ext, "generated-route-v2");
     }
@@ -668,7 +448,7 @@ export async function GET(_req: Request, context: { params: Promise<{ slug?: str
   // The fictional example profile's outputs render their labelled example content.
   if (descriptor.projectSlug === "demo") {
     const example = exampleArtifactRecord(artifactUrl);
-    const payload = example ? renderStoredContent(example, descriptor, ext) : null;
+    const payload = example ? await renderStoredContent(example, descriptor, ext) : null;
     if (payload) {
       return artifactResponse(payload, fileName, ext, "example-artifact");
     }
@@ -684,11 +464,11 @@ export async function GET(_req: Request, context: { params: Promise<{ slug?: str
   const payload = ext === "html"
     ? Buffer.from(buildHtmlArtifact(descriptor), "utf8")
     : ext === "pdf"
-      ? buildPdfBuffer(lines)
+      ? await buildPdfBuffer(descriptorDocument(descriptor))
       : ext === "pptx"
         ? buildPptxBuffer([{ title: lines[0] ?? "Example artifact", bullets: lines.slice(1, 8) }])
       : ext === "docx"
-        ? buildDocxBuffer(lines)
+        ? buildDocxBuffer(descriptorDocument(descriptor))
         : Buffer.from(lines.join("\n"), "utf8");
 
   return artifactResponse(payload, fileName, ext, "generated-route-v1");

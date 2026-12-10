@@ -5,8 +5,8 @@ import type { ArtifactContentRecord, BriefContent, DeckContent, WebsiteContent }
  * Alex Chen is fictional, so every file says "Example" and makes no claim of
  * real users, results or numbers (AGENTS.md honesty rules). Served by
  * app/generated/[...slug]/route.ts for /generated/demo/* when nothing is
- * stored for the URL. Lines stay short and ASCII because the PDF writer cuts
- * each line at 110 characters and uses a Type1 font.
+ * stored for the URL. The PDF writer wraps and paginates (lib/artifact-documents.ts)
+ * with a standard font, so text outside Latin-1 is written as its closest ASCII.
  */
 
 const EXAMPLE_NOTE = "Example output for a fictional profile (Alex Chen). Not a real person or product.";
