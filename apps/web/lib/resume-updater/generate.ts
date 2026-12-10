@@ -7,7 +7,7 @@ import type { ResumeUpdaterLine } from "./input";
 import { RESUME_UPDATER_MAX_OUTPUT_TOKENS, buildResumeUpdaterPrompt } from "./prompt";
 
 /**
- * One model call for the résumé updater, same provider, client and model as
+ * One model call for the résumé lookup, same provider, client and model as
  * the Career Map (`callOpenAiResponses`, `resolveOpenAiWritingModel`, JSON output).
  * An answer that cannot be used is retried once with the problems named; a
  * second failure throws `RESUME_UPDATER_INVALID_OUTPUT`. A missing key throws

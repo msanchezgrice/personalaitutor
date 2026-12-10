@@ -81,8 +81,7 @@
       "cta-upload-resume-hero",
       "cta-start-trial-pricing",
       "cta-map-career-pricing",
-      "cta-map-career-bottom",
-      "cta-play-film"
+      "cta-map-career-bottom"
     ],
     "remapped": ["cta-map-career-remapped", "cta-map-career-route"],
     "action_attribute": "data-agent-action"

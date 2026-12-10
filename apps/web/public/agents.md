@@ -12,7 +12,7 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals f
 
 ## Key Routes
 
-- `/` — landing page: the launch film, how the career map works, Proof Studio, pricing ($99 one-time 90-Day Career Switch, optional $49.99/month with a 7-day free trial), FAQ.
+- `/` — landing page: how the career map works, Proof Studio, pricing ($99 one-time 90-Day Career Switch, optional $49.99/month with a 7-day free trial), FAQ.
 - `/map` — free career map, no account. Three ways in: paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Generation takes about 10 to 30 seconds.
 - `/map/{token}` — one person's career map result. A private link; disallowed in robots.txt. Do not share, index or republish it.
 - `/remapped` and `/remapped/{slug}` — public library of career routes (old job to AI-era title), one new route every Monday.
@@ -59,7 +59,6 @@ Home page calls to action carry `data-testid` attributes, and primary CTAs also 
 - `cta-map-career-nav` — header link to the career map.
 - `cta-map-career-hero` — hero "map my career" action.
 - `cta-upload-resume-hero` — hero link to upload a résumé.
-- `cta-play-film` — plays the launch film.
 - `cta-map-career-pricing` — free plan card, to the career map.
 - `cta-start-trial-pricing` — paid plan card, starts sign-up for the 7-day free trial.
 - `cta-map-career-bottom` — final call to action, to the career map.

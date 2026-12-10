@@ -8,7 +8,21 @@ import styles from "./remapped.module.css";
  * reject the dynamic /remapped/<slug> hrefs on <Link>.
  */
 
-export function RemappedRouteList({ routes, latestSlug = null, showDates = true }: { routes: RemappedRoute[]; latestSlug?: string | null; showDates?: boolean }) {
+/**
+ * `showCounts` adds the destination title's dated US posting count under each
+ * route, in the /roles wording. Call `ensureLiveTitleCounts()` first.
+ */
+export function RemappedRouteList({
+  routes,
+  latestSlug = null,
+  showDates = true,
+  showCounts = false,
+}: {
+  routes: RemappedRoute[];
+  latestSlug?: string | null;
+  showDates?: boolean;
+  showCounts?: boolean;
+}) {
   return (
     <ol className={styles.routeList}>
       {routes.map((route) => {
@@ -29,6 +43,11 @@ export function RemappedRouteList({ routes, latestSlug = null, showDates = true 
               <span aria-hidden="true" className={styles.routeArrow}>
                 →
               </span>
+              {showCounts && destination.count ? (
+                <span className={styles.routeCount} data-testid="remapped-route-count">
+                  {destination.count.label}.
+                </span>
+              ) : null}
             </a>
           </li>
         );

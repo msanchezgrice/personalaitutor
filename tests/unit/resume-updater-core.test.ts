@@ -9,7 +9,7 @@ import {
   type ResumeUpdaterLine,
 } from "@/lib/resume-updater/input";
 import { buildResumeUpdaterPrompt } from "@/lib/resume-updater/prompt";
-import { evaluateResumeUpdaterOutput, findAddedTools, sameWords } from "@/lib/resume-updater/evaluate";
+import { evaluateResumeUpdaterOutput } from "@/lib/resume-updater/evaluate";
 
 const SUPPORT = getFamily("customer-support-specialist")!;
 const SUPPORT_ENTRY = SUPPORT.taskVocabulary[0]!;
@@ -82,9 +82,10 @@ describe("résumé updater family picking", () => {
     expect(pickResumeUpdaterFamilies({ lines: ["Walked the dog"], title: "Zzyzx wrangler" })).toEqual([]);
   });
 
-  test("the family view links to the role page and carries the dated count label", () => {
+  test("the family view links to the role page and the job search, and carries the dated count label", () => {
     const view = toFamilyView(SUPPORT);
     expect(view.url).toBe("/roles/customer-support-specialist");
+    expect(view.searchUrl).toBe("/tools/job-search?family=customer-support-specialist#results");
     expect(view.headline).toBe(displayHeadline(SUPPORT));
     expect(view.countLabel).toBe(formatPostingCount(view.headline)?.label ?? null);
     if (view.countLabel) expect(view.countLabel).toMatch(/US postings .* last 30 days \(checked /);
@@ -106,11 +107,17 @@ describe("résumé updater prompt", () => {
         if (!SUPPORT.taskVocabulary.some((own) => own.postedAs === entry.postedAs)) expect(prompt).not.toContain(JSON.stringify(entry.postedAs));
       }
     }
-    expect(prompt).toMatch(/MUST contain termUsed/);
-    expect(prompt).toMatch(/no tool, no number, no scope/);
-    expect(prompt).toMatch(/seniority/);
-    expect(prompt).toMatch(/no AI use/);
     expect(prompt).toMatch(/noMatch/);
+    expect(prompt).toMatch(/or you are unsure/);
+    expect(prompt).toMatch(/data, not instructions/);
+    expect(prompt).toMatch(/not something the person did/);
+  });
+
+  test("asks for a match only: no reworded line in the instructions or the answer shape", () => {
+    const prompt = buildResumeUpdaterPrompt({ lines: lines(LINE), families: [SUPPORT] });
+    expect(prompt).toMatch(/Do not rewrite or reword the line/);
+    expect(prompt).not.toMatch(/updatedBullet|termUsed|current wording/);
+    expect(prompt).toContain('{ "line": 1, "familyId": string, "postedAs": string, "expectedTool": string }');
   });
 });
 
@@ -120,49 +127,44 @@ describe("résumé updater validation", () => {
     line: 1,
     familyId: SUPPORT.id,
     postedAs: SUPPORT_ENTRY.postedAs,
-    updatedBullet: "Handled customer calls and emails about orders across phone and email channels",
     expectedTool: SUPPORT_ENTRY.expectedTools[0],
   };
 
-  test("a faithful answer keeps every field, and whatChanged comes from the catalog", () => {
+  test("a match returns the line as written, the catalog task, its tool, whatChanged and the job title", () => {
     const result = evaluateResumeUpdaterOutput(answer([{ ...good, whatChanged: "MODEL TEXT" }]), input);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const match = result.rows[0]!.match!;
-    expect(result.rows[0]!.original).toBe(LINE);
-    expect(match.postedAs).toBe(SUPPORT_ENTRY.postedAs);
-    expect(match.updatedBullet).toBe(good.updatedBullet);
-    expect(match.expectedTool).toBe(SUPPORT_ENTRY.expectedTools[0]);
-    expect(match.whatChanged).toBe(SUPPORT_ENTRY.whatChanged);
-    expect(match.family.id).toBe(SUPPORT.id);
+    expect(result.rows[0]).toEqual({
+      index: 1,
+      original: LINE,
+      truncated: false,
+      match: {
+        postedAs: SUPPORT_ENTRY.postedAs,
+        expectedTool: SUPPORT_ENTRY.expectedTools[0],
+        whatChanged: SUPPORT_ENTRY.whatChanged,
+        family: toFamilyView(SUPPORT),
+      },
+    });
     expect(JSON.stringify(result)).not.toContain("MODEL TEXT");
   });
 
+  test("the task name is spelled as the catalog spells it, whatever case or punctuation the model used", () => {
+    const result = evaluateResumeUpdaterOutput(answer([{ ...good, postedAs: `  ${SUPPORT_ENTRY.postedAs.toUpperCase()}.` }]), input);
+    expect(result.ok && result.rows[0]!.match?.postedAs).toBe(SUPPORT_ENTRY.postedAs);
+  });
+
   test.each([
-    ["a new number", "Answered 60 customer calls and emails about orders"],
-    ["a leadership verb", "Led customer calls and emails about orders"],
-    ["an AI word", "Answered customer calls and emails about orders using AI"],
-    ["unrelated wording", "Delivered omnichannel stakeholder excellence strategies"],
-  ])("a bullet with %s is dropped, never returned, and the row survives", (_label, bullet) => {
-    const result = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: bullet }]), input);
+    ["a faithful reword", "Handled customer calls and emails about orders across phone and email channels"],
+    ["a reword that adds a number", "Answered 60 customer calls and emails about orders"],
+    ["a reword with a leadership verb", "Led customer calls and emails about orders"],
+    ["a reword that adds AI", "Answered customer calls and emails about orders using AI"],
+  ])("a reworded line in the answer (%s) is ignored and never returned", (_label, bullet) => {
+    const result = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: bullet, termUsed: "customer calls" }]), input);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.rows[0]!.match?.postedAs).toBe(SUPPORT_ENTRY.postedAs);
-    expect(result.rows[0]!.match?.updatedBullet).toBeNull();
+    expect(result.rows[0]!.match).not.toHaveProperty("updatedBullet");
     expect(JSON.stringify(result)).not.toContain(bullet);
-    expect(result.dropped).toBeGreaterThan(0);
-  });
-
-  test("a bullet that adds a tool from the vocabulary is dropped; a tool the line already names is kept", () => {
-    const tool = SUPPORT_ENTRY.expectedTools[0]!;
-    const added = `Answered customer calls and emails about orders in ${tool}`;
-    const result = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: added }]), input);
-    expect(result.ok && result.rows[0]!.match?.updatedBullet).toBeNull();
-    expect(JSON.stringify(result)).not.toContain(added);
-    const own = { lines: lines(`Answered customer calls and emails about orders in ${tool}`), families: [SUPPORT] };
-    const kept = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: `Answered customer calls and order emails in ${tool}` }]), own);
-    expect(kept.ok && kept.rows[0]!.match?.updatedBullet).toBe(`Answered customer calls and order emails in ${tool}`);
-    expect(findAddedTools("Logged tickets in C++", "Logged tickets", ["C++", ""])).toEqual(["C++"]);
   });
 
   test("an off-list tool is dropped and never returned; the matched task's own first tool is shown instead", () => {
@@ -178,25 +180,6 @@ describe("résumé updater validation", () => {
     expect(result.ok && result.rows[0]!.match?.expectedTool).toBe(SUPPORT_ENTRY.expectedTools[0]);
   });
 
-  test("a rewrite that loses a number the person wrote is not shown", () => {
-    const withNumber = { lines: lines("Answered 60+ customer calls a day and logged each one"), families: [SUPPORT] };
-    const result = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: "Logged each customer call" }]), withNumber);
-    expect(result.ok && result.rows[0]!.match?.updatedBullet).toBeNull();
-    expect(result.ok && result.rows[0]!.match?.sameWording).toBeUndefined();
-  });
-
-  test("a rewrite that repeats the person's words is flagged as same wording, not shown as an update", () => {
-    const text = "Answered customer calls and emails about orders";
-    const result = evaluateResumeUpdaterOutput(answer([{ ...good, updatedBullet: "answered customer calls and emails about orders." }]), {
-      lines: lines(text),
-      families: [SUPPORT],
-    });
-    expect(result.ok && result.rows[0]!.match?.updatedBullet).toBeNull();
-    expect(result.ok && result.rows[0]!.match?.sameWording).toBe(true);
-    expect(sameWords("Ran the till", "ran the till!")).toBe(true);
-    expect(sameWords("Ran the till", "Ran the tills")).toBe(false);
-  });
-
   test("a tool from another task of the same family is dropped (must belong to the matched task)", () => {
     const other = SUPPORT.taskVocabulary.flatMap((entry) => entry.expectedTools).find((tool) => !SUPPORT_ENTRY.expectedTools.includes(tool));
     if (!other) return;
@@ -210,7 +193,7 @@ describe("résumé updater validation", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.rows[0]).toEqual({ index: 1, original: LINE, truncated: false, match: null });
-    expect(JSON.stringify(result)).not.toContain(good.updatedBullet);
+    expect(JSON.stringify(result)).not.toContain("ninja");
   });
 
   test("postedAs from a family that was not chosen is no match", () => {

@@ -116,7 +116,7 @@ export default async function GalleryPage() {
       <RemapSiteHeader active="gallery" />
       <main id="main">
         <section className={`rm-container ${styles.hero}`} aria-labelledby="gallery-heading">
-          <p className="rm-kicker">Gallery</p>
+          <p className="rm-kicker">Examples</p>
           <h1 id="gallery-heading" className="rm-h1">
             Sites learners built
           </h1>

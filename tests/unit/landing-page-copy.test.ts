@@ -60,7 +60,6 @@ describe("landing page copy", () => {
     const body = text(render());
     const headings = [
       "You don't have an experience problem",
-      "The short version",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
       "Remap. Polish. Show live proof.",
       "Maya's translation",
@@ -156,7 +155,8 @@ describe("landing page copy", () => {
     const html = render();
     const body = text(html);
     expect(body).toContain("Example: Maya, a senior marketing manager at a game studio. Her top match is still posted as Marketing Manager");
-    expect(body).toContain("Maya and her studio are fictional.");
+    // The film and its "fictional" note are off the page; the hero caption and every mock carry the label.
+    expect(body).not.toContain("The short version");
     const example = html.slice(html.indexOf('data-testid="landing-example"'));
     expect(text(example.slice(0, 600))).toContain("Example");
     for (const label of ["Example of a proof site", "Example of a voice model comparison", "Example of a build log post"]) {

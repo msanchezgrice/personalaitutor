@@ -59,7 +59,7 @@ export default async function RolesIndexPage() {
 
   return (
     <div className="rm">
-      <RemapSiteHeader />
+      <RemapSiteHeader active="roles" />
       <RolesIndexBody index={index} siteUrl={siteUrl} />
       <RemapSiteFooter />
       <JsonLd data={itemListLd} />

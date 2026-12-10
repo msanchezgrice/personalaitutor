@@ -9,7 +9,7 @@ import { BRAND_NAME } from "@/lib/site";
  * other workstreams, and typedRoutes would reject them on <Link>.
  */
 
-export type RemapNavKey = "how" | "proof" | "remapped" | "pricing" | "guides" | "gallery" | null;
+export type RemapNavKey = "how" | "roles" | "tools" | "gallery" | "pricing" | "guides" | null;
 
 type RemapSiteHeaderProps = {
   active?: RemapNavKey;
@@ -21,22 +21,18 @@ type RemapSiteHeaderProps = {
   hidePrimaryAction?: boolean;
 };
 
-const NAV: Array<{ key: Exclude<RemapNavKey, null>; href: string; label: string }> = [
+/**
+ * Plain names for what a visitor gets. The proof section of the home page and
+ * the weekly routes (/remapped) are in the footer, under plain names too.
+ * Exported so tests can check the order and the labels.
+ */
+export const NAV: ReadonlyArray<{ key: Exclude<RemapNavKey, null>; href: string; label: string }> = [
   { key: "how", href: "/#how", label: "How it works" },
-  { key: "proof", href: "/#proof", label: "Proof" },
-  { key: "remapped", href: "/remapped", label: "Remapped" },
-  { key: "gallery", href: "/gallery", label: "Gallery" },
+  { key: "roles", href: "/roles", label: "Job titles" },
+  { key: "tools", href: "/tools", label: "Free tools" },
+  { key: "gallery", href: "/gallery", label: "Examples" },
   { key: "pricing", href: "/pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
-];
-
-/**
- * Extra links in the phone menu only: the desktop bar is full at six items,
- * while the stacked menu has room. Both are also in the footer.
- */
-const MOBILE_EXTRA_NAV: Array<{ href: string; label: string; testId: string }> = [
-  { href: "/roles", label: "Job-title index", testId: "nav-mobile-roles" },
-  { href: "/tools", label: "Free tools", testId: "nav-mobile-tools" },
 ];
 
 export function RemapBrand({ href = "/" }: { href?: string }) {
@@ -95,11 +91,6 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
                   {item.label}
                 </a>
               ))}
-              {MOBILE_EXTRA_NAV.map((item) => (
-                <a key={item.href} href={item.href} data-testid={item.testId}>
-                  {item.label}
-                </a>
-              ))}
               <a
                 href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"}
                 className="rm-mobile-nav__auth"
@@ -127,6 +118,7 @@ export const FOOTER_GROUPS: ReadonlyArray<{
     heading: "Product",
     links: [
       { href: "/map", label: "Career map" },
+      { href: "/#proof", label: "Show employers your work", testId: "footer-proof" },
       { href: "/assessment", label: "AI skills assessment" },
       { href: "/pricing", label: "Pricing" },
       { href: "/employers", label: "For employers" },
@@ -144,7 +136,7 @@ export const FOOTER_GROUPS: ReadonlyArray<{
     heading: "Learn",
     links: [
       { href: "/learn", label: "Guides" },
-      { href: "/remapped", label: "Remapped" },
+      { href: "/remapped", label: "Weekly career routes", testId: "footer-remapped" },
       { href: "/gallery", label: "Sites learners built" },
     ],
   },

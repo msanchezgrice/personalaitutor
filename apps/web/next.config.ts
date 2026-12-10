@@ -16,7 +16,8 @@ const staticAssetVersion = (process.env.VERCEL_GIT_COMMIT_SHA || "").trim().slic
 /**
  * /remapped slugs retired on 2026-12-10, when route destinations moved to job
  * titles employers post. Renamed routes go to their new slug; dropped routes go
- * to the live role page their old destination maps to. Kept in step with
+ * to the route that ends at the job their old destination resolves to, or to
+ * /remapped when no route does. Kept in step with
  * REMAPPED_REDIRECTS in lib/remapped/routes.ts (a unit test compares them);
  * written out here so the config imports no app code.
  */
@@ -29,11 +30,11 @@ const REMAPPED_SLUG_REDIRECTS: ReadonlyArray<readonly [from: string, to: string]
   ["account-executive-to-ai-sales-engineer", "/remapped/account-executive-to-sales-engineer"],
   ["project-manager-to-ai-operations-lead", "/remapped/project-manager-to-ai-specialist"],
   ["hr-business-partner-to-ai-enablement-lead", "/remapped/hr-business-partner-to-ai-enablement-manager"],
-  ["game-designer-to-ai-environment-designer", "/roles/ai-trainer"],
-  ["community-manager-to-ai-community-lead", "/roles/social-media-manager"],
-  ["brand-designer-to-generative-brand-designer", "/roles/graphic-designer"],
-  ["paralegal-to-legal-ai-operations-specialist", "/roles/paralegal"],
-  ["product-manager-to-agent-operations-lead", "/roles/ai-product-manager"],
+  ["game-designer-to-ai-environment-designer", "/remapped/qa-tester-to-ai-trainer"],
+  ["community-manager-to-ai-community-lead", "/remapped/hr-business-partner-to-ai-enablement-manager"],
+  ["brand-designer-to-generative-brand-designer", "/remapped/concept-artist-to-graphic-designer"],
+  ["paralegal-to-legal-ai-operations-specialist", "/remapped"],
+  ["product-manager-to-agent-operations-lead", "/remapped/project-manager-to-ai-specialist"],
 ];
 
 const config: NextConfig = {

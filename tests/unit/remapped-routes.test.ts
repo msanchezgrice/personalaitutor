@@ -236,16 +236,15 @@ describe("retired Remapped slugs", () => {
     "hr-business-partner-to-ai-enablement-lead",
   ];
 
-  test("every old slug redirects permanently to a live route or a live role page", async () => {
+  test("every old slug redirects permanently to a published route or to /remapped", async () => {
     expect(REMAPPED_REDIRECTS.map((entry) => entry.from).sort()).toEqual([...OLD_SLUGS].sort());
     const current = new Set(REMAPPED_ROUTES.map((route) => route.slug));
     for (const { from, to } of REMAPPED_REDIRECTS) {
       expect(current.has(from), from).toBe(false);
+      if (to === "/remapped") continue;
       const route = /^\/remapped\/([a-z0-9-]+)$/.exec(to);
-      const role = /^\/roles\/([a-z0-9-]+)$/.exec(to);
-      expect(Boolean(route || role), to).toBe(true);
-      if (route) expect(current.has(route[1]), to).toBe(true);
-      if (role) expect(LIVE_FAMILY_IDS, to).toContain(role[1]);
+      expect(route, to).not.toBeNull();
+      expect(current.has(route![1]!), to).toBe(true);
     }
 
     const { default: config } = await import("../../apps/web/next.config");
@@ -253,5 +252,35 @@ describe("retired Remapped slugs", () => {
     for (const { from, to } of REMAPPED_REDIRECTS) {
       expect(redirects, from).toContainEqual(expect.objectContaining({ source: `/remapped/${from}`, destination: to, permanent: true }));
     }
+    // The config holds no other /remapped redirect, so nothing points at a slug that no longer exists.
+    expect(redirects.filter((entry) => entry.source.startsWith("/remapped/"))).toHaveLength(REMAPPED_REDIRECTS.length);
   });
+
+  test("the five dropped routes ended at coined titles, so none is restored; each goes where its old destination now lives", () => {
+    const dropped: Record<string, { oldTitleId: string; to: string }> = {
+      "game-designer-to-ai-environment-designer": { oldTitleId: "ai-environment-designer", to: "/remapped/qa-tester-to-ai-trainer" },
+      "community-manager-to-ai-community-lead": { oldTitleId: "ai-community-lead", to: "/remapped/hr-business-partner-to-ai-enablement-manager" },
+      "brand-designer-to-generative-brand-designer": { oldTitleId: "generative-brand-designer", to: "/remapped/concept-artist-to-graphic-designer" },
+      "paralegal-to-legal-ai-operations-specialist": { oldTitleId: "legal-ai-ops-specialist", to: "/remapped" },
+      "product-manager-to-agent-operations-lead": { oldTitleId: "agent-ops-lead", to: "/remapped/project-manager-to-ai-specialist" },
+    };
+    const byFrom = new Map(REMAPPED_REDIRECTS.map((entry) => [entry.from, entry.to]));
+    for (const [slug, { oldTitleId, to }] of Object.entries(dropped)) {
+      const old = getCareerMapTitle(oldTitleId);
+      // Not a real catalog title: the id is kept only so old maps still render.
+      expect(old?.retired, oldTitleId).toBe(true);
+      expect(byFrom.get(slug), slug).toBe(to);
+      if (to === "/remapped") {
+        // No published route ends at the job the old id resolves to.
+        expect(REMAPPED_ROUTES.some((route) => getCareerMapTitle(route.toTitleId)?.familyId === old!.familyId)).toBe(false);
+        continue;
+      }
+      const target = REMAPPED_ROUTES.find((route) => `/remapped/${route.slug}` === to)!;
+      // The target route ends at the job the old destination now resolves to.
+      expect(getCareerMapTitle(target.toTitleId)?.familyId, slug).toBe(old!.familyId);
+      // And it is public already, so the redirect lands on a page today.
+      expect(getRemappedRoute(target.slug, new Date("2026-12-10T12:00:00Z")), slug).not.toBeNull();
+    }
+  });
+
 });

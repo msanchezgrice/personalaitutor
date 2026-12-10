@@ -31,8 +31,8 @@ function CopyButton({ text, index }: { text: string; index: number }) {
     try {
       await navigator.clipboard.writeText(text);
       setState("copied");
-      // No résumé text in analytics: only which line was copied.
-      captureAnalyticsEvent("resume_updater_line_copied", { line_index: index });
+      // No résumé text in analytics: only which row's task name was copied.
+      captureAnalyticsEvent("resume_updater_term_copied", { line_index: index });
     } catch {
       setState("failed");
     }
@@ -40,7 +40,7 @@ function CopyButton({ text, index }: { text: string; index: number }) {
   return (
     <button type="button" className={`rm-btn rm-btn--secondary rm-btn--sm ${styles.copy}`} onClick={copy} data-testid={`resume-updater-copy-${index}`}>
       {state === "copied" ? "Copied" : state === "failed" ? "Copy failed: select the text" : "Copy"}
-      <span className="rm-sr-only"> line {index} in current wording</span>
+      <span className="rm-sr-only"> the task name for line {index}</span>
     </button>
   );
 }
@@ -56,40 +56,34 @@ function RowCard({ row }: { row: ResumeUpdaterRow }) {
       </p>
       {match ? (
         <>
-          <p className={styles.label}>Postings now call this</p>
-          <p className={`rm-p ${styles.postedAs}`}>{match.postedAs}</p>
-
-          <p className={styles.label}>In current wording</p>
-          {match.updatedBullet ? (
-            <div className={styles.bullet}>
-              <p className="rm-p">{match.updatedBullet}</p>
-              <CopyButton text={match.updatedBullet} index={row.index} />
-            </div>
-          ) : match.sameWording ? (
-            <p className="rm-small" data-testid="resume-updater-same-wording">
-              We did not find a rewording that stays true to what you wrote, so your line is unchanged. Use the term above where it fits your work.
+          <p className={styles.label}>What this task is called now</p>
+          <div className={styles.term}>
+            <p className={`rm-p ${styles.postedAs}`} data-testid="resume-updater-posted-as">
+              {match.postedAs}
             </p>
-          ) : (
-            <p className="rm-small">We could not reword this line without adding or losing something you wrote, so we left it as it is.</p>
-          )}
-
-          {match.expectedTool ? (
-            <>
-              <p className={styles.label}>Postings for this kind of role often ask for</p>
-              <p className="rm-p">
-                <strong>{match.expectedTool}</strong>
-                <span className="rm-small"> This is what employers ask for, not something you did. Only add it to your résumé if you have used it.</span>
-              </p>
-            </>
-          ) : null}
-
-          <p className={styles.label}>What changed</p>
+            <CopyButton text={match.postedAs} index={row.index} />
+          </div>
+          <p className="rm-small" data-testid="resume-updater-job">
+            A task in postings for <a href={match.family.url}>{match.family.headline}</a>
+            {match.family.countLabel ? <>. {match.family.countLabel}.</> : "."}
+          </p>
+          <p className={styles.label}>How this work has changed</p>
           <p className="rm-p">{match.whatChanged}</p>
 
-          <p className="rm-small">
-            From: <a href={match.family.url}>{match.family.headline}</a>
-            {match.family.countLabel ? <>. {match.family.countLabel}.</> : null}
-          </p>
+          {match.expectedTool ? (
+            <div className={styles.asks} data-testid="resume-updater-asks">
+              <p className={styles.label}>What employers ask for, not something you did</p>
+              <p className="rm-p">
+                Postings for this job often ask for <strong>{match.expectedTool}</strong>. Only put it on your résumé if you have used it.
+              </p>
+            </div>
+          ) : null}
+
+          {match.family.searchUrl ? (
+            <p className="rm-small">
+              <a href={match.family.searchUrl}>Search postings for {match.family.headline}</a>
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="rm-p" data-testid="resume-updater-no-match">
@@ -139,7 +133,7 @@ export function ResumeUpdaterTool() {
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; result?: ToolResult; error?: { message?: string } } | null;
       if (!res.ok || !body?.ok || !body.result) {
-        setError(body?.error?.message ?? "We could not update these lines right now. Try again in a minute.");
+        setError(body?.error?.message ?? "We could not look up these lines right now. Try again in a minute.");
         return;
       }
       setResult(body.result);
@@ -192,7 +186,7 @@ export function ResumeUpdaterTool() {
         </div>
         <div className={styles.actions}>
           <button type="submit" className="rm-btn rm-btn--primary" disabled={working} aria-busy={working} data-testid="resume-updater-submit">
-            {working ? "Updating your lines…" : "Update my lines"}
+            {working ? "Looking up your lines…" : "Look up my lines"}
           </button>
           {working ? (
             <span className="rm-small" role="status">
@@ -216,10 +210,11 @@ export function ResumeUpdaterTool() {
         {result?.kind === "result" ? (
           <div className="rm-stack">
             <h2 className="rm-h3" ref={resultsHeading} tabIndex={-1}>
-              Your lines, in the words postings use now
+              What your lines are called in postings now
             </h2>
             <p className="rm-small">
-              Each line keeps what you wrote. We never add a tool, a number or a result you did not mention. Check every line before you use it.
+              This is a reference for you, so you can spot your work in job postings and search for it. Your résumé should still say what you did, in your
+              own words.
             </p>
             <ol className={styles.rows}>
               {result.rows.map((row) => (

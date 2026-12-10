@@ -209,6 +209,10 @@
   border-bottom: 1px solid var(--rm-hairline);
   background: var(--rm-surface);
 }
+/* The stats band follows the trust line directly: one hairline between them, not two. */
+.trustStripWrap + :global(.rm-band) {
+  border-top: 0;
+}
 .trustStrip {
   margin: 0;
   padding-block: var(--rm-space-4);

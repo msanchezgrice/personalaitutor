@@ -228,7 +228,7 @@ describe("résumé updater rows", () => {
   test("the result page adds one intro sentence and the updater tool link", () => {
     const html = renderResult(EXAMPLE_CAREER_MAP);
     expect((html.match(/data-testid="resume-update-intro"/g) ?? []).length).toBe(1);
-    expect(html).toMatch(/<a[^>]*href="\/tools\/resume-updater"[^>]*>[^<]*Update more résumé lines/);
+    expect(html).toMatch(/<a[^>]*href="\/tools\/resume-updater"[^>]*>[^<]*Look up more résumé lines/);
   });
 });
 

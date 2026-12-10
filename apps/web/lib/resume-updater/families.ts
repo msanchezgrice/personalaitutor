@@ -8,7 +8,7 @@ import {
 } from "@aitutor/shared";
 
 /**
- * Which role families the résumé updater may draw its vocabulary from. Pure.
+ * Which role families the résumé lookup may draw its vocabulary from. Pure.
  *
  * A typed job title that names a family's posted title comes first; the
  * keyword scorer over the lines (plus the title) fills the rest, up to three.
@@ -26,6 +26,8 @@ export type ResumeUpdaterFamilyView = {
   headline: string;
   /** `/roles/<id>`. */
   url: string;
+  /** `/tools/job-search?family=<id>#results`: exact-title searches for this job. */
+  searchUrl: string;
   /** "About 1,356 US postings had this title in the last 30 days (checked Dec 10, 2026)", or null when no count is on file. */
   countLabel: string | null;
 };
@@ -55,6 +57,7 @@ export function toFamilyView(family: CareerRoleFamily): ResumeUpdaterFamilyView 
     id: family.id,
     headline,
     url: `/roles/${encodeURIComponent(family.id)}`,
+    searchUrl: `/tools/job-search?family=${encodeURIComponent(family.id)}#results`,
     countLabel: formatPostingCount(headline)?.label ?? null,
   };
 }

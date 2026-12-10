@@ -54,7 +54,7 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
                 </li>
               ))}
               <li><a href="/tools/career-remapping">Free career tools</a></li>
-              <li><a href="/remapped">Remapped</a></li>
+              <li><a href="/remapped">Weekly career routes</a></li>
               <li><a href="/u/maya-ortiz">Example profile</a></li>
               <li><a href="/gallery">Sites learners built</a></li>
               <li><a href={BRAND_X_URL} target="_blank" rel="noreferrer">Follow on X</a></li>

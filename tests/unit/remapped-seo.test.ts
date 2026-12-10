@@ -110,7 +110,6 @@ describe("agent files", () => {
       "cta-start-trial-pricing",
       "cta-map-career-pricing",
       "cta-map-career-bottom",
-      "cta-play-film",
     ];
     for (const file of ["llms.txt", "agents.md"]) {
       const text = readFileSync(path.join(publicDir, file), "utf8");

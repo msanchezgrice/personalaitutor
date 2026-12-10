@@ -10,9 +10,9 @@ export const revalidate = 3600;
 
 const PATH = "/tools";
 const DESCRIPTION =
-  "Free tools built on job titles employers actually post: update your résumé wording, translate an old job title, search jobs by exact title and browse every title with its posting count. No account.";
+  "Free tools built on job titles employers actually post: see what your old résumé tasks are called now, translate an old job title, search jobs by exact title and browse every title with its posting count. No account.";
 
-export const metadata: Metadata = catalogMetadata({ title: "Free career tools: job titles, résumé wording and job search", description: DESCRIPTION, path: PATH });
+export const metadata: Metadata = catalogMetadata({ title: "Free career tools: job titles, résumé tasks and job search", description: DESCRIPTION, path: PATH });
 
 type Tool = { href: string; name: string; body: string; action: string; testId: string };
 
@@ -22,9 +22,9 @@ export default async function ToolsHubPage() {
   const tools: Tool[] = [
     {
       href: "/tools/resume-updater",
-      name: "Résumé updater",
-      body: "Paste a few lines from your résumé. For each one, see what postings call that task now, the line in current wording (with nothing added that you did not write) and the tools postings expect.",
-      action: "Update my résumé lines",
+      name: "Résumé line lookup",
+      body: "Paste a few lines from an older résumé. For each one, see what postings call that task now, the job title it belongs to with its posting count, and what those postings ask for. A reference for you, not a rewrite.",
+      action: "Look up my résumé lines",
       testId: "tools-hub-resume-updater",
     },
     {
@@ -74,7 +74,7 @@ export default async function ToolsHubPage() {
 
   return (
     <div className="rm">
-      <RemapSiteHeader />
+      <RemapSiteHeader active="tools" />
       <main id="main">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/", label: "Home" }, { label: "Free tools" }]} />

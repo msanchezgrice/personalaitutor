@@ -753,9 +753,12 @@ const NEARBY_STOPS: Readonly<Record<string, readonly string[]>> = {
 /**
  * Slugs retired on 2026-12-10, when the destinations moved to real posted
  * titles. Each one redirects permanently (next.config.ts keeps a copy, so the
- * config does not import app code; a unit test checks the two match):
- * a renamed route to its new slug, a dropped route to the role page of the
- * live family its old destination maps to.
+ * config does not import app code; a unit test checks the two match).
+ *
+ * Renamed routes go to their new slug. The five dropped routes ended at coined
+ * titles that are not in the catalog (each old id is retired), so none could
+ * be restored. Each goes to the published route that ends at the job its old
+ * id now resolves to in the catalog, or to /remapped when no route does.
  */
 export const REMAPPED_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   { from: "qa-tester-to-model-evaluator", to: "/remapped/qa-tester-to-ai-trainer" },
@@ -766,12 +769,17 @@ export const REMAPPED_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   { from: "account-executive-to-ai-sales-engineer", to: "/remapped/account-executive-to-sales-engineer" },
   { from: "project-manager-to-ai-operations-lead", to: "/remapped/project-manager-to-ai-specialist" },
   { from: "hr-business-partner-to-ai-enablement-lead", to: "/remapped/hr-business-partner-to-ai-enablement-manager" },
-  // Dropped routes: the old destination was a coined title; send readers to the real role.
-  { from: "game-designer-to-ai-environment-designer", to: "/roles/ai-trainer" },
-  { from: "community-manager-to-ai-community-lead", to: "/roles/social-media-manager" },
-  { from: "brand-designer-to-generative-brand-designer", to: "/roles/graphic-designer" },
-  { from: "paralegal-to-legal-ai-operations-specialist", to: "/roles/paralegal" },
-  { from: "product-manager-to-agent-operations-lead", to: "/roles/ai-product-manager" },
+  // Dropped routes (coined destinations, retired ids).
+  // AI Environment Designer -> AI Trainer: the games QA route ends at AI Trainer.
+  { from: "game-designer-to-ai-environment-designer", to: "/remapped/qa-tester-to-ai-trainer" },
+  // AI Community Lead -> AI Enablement Manager: the HR business partner route ends there.
+  { from: "community-manager-to-ai-community-lead", to: "/remapped/hr-business-partner-to-ai-enablement-manager" },
+  // Generative Brand Designer -> Graphic Designer.
+  { from: "brand-designer-to-generative-brand-designer", to: "/remapped/concept-artist-to-graphic-designer" },
+  // Legal AI Operations Specialist -> Paralegal: no route ends at Paralegal.
+  { from: "paralegal-to-legal-ai-operations-specialist", to: "/remapped" },
+  // Agent Operations Lead -> AI Specialist: the project manager route ends there.
+  { from: "product-manager-to-agent-operations-lead", to: "/remapped/project-manager-to-ai-specialist" },
 ];
 
 /** Milliseconds at which a route goes public (00:00 UTC on its publish date). */

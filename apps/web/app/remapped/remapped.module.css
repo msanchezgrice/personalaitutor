@@ -66,6 +66,15 @@
   color: var(--rm-green-deep);
   transition: transform 0.2s ease;
 }
+/* The destination's posting count, on its own line under the route. */
+.routeCount {
+  flex: 1 1 100%;
+  font-family: var(--rm-text);
+  font-size: var(--rm-fs-small);
+  font-weight: 400;
+  line-height: var(--rm-lh-text);
+  color: var(--rm-muted);
+}
 .routeLink:hover .routeTo {
   color: var(--rm-green-deep);
 }
@@ -128,6 +137,9 @@
 }
 .indexList {
   padding-bottom: var(--rm-space-7);
+}
+.indexMethod {
+  margin: var(--rm-space-4) 0 0;
 }
 
 /* CTA card (both pages) */

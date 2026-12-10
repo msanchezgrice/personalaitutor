@@ -126,13 +126,13 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
 
   return (
     <div className="rm">
-      <RemapSiteHeader active="remapped" />
+      <RemapSiteHeader />
       <main id="main">
         <article>
           <header className={`rm-container ${styles.hero}`}>
             <p className="rm-kicker">
               <a href="/remapped" style={{ textDecoration: "none" }}>
-                Remapped
+                Weekly career routes
               </a>
               <span aria-hidden="true"> · </span>
               <time dateTime={route.publishAt}>{formatRemappedDate(route.publishAt)}</time>

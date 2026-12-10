@@ -7,24 +7,24 @@ import type { ResumeUpdaterLine } from "./input";
  *
  * Structural problems (not JSON, no `lines` array, no usable entry) make the
  * answer invalid, which the caller retries once. Content problems never do:
- * each line runs through `guardResumeUpdate`, a field that fails a guard is
- * dropped and the row survives. A line whose `postedAs` is missing or dropped
- * is "no clear match" and carries nothing but the person's own line, so a
- * rewritten line is only ever returned next to a task from the catalog.
- * `whatChanged` comes from the matched catalog entry, never from the model.
+ * each line's proposed task and tool run through `guardResumeUpdate` (closed
+ * vocabulary), a field that fails is dropped and the row survives. A line whose
+ * `postedAs` is missing or dropped is "no clear match".
+ *
+ * Nothing the model writes is returned as text: the task name, the tool and
+ * `whatChanged` are all spelled as the catalog spells them, and the person's
+ * line is echoed as they wrote it. A reworded line, if the model sends one
+ * anyway, is ignored.
  */
 
 export type ResumeUpdaterMatch = {
   /** What postings call the task now, spelled as the catalog spells it. */
   postedAs: string;
-  /** The person's line in current wording; null when the model's version failed a guard. */
-  updatedBullet: string | null;
-  /** A tool or skill postings for this task ask for (an expectation, not a claim); null when none passed. */
+  /** A tool or skill postings for this task ask for (an expectation, not a claim); null when the task lists none. */
   expectedTool: string | null;
-  /** Set when the model's version repeated the person's own words, so no rewording is shown. */
-  sameWording?: true;
   /** From the catalog entry. */
   whatChanged: string;
+  /** The job title the task belongs to, with its dated posting count. */
   family: ResumeUpdaterFamilyView;
 };
 
@@ -67,28 +67,6 @@ function parseJsonLoose(raw: string): unknown {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Tools from the chosen vocabulary that the rewritten line names but the
- * person's line does not. The shared guards check numbers, overlap,
- * leadership verbs and AI words, not tool names, and a short line can absorb
- * one added tool and still pass the overlap check ("in Zendesk").
- */
-export { sameWords } from "@aitutor/shared";
-
-export function findAddedTools(bullet: string, line: string, tools: readonly string[]): string[] {
-  const found: string[] = [];
-  for (const tool of new Set(tools)) {
-    if (!tool.trim()) continue;
-    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(tool.trim())}(?![\\p{L}\\p{N}])`, "iu");
-    if (pattern.test(bullet) && !pattern.test(line)) found.push(tool);
-  }
-  return found;
 }
 
 function lineNumber(value: unknown): number | null {
@@ -152,7 +130,8 @@ export function evaluateResumeUpdaterOutput(
 
     const guarded = guardResumeUpdate({
       lines: line.text,
-      proposed: { postedAs: entry.postedAs, updatedBullet: entry.updatedBullet, expectedTool: entry.expectedTool },
+      // Only the task and the tool: any reworded line in the answer is ignored.
+      proposed: { postedAs: entry.postedAs, expectedTool: entry.expectedTool },
       vocabulary,
     });
     dropped += guarded.dropped.length;
@@ -169,21 +148,11 @@ export function evaluateResumeUpdaterOutput(
     if (guarded.fields.expectedTool && !chosenTool) dropped += 1;
     const expectedTool = chosenTool ?? found.entry.expectedTools[0] ?? null;
 
-    let updatedBullet = guarded.fields.updatedBullet ?? null;
-    if (updatedBullet && findAddedTools(updatedBullet, line.text, vocabulary.flatMap((item) => item.expectedTools)).length) {
-      updatedBullet = null;
-      dropped += 1;
-    }
-    // The shared guard already withholds a rewrite that only repeats the line.
-    const sameWording = guarded.dropped.some((entry) => entry.field === "updatedBullet" && entry.guard === "same-wording");
-
     return {
       ...base,
       match: {
         postedAs: found.entry.postedAs,
-        updatedBullet,
         expectedTool,
-        ...(sameWording ? { sameWording: true as const } : {}),
         whatChanged: found.entry.whatChanged,
         family: viewOf(found.family),
       },

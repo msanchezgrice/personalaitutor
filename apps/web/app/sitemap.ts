@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/learn`,
     `${appBaseUrl}/tools`,
     `${appBaseUrl}/tools/career-remapping`,
+    `${appBaseUrl}/tools/resume-updater`,
     `${appBaseUrl}/tools/job-title-translator`,
     `${appBaseUrl}/tools/job-search`,
     `${appBaseUrl}/roles`,

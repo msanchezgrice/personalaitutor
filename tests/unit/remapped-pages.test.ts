@@ -7,7 +7,10 @@ vi.mock("@/lib/analytics", () => ({ captureAnalyticsEvent }));
 
 import RemappedIndexPage from "@/app/remapped/page";
 import RemappedRoutePage, { generateMetadata, generateStaticParams, revalidate } from "@/app/remapped/[slug]/page";
-import { listRemappedRoutes } from "@/lib/remapped/routes";
+import { getRemappedDestinationRole, listRemappedRoutes } from "@/lib/remapped/routes";
+import { formatPostingCount } from "@aitutor/shared";
+import { COUNT_METHOD_LINE } from "@/lib/career-catalog/pages";
+import { revalidate as indexRevalidate } from "@/app/remapped/page";
 
 vi.stubGlobal("React", React);
 
@@ -24,8 +27,8 @@ describe("Remapped pages", () => {
     vi.useRealTimers();
   });
 
-  test("index lists published routes newest first with dates and links to /map", () => {
-    const html = renderToStaticMarkup(RemappedIndexPage());
+  test("index lists published routes newest first with dates and links to /map", async () => {
+    const html = renderToStaticMarkup(await RemappedIndexPage());
     const body = text(html);
     expect(body).toContain("One new career, remapped every week");
     expect(body).toContain("Don't see your job? Map your own.");
@@ -37,6 +40,23 @@ describe("Remapped pages", () => {
     expect(html).not.toContain("copywriter-to-content-manager");
     expect(body.toLowerCase()).not.toContain("coming soon");
     expect(html).toContain('"@type":"CollectionPage"');
+    expect(body).toContain("Weekly career routes");
+  });
+
+  test("index shows each destination's dated US posting count in the /roles wording, with the method line", async () => {
+    const html = renderToStaticMarkup(await RemappedIndexPage());
+    const routes = listRemappedRoutes(new Date());
+    const counts = Array.from(html.matchAll(/data-testid="remapped-route-count">([^<]+)</g), (match) => match[1]!.replace(/&#x27;/g, "'"));
+    expect(counts).toHaveLength(routes.length);
+    routes.forEach((route, position) => {
+      const destination = getRemappedDestinationRole(route);
+      const expected = formatPostingCount(destination.postedTitle)?.label;
+      expect(expected, route.slug).toBeTruthy();
+      expect(counts[position], route.slug).toBe(`${expected}.`);
+      expect(counts[position]).toMatch(/^About [\d,]+ US postings had this title in the last 30 days \(checked [A-Z][a-z]{2} \d{1,2}, \d{4}\)\.$/);
+    });
+    expect(text(html)).toContain(COUNT_METHOD_LINE);
+    expect(indexRevalidate).toBe(3600);
   });
 
   test("route page picks 'a' or 'an' from the destination title's first sound", async () => {
@@ -67,7 +87,9 @@ describe("Remapped pages", () => {
     expect(body).toContain("What stays hard");
     expect(body).toContain("Get this done for your own résumé. Free, 10 to 30 seconds.");
     expect(html).toContain('href="/map"');
-    expect(html).toContain('aria-current="page"');
+    // /remapped is no longer a header item; the kicker and the footer name it plainly.
+    expect(html).not.toContain('aria-current="page"');
+    expect(html).toMatch(/<p class="rm-kicker"><a href="\/remapped"[^>]*>Weekly career routes<\/a>/);
     expect(html).toContain('"@type":"Article"');
     expect(html).toContain("rm-routemap");
     expect((html.match(/<li class="[^"]*step/g) ?? []).length).toBe(6);

@@ -20,9 +20,9 @@ export type ResumeUpdateFieldsView = {
 export const RESUME_UPDATE_INTRO =
   "Where a line below has a version in current wording, only the wording changed: it adds nothing you did not write. Any tool named is what postings for that role ask for.";
 
-/** The free public tool for more lines. */
+/** The free public lookup for more lines (what each task is called now; it does not rewrite them). */
 export const RESUME_UPDATE_TOOL_HREF = "/tools/resume-updater";
-export const RESUME_UPDATE_TOOL_LABEL = "Update more résumé lines";
+export const RESUME_UPDATE_TOOL_LABEL = "Look up more résumé lines";
 
 const clean = (value: string | null | undefined) => (typeof value === "string" && value.trim() ? value.trim() : null);
 

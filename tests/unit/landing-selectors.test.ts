@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from "vitest";
 import { LandingPage, type LandingPageProps } from "@/components/landing/landing-page";
 import { HERO_MAP_FROM_HOME_PATH, HERO_MAP_PATH, submitHeroDraft } from "@/components/landing/hero-form";
 import { LANDING_CTA_SELECTOR } from "@/components/home-page-tracking";
-import { CAREER_MAP_DRAFT_STORAGE_KEY, CAREER_MAP_SIGNED_IN_HREF, LAUNCH_FILM_POSTER, LAUNCH_FILM_SRC, PRICING_SIGNUP_HREF } from "@/lib/career-map/constants";
+import { CAREER_MAP_DRAFT_STORAGE_KEY, CAREER_MAP_SIGNED_IN_HREF, LAUNCH_FILM_SRC, PRICING_SIGNUP_HREF } from "@/lib/career-map/constants";
 
 vi.stubGlobal("React", React);
 
@@ -34,7 +34,6 @@ describe("landing page selectors", () => {
       ["cta-map-career-nav", "a", "/map"],
       ["cta-map-career-hero", "button", null],
       ["cta-upload-resume-hero", "a", "/map?upload=1"],
-      ["cta-play-film", "button", null],
       ["cta-map-career-pricing", "a", "/map"],
       ["cta-start-trial-pricing", "a", PRICING_SIGNUP_HREF.replace(/&/g, "&amp;")],
       ["cta-map-career-bottom", "a", "/map"],
@@ -75,15 +74,18 @@ describe("landing page selectors", () => {
     expect(attr(monthly, "href")).toContain("plan=month");
   });
 
-  test("launch film is a real video with poster, controls and lazy loading", () => {
+  test("the launch film is off the page (it shows retired titles); the stats band follows the trust line", () => {
     const html = render();
-    const video = tagFor(html, "launch-film")!;
-    expect(video.startsWith("<video")).toBe(true);
-    expect(video).toMatch(/\scontrols=""/);
-    expect(attr(video, "preload")).toBe("none");
-    expect(attr(video, "poster")).toBe(LAUNCH_FILM_POSTER);
-    expect(html).toContain(`<source src="${LAUNCH_FILM_SRC}" type="video/mp4"/>`);
-    expect(attr(tagFor(html, "cta-play-film")!, "aria-label")).toBe("Play the film");
+    expect(tagFor(html, "launch-film")).toBeNull();
+    expect(tagFor(html, "cta-play-film")).toBeNull();
+    expect(html).not.toContain('id="film-heading"');
+    expect(html).not.toContain(LAUNCH_FILM_SRC);
+    const trust = html.indexOf('data-testid="landing-trust-strip"');
+    const stats = html.indexOf('data-testid="landing-stats"');
+    expect(trust).toBeGreaterThan(-1);
+    expect(stats).toBeGreaterThan(trust);
+    // No section between them: the only <section in the slice is the stats band's own tag.
+    expect(html.slice(trust, stats).match(/<section/g) ?? []).toHaveLength(1);
   });
 
   test("hero network map is inline SVG with an accessible description", () => {

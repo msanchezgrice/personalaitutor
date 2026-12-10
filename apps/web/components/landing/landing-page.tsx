@@ -4,13 +4,11 @@ import { TranslationList } from "@/components/remap/translation-list";
 import { HeroForm } from "./hero-form";
 import { landingCatalogStat } from "./landing-catalog-stat";
 import { HeroNetworkMap } from "./hero-network-map";
-import { LaunchFilm } from "./launch-film";
 import { PricingPlans } from "./pricing-plans";
 import {
   LANDING_EXAMPLE,
   LANDING_FAQ_HEADING,
   LANDING_FAQS,
-  LANDING_FILM,
   LANDING_FINAL,
   LANDING_GAP_HEADING,
   LANDING_HERO,
@@ -74,17 +72,10 @@ export function LandingPage({ signedIn }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Launch film */}
-        <section className={`rm-container ${styles.film}`} aria-labelledby="film-heading">
-          <div className={styles.filmHead}>
-            <h2 id="film-heading" className={styles.filmTitle}>
-              {LANDING_FILM.title}
-            </h2>
-            <p className="rm-p">{LANDING_FILM.summary}</p>
-          </div>
-          <LaunchFilm />
-          <p className={`rm-small ${styles.filmNote}`}>{LANDING_FILM.note}</p>
-        </section>
+        {/*
+          The launch film (components/landing/launch-film.tsx) is off the page until it is
+          re-cut: it shows retired titles and a different result for Maya than the hero.
+        */}
 
         {/* The gap, in three numbers */}
         <section className="rm-band" aria-labelledby="gap-heading" data-testid="landing-stats">

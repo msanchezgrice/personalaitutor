@@ -4,7 +4,7 @@
 
 ## Product
 
-- [Home](https://www.myaiskilltutor.com/): What the product does, the launch film, how the career map works, Proof Studio, pricing and FAQ.
+- [Home](https://www.myaiskilltutor.com/): What the product does, how the career map works, Proof Studio, pricing and FAQ.
 - [Career Map](https://www.myaiskilltutor.com/map): Free, no account. Paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Returns a new title from a fixed catalog of AI-era roles, two alternates, skill translations backed by résumé quotes, gaps and a proof plan. A career map is a starting hypothesis, not a hiring prediction.
 - Career map results live at /map/{token}. They are private links shared only by their owner; they are not indexed and should not be crawled or republished.
 - [Remapped](https://www.myaiskilltutor.com/remapped): Public library of career routes, one new route every Monday. Each route (/remapped/{slug}) shows an old job, the AI-era title it maps to, four task-to-skill translations, the gaps, a first project with steps, and what stays hard.
@@ -24,7 +24,8 @@
 - [Job-title index](https://www.myaiskilltutor.com/roles): Every job family in the catalog, grouped by field, with the headline title employers post, the other titles the same job is posted under, a dated count for each, kind (new, reshaped, growth), reach and the method.
 - Role pages (https://www.myaiskilltutor.com/roles/{id}): one job family: what the work is, posted titles with counts, how older résumé tasks are described in postings now, what to learn first, related jobs and exact-title job searches.
 - [roles.json](https://www.myaiskilltutor.com/roles.json) and [roles.csv](https://www.myaiskilltutor.com/roles.csv): the same data as downloads, free to reuse with a link to /roles.
-- [Free tools](https://www.myaiskilltutor.com/tools): résumé updater, job-title translator and job search by exact title. No account.
+- [Free tools](https://www.myaiskilltutor.com/tools): résumé line lookup, job-title translator and job search by exact title. No account.
+- [Résumé line lookup](https://www.myaiskilltutor.com/tools/resume-updater): paste up to 12 lines from an older résumé; for each, what the task is called in job postings now, the job title it belongs to with a dated US posting count, and what those postings ask for (shown as what employers ask for, not as something the person did). It does not rewrite the lines. No account; nothing stored.
 - [MCP server](https://www.myaiskilltutor.com/mcp): public, read-only MCP server at https://www.myaiskilltutor.com/api/mcp (Streamable HTTP, no account or key). Tools: list_role_families, get_role_family, translate_job_title, match_background, build_job_search_links.
 - Method: each count is the number of US job postings from the last 30 days whose title contains every word of the title, from one job index, on the date shown. It is not the number of open jobs and not a measure of demand. Cite the role page URL and the check date.
 
@@ -67,5 +68,5 @@
 - Agent onboarding doc: /agents.md
 - MCP server (read-only job-title data): https://www.myaiskilltutor.com/api/mcp; docs at /mcp.
 - Sitemap: /sitemap.xml. Robots policy: /robots.txt (public routes allowed, including /map and /remapped; /map/ (personal map links), /dashboard, /onboarding, /sign-in, /sign-up and /api/ are disallowed).
-- Stable selectors on the home page: data-testid="cta-map-career-nav", "cta-map-career-hero", "cta-upload-resume-hero", "cta-start-trial-pricing", "cta-map-career-pricing", "cta-map-career-bottom", "cta-play-film". Primary CTAs also carry a data-agent-action attribute.
+- Stable selectors on the home page: data-testid="cta-map-career-nav", "cta-map-career-hero", "cta-upload-resume-hero", "cta-start-trial-pricing", "cta-map-career-pricing", "cta-map-career-bottom". Primary CTAs also carry a data-agent-action attribute.
 - Agents must never submit a résumé, start a trial or publish anything (proof site, voice model, build log post) without the user's explicit confirmation for that action.

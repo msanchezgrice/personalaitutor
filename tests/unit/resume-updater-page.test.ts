@@ -18,7 +18,7 @@ const html = renderToStaticMarkup(createElement(ResumeUpdaterPage));
 describe("/tools/resume-updater page", () => {
   test("renders the tool, the privacy sentence and the static content", () => {
     expect(html).toContain("<h1");
-    expect(html).toContain("Update old résumé lines to today&#x27;s wording");
+    expect(html).toContain("What your old résumé lines are called now");
     expect(html).toContain('data-testid="resume-updater-lines"');
     expect(html).toContain('data-testid="resume-updater-title"');
     expect(html).toContain('data-testid="resume-updater-submit"');
@@ -28,6 +28,9 @@ describe("/tools/resume-updater page", () => {
     expect(html).toContain("How it works");
     expect(html).toContain("What it will not do");
     expect(html).toContain("invent experience");
+    expect(html).toContain("Only claim the tools and skills you have used");
+    expect(html).toContain("It does not rewrite your lines");
+    expect(html).toContain("Look up my lines");
     expect(html).toContain('href="/map"');
     expect(html).toContain('href="/tools/job-search"');
     expect(html).toContain('<label class="rm-label" for="resume-updater-lines"');
@@ -47,8 +50,19 @@ describe("/tools/resume-updater page", () => {
     expect(blocks.some((block) => block["@type"] === "BreadcrumbList")).toBe(true);
   });
 
+  test("the copy describes a reference, not a rewrite", () => {
+    const visible = html.replace(/<[^>]+>/g, " ");
+    expect(visible).not.toMatch(/current wording|today&#x27;s wording|reword(?:s|ed|ing)? (?:the|your|each|what)|Update my lines/i);
+    const blocks = jsonLd(html);
+    const app = blocks.find((block) => block["@type"] === "WebApplication") as { name: string; featureList: string[] };
+    expect(app.name).toBe("Résumé line lookup");
+    expect(app.featureList.join(" ")).not.toMatch(/reword/i);
+    expect(html).toContain("Résumé line lookup");
+  });
+
   test("metadata: title, description, canonical and Open Graph", () => {
-    expect(String(metadata.title)).toMatch(/Résumé updater/);
+    expect(String(metadata.title)).toMatch(/What your old résumé lines are called now/);
+    expect(metadata.description).toMatch(/not a rewrite/);
     expect(metadata.description).toMatch(/no account/i);
     expect(metadata.alternates?.canonical).toBe("/tools/resume-updater");
     expect(metadata.openGraph?.url).toBe("/tools/resume-updater");
@@ -62,7 +76,7 @@ describe("/tools/resume-updater page", () => {
   test("the client sends no résumé text to analytics and nothing logs input", () => {
     const client = readFileSync(path.resolve(process.cwd(), "apps/web/app/tools/resume-updater/resume-updater-tool.tsx"), "utf8");
     const events = Array.from(client.matchAll(/captureAnalyticsEvent\("([^"]+)", (\{[^}]*\})/g), (match) => ({ name: match[1], props: match[2] }));
-    expect(events.map((event) => event.name).sort()).toEqual(["resume_updater_line_copied", "resume_updater_submitted"]);
+    expect(events.map((event) => event.name).sort()).toEqual(["resume_updater_submitted", "resume_updater_term_copied"]);
     for (const event of events) expect(event.props).not.toMatch(/\btext\b|original|updatedBullet|\btitle:/);
     for (const file of [
       "apps/web/app/tools/resume-updater/resume-updater-tool.tsx",

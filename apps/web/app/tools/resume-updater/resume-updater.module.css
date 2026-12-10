@@ -1,4 +1,4 @@
-/* Layout for /tools/resume-updater. Colours, type and buttons come from remap.css (rm-). */
+/* Layout for /tools/resume-updater (the résumé line lookup). Colours, type and buttons come from remap.css (rm-). */
 
 .tool {
   display: grid;
@@ -67,21 +67,38 @@
   font-weight: 600;
 }
 
-.bullet {
+/* The task name and its copy button on one row; the button wraps under on phones. */
+.term {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px 16px;
+  align-items: center;
+  gap: var(--rm-space-2) var(--rm-space-4);
 }
 
-.bullet > p {
-  flex: 1 1 220px;
+.term > p {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
 }
 
+/* What postings ask for sits apart from the person's own work. */
+.asks {
+  display: grid;
+  gap: var(--rm-space-1);
+  margin-top: var(--rm-space-2);
+  padding: var(--rm-space-3) var(--rm-space-4);
+  border: var(--rm-line) solid var(--rm-hairline);
+  border-radius: var(--rm-radius-sm);
+  background: var(--rm-ground);
+}
+
+.asks > .label {
+  margin-top: 0;
+}
+
 .copy {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--rm-control);
+  min-width: var(--rm-control);
 }
 
 .links {

@@ -7,7 +7,7 @@ import path from "node:path";
 // the classic runtime, so React has to be global here.
 (globalThis as { React?: typeof React }).React = React;
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { FOOTER_GROUPS, FOOTER_LEGAL, RemapSiteFooter } from "../../apps/web/components/remap/site-chrome";
+import { FOOTER_GROUPS, FOOTER_LEGAL, NAV, RemapSiteFooter, RemapSiteHeader } from "../../apps/web/components/remap/site-chrome";
 import { Breadcrumbs } from "../../apps/web/components/remap/breadcrumbs";
 import { Crumbs } from "../../apps/web/components/roles/roles-parts";
 import { RolesIndexBody } from "../../apps/web/components/roles/roles-index-view";
@@ -24,6 +24,7 @@ describe("site footer", () => {
   test("lists every destination exactly once", () => {
     const expected = [
       "/map",
+      "/#proof",
       "/assessment",
       "/pricing",
       "/employers",
@@ -63,6 +64,53 @@ describe("site footer", () => {
     ]) {
       expect(read(file), file).not.toContain("<RemapSiteFooter>");
     }
+  });
+});
+
+describe("site header", () => {
+  const INTERNAL = /^(Proof|Remapped|Gallery)$/;
+
+  test("main links in order, with plain names", () => {
+    expect(NAV.map((item) => [item.label, item.href])).toEqual([
+      ["How it works", "/#how"],
+      ["Job titles", "/roles"],
+      ["Free tools", "/tools"],
+      ["Examples", "/gallery"],
+      ["Pricing", "/pricing"],
+      ["Guides", "/learn"],
+    ]);
+    const html = renderToStaticMarkup(createElement(RemapSiteHeader, { active: "roles" }));
+    const main = html.slice(html.indexOf('aria-label="Main"'), html.indexOf("</nav>"));
+    expect(Array.from(main.matchAll(/<a [^>]*>([^<]+)<\/a>/g), (m) => m[1])).toEqual(NAV.map((item) => item.label));
+    expect(main).toMatch(/<a href="\/roles" aria-current="page">Job titles<\/a>/);
+  });
+
+  test("the phone menu lists the same six links once each, then log in", () => {
+    const html = renderToStaticMarkup(createElement(RemapSiteHeader));
+    const panel = html.slice(html.indexOf("rm-mobile-nav__panel"));
+    const labels = Array.from(panel.matchAll(/<a [^>]*>([^<]+)<\/a>/g), (m) => m[1]);
+    expect(labels).toEqual([...NAV.map((item) => item.label), "Log in"]);
+  });
+
+  test("no internal names as labels in the header or the footer; proof and weekly routes keep their URLs in the footer", () => {
+    const header = renderToStaticMarkup(createElement(RemapSiteHeader));
+    const footer = renderToStaticMarkup(createElement(RemapSiteFooter));
+    for (const html of [header, footer]) {
+      const labels = Array.from(html.matchAll(/<a [^>]*>([^<]+)<\/a>/g), (m) => m[1]!.trim());
+      for (const label of labels) expect(label).not.toMatch(INTERNAL);
+    }
+    expect(footer).toMatch(/<a href="\/#proof" data-testid="footer-proof">Show employers your work<\/a>/);
+    expect(footer).toMatch(/<a href="\/remapped" data-testid="footer-remapped">Weekly career routes<\/a>/);
+    expect(header).not.toContain('href="/remapped"');
+    expect(header).not.toContain('href="/#proof"');
+  });
+
+  test("the bar keeps its desktop breakpoint and tightens its gaps between 1,081 and 1,279px", () => {
+    const css = read("apps/web/app/remap.css");
+    expect(css).toContain("@media (max-width: 1080px)");
+    const tight = css.slice(css.indexOf("@media (min-width: 1081px) and (max-width: 1279px)"));
+    expect(tight).toMatch(/^@media \(min-width: 1081px\) and \(max-width: 1279px\) \{\s*\.rm \.rm-header__inner \{\s*gap: var\(--rm-space-4\);/);
+    expect(tight).toMatch(/\.rm \.rm-nav \{\s*gap: var\(--rm-space-4\);/);
   });
 });
 

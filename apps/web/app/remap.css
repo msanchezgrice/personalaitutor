@@ -632,6 +632,21 @@
   margin-top: var(--rm-space-2);
 }
 
+/*
+ * 1081-1279px: the full bar with tighter gaps. Estimated in Inter 15px / Outfit 20px:
+ * brand about 190px, six links about 390px, sign-in plus primary button about 250px
+ * (285px with "Dashboard"). With 16px gaps that is about 975px at most, inside the
+ * 1,017px of content at 1,081px (about 1,002px with a classic scrollbar). The
+ * default gaps (32 and 24) need about 1,045px, so they start at 1,280px.
+ */
+@media (min-width: 1081px) and (max-width: 1279px) {
+  .rm .rm-header__inner {
+    gap: var(--rm-space-4);
+  }
+  .rm .rm-nav {
+    gap: var(--rm-space-4);
+  }
+}
 @media (max-width: 1080px) {
   .rm .rm-header__inner {
     justify-content: space-between;

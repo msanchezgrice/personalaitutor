@@ -86,7 +86,7 @@ function mockModel(...answers: string[]) {
 
 const goodAnswer = JSON.stringify({
   lines: [
-    { line: 1, familyId: SUPPORT.id, postedAs: ENTRY.postedAs, updatedBullet: "Answered customer calls and emails about orders by phone and email", expectedTool: ENTRY.expectedTools[0] },
+    { line: 1, familyId: SUPPORT.id, postedAs: ENTRY.postedAs, expectedTool: ENTRY.expectedTools[0] },
     { line: 2, noMatch: true },
   ],
 });
@@ -124,12 +124,38 @@ describe("POST /api/tools/resume-updater", () => {
     expect(mockEnsureCounts).toHaveBeenCalled();
     expect(prompts[0]).toContain(LINE_1);
     expect(body.result.kind).toBe("result");
-    expect(body.result.families[0]).toMatchObject({ id: SUPPORT.id, url: `/roles/${SUPPORT.id}` });
+    expect(body.result.families[0]).toMatchObject({ id: SUPPORT.id, url: `/roles/${SUPPORT.id}`, searchUrl: `/tools/job-search?family=${SUPPORT.id}#results` });
     const [first, second] = body.result.rows;
     expect(first).toMatchObject({ index: 1, original: LINE_1 });
     expect(first.match).toMatchObject({ postedAs: ENTRY.postedAs, expectedTool: ENTRY.expectedTools[0], whatChanged: ENTRY.whatChanged });
     expect(first.match.family).toMatchObject({ id: SUPPORT.id, url: `/roles/${SUPPORT.id}` });
+    expect(first.match.family).toHaveProperty("countLabel");
+    // A reference, not a rewrite: no reworded line in the response.
+    expect(first.match).not.toHaveProperty("updatedBullet");
+    expect(first.match).not.toHaveProperty("sameWording");
     expect(second).toMatchObject({ index: 2, original: LINE_2, match: null });
+  });
+
+  test("the prompt asks for a match only, never a reworded line", async () => {
+    const { prompts } = mockModel(goodAnswer);
+    await post({ text: `${LINE_1}\n${LINE_2}` });
+    expect(prompts[0]).toMatch(/Do not rewrite or reword the line/);
+    expect(prompts[0]).not.toMatch(/updatedBullet|termUsed/);
+  });
+
+  test("an old cached page still gets fields it can read: rows with original and match, families with url and headline", async () => {
+    mockModel(goodAnswer);
+    const body = await (await post({ text: `${LINE_1}\n${LINE_2}` })).json();
+    for (const row of body.result.rows) {
+      expect(typeof row.index).toBe("number");
+      expect(typeof row.original).toBe("string");
+      expect(typeof row.truncated).toBe("boolean");
+    }
+    const match = body.result.rows[0].match;
+    expect(typeof match.postedAs).toBe("string");
+    expect(typeof match.whatChanged).toBe("string");
+    expect(typeof match.family.url).toBe("string");
+    expect(typeof match.family.headline).toBe("string");
   });
 
   test("13 lines are refused before any model call or rate-limit record", async () => {
@@ -150,7 +176,7 @@ describe("POST /api/tools/resume-updater", () => {
     expect(store.record).not.toHaveBeenCalled();
   });
 
-  test("guard failures drop fields but never return a rewritten line that failed", async () => {
+  test("a reworded line or an off-list tool in the answer is never returned", async () => {
     const invented = "Led a team handling 500 customer calls with AI tools";
     mockModel(
       JSON.stringify({ lines: [{ line: 1, familyId: SUPPORT.id, postedAs: ENTRY.postedAs, updatedBullet: invented, expectedTool: "Kubernetes" }] }),
@@ -161,7 +187,8 @@ describe("POST /api/tools/resume-updater", () => {
     expect(text).not.toContain(invented);
     expect(text).not.toContain("Kubernetes");
     const body = JSON.parse(text);
-    expect(body.result.rows[0].match).toMatchObject({ postedAs: ENTRY.postedAs, updatedBullet: null, expectedTool: ENTRY.expectedTools[0] });
+    expect(body.result.rows[0].match).toMatchObject({ postedAs: ENTRY.postedAs, expectedTool: ENTRY.expectedTools[0] });
+    expect(body.result.rows[0].match).not.toHaveProperty("updatedBullet");
   });
 
   test("postedAs outside the vocabulary is 'no clear match'", async () => {
@@ -259,8 +286,8 @@ describe("POST /api/tools/resume-updater", () => {
     );
     const ok = await post({ text: line });
     const okText = await ok.text();
-    // Echoed only as the original line and its faithful reword.
-    expect(okText.split(PRIVATE_MARKER).length - 1).toBe(2);
+    // Echoed only as the person's own line; the model's reword is dropped.
+    expect(okText.split(PRIVATE_MARKER).length - 1).toBe(1);
     mockModel("bad", "bad again");
     const failed = await post({ text: line });
     expect(failed.status).toBe(502);

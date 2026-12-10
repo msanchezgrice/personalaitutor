@@ -8,10 +8,18 @@ import { RESUME_UPDATER_MAX_INPUT_CHARS, parseResumeUpdaterInput } from "@/lib/r
 import { consumeResumeUpdaterRateLimit, hashResumeUpdaterClient } from "@/lib/resume-updater/rate-limit";
 
 /**
- * POST /api/tools/resume-updater — the free résumé updater (build spec §4).
+ * POST /api/tools/resume-updater: the free lookup of what old résumé lines are
+ * called now (build spec §4, reworked 2026-12-10). The URL keeps its old name.
  *
  * Body (JSON): { text: string (one résumé line per line, ≤ 12 lines, ≤ 4,000
  * characters), title?: string (≤ 80 characters) }.
+ *
+ * Response: { result: { kind: "result", rows, families } } where each row is
+ * the person's line as written plus, when it matches, the catalog task name
+ * (`postedAs`), the job title it belongs to with its dated count, one tool
+ * postings ask for and the catalog's `whatChanged`. No reworded line is
+ * returned. Pages built before the change read `match.updatedBullet`, which is
+ * now absent: they fall back to "left as it is" and do not break.
  *
  * Résumé text is not stored and not logged: it lives only for this request.
  * The rate-limit row holds a scope, a hashed client key and a time.
@@ -47,7 +55,7 @@ function isSameSiteJsonRequest(req: NextRequest): boolean {
 
 export async function POST(req: NextRequest) {
   if (!isSameSiteJsonRequest(req)) {
-    return jsonError("INVALID_REQUEST", "Send this request from the résumé updater page", 415, {
+    return jsonError("INVALID_REQUEST", "Send this request from the résumé lookup page", 415, {
       recoveryAction: "Open /tools/resume-updater and try again.",
     });
   }
@@ -72,16 +80,16 @@ export async function POST(req: NextRequest) {
     limit = await consumeResumeUpdaterRateLimit(hashResumeUpdaterClient(req));
   } catch (error) {
     console.warn("[resume-updater] rate limit store unavailable", error instanceof Error ? error.message.slice(0, 120) : "unknown");
-    return jsonError("RESUME_UPDATER_UNAVAILABLE", "The résumé updater is not available right now", 503, { recoveryAction: "Try again in a few minutes." });
+    return jsonError("RESUME_UPDATER_UNAVAILABLE", "The résumé lookup is not available right now", 503, { recoveryAction: "Try again in a few minutes." });
   }
   if (!limit.ok) {
     const response = jsonError(
       "RESUME_UPDATER_RATE_LIMITED",
       limit.scope === "global"
-        ? "The résumé updater has had a lot of use today. Try again later."
+        ? "The résumé lookup has had a lot of use today. Try again later."
         : limit.scope === "day"
-          ? `You have used the résumé updater ${limit.limit} times today, the daily limit. Try again tomorrow, or draw your free Career Map.`
-          : "You have updated several sets of lines in a few minutes. Wait a few minutes and try again.",
+          ? `You have used the résumé lookup ${limit.limit} times today, the daily limit. Try again tomorrow, or draw your free Career Map.`
+          : "You have looked up several sets of lines in a few minutes. Wait a few minutes and try again.",
       429,
       { retryAfterSeconds: limit.retryAfterSeconds, scope: limit.scope },
     );
@@ -101,12 +109,12 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN";
     if (reason.startsWith("OPENAI_CONFIG_MISSING")) {
-      return jsonError("RESUME_UPDATER_UNAVAILABLE", "The résumé updater is not available right now", 502, { recoveryAction: "Try again later." });
+      return jsonError("RESUME_UPDATER_UNAVAILABLE", "The résumé lookup is not available right now", 502, { recoveryAction: "Try again later." });
     }
     // Only the error code is kept: an upstream error body is never echoed or logged.
     const code = reason.startsWith(RESUME_UPDATER_INVALID_OUTPUT) ? RESUME_UPDATER_INVALID_OUTPUT : reason.split(":").slice(0, 2).join(":").slice(0, 60);
     console.warn("[resume-updater] generation failed", code);
-    return jsonError("RESUME_UPDATER_FAILED", "We could not update these lines right now. Try again in a minute.", 502, {
+    return jsonError("RESUME_UPDATER_FAILED", "We could not look up these lines right now. Try again in a minute.", 502, {
       recoveryAction: "Try again in a minute.",
     });
   }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
+import { MethodLine } from "@/components/roles/roles-parts";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import { getRemappedDestinationRole, listRemappedRoutes } from "@/lib/remapped/routes";
 import {
   BRAND_NAME,
@@ -13,7 +15,8 @@ import {
 import { RemappedMapCta, RemappedRouteList } from "./remapped-parts";
 import styles from "./remapped.module.css";
 
-export const revalidate = 86400;
+// The list shows posting counts, which change at most daily; rebuild hourly like /roles.
+export const revalidate = 3600;
 
 const PAGE_TITLE = `Remapped: one new career route every week | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
@@ -39,7 +42,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RemappedIndexPage() {
+export default async function RemappedIndexPage() {
+  // Counts come from the career catalog; load the latest stored counts first (never throws).
+  await ensureLiveTitleCounts();
   const routes = listRemappedRoutes(new Date());
   const appBaseUrl = getSiteUrl();
   const listLd = {
@@ -63,11 +68,11 @@ export default function RemappedIndexPage() {
 
   return (
     <div className="rm">
-      <RemapSiteHeader active="remapped" />
+      <RemapSiteHeader />
       <main id="main">
         <section className={`rm-container ${styles.indexHero}`} aria-labelledby="remapped-heading">
           <div className={styles.indexIntro}>
-            <p className="rm-kicker">Remapped</p>
+            <p className="rm-kicker">Weekly career routes</p>
             <h1 id="remapped-heading" className={`rm-h1 ${styles.indexTitle}`}>
               One new career, remapped every week
             </h1>
@@ -79,7 +84,14 @@ export default function RemappedIndexPage() {
         </section>
 
         <section className={`rm-container ${styles.indexList}`} aria-label="Published routes, newest first">
-          {routes.length ? <RemappedRouteList routes={routes} latestSlug={routes[0]?.slug ?? null} /> : <p className="rm-p">The first route goes up on Monday.</p>}
+          {routes.length ? (
+            <>
+              <RemappedRouteList routes={routes} latestSlug={routes[0]?.slug ?? null} showCounts />
+              <MethodLine className={`rm-small ${styles.indexMethod}`} />
+            </>
+          ) : (
+            <p className="rm-p">The first route goes up on Monday.</p>
+          )}
         </section>
 
         <section className="rm-container" style={{ paddingBottom: "clamp(56px, 8vw, 88px)" }}>

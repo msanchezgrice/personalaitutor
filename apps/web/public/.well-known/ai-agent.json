@@ -18,7 +18,7 @@
     "allowed_actions": [
       "Read and cite any public route (/, /map, /remapped, /remapped/{slug}, /assessment/, /learn, /learn/{slug}, /employers, /employers/talent, /u/{handle}, /u/{handle}/log/{slug}).",
       "Follow links listed in /sitemap.xml within robots-allowed paths.",
-      "Use data-testid and data-agent-action attributes as stable selectors for automation (home: cta-map-career-nav, cta-map-career-hero, cta-upload-resume-hero, cta-start-trial-pricing, cta-map-career-pricing, cta-map-career-bottom, cta-play-film).",
+      "Use data-testid and data-agent-action attributes as stable selectors for automation (home: cta-map-career-nav, cta-map-career-hero, cta-upload-resume-hero, cta-start-trial-pricing, cta-map-career-pricing, cta-map-career-bottom).",
       "Open /map and help a user prepare their own résumé text, submitting it only after the user explicitly confirms.",
       "Start the anonymous assessment at /assessment/ on behalf of a user who explicitly asked."
     ],
