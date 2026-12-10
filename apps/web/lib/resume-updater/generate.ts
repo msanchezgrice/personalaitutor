@@ -24,6 +24,8 @@ async function callModel(prompt: string, model: string, temperature: number, dea
     return await callOpenAiResponses({
       prompt,
       model,
+      tier: "writing",
+      feature: "resume-updater",
       temperature,
       textFormat: { type: "json_object" },
       maxOutputTokens: RESUME_UPDATER_MAX_OUTPUT_TOKENS,
