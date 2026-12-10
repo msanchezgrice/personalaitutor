@@ -950,7 +950,7 @@ export async function generateCareerMap(input: {
   const firstAnswer = await callModel(buildCareerMapPrompt({ inputText: input.inputText }), model, 0.3, input.deadlineAt);
   const first = evaluateCareerMapOutput(firstAnswer.text, input.inputText);
   if (first.ok) return { map: first.map, model: firstAnswer.model };
-  logRejectedAttempt(1, model, first);
+  logRejectedAttempt(1, firstAnswer.model, first);
   // Not about work: a second call would only invite the model to invent a career.
   if (first.code === "NOT_WORK") throw new Error(CAREER_MAP_NOT_WORK_ERROR);
 
@@ -958,7 +958,7 @@ export async function generateCareerMap(input: {
   const secondAnswer = await callModel(retryPrompt, model, 0.2, input.deadlineAt);
   const second = evaluateCareerMapOutput(secondAnswer.text, input.inputText);
   if (second.ok) return { map: second.map, model: secondAnswer.model };
-  logRejectedAttempt(2, model, second);
+  logRejectedAttempt(2, secondAnswer.model, second);
 
   throw new Error(`CAREER_MAP_INVALID_OUTPUT:${second.code}`);
 }
