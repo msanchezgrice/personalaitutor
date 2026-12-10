@@ -157,7 +157,7 @@ export const LANDING_PRICING = {
     title: "90-Day Career Switch",
     price: "$99",
     cadence: "one-time · no subscription · 7-day money-back guarantee",
-    guaranteeNote: "7-day money-back guarantee — full refund on request within 7 days, no questions asked.",
+    guaranteeNote: "Full refund on request within 7 days of purchase, no questions asked.",
     features: [
       "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
       "Verified skill badges anyone can check — add them to LinkedIn",

@@ -134,26 +134,29 @@ export function BillingGateOverlay({
         : "Start 7-Day Trial ($299/yr)";
 
   return (
-    <div data-billing-gate="1" className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-6 sm:py-10">
+    <div data-billing-gate="1" className="fixed inset-0 z-[80] overflow-y-auto px-4 py-4 sm:px-6 sm:py-8">
       <div className="fixed inset-0 bg-[#040816]/80 backdrop-blur-md"></div>
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.15),transparent_35%)]"></div>
-      <div className="relative z-10 mx-auto my-auto w-full max-w-3xl rounded-[2rem] border border-white/15 bg-[#0b1220]/96 p-6 text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)] sm:p-10">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/18 text-emerald-200 sm:h-14 sm:w-14">
-          <i className="fa-solid fa-credit-card text-xl"></i>
+      <div
+        data-billing-gate-card="1"
+        className="relative z-10 mx-auto my-auto w-full max-w-3xl rounded-[2rem] border border-white/15 bg-[#0b1220]/95 p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)] sm:p-9"
+      >
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/18 text-emerald-200 sm:mb-4 sm:h-13 sm:w-13">
+          <i className="fa-solid fa-credit-card text-lg sm:text-xl"></i>
         </div>
-        <h2 data-billing-gate-heading="1" className="text-2xl font-[Outfit] leading-tight text-white sm:text-3xl">
+        <h2 data-billing-gate-heading="1" className="text-xl font-[Outfit] leading-tight text-white sm:text-3xl">
           {isExpiredPass
             ? "Your 90-Day Career Switch pass has ended."
             : "Your dashboard is ready. Start your 90-Day Career Switch to build live proof."}
         </h2>
-        <div data-billing-gate-subcopy="1" className="mt-4 space-y-3 text-left text-sm leading-6 text-slate-100 sm:text-base sm:leading-7">
+        <div data-billing-gate-subcopy="1" className="mt-3 space-y-2.5 text-left text-xs leading-5 text-slate-100 sm:mt-4 sm:space-y-3 sm:text-sm sm:leading-6">
           {isExpiredPass ? (
-            <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-center text-sm text-emerald-100">
+            <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-2.5 text-center text-xs text-emerald-100 sm:text-sm">
               Your earned verified skill badges stay verifiable permanently, and your public portfolio site stays live
               read-only. Renew below whenever you want to keep building.
             </p>
           ) : null}
-          <ul className="space-y-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-slate-100">
+          <ul className="list-disc space-y-1.5 rounded-2xl border border-white/10 bg-white/5 py-3 pl-9 pr-4 text-xs text-slate-100 sm:py-4 sm:pl-10 sm:pr-5 sm:text-sm">
             <li data-billing-gate-proof-studio="1">
               Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool
             </li>
@@ -163,7 +166,7 @@ export function BillingGateOverlay({
           </ul>
         </div>
         <div
-          className="mt-6 grid gap-3 sm:grid-cols-2"
+          className="mt-4 grid gap-3 sm:mt-6 sm:grid-cols-2"
           role="radiogroup"
           aria-label="Choose your plan"
           data-billing-interval-picker="1"
@@ -175,19 +178,21 @@ export function BillingGateOverlay({
             data-billing-plan="career_switch_90d"
             disabled={pending}
             onClick={() => setSelectedPlan("career_switch_90d")}
-            className={`rounded-2xl border p-4 text-left transition ${
+            className={`rounded-2xl border p-3.5 text-left transition sm:p-4 ${
               selectedPlan === "career_switch_90d"
                 ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
                 : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">90-Day Career Switch</span>
-              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+              <span data-billing-gate-plan-title="1" className="text-sm font-semibold text-white">
+                90-Day Career Switch
+              </span>
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                 Most popular
               </span>
             </div>
-            <div className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+            <div data-billing-gate-price="1" className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
               $99<span className="text-sm font-normal text-slate-300"> one-time</span>
             </div>
             <div className="mt-1 text-xs text-slate-300">90 days · no subscription · 7-day money-back guarantee</div>
@@ -200,17 +205,21 @@ export function BillingGateOverlay({
             data-billing-interval="month"
             disabled={pending}
             onClick={() => setSelectedPlan("month")}
-            className={`rounded-2xl border p-4 text-left transition ${
+            className={`rounded-2xl border p-3.5 text-left transition sm:p-4 ${
               selectedPlan === "month"
                 ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
                 : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Monthly</span>
-              <span className="text-xs text-slate-300">{isExpiredPass ? "Flexible" : "7-day trial"}</span>
+              <span data-billing-gate-plan-title="1" className="text-sm font-semibold text-white">
+                Monthly
+              </span>
+              <span className="shrink-0 whitespace-nowrap text-xs text-slate-300">
+                {isExpiredPass ? "Flexible" : "7-day trial"}
+              </span>
             </div>
-            <div className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+            <div data-billing-gate-price="1" className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
               $49.99<span className="text-sm font-normal text-slate-300">/month</span>
             </div>
             <div className="mt-1 text-xs text-slate-300">
@@ -218,7 +227,7 @@ export function BillingGateOverlay({
             </div>
           </button>
         </div>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <div className="mt-4 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:justify-center sm:gap-3">
           <button
             type="button"
             data-billing-gate-checkout="1"

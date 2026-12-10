@@ -1957,18 +1957,44 @@ body[data-path^="/dashboard"] [data-gemini-shell="1"] > main article {
   margin-top: 0.75rem;
 }
 
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-card="1"],
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-card="1"] {
+  background-color: rgba(11, 18, 32, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
 :root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-heading="1"],
 :root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-subcopy="1"],
 :root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-error="1"],
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-interval-picker="1"],
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-interval-picker="1"] .text-white,
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-plan-title="1"],
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-price="1"],
 .gemini-light-shell [data-billing-gate="1"] [data-billing-gate-heading="1"],
 .gemini-light-shell [data-billing-gate="1"] [data-billing-gate-subcopy="1"],
-.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-error="1"] {
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-error="1"],
+.gemini-light-shell [data-billing-gate="1"] [data-billing-interval-picker="1"],
+.gemini-light-shell [data-billing-gate="1"] [data-billing-interval-picker="1"] .text-white,
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-plan-title="1"],
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-price="1"] {
   color: #ffffff !important;
 }
 
 :root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-footnote="1"],
 .gemini-light-shell [data-billing-gate="1"] [data-billing-gate-footnote="1"] {
   color: #cbd5e1 !important;
+}
+
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-back="1"],
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-back="1"] {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+:root[data-theme="light"] [data-billing-gate="1"] [data-billing-gate-back="1"]:hover,
+.gemini-light-shell [data-billing-gate="1"] [data-billing-gate-back="1"]:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Agent/accessibility: visible keyboard focus indicator */

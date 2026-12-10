@@ -42,5 +42,13 @@ describe("billing gate overlay", () => {
     expect(source).toContain('data-billing-plan="career_switch_90d"');
     expect(source).toContain('data-billing-interval="month"');
     expect(source).toContain('data-billing-interval="year"');
+    expect(source).toContain('data-billing-gate-card="1"');
+    expect(source).toContain('data-billing-gate-plan-title="1"');
+    expect(source).toContain('data-billing-gate-price="1"');
+
+    const styles = readFileSync(path.resolve(process.cwd(), "apps/web/public/styles.css"), "utf8");
+    expect(styles).toContain('[data-billing-gate="1"] [data-billing-gate-card="1"]');
+    expect(styles).toContain('[data-billing-gate="1"] [data-billing-interval-picker="1"]');
+    expect(styles).toContain('[data-billing-gate="1"] [data-billing-gate-price="1"]');
   });
 });
