@@ -1,4 +1,5 @@
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
+import { CAREER_SWITCH_90D_PLAN, formatPassExpiryDate } from "@/lib/billing";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 
@@ -13,6 +14,10 @@ export default async function DashboardProfilePage() {
   const privatePreviewUrl = user?.handle ? `/u/${user.handle}/` : "/dashboard/profile";
   const publicProfileUrl = state.publicProfileUrl;
   const displayEmail = state.seed?.email?.trim() || "No email on file";
+  const passExpiryLabel =
+    state.billing.subscription?.planType === CAREER_SWITCH_90D_PLAN && state.billing.status === "active"
+      ? formatPassExpiryDate(state.billing.subscription.passExpiresAt)
+      : null;
   return (
     <DashboardShell
       activeTab="profile"
@@ -86,6 +91,11 @@ export default async function DashboardProfilePage() {
             <div>
               <h3 className="text-white text-lg font-medium">{displayName}</h3>
               <p className="text-sm text-gray-400 text-emerald-400 mb-2">{displayEmail}</p>
+              {passExpiryLabel ? (
+                <p data-profile-pass-expiry="1" className="text-xs text-emerald-300 mb-2">
+                  90-Day Career Switch · Access until {passExpiryLabel}
+                </p>
+              ) : null}
               <button type="button" data-avatar-trigger="1" className="btn btn-secondary text-xs px-3 py-1.5 rounded">Change Avatar</button>
             </div>
           </div>

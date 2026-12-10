@@ -138,7 +138,7 @@ describe("sign-up page: from=map", () => {
     expect(html).toContain("90-Day Career Switch");
     expect(html).toContain("Your portfolio site");
     expect(html).toContain("Verified skill badges");
-    expect(html).toContain("Coach &amp; scenarios");
+    expect(html).toContain("Coach &amp; build log");
     expect(html).toContain("Free Career Map · $99 for 90 days when you&#x27;re ready (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.");
     expect(html).not.toContain("/u/[handle]");
     expect(html).not.toContain("/verify/[id]");
@@ -168,7 +168,7 @@ describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () =
       "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
       "Verified skill badges anyone can check — add them to LinkedIn",
       "Guided skill modules + an AI coach that knows your Career Map",
-      "8 hands-on workplace AI scenarios with instant scoring",
+      "Custom AI workflow tools tuned on your own examples + weekly build logs",
     ]) {
       expect(source).toContain(line);
     }

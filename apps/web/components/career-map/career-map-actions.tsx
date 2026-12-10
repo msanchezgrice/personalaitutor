@@ -281,7 +281,7 @@ export function CareerMapEmailForm({
                 Optional next step: build live proof for {topRoleTitle}
               </h3>
               <p className="rm-small">
-                Start your 90-Day Career Switch to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, guided skill modules with an AI coach, and 8 workplace AI scenarios.
+                Start your 90-Day Career Switch to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, and guided skill modules with an AI coach.
               </p>
             </div>
             <div className={styles.trialStep2Actions}>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Script from "next/script";
+import { CAREER_SWITCH_90D_PLAN, formatPassExpiryDate } from "@/lib/billing";
 import { versionedAsset } from "@/lib/static-assets";
 import type { DashboardRuntimeBootstrap } from "@/app/dashboard/_lib";
 import { DashboardRoutePrefetcher } from "@/components/dashboard-route-prefetcher";
@@ -165,6 +166,11 @@ export function DashboardShell({
   const levelSubtitle = initialUser?.levelSubtitle?.trim() || "Starter Builder";
   const levelProgressPct = Math.max(0, Math.min(100, Number(initialUser?.levelProgressPct ?? 20)));
   const levelProgressText = initialUser?.levelProgressText?.trim() || "Start building to level up";
+  const passExpiryLabel =
+    runtimeBootstrap?.billing?.planType === CAREER_SWITCH_90D_PLAN &&
+    runtimeBootstrap.billing.status === "active"
+      ? formatPassExpiryDate(runtimeBootstrap.billing.passExpiresAt)
+      : null;
   const runtimeBootstrapJson = runtimeBootstrap
     ? JSON.stringify(runtimeBootstrap).replace(/</g, "\\u003c")
     : null;
@@ -276,6 +282,16 @@ export function DashboardShell({
                   <p data-sidebar-level-progress-text="1" className="text-[10px] text-gray-500 mt-2 text-right">{levelProgressText}</p>
                 </div>
 
+                {passExpiryLabel ? (
+                  <div
+                    data-pass-expiry="1"
+                    className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-100"
+                  >
+                    <div className="font-semibold text-white">90-Day Career Switch</div>
+                    <div className="mt-0.5 text-[11px] text-emerald-300">Access until {passExpiryLabel}</div>
+                  </div>
+                ) : null}
+
                 <a
                   href={publicProfileUrl ?? "/dashboard/profile"}
                   aria-hidden={publicProfileUrl ? undefined : "true"}
@@ -334,7 +350,17 @@ export function DashboardShell({
                     {headerActions}
                   </div>
                 ) : null}
-                <div data-dashboard-header-settings="1" className="flex flex-shrink-0 items-center justify-end">
+                <div data-dashboard-header-settings="1" className="flex flex-shrink-0 items-center justify-end gap-2">
+                  {passExpiryLabel ? (
+                    <span
+                      data-header-pass-expiry="1"
+                      title={`90-Day Career Switch access until ${passExpiryLabel}`}
+                      className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200"
+                    >
+                      <i className="fa-regular fa-calendar-check text-emerald-400" aria-hidden="true"></i>
+                      <span>Access until {passExpiryLabel}</span>
+                    </span>
+                  ) : null}
                   <DashboardSettingsMenu
                     signedIn={Boolean(runtimeBootstrap?.auth.userId)}
                     billingPortalEnabled={billingPortalEnabled}

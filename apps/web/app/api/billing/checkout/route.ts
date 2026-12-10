@@ -21,6 +21,28 @@ const bodySchema = z
   })
   .optional();
 
+function readRequestCookie(req: NextRequest, name: string): string | null {
+  const fromCookies = req.cookies?.get?.(name)?.value?.trim();
+  if (fromCookies) return fromCookies;
+  const header = req.headers?.get?.("cookie");
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() !== name) continue;
+    const raw = part.slice(idx + 1).trim();
+    return raw ? decodeURIComponent(raw) : null;
+  }
+  return null;
+}
+
+function firstClientIp(req: NextRequest): string | null {
+  const cfIp = req.headers?.get?.("cf-connecting-ip")?.trim();
+  const forwardedFor = req.headers?.get?.("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = req.headers?.get?.("x-real-ip")?.trim();
+  return cfIp || forwardedFor || realIp || null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
@@ -53,6 +75,10 @@ export async function POST(req: NextRequest) {
       billingInterval: parsed.data?.billingInterval,
       resumeEmailDeliveryId: parsed.data?.resumeEmailDeliveryId ?? null,
       resumeEmailCampaignKey: parsed.data?.resumeEmailCampaignKey ?? null,
+      clientUserAgent: req.headers?.get?.("user-agent")?.trim() || null,
+      clientIpAddress: firstClientIp(req),
+      fbp: readRequestCookie(req, "_fbp"),
+      fbc: readRequestCookie(req, "_fbc"),
     });
 
     await recordPersistedFunnelEvent({
@@ -122,6 +148,13 @@ export async function POST(req: NextRequest) {
         {
           recoveryAction: "Open the billing portal to manage or change your subscription",
         },
+      );
+    }
+    if (reason === "BILLING_CHECKOUT_IN_PROGRESS") {
+      return jsonError(
+        "BILLING_CHECKOUT_IN_PROGRESS",
+        "A checkout session is already starting for this account. Please try again in a moment.",
+        409,
       );
     }
     return jsonError("BILLING_CHECKOUT_FAILED", "Unable to start billing checkout", 500, {

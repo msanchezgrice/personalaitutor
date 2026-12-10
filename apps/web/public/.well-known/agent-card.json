@@ -35,7 +35,7 @@
     {
       "id": "proof-studio",
       "name": "Proof Studio",
-      "description": "Part of the 90-Day Career Switch ($99 one-time for 90 days, no subscription, 7-day money-back guarantee) or optional Career Builder monthly plan ($49.99/month, 7-day free trial). Builds live proof: your public portfolio site with an interactive proof tool, verified skill badges, a custom AI model tuned in context on your own writing, guided modules, 8 workplace AI scenarios, and build log posts. Earned badges remain verifiable forever and published portfolio sites stay live read-only after 90 days.",
+      "description": "Part of the 90-Day Career Switch ($99 one-time for 90 days, no subscription, 7-day money-back guarantee) or optional Career Builder monthly plan ($49.99/month, 7-day free trial). Builds live proof: your public portfolio site with an interactive proof tool, verified skill badges, a custom AI model tuned in context on your own writing, guided modules, and build log posts. Earned badges remain verifiable forever and published portfolio sites stay live read-only after 90 days.",
       "url": "https://www.myaiskilltutor.com/dashboard/proof",
       "requires_account": true,
       "requires_user_confirmation": true

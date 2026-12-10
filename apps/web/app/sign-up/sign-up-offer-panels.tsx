@@ -22,7 +22,7 @@ const PRICE_LINE =
 
 const LAB_STEPS = [
   { title: "Add your examples", copy: "Bring five or more real pieces from your work: launch notes, emails, briefs, or specs." },
-  { title: "Train & score", copy: "Customize an AI workflow on your examples and run 8 hands-on workplace AI scenarios with instant scoring." },
+  { title: "Train & compare", copy: "Customize an AI workflow on your examples, run held-out checks, and compare against the base model." },
   { title: "Show live proof", copy: "Publish your portfolio site and share verified skill badges hiring managers can inspect without signing in." },
 ] as const;
 
@@ -33,8 +33,8 @@ export function SignUpModelLabPanel() {
       <div className="space-y-3 sm:space-y-4">
         <h1 className={H1}>Build real AI proof from your own work.</h1>
         <p className={LEDE}>
-          Create your account to build custom AI workflows, complete 8 scored workplace scenarios, and publish live proof
-          hiring managers can test.
+          Create your account to build custom AI workflows, ship portfolio projects, and publish live proof hiring managers
+          can test.
         </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
@@ -62,7 +62,7 @@ const PLAN_PIECES = [
   },
   {
     title: "Coaching & badges",
-    copy: "Guided skill modules, an AI coach, 8 workplace AI scenarios, and verified skill badges for LinkedIn.",
+    copy: "Guided skill modules, an AI coach, weekly build logs, and verified skill badges for LinkedIn.",
   },
 ] as const;
 

@@ -262,6 +262,57 @@ export type BillingSubscriptionStatus =
 
 export type BillingPlanType = "subscription" | "career_switch_90d";
 
+export type BillingPassStatus = "active" | "revoked";
+
+export type BillingPass = {
+  id?: string;
+  userId: string;
+  planType: "career_switch_90d";
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId: string | null;
+  stripeCustomerId: string | null;
+  stripePriceId: string;
+  status: BillingPassStatus;
+  purchasedAt: string;
+  passExpiresAt: string;
+  revokedAt?: string | null;
+  revocationReason?: string | null;
+  lastWebhookEventId?: string | null;
+  lastWebhookReceivedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BillingCheckoutSessionStatus = "creating" | "open" | "completed" | "expired";
+
+export type BillingCheckoutSessionRecord = {
+  userId: string;
+  plan: string;
+  stripeCheckoutSessionId: string | null;
+  stripeCheckoutUrl: string | null;
+  idempotencyKey: string;
+  attemptSeq: number;
+  status: BillingCheckoutSessionStatus;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BillingConversionDeliveryProvider = "meta" | "ga4" | "google" | "posthog";
+export type BillingConversionDeliveryStatus = "sending" | "sent" | "failed";
+
+export type BillingConversionDeliveryRecord = {
+  eventId: string;
+  provider: BillingConversionDeliveryProvider;
+  status: BillingConversionDeliveryStatus;
+  attempts: number;
+  lastHttpStatus: number | null;
+  lastResponse: string | null;
+  sentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type BillingSubscription = {
   userId: string;
   stripeCustomerId: string | null;

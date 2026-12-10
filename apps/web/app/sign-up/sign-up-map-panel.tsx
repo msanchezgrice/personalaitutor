@@ -19,8 +19,8 @@ const PIECES = [
     copy: "Verified skill badges anyone can check — add them straight to LinkedIn.",
   },
   {
-    title: "Coach & scenarios",
-    copy: "Guided skill modules, an AI coach that knows your Career Map, and 8 workplace AI scenarios.",
+    title: "Coach & build log",
+    copy: "Guided skill modules, an AI coach that knows your Career Map, and weekly build logs.",
   },
 ] as const;
 

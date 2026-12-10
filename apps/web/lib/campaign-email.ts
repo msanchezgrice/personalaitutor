@@ -79,13 +79,22 @@ export type ActiveSubscriber = {
  */
 export async function listActiveSubscribers(limit: number): Promise<ActiveSubscriber[]> {
   const supabase = getSupabaseAdminClient();
-  const { data: subscriptions } = await supabase
-    .from("billing_subscriptions")
-    .select("learner_profile_id,status,plan_type,stripe_subscription_id,pass_expires_at,current_period_ends_at")
-    .in("status", ["trialing", "active"])
-    .limit(limit);
+  const nowIso = new Date().toISOString();
+  const [{ data: subscriptions }, { data: activePasses }] = await Promise.all([
+    supabase
+      .from("billing_subscriptions")
+      .select("learner_profile_id,status,plan_type,stripe_subscription_id,pass_expires_at,current_period_ends_at")
+      .in("status", ["trialing", "active"])
+      .limit(limit),
+    supabase
+      .from("billing_passes")
+      .select("learner_profile_id,status,plan_type,pass_expires_at")
+      .eq("status", "active")
+      .gt("pass_expires_at", nowIso)
+      .limit(limit),
+  ]);
 
-  const profileIds = ((subscriptions ?? []) as Array<{
+  const subProfileIds = ((subscriptions ?? []) as Array<{
     learner_profile_id: string;
     status: string;
     plan_type?: string | null;
@@ -103,6 +112,11 @@ export async function listActiveSubscribers(limit: number): Promise<ActiveSubscr
       }),
     )
     .map((row) => row.learner_profile_id);
+
+  const passProfileIds = ((activePasses ?? []) as Array<{ learner_profile_id: string }>).map(
+    (row) => row.learner_profile_id,
+  );
+  const profileIds = Array.from(new Set([...subProfileIds, ...passProfileIds])).slice(0, limit);
   if (!profileIds.length) return [];
 
   const { data: profiles } = await supabase

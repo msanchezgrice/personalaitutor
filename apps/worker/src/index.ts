@@ -1868,7 +1868,8 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
   }
 
   const supabase = supabaseAdmin();
-  const [{ data: profile }, { data: billing }] = await Promise.all([
+  const currentIso = new Date().toISOString();
+  const [{ data: profile }, { data: billing }, { data: activePass }] = await Promise.all([
     supabase
       .from("learner_profiles")
       .select("id,external_user_id,full_name,contact_email")
@@ -1879,6 +1880,14 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
       .select("status")
       .eq("learner_profile_id", userId)
       .maybeSingle(),
+    supabase
+      .from("billing_passes")
+      .select("id")
+      .eq("learner_profile_id", userId)
+      .eq("status", "active")
+      .gt("pass_expires_at", currentIso)
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const recipientEmail =
@@ -1886,7 +1895,11 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
     || claimedDelivery.recipient_email
     || "";
 
-  if (!recipientEmail || billingReminderAccessAllowed(typeof billing?.status === "string" ? billing.status : null)) {
+  if (
+    !recipientEmail ||
+    Boolean(activePass?.id) ||
+    billingReminderAccessAllowed(typeof billing?.status === "string" ? billing.status : null)
+  ) {
     await updateEmailDeliveryRecord({
       deliveryId: claimedDelivery.id,
       patch: { status: "skipped" },

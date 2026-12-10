@@ -14,6 +14,7 @@ import { syncBillingFromCheckoutSession } from "@/lib/stripe-server";
 import { loadCourseForLearner } from "@/lib/course";
 import { courseSidebarLevel, type CourseView } from "@/lib/course-model";
 import type {
+  BillingPlanType,
   BillingSubscription,
   BillingSubscriptionStatus,
   DashboardSummary,
@@ -29,6 +30,11 @@ export type DashboardRuntimeBootstrap = {
     avatarUrl: string | null;
   };
   summary: DashboardSummary | null;
+  billing?: {
+    planType: BillingPlanType | null;
+    status: BillingSubscriptionStatus;
+    passExpiresAt: string | null;
+  } | null;
 };
 
 export type DashboardServerState = {
@@ -270,6 +276,13 @@ export function buildDashboardRuntimeBootstrap(state: DashboardServerState): Das
       avatarUrl: state.seed?.avatarUrl ?? state.user?.avatarUrl ?? null,
     },
     summary: state.summary,
+    billing: state.billing.subscription
+      ? {
+          planType: state.billing.subscription.planType ?? "subscription",
+          status: state.billing.status,
+          passExpiresAt: state.billing.subscription.passExpiresAt ?? null,
+        }
+      : null,
   };
 }
 

@@ -3,7 +3,8 @@ import path from "node:path";
 import React, { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { EXAMPLE_CAREER_MAP, type BillingSubscription, type UserProfile } from "@aitutor/shared";
+import { EXAMPLE_CAREER_MAP, type BillingPass, type BillingSubscription, type UserProfile } from "@aitutor/shared";
+import { getBillingPasses, getBillingSubscription, resetStateForTests, upsertBillingSubscription } from "../../packages/shared/src/store";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -16,7 +17,10 @@ const {
   mockRuntimeUpsertBillingSubscription,
   mockRelayFirstPaidInvoiceConversion,
   mockRelayPaidPassConversion,
+  mockStripeChargeRetrieve,
   mockStripeCheckoutCreate,
+  mockStripeCheckoutExpire,
+  mockStripeCheckoutList,
   mockStripeCheckoutRetrieve,
 } = vi.hoisted(() => ({
   mockRuntimeClaimStripeWebhookEvent: vi.fn(),
@@ -27,16 +31,22 @@ const {
   mockRuntimeUpsertBillingSubscription: vi.fn(),
   mockRelayFirstPaidInvoiceConversion: vi.fn(),
   mockRelayPaidPassConversion: vi.fn(),
+  mockStripeChargeRetrieve: vi.fn(),
   mockStripeCheckoutCreate: vi.fn(),
+  mockStripeCheckoutExpire: vi.fn(),
+  mockStripeCheckoutList: vi.fn(),
   mockStripeCheckoutRetrieve: vi.fn(),
 }));
 
 vi.mock("../../apps/web/node_modules/next/navigation.js", () => ({
+  usePathname: () => "/dashboard",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
 }));
+
+vi.mock("next/script", () => ({ default: () => null }));
 
 vi.mock("@/lib/runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../apps/web/lib/runtime")>();
@@ -69,7 +79,9 @@ import {
   buildCareerSwitchPassRecord,
   buildStripeCheckoutSessionParams,
   computePassExpiryIso,
+  formatPassExpiryDate,
   resolveCheckoutPlan,
+  resolveEffectiveBillingEntitlement,
   resolveEffectiveBillingStatus,
   shouldRedirectBlockedDashboardPath,
 } from "@/lib/billing";
@@ -82,6 +94,7 @@ import {
 } from "../../apps/web/lib/stripe-server";
 import { LandingPage } from "@/components/landing/landing-page";
 import { BillingGateOverlay } from "@/components/billing-gate-overlay";
+import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { SignUpMapPanel } from "../../apps/web/app/sign-up/sign-up-map-panel";
 import { SignUpModelLabPanel, SignUpPricingPanel } from "../../apps/web/app/sign-up/sign-up-offer-panels";
 import { CareerMapResult } from "../../apps/web/components/career-map/career-map-result";
@@ -128,6 +141,7 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
+    resetStateForTests();
     process.env = {
       ...originalEnv,
       STRIPE_SECRET_KEY: "sk_test_pass_only",
@@ -150,15 +164,23 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     }));
     mockRelayFirstPaidInvoiceConversion.mockReset();
     mockRelayPaidPassConversion.mockReset().mockResolvedValue({ skipped: false, relays: [] });
+    mockStripeChargeRetrieve.mockReset();
     mockStripeCheckoutCreate.mockReset().mockResolvedValue({
       id: "cs_pass_test_1",
       url: "https://checkout.stripe.com/c/pay/cs_pass_test_1",
+      status: "open",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
     });
+    mockStripeCheckoutExpire.mockReset().mockResolvedValue({ id: "cs_expired", status: "expired" });
+    mockStripeCheckoutList.mockReset().mockResolvedValue({ data: [] });
     mockStripeCheckoutRetrieve.mockReset();
 
     const stripe = getStripeServerClient();
     vi.spyOn(stripe.checkout.sessions, "create").mockImplementation(mockStripeCheckoutCreate as never);
     vi.spyOn(stripe.checkout.sessions, "retrieve").mockImplementation(mockStripeCheckoutRetrieve as never);
+    vi.spyOn(stripe.checkout.sessions, "expire").mockImplementation(mockStripeCheckoutExpire as never);
+    vi.spyOn(stripe.checkout.sessions, "list").mockImplementation(mockStripeCheckoutList as never);
+    vi.spyOn(stripe.charges, "retrieve").mockImplementation(mockStripeChargeRetrieve as never);
   });
 
   afterEach(() => {
@@ -211,10 +233,14 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     expect("subscription_data" in params).toBe(false);
   });
 
-  test("createStripeCheckoutSession creates payment-mode checkout, blocks active pass/sub, and allows renewal after 90d expiry", async () => {
+  test("createStripeCheckoutSession creates payment-mode checkout with idempotency key, reuses open session, blocks active pass/sub, and allows renewal after 90d expiry", async () => {
     const created = await createStripeCheckoutSession({
       userId: "profile_pass_1",
       returnTo: "/dashboard/proof",
+      clientUserAgent: "Mozilla/5.0 TestBrowser/1.0",
+      clientIpAddress: "203.0.113.5",
+      fbp: "fb.1.1700000000.123",
+      fbc: "fb.1.1700000000.IwAR",
     });
 
     expect(created.plan).toBe("career_switch_90d");
@@ -227,9 +253,52 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
           plan: "career_switch_90d",
           utm_source: "facebook",
           utm_campaign: "switch_90d_launch",
+          client_user_agent: "Mozilla/5.0 TestBrowser/1.0",
+          client_ip_address: "203.0.113.5",
+          meta_fbp: "fb.1.1700000000.123",
+          meta_fbc: "fb.1.1700000000.IwAR",
         }),
       }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^chk_career_switch_90d_profile_pass_1_v\d+$/),
+      }),
     );
+
+    // Second tab clicking pass checkout while first session is open reuses the open session instead of double-charging.
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_pass_test_1",
+      url: "https://checkout.stripe.com/c/pay/cs_pass_test_1",
+      status: "open",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const reused = await createStripeCheckoutSession({
+      userId: "profile_pass_1",
+      returnTo: "/dashboard/proof",
+      plan: "career_switch_90d",
+    });
+    expect(reused.session.id).toBe("cs_pass_test_1");
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledTimes(1);
+
+    // Switching to monthly expires the open pass session before creating the new session.
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_pass_test_1",
+      url: "https://checkout.stripe.com/c/pay/cs_pass_test_1",
+      status: "open",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    });
+    mockStripeCheckoutCreate.mockResolvedValueOnce({
+      id: "cs_month_test_2",
+      url: "https://checkout.stripe.com/c/pay/cs_month_test_2",
+      status: "open",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const switched = await createStripeCheckoutSession({
+      userId: "profile_pass_1",
+      returnTo: "/dashboard/proof",
+      plan: "month",
+    });
+    expect(mockStripeCheckoutExpire).toHaveBeenCalledWith("cs_pass_test_1");
+    expect(switched.session.id).toBe("cs_month_test_2");
 
     mockRuntimeGetBillingSubscription.mockResolvedValueOnce({
       userId: "profile_pass_1",
@@ -253,6 +322,10 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
       planType: "career_switch_90d",
       passExpiresAt: "2026-01-01T00:00:00.000Z",
       stripeSubscriptionId: "pass_cs_expired_1",
+    });
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_month_test_2",
+      status: "expired",
     });
 
     const renewed = await createStripeCheckoutSession({
@@ -285,6 +358,10 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
       metadata: {
         userId: "profile_pass_1",
         plan: "career_switch_90d",
+        client_user_agent: "Mozilla/5.0 PassAgent/1.0",
+        client_ip_address: "198.51.100.77",
+        meta_fbp: "fb.1.1765320000.111",
+        meta_fbc: "fb.1.1765320000.IwAR",
       },
     });
 
@@ -315,8 +392,19 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
       passExpiresAt: expectedExpiryIso,
       currentPeriodEndsAt: expectedExpiryIso,
     });
-    expect(mockRuntimeUpsertBillingSubscription).toHaveBeenCalledTimes(1);
-    expect(mockRelayPaidPassConversion).toHaveBeenCalledTimes(1);
+    expect(getBillingPasses("profile_pass_1")).toHaveLength(1);
+    expect(mockRuntimeUpsertBillingSubscription).not.toHaveBeenCalled();
+    expect(mockRelayPaidPassConversion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        session: expect.objectContaining({
+          id: "cs_paid_90d_1",
+          clientUserAgent: "Mozilla/5.0 PassAgent/1.0",
+          clientIpAddress: "198.51.100.77",
+          fbp: "fb.1.1765320000.111",
+          fbc: "fb.1.1765320000.IwAR",
+        }),
+      }),
+    );
     expect(mockRuntimeMarkStripeWebhookEventProcessed).toHaveBeenCalledWith(
       expect.objectContaining({
         eventId: "evt_pass_90d_1",
@@ -328,7 +416,7 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     mockRuntimeClaimStripeWebhookEvent.mockResolvedValueOnce(false);
     const duplicate = await handleStripeWebhookEvent(event as never);
     expect(duplicate).toBeNull();
-    expect(mockRuntimeUpsertBillingSubscription).toHaveBeenCalledTimes(1);
+    expect(getBillingPasses("profile_pass_1")).toHaveLength(1);
 
     // Ownership guard blocks syncing another user's Checkout session.
     await expect(
@@ -530,5 +618,283 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     expect(pricingSection).not.toContain("Model Lab");
     expect(pricingSection).not.toContain("voice model");
     expect(pricingSection).not.toMatch(/Miguel\s+Sanchez/i);
+    // P2: homepage FAQ and full landing HTML have zero stale "Model Lab" references.
+    expect(landingHtml).not.toContain("Model Lab");
+    expect(landingHtml).toContain("voice model works in context");
+
+    // P2: no paid offer surface sells public /vignettes ("8 workplace AI scenarios") as a paid benefit.
+    const paidCopyFiles = [
+      "apps/web/components/landing/landing-content.ts",
+      "apps/web/components/billing-gate-overlay.tsx",
+      "apps/web/app/lp/[slug]/page.tsx",
+      "apps/web/app/sign-up/sign-up-map-panel.tsx",
+      "apps/web/app/sign-up/sign-up-offer-panels.tsx",
+      "apps/web/app/train-your-own-model/page.tsx",
+      "apps/web/components/career-map/career-map-actions.tsx",
+      "apps/web/components/career-map/career-map-result.tsx",
+      "apps/web/components/legal/terms-content.ts",
+      "apps/web/public/.well-known/agent-card.json",
+      "apps/web/public/llms.txt",
+      "packages/shared/src/billing-checkout-reminders.ts",
+    ];
+    for (const rel of paidCopyFiles) {
+      const src = readFileSync(path.resolve(process.cwd(), rel), "utf8");
+      expect(src, rel).not.toMatch(/8\s+(hands-on\s+|scored\s+)?workplace AI scenarios/i);
+    }
+  });
+
+  test("charge.refunded and charge.dispute.created revoke pass access while partial refunds leave access intact", async () => {
+    const paidAtUnix = Math.floor(Date.now() / 1000) - 3600;
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_refund_test_1",
+      mode: "payment",
+      payment_status: "paid",
+      amount_total: 9900,
+      currency: "usd",
+      customer: "cus_refund_1",
+      created: paidAtUnix,
+      payment_intent: {
+        id: "pi_refund_1",
+        created: paidAtUnix,
+        latest_charge: { id: "ch_refund_1", created: paidAtUnix },
+      },
+      line_items: { data: [{ price: { id: "price_pass_90d_test" } }] },
+      metadata: { userId: "profile_pass_1", plan: "career_switch_90d" },
+    });
+
+    await syncBillingFromCheckoutSession({
+      userId: "profile_pass_1",
+      sessionId: "cs_refund_test_1",
+    });
+
+    expect(
+      resolveEffectiveBillingEntitlement({
+        passes: getBillingPasses("profile_pass_1"),
+        subscription: null,
+      }).accessAllowed,
+    ).toBe(true);
+
+    // Partial refund does NOT revoke pass access.
+    const partial = await handleStripeWebhookEvent({
+      id: "evt_partial_refund_1",
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_refund_1",
+          payment_intent: "pi_refund_1",
+          amount: 9900,
+          amount_refunded: 2000,
+          refunded: false,
+        },
+      },
+    } as never);
+    expect(partial).toBeNull();
+    expect(
+      resolveEffectiveBillingEntitlement({
+        passes: getBillingPasses("profile_pass_1"),
+        subscription: null,
+      }).accessAllowed,
+    ).toBe(true);
+
+    // Full refund revokes pass access immediately.
+    const fullRefund = await handleStripeWebhookEvent({
+      id: "evt_full_refund_1",
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_refund_1",
+          payment_intent: "pi_refund_1",
+          amount: 9900,
+          amount_refunded: 9900,
+          refunded: true,
+        },
+      },
+    } as never);
+    expect(fullRefund?.status).toBe("canceled");
+    const afterRefund = resolveEffectiveBillingEntitlement({
+      passes: getBillingPasses("profile_pass_1"),
+      subscription: null,
+    });
+    expect(afterRefund.accessAllowed).toBe(false);
+    expect(afterRefund.status).toBe("canceled");
+
+    // Dispute created (with charge fallback when dispute.payment_intent is omitted) revokes pass access.
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_dispute_test_1",
+      mode: "payment",
+      payment_status: "paid",
+      amount_total: 9900,
+      currency: "usd",
+      customer: "cus_dispute_1",
+      created: paidAtUnix,
+      payment_intent: {
+        id: "pi_dispute_1",
+        created: paidAtUnix,
+        latest_charge: { id: "ch_dispute_1", created: paidAtUnix },
+      },
+      line_items: { data: [{ price: { id: "price_pass_90d_test" } }] },
+      metadata: { userId: "profile_pass_1", plan: "career_switch_90d" },
+    });
+    await syncBillingFromCheckoutSession({
+      userId: "profile_pass_1",
+      sessionId: "cs_dispute_test_1",
+    });
+    mockStripeChargeRetrieve.mockResolvedValueOnce({
+      id: "ch_dispute_1",
+      payment_intent: "pi_dispute_1",
+    });
+
+    const disputed = await handleStripeWebhookEvent({
+      id: "evt_dispute_1",
+      type: "charge.dispute.created",
+      data: {
+        object: {
+          id: "dp_1",
+          charge: "ch_dispute_1",
+          payment_intent: null,
+        },
+      },
+    } as never);
+    expect(disputed?.status).toBe("canceled");
+    expect(
+      resolveEffectiveBillingEntitlement({
+        passes: getBillingPasses("profile_pass_1"),
+        subscription: null,
+      }).accessAllowed,
+    ).toBe(false);
+  });
+
+  test("pass and subscription stay isolated: subscription webhooks never overwrite an active pass and entitlement checks both", async () => {
+    // Existing user_test_0001 has a past_due subscription in billing_subscriptions.
+    upsertBillingSubscription({
+      userId: "user_test_0001",
+      stripeCustomerId: "cus_sub_1",
+      stripeSubscriptionId: "sub_old_1",
+      stripePriceId: "price_monthly_test",
+      status: "past_due",
+      trialEndsAt: null,
+      currentPeriodEndsAt: "2026-12-01T00:00:00.000Z",
+      cancelAtPeriodEnd: false,
+    });
+
+    const paidAtUnix = Math.floor(Date.now() / 1000);
+    mockStripeCheckoutRetrieve.mockResolvedValueOnce({
+      id: "cs_coexist_pass_1",
+      mode: "payment",
+      payment_status: "paid",
+      amount_total: 9900,
+      currency: "usd",
+      customer: "cus_sub_1",
+      created: paidAtUnix,
+      payment_intent: {
+        id: "pi_coexist_1",
+        created: paidAtUnix,
+        latest_charge: { id: "ch_coexist_1", created: paidAtUnix },
+      },
+      line_items: { data: [{ price: { id: "price_pass_90d_test" } }] },
+      metadata: { userId: "user_test_0001", plan: "career_switch_90d" },
+    });
+
+    await syncBillingFromCheckoutSession({
+      userId: "user_test_0001",
+      sessionId: "cs_coexist_pass_1",
+    });
+
+    // Subscription row is still preserved in billing_subscriptions AND pass is stored in billing_passes.
+    expect(getBillingSubscription("user_test_0001")?.stripeSubscriptionId).toBe("sub_old_1");
+    expect(getBillingPasses("user_test_0001")).toHaveLength(1);
+
+    // Late subscription canceled webhook updates subscription row without clobbering the active pass.
+    await handleStripeWebhookEvent({
+      id: "evt_sub_canceled_after_pass",
+      type: "customer.subscription.deleted",
+      data: {
+        object: {
+          id: "sub_old_1",
+          customer: "cus_sub_1",
+          status: "canceled",
+          cancel_at_period_end: false,
+          trial_end: null,
+          current_period_end: paidAtUnix,
+          items: { data: [{ price: { id: "price_monthly_test" } }] },
+          metadata: { userId: "user_test_0001" },
+        },
+      },
+    } as never);
+
+    const entitlementWithActivePass = resolveEffectiveBillingEntitlement({
+      passes: getBillingPasses("user_test_0001"),
+      subscription: {
+        ...getBillingSubscription("user_test_0001")!,
+        status: "canceled",
+      },
+    });
+    expect(entitlementWithActivePass.accessAllowed).toBe(true);
+    expect(entitlementWithActivePass.status).toBe("active");
+    expect(entitlementWithActivePass.subscription?.planType).toBe("career_switch_90d");
+
+    // Any active pass OR active/trialing subscription grants access.
+    const expiredPass: BillingPass = {
+      id: "pass_exp",
+      userId: "user_test_0001",
+      planType: "career_switch_90d",
+      stripeCheckoutSessionId: "cs_exp",
+      stripePaymentIntentId: "pi_exp",
+      stripeCustomerId: "cus_sub_1",
+      stripePriceId: "price_pass_90d_test",
+      status: "active",
+      purchasedAt: "2025-01-01T00:00:00.000Z",
+      passExpiresAt: "2025-04-01T00:00:00.000Z",
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-01T00:00:00.000Z",
+    };
+    const trialingSub: BillingSubscription = {
+      userId: "user_test_0001",
+      stripeCustomerId: "cus_sub_1",
+      stripeSubscriptionId: "sub_new_trial",
+      stripePriceId: "price_monthly_test",
+      status: "trialing",
+      planType: "subscription",
+      trialEndsAt: "2027-01-01T00:00:00.000Z",
+      currentPeriodEndsAt: "2027-01-01T00:00:00.000Z",
+      cancelAtPeriodEnd: false,
+      createdAt: "2026-12-09T00:00:00.000Z",
+      updatedAt: "2026-12-09T00:00:00.000Z",
+    };
+    const entitlementWithSub = resolveEffectiveBillingEntitlement({
+      passes: [expiredPass],
+      subscription: trialingSub,
+    });
+    expect(entitlementWithSub.accessAllowed).toBe(true);
+    expect(entitlementWithSub.status).toBe("trialing");
+  });
+
+  test("DashboardShell displays the 90-day pass expiry date when a pass is active", () => {
+    const expiresIso = "2027-03-09T12:00:00.000Z";
+    const expectedLabel = formatPassExpiryDate(expiresIso);
+    expect(expectedLabel).toBe("Mar 9, 2027");
+
+    const html = renderToStaticMarkup(
+      createElement(
+        DashboardShell,
+        {
+          activeTab: "home",
+          headerTitle: "Welcome",
+          runtimeBootstrap: {
+            auth: { userId: "user_1", name: "Jordan", email: "j@example.com", avatarUrl: null },
+            summary: null,
+            billing: {
+              planType: "career_switch_90d",
+              status: "active",
+              passExpiresAt: expiresIso,
+            },
+          },
+        },
+        "Dashboard body",
+      ),
+    );
+    expect(html).toContain('data-pass-expiry="1"');
+    expect(html).toContain('data-header-pass-expiry="1"');
+    expect(html).toContain("Access until Mar 9, 2027");
   });
 });

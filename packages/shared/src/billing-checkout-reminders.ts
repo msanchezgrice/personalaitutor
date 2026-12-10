@@ -139,7 +139,7 @@ export function buildBillingCheckoutReminderEmail(input: {
         ? `${learnerFirstName}, your 90-Day Career Switch is ready`
         : `Your ${EMAIL_PRODUCT_NAME} workspace is still waiting`,
       paragraphs: [
-        "Your personalized skill modules, AI coach, 8 workplace AI scenarios, and public portfolio site builder are ready the moment you jump back in.",
+        "Your personalized skill modules, AI coach, custom AI workflow tools, and public portfolio site builder are ready the moment you jump back in.",
         "$99 one-time gives you 90 days of full access with no subscription and no auto-renew, backed by a 7-day money-back guarantee.",
         isEarlyReminder
           ? "After 90 days, your verified badges stay verifiable permanently and your published portfolio site stays live read-only."

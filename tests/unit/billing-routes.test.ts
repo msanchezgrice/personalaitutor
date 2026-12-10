@@ -104,6 +104,11 @@ describe("billing routes", () => {
     const response = await checkoutPost(
       new MockNextRequest("http://localhost/api/billing/checkout", {
         method: "POST",
+        headers: {
+          "user-agent": "Mozilla/5.0 TestBrowser/1.0",
+          "x-forwarded-for": "203.0.113.42, 10.0.0.1",
+          cookie: "_fbp=fb.1.1700000000.123456; _fbc=fb.1.1700000000.IwAR123",
+        },
         body: JSON.stringify({ returnTo: "/dashboard/chat" }),
       }),
     );
@@ -118,8 +123,35 @@ describe("billing routes", () => {
         userId: "user_123",
         returnTo: "/dashboard/chat",
         plan: "career_switch_90d",
+        clientUserAgent: "Mozilla/5.0 TestBrowser/1.0",
+        clientIpAddress: "203.0.113.42",
+        fbp: "fb.1.1700000000.123456",
+        fbc: "fb.1.1700000000.IwAR123",
       }),
     );
+  });
+
+  test("checkout returns 409 when checkout creation is already in progress", async () => {
+    mockGetAuthSeed.mockResolvedValue({
+      userId: "user_busy",
+      name: "Busy User",
+      email: "busy@example.com",
+      avatarUrl: null,
+      handleBase: "busy-user",
+    });
+    mockCreateStripeCheckoutSession.mockRejectedValue(new Error("BILLING_CHECKOUT_IN_PROGRESS"));
+
+    const response = await checkoutPost(
+      new MockNextRequest("http://localhost/api/billing/checkout", {
+        method: "POST",
+        body: JSON.stringify({ returnTo: "/dashboard" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("BILLING_CHECKOUT_IN_PROGRESS");
   });
 
   test("checkout forwards annual billingInterval when selected", async () => {

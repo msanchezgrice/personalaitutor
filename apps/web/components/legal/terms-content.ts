@@ -49,7 +49,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We help people map their work experience to AI-era job titles and build public proof of their skills. The free career map and the AI readiness assessment need no account. Paid access adds your public portfolio site with a live interactive proof tool, verified skill badges, custom AI profile tools, build logs, guided skill modules, an AI coach, workplace AI scenarios, and daily AI news.",
+        text: "We help people map their work experience to AI-era job titles and build public proof of their skills. The free career map and the AI readiness assessment need no account. Paid access adds your public portfolio site with a live interactive proof tool, verified skill badges, custom AI profile tools, build logs, guided skill modules, an AI coach, and daily AI news.",
       },
       {
         kind: "p",

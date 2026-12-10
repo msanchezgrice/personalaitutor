@@ -15,6 +15,11 @@ import type {
   AgentJobStatus,
   ArtifactKind,
   AssessmentAttempt,
+  BillingCheckoutSessionRecord,
+  BillingConversionDeliveryProvider,
+  BillingConversionDeliveryRecord,
+  BillingConversionDeliveryStatus,
+  BillingPass,
   BillingSubscription,
   BuildLogEntry,
   DailyUpdate,
@@ -125,6 +130,10 @@ const state = {
   onboardingSessions: [] as OnboardingSession[],
   assessments: [] as AssessmentAttempt[],
   billingSubscriptions: [] as BillingSubscription[],
+  billingPasses: [] as BillingPass[],
+  billingCheckoutSessions: [] as BillingCheckoutSessionRecord[],
+  billingConversionDeliveries: [] as BillingConversionDeliveryRecord[],
+  recordedFunnelEventKeys: new Set<string>(),
   jobs: [] as AgentJob[],
   jobEvents: [] as AgentJobEvent[],
   verificationEvents: [] as VerificationEvent[],
@@ -146,6 +155,10 @@ export function resetStateForTests() {
   state.onboardingSessions = [];
   state.assessments = [];
   state.billingSubscriptions = [];
+  state.billingPasses = [];
+  state.billingCheckoutSessions = [];
+  state.billingConversionDeliveries = [];
+  state.recordedFunnelEventKeys = new Set<string>();
   state.jobs = [];
   state.jobEvents = [];
   state.verificationEvents = [];
@@ -254,6 +267,17 @@ export function upsertBillingSubscription(input: {
   const existing = state.billingSubscriptions.find((entry) => entry.userId === input.userId);
   const now = nowIso();
   const planType = input.planType ?? "subscription";
+  if (
+    existing &&
+    existing.planType === "career_switch_90d" &&
+    existing.status === "active" &&
+    existing.passExpiresAt &&
+    Date.parse(existing.passExpiresAt) > Date.now() &&
+    planType !== "career_switch_90d"
+  ) {
+    return existing;
+  }
+
   const next: BillingSubscription = existing
     ? {
         ...existing,
@@ -301,6 +325,228 @@ export function upsertBillingSubscription(input: {
   user.stripeCustomerId = input.stripeCustomerId;
   touchProfile(user);
   return next;
+}
+
+export function getBillingPasses(userId: string): BillingPass[] {
+  return state.billingPasses
+    .filter((entry) => entry.userId === userId)
+    .sort((left, right) => Date.parse(right.passExpiresAt) - Date.parse(left.passExpiresAt));
+}
+
+export function findBillingPassByPaymentIntent(paymentIntentId: string): BillingPass | null {
+  const normalized = paymentIntentId.trim();
+  if (!normalized) return null;
+  return state.billingPasses.find((entry) => entry.stripePaymentIntentId === normalized) ?? null;
+}
+
+export function upsertBillingPass(input: {
+  userId: string;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId?: string | null;
+  stripeCustomerId: string | null;
+  stripePriceId: string;
+  purchasedAt: string;
+  passExpiresAt: string;
+  status?: BillingPass["status"];
+  lastWebhookEventId?: string | null;
+  lastWebhookReceivedAt?: string | null;
+}): BillingPass {
+  const now = nowIso();
+  const existingIndex = state.billingPasses.findIndex(
+    (entry) => entry.stripeCheckoutSessionId === input.stripeCheckoutSessionId,
+  );
+  const existing = existingIndex >= 0 ? state.billingPasses[existingIndex] : null;
+  const next: BillingPass = existing
+    ? {
+        ...existing,
+        stripePaymentIntentId: input.stripePaymentIntentId ?? existing.stripePaymentIntentId ?? null,
+        stripeCustomerId: input.stripeCustomerId ?? existing.stripeCustomerId ?? null,
+        stripePriceId: input.stripePriceId || existing.stripePriceId,
+        purchasedAt: input.purchasedAt || existing.purchasedAt,
+        passExpiresAt: input.passExpiresAt || existing.passExpiresAt,
+        status: existing.status === "revoked" ? "revoked" : (input.status ?? existing.status),
+        lastWebhookEventId: input.lastWebhookEventId ?? existing.lastWebhookEventId ?? null,
+        lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? existing.lastWebhookReceivedAt ?? null,
+        updatedAt: now,
+      }
+    : {
+        id: id("pass"),
+        userId: input.userId,
+        planType: "career_switch_90d",
+        stripeCheckoutSessionId: input.stripeCheckoutSessionId,
+        stripePaymentIntentId: input.stripePaymentIntentId ?? null,
+        stripeCustomerId: input.stripeCustomerId,
+        stripePriceId: input.stripePriceId,
+        status: input.status ?? "active",
+        purchasedAt: input.purchasedAt,
+        passExpiresAt: input.passExpiresAt,
+        revokedAt: null,
+        revocationReason: null,
+        lastWebhookEventId: input.lastWebhookEventId ?? null,
+        lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+  if (existingIndex >= 0) {
+    state.billingPasses[existingIndex] = next;
+  } else {
+    state.billingPasses.push(next);
+  }
+
+  const user = findUserById(input.userId);
+  if (user && input.stripeCustomerId) {
+    user.stripeCustomerId = input.stripeCustomerId;
+    touchProfile(user);
+  }
+
+  return next;
+}
+
+export function revokeBillingPassByPaymentIntent(input: {
+  paymentIntentId: string;
+  reason: string;
+  revokedAt?: string;
+  lastWebhookEventId?: string | null;
+}): BillingPass | null {
+  const normalized = input.paymentIntentId.trim();
+  if (!normalized) return null;
+  const index = state.billingPasses.findIndex((entry) => entry.stripePaymentIntentId === normalized);
+  if (index < 0) return null;
+
+  const existing = state.billingPasses[index];
+  const revokedAt = input.revokedAt || nowIso();
+  const nextExpires =
+    Date.parse(existing.passExpiresAt) < Date.parse(revokedAt) ? existing.passExpiresAt : revokedAt;
+  const updated: BillingPass = {
+    ...existing,
+    status: "revoked",
+    passExpiresAt: nextExpires,
+    revokedAt,
+    revocationReason: input.reason,
+    lastWebhookEventId: input.lastWebhookEventId ?? existing.lastWebhookEventId ?? null,
+    lastWebhookReceivedAt: revokedAt,
+    updatedAt: nowIso(),
+  };
+  state.billingPasses[index] = updated;
+  return updated;
+}
+
+export function getBillingCheckoutSession(userId: string): BillingCheckoutSessionRecord | null {
+  return state.billingCheckoutSessions.find((entry) => entry.userId === userId) ?? null;
+}
+
+export function upsertBillingCheckoutSession(
+  record: Omit<BillingCheckoutSessionRecord, "createdAt" | "updatedAt"> & {
+    createdAt?: string;
+    updatedAt?: string;
+  },
+): BillingCheckoutSessionRecord {
+  const now = record.updatedAt ?? nowIso();
+  const index = state.billingCheckoutSessions.findIndex((entry) => entry.userId === record.userId);
+  const existing = index >= 0 ? state.billingCheckoutSessions[index] : null;
+  const next: BillingCheckoutSessionRecord = {
+    ...record,
+    createdAt: record.createdAt ?? existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+  if (index >= 0) {
+    state.billingCheckoutSessions[index] = next;
+  } else {
+    state.billingCheckoutSessions.push(next);
+  }
+  return next;
+}
+
+export function claimMemoryUniqueFunnelEvent(eventKey: string, eventId: string): boolean {
+  const key = `${eventKey}:${eventId}`;
+  if (state.recordedFunnelEventKeys.has(key)) return false;
+  state.recordedFunnelEventKeys.add(key);
+  return true;
+}
+
+export function claimMemoryConversionDelivery(input: {
+  eventId: string;
+  provider: BillingConversionDeliveryProvider;
+  staleSendingMs?: number;
+  nowMs?: number;
+}): { claimed: boolean; status: BillingConversionDeliveryStatus } {
+  const nowMs = input.nowMs ?? Date.now();
+  const staleMs = input.staleSendingMs ?? 30_000;
+  const now = new Date(nowMs).toISOString();
+  const index = state.billingConversionDeliveries.findIndex(
+    (entry) => entry.eventId === input.eventId && entry.provider === input.provider,
+  );
+  if (index < 0) {
+    state.billingConversionDeliveries.push({
+      eventId: input.eventId,
+      provider: input.provider,
+      status: "sending",
+      attempts: 1,
+      lastHttpStatus: null,
+      lastResponse: null,
+      sentAt: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    return { claimed: true, status: "sending" };
+  }
+
+  const existing = state.billingConversionDeliveries[index];
+  if (existing.status === "sent") {
+    return { claimed: false, status: "sent" };
+  }
+  const existingUpdatedMs = Date.parse(existing.updatedAt);
+  const isStaleSending =
+    existing.status === "sending" && Number.isFinite(existingUpdatedMs) && nowMs - existingUpdatedMs >= staleMs;
+  if (existing.status === "failed" || isStaleSending) {
+    state.billingConversionDeliveries[index] = {
+      ...existing,
+      status: "sending",
+      attempts: existing.attempts + 1,
+      updatedAt: now,
+    };
+    return { claimed: true, status: "sending" };
+  }
+  return { claimed: false, status: existing.status };
+}
+
+export function markMemoryConversionDeliveryResult(input: {
+  eventId: string;
+  provider: BillingConversionDeliveryProvider;
+  status: Exclude<BillingConversionDeliveryStatus, "sending">;
+  httpStatus?: number | null;
+  responseText?: string | null;
+}): BillingConversionDeliveryRecord | null {
+  const index = state.billingConversionDeliveries.findIndex(
+    (entry) => entry.eventId === input.eventId && entry.provider === input.provider,
+  );
+  const now = nowIso();
+  if (index < 0) {
+    const created: BillingConversionDeliveryRecord = {
+      eventId: input.eventId,
+      provider: input.provider,
+      status: input.status,
+      attempts: 1,
+      lastHttpStatus: input.httpStatus ?? null,
+      lastResponse: input.responseText ?? null,
+      sentAt: input.status === "sent" ? now : null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.billingConversionDeliveries.push(created);
+    return created;
+  }
+  const updated: BillingConversionDeliveryRecord = {
+    ...state.billingConversionDeliveries[index],
+    status: input.status,
+    lastHttpStatus: input.httpStatus ?? null,
+    lastResponse: input.responseText ?? null,
+    sentAt: input.status === "sent" ? now : state.billingConversionDeliveries[index].sentAt,
+    updatedAt: now,
+  };
+  state.billingConversionDeliveries[index] = updated;
+  return updated;
 }
 
 export function connectOAuth(userId: string, platform: OAuthConnection["platform"], accountLabel: string) {

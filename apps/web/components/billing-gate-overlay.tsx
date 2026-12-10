@@ -40,7 +40,8 @@ export function BillingGateOverlay({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const returnToReport = returnToReportProp || "/onboarding?view=report";
-  const isExpiredPass = billingStatus === "expired" || existingPlanType === "career_switch_90d";
+  const isExpiredPass =
+    billingStatus === "expired" || (existingPlanType === "career_switch_90d" && billingStatus !== "canceled");
   const autoStartedRef = useRef(false);
   const viewedRef = useRef(false);
 
@@ -162,7 +163,7 @@ export function BillingGateOverlay({
             </li>
             <li>Verified skill badges anyone can check — add them to LinkedIn</li>
             <li>Guided skill modules + an AI coach that knows your Career Map</li>
-            <li>8 hands-on workplace AI scenarios with instant scoring</li>
+            <li>Custom AI workflow tools tuned on your own examples + weekly build logs</li>
           </ul>
         </div>
         <div

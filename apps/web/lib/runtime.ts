@@ -77,7 +77,8 @@ import { briefingNewsForPath } from "./daily-briefing";
 import { mergeAttribution } from "./attribution";
 import { recordPersistedFunnelEvent } from "./funnel-events-server";
 import { captureServerPosthogEvent } from "./posthog-server";
-import { billingAccessAllowed, normalizeBillingStatus, resolveEffectiveBillingStatus } from "./billing";
+import { billingAccessAllowed, normalizeBillingStatus, resolveEffectiveBillingEntitlement, resolveEffectiveBillingStatus } from "./billing";
+import { listBillingPasses } from "./billing-store";
 import { avoidReservedProfileHandle, isReservedProfileHandle } from "./reserved-handles";
 import { isSyntheticOrQaHandle } from "./handle-hygiene";
 
@@ -1917,11 +1918,18 @@ export async function runtimeFindUserByHandle(handle: string) {
   return profileFromRow(data, skills);
 }
 
-export async function runtimeGetBillingSubscription(userId: string) {
+async function getRawBillingSubscription(userId: string): Promise<BillingSubscription | null> {
   if (mode() === "memory") return memGetBillingSubscription(userId);
-
   const row = await getBillingSubscriptionRowByUserId(userId);
   return row ? billingSubscriptionFromRow(row) : null;
+}
+
+export async function runtimeGetBillingSubscription(userId: string) {
+  const [passes, subscription] = await Promise.all([
+    listBillingPasses(userId),
+    getRawBillingSubscription(userId),
+  ]);
+  return resolveEffectiveBillingEntitlement({ passes, subscription }).subscription;
 }
 
 export async function runtimeGetBillingAccessState(input: {
@@ -1952,14 +1960,20 @@ export async function runtimeGetBillingAccessState(input: {
     handleBase: input.seed?.handleBase,
     acquisition: input.seed?.acquisition,
   });
-  const subscription = await runtimeGetBillingSubscription(profile.id);
-  const status = resolveEffectiveBillingStatus(subscription);
+  const [passes, rawSubscription] = await Promise.all([
+    listBillingPasses(profile.id),
+    getRawBillingSubscription(profile.id),
+  ]);
+  const entitlement = resolveEffectiveBillingEntitlement({
+    passes,
+    subscription: rawSubscription,
+  });
 
   return {
     profile,
-    subscription,
-    status,
-    accessAllowed: billingAccessAllowed(subscription),
+    subscription: entitlement.subscription,
+    status: entitlement.status,
+    accessAllowed: entitlement.accessAllowed,
   };
 }
 
@@ -2099,7 +2113,13 @@ export async function runtimeUpsertBillingSubscription(input: {
   }
 
   const profile = await runtimeGetOrCreateProfile({ userId: input.userId });
-  const previous = await runtimeGetBillingSubscription(profile.id);
+  const previous = await getRawBillingSubscription(profile.id);
+  const planType = input.planType === "career_switch_90d" ? "career_switch_90d" : "subscription";
+  if (previous?.planType === "career_switch_90d" && billingAccessAllowed(previous) && planType !== "career_switch_90d") {
+    console.warn("[billing] skipping subscription overwrite of active 90-day pass", { userId: profile.id });
+    return previous;
+  }
+
   const supabase = getSupabaseAdmin();
   const now = new Date().toISOString();
 
@@ -2113,7 +2133,6 @@ export async function runtimeUpsertBillingSubscription(input: {
       .eq("id", profile.id);
   }
 
-  const planType = input.planType === "career_switch_90d" ? "career_switch_90d" : "subscription";
   const row = {
     learner_profile_id: profile.id,
     stripe_customer_id: input.stripeCustomerId,

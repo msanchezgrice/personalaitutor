@@ -92,7 +92,7 @@ describe("landing page copy", () => {
     expect(pricingBody).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
     expect(pricingBody).toContain("Verified skill badges anyone can check — add them to LinkedIn");
     expect(pricingBody).toContain("Guided skill modules + an AI coach that knows your Career Map");
-    expect(pricingBody).toContain("8 hands-on workplace AI scenarios with instant scoring");
+    expect(pricingBody).toContain("Custom AI workflow tools tuned on your own examples + weekly build logs");
     expect(pricingBody).not.toContain("/u/[handle]");
     expect(pricingBody).not.toContain("/verify/[id]");
     expect(pricingBody).not.toContain("Model Lab");

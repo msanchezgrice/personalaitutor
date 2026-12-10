@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type Stripe from "stripe";
+import { getState, resetStateForTests } from "../../packages/shared/src/store";
 
 const { mockLimit, mockRecordFunnel, mockCapturePosthog } = vi.hoisted(() => ({
   mockLimit: vi.fn(),
@@ -37,6 +38,7 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    resetStateForTests();
     process.env = { ...originalEnv };
     mockLimit.mockReset().mockResolvedValue({ data: [], error: null });
     mockRecordFunnel.mockReset().mockResolvedValue(undefined);
@@ -188,6 +190,11 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
         paidAtUnix: 1_765_300_010,
         priceId: "price_1UkvLQBtpRI57wXoeoz6OHQy",
         paymentIntentId: "pi_pass_1",
+        clientUserAgent: "Mozilla/5.0 PassBuyer/1.0",
+        clientIpAddress: "198.51.100.14",
+        fbp: "fb.1.1765300000.987654321",
+        fbc: "fb.1.1765300000.fbclid_pass_1",
+        testEventCode: "TEST999",
       },
       plan: "career_switch_90d",
     });
@@ -203,6 +210,7 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
 
     const metaCall = fetchMock.mock.calls.find(([url]) => String(url).includes("graph.facebook.com/v19.0/1245045833736130/events"));
     const metaBody = JSON.parse(String(metaCall?.[1]?.body));
+    expect(metaBody.test_event_code).toBe("TEST999");
     expect(metaBody.data).toHaveLength(1);
     expect(metaBody.data[0]).toMatchObject({
       event_name: "Purchase",
@@ -213,6 +221,12 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
         order_id: "cs_live_pass_90d_1",
         content_type: "product",
         plan: "career_switch_90d",
+      },
+      user_data: {
+        client_user_agent: "Mozilla/5.0 PassBuyer/1.0",
+        client_ip_address: "198.51.100.14",
+        fbp: "fb.1.1765300000.987654321",
+        fbc: "fb.1.1765300000.fbclid_pass_1",
       },
     });
     expect(metaBody.data[0].event_name).not.toBe("Subscribe");
@@ -229,7 +243,12 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
     });
   });
 
-  test("relayPaidPassConversion is idempotent on repeat webhooks and skips unpaid sessions", async () => {
+  test("relayPaidPassConversion is idempotent on repeat calls, skips unpaid sessions, and retries Meta CAPI on failure", async () => {
+    process.env.META_PIXEL_ID = "1245045833736130";
+    process.env.META_CONVERSIONS_ACCESS_TOKEN = "meta_capi_secret";
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-537WWFYHRQ";
+    process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = "ga4_mp_secret";
+
     const unpaid = await relayPaidPassConversion({
       userId: "user_pass_1",
       profile: { id: "prof_pass_1" },
@@ -242,18 +261,93 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
     });
     expect(unpaid).toEqual({ skipped: true, reason: "PASS_PAYMENT_NOT_ELIGIBLE" });
 
-    mockLimit.mockResolvedValueOnce({ data: [{ id: "existing_row" }], error: null });
-    const duplicate = await relayPaidPassConversion({
+    // First call: Meta CAPI fails (500 on both inline attempts), GA4 succeeds.
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("graph.facebook.com")) {
+        return new Response(JSON.stringify({ error: { message: "Meta down" } }), { status: 500 });
+      }
+      return new Response(null, { status: 204 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    const firstTry = await relayPaidPassConversion({
       userId: "user_pass_1",
-      profile: { id: "prof_pass_1" },
+      profile: { id: "prof_pass_1", contactEmail: "retry@example.com" },
       session: {
-        id: "cs_live_pass_90d_1",
+        id: "cs_retry_meta_1",
         amountTotal: 9900,
         currency: "usd",
         paymentStatus: "paid",
+        clientUserAgent: "Mozilla/5.0 RetryAgent/1.0",
       },
     });
-    expect(duplicate).toEqual({ skipped: true, reason: "PASS_PURCHASE_ALREADY_RECORDED" });
-    expect(mockRecordFunnel).not.toHaveBeenCalled();
+
+    expect(firstTry.skipped).toBe(false);
+    expect(firstTry.funnelRecorded).toBe(true);
+    expect(firstTry.relays).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: "meta", delivered: false }),
+        expect.objectContaining({ provider: "ga4", delivered: true }),
+      ]),
+    );
+    expect(warnSpy).toHaveBeenCalled();
+    expect(mockCapturePosthog).toHaveBeenCalledTimes(1);
+
+    const metaDeliveryBeforeRetry = getState().billingConversionDeliveries.find(
+      (d) => d.eventId === "pass_purchase_cs_retry_meta_1" && d.provider === "meta",
+    );
+    expect(metaDeliveryBeforeRetry?.status).toBe("failed");
+
+    // Second call (e.g. webhook or success page): does NOT double-record funnel or resend GA4,
+    // DOES retry Meta CAPI because it failed previously.
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("graph.facebook.com")) {
+        return new Response(JSON.stringify({ events_received: 1, fbtrace_id: "trace_ok" }), { status: 200 });
+      }
+      return new Response(null, { status: 204 });
+    });
+
+    const secondTry = await relayPaidPassConversion({
+      userId: "user_pass_1",
+      profile: { id: "prof_pass_1", contactEmail: "retry@example.com" },
+      session: {
+        id: "cs_retry_meta_1",
+        amountTotal: 9900,
+        currency: "usd",
+        paymentStatus: "paid",
+        clientUserAgent: "Mozilla/5.0 RetryAgent/1.0",
+      },
+    });
+
+    expect(secondTry.skipped).toBe(false);
+    expect(secondTry.funnelRecorded).toBe(false);
+    expect(secondTry.relays).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: "meta", delivered: true }),
+        expect.objectContaining({ provider: "ga4", delivered: true, reason: "ALREADY_DELIVERED" }),
+      ]),
+    );
+    expect(infoSpy).toHaveBeenCalledWith(
+      "[billing-relay] meta capi delivered",
+      expect.stringContaining("events_received"),
+    );
+    expect(mockCapturePosthog).toHaveBeenCalledTimes(1);
+
+    // Third call: everything is already sent -> skips cleanly.
+    const thirdTry = await relayPaidPassConversion({
+      userId: "user_pass_1",
+      profile: { id: "prof_pass_1", contactEmail: "retry@example.com" },
+      session: {
+        id: "cs_retry_meta_1",
+        amountTotal: 9900,
+        currency: "usd",
+        paymentStatus: "paid",
+        clientUserAgent: "Mozilla/5.0 RetryAgent/1.0",
+      },
+    });
+    expect(thirdTry.skipped).toBe(true);
+    expect(thirdTry.reason).toBe("PASS_PURCHASE_ALREADY_RECORDED");
   });
 });

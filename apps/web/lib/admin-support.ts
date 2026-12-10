@@ -52,15 +52,33 @@ export async function listAdminSupportInboxRows(input?: {
 
   const supabase = getSupabaseAdminClient();
   const userIds = records.map((record) => record.profile.id);
-  const { data: subscriptions } = await supabase
-    .from("billing_subscriptions")
-    .select("learner_profile_id,status")
-    .in("learner_profile_id", userIds);
+  const nowIso = new Date().toISOString();
+  const [{ data: subscriptions }, { data: passes }] = await Promise.all([
+    supabase
+      .from("billing_subscriptions")
+      .select("learner_profile_id,status")
+      .in("learner_profile_id", userIds),
+    supabase
+      .from("billing_passes")
+      .select("learner_profile_id,status,pass_expires_at")
+      .in("learner_profile_id", userIds)
+      .order("pass_expires_at", { ascending: false }),
+  ]);
 
   const billingByUser = new Map<string, string>();
   for (const row of subscriptions ?? []) {
     if (row?.learner_profile_id) {
       billingByUser.set(String(row.learner_profile_id), String(row.status ?? "none"));
+    }
+  }
+  for (const pass of passes ?? []) {
+    const pid = pass?.learner_profile_id ? String(pass.learner_profile_id) : "";
+    if (!pid) continue;
+    const isActivePass = pass.status === "active" && typeof pass.pass_expires_at === "string" && pass.pass_expires_at > nowIso;
+    if (isActivePass) {
+      billingByUser.set(pid, "active");
+    } else if (!billingByUser.has(pid)) {
+      billingByUser.set(pid, pass.status === "revoked" ? "canceled" : "expired");
     }
   }
 

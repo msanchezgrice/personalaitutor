@@ -162,7 +162,7 @@ export const LANDING_PRICING = {
       "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
       "Verified skill badges anyone can check — add them to LinkedIn",
       "Guided skill modules + an AI coach that knows your Career Map",
-      "8 hands-on workplace AI scenarios with instant scoring",
+      "Custom AI workflow tools tuned on your own examples + weekly build logs",
       "Keep your earned badges and read-only portfolio site live forever after 90 days",
     ],
     cta: "Get 90-Day Access — $99",
@@ -187,7 +187,7 @@ export const LANDING_FAQS: readonly LandingFaq[] = [
   },
   {
     question: "Is the model really trained on my work?",
-    answer: "It can be. Your voice model works in context: we build a voice profile from your samples and run a base model with your examples, and its model card says so. Model Lab, in Proof Studio, goes further: it trains a LoRA adapter on an open model from your samples, so the weights change, then tests it against the untuned base.",
+    answer: "It can be. Your voice model works in context: we build a voice profile from your samples and run a base model with your examples, and its model card says so. Career Builder's hands-on AI tuning studio goes further: it trains a LoRA adapter on an open model from your samples, so the weights change, then tests it against the untuned base.",
   },
   {
     question: "Do I need to know how to code?",

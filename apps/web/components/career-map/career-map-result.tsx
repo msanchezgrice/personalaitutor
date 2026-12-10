@@ -408,7 +408,7 @@ export function CareerMapResult({
               Your live proof &amp; badge plan
             </h2>
             <p className="rm-p">
-              Don&apos;t just claim you fit the title — work through guided skill modules with an AI coach, publish your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, earn verified skill badges anyone can check, and complete 8 hands-on workplace AI scenarios.
+              Don&apos;t just claim you fit the title — work through guided skill modules with an AI coach, publish your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, earn verified skill badges anyone can check, and keep a public build log.
             </p>
             <div className={styles.liveDemoBar} data-testid="career-map-live-demos">
               <a href="/u/demo" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="career-map-live-tool-demo">
@@ -437,7 +437,7 @@ export function CareerMapResult({
               </h3>
               <p className="rm-p">{plan.model.summary}</p>
               <p className="rm-small">
-                How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}, plus 8 hands-on workplace AI scenarios with instant scoring.
+                How it is tuned: {VOICE_MODEL_METHOD_LABEL.toLowerCase()}.
               </p>
             </li>
             <li className={styles.proofCard}>
@@ -480,7 +480,7 @@ export function CareerMapResult({
             />
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
-                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and 8 workplace AI scenarios are ready in Career Builder."
+                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and build logs are ready in Career Builder."
                 : "$99 one-time for 90 days · no subscription · 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial."}
             </span>
           </div>

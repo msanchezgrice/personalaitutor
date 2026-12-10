@@ -287,7 +287,7 @@ export default async function AdLandingPage({ params }: { params: Promise<{ slug
               <p className="rm-kicker">Pricing</p>
               <h2 className="rm-h2">The map is free. 90-Day Career Switch is one payment.</h2>
               <p className="rm-lede">
-                Get your own public portfolio site, verified skill badges, guided skill modules with an AI coach, 8 scored workplace AI scenarios, and custom model training for 90 days.
+                Get your own public portfolio site, verified skill badges, guided skill modules with an AI coach, weekly build logs, and custom model training for 90 days.
               </p>
             </div>
             <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>

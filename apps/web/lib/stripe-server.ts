@@ -16,16 +16,31 @@ import {
 import {
   CAREER_SWITCH_90D_PLAN,
   billingAccessAllowed,
+  billingPassToSubscriptionRecord,
   buildBillingSubscriptionRecord,
   buildCareerSwitchPassRecord,
   buildCheckoutUrls,
   buildStripeCheckoutSessionParams,
   isBillingPassRecord,
   resolveCheckoutPlan,
+  resolveEffectiveBillingEntitlement,
   sanitizeDashboardReturnTo,
+  stripeTimestampToIso,
   type BillingInterval,
   type CheckoutPlan,
 } from "@/lib/billing";
+import {
+  claimCheckoutSessionAttempt,
+  claimUniqueBillingFunnelEvent,
+  findPassByPaymentIntent,
+  getRawSubscriptionRecord,
+  listBillingPasses,
+  markCheckoutSessionStatus,
+  readBillingCheckoutSessionRecord,
+  revokePassByPaymentIntent,
+  saveCheckoutSessionOpen,
+  upsertBillingPassRecord,
+} from "@/lib/billing-store";
 import {
   runtimeClaimStripeWebhookEvent,
   runtimeGetBillingSubscription,
@@ -35,6 +50,7 @@ import {
   runtimeUpsertBillingSubscription,
 } from "@/lib/runtime";
 import { relayFirstPaidInvoiceConversion, relayPaidPassConversion } from "@/lib/billing-conversion-relay";
+import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 const STRIPE_WEBHOOK_EVENTS = new Set([
@@ -45,6 +61,8 @@ const STRIPE_WEBHOOK_EVENTS = new Set([
   "customer.subscription.trial_will_end",
   "invoice.paid",
   "invoice.payment_succeeded",
+  "charge.refunded",
+  "charge.dispute.created",
 ]);
 
 let cachedStripe: Stripe | null = null;
@@ -264,6 +282,23 @@ function extractCheckoutUtmMetadata(profile: {
   };
 }
 
+function isOpenCheckoutSessionReusable(session: Stripe.Checkout.Session | null | undefined): session is Stripe.Checkout.Session {
+  if (!session || session.status !== "open" || !session.url) return false;
+  if (typeof session.expires_at === "number" && session.expires_at * 1000 <= Date.now() + 60_000) {
+    return false;
+  }
+  return true;
+}
+
+async function expireCheckoutSessionSafely(stripe: Stripe, sessionId: string) {
+  if (typeof stripe.checkout?.sessions?.expire !== "function") return;
+  await stripe.checkout.sessions.expire(sessionId).catch(() => null);
+}
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
 export async function createStripeCheckoutSession(input: {
   userId: string;
   name?: string;
@@ -276,6 +311,10 @@ export async function createStripeCheckoutSession(input: {
   billingInterval?: BillingInterval;
   resumeEmailDeliveryId?: string | null;
   resumeEmailCampaignKey?: BillingCheckoutReminderKey | null;
+  clientUserAgent?: string | null;
+  clientIpAddress?: string | null;
+  fbp?: string | null;
+  fbc?: string | null;
 }) {
   const plan = resolveCheckoutPlan({
     plan: input.plan,
@@ -289,37 +328,180 @@ export async function createStripeCheckoutSession(input: {
     handleBase: input.handleBase,
     acquisition: input.acquisition,
   });
-  const billing = await runtimeGetBillingSubscription(profile.id);
-  if (billing && billingAccessAllowed(billing)) {
+  const [passes, rawBilling, runtimeBilling] = await Promise.all([
+    listBillingPasses(profile.id),
+    getRawSubscriptionRecord(profile.id),
+    runtimeGetBillingSubscription(profile.id),
+  ]);
+  const effectiveSub = rawBilling ?? runtimeBilling;
+  const entitlement = resolveEffectiveBillingEntitlement({
+    passes,
+    subscription: effectiveSub,
+  });
+  if (entitlement.accessAllowed) {
     throw new Error("BILLING_SUBSCRIPTION_ALREADY_ACTIVE");
   }
-  const hasPriorSubscription = Boolean(billing?.stripeSubscriptionId && !isBillingPassRecord(billing));
-  const customerId = profile.stripeCustomerId ?? billing?.stripeCustomerId ?? null;
+
+  const stripe = getStripeServerClient();
+  const customerId = profile.stripeCustomerId ?? effectiveSub?.stripeCustomerId ?? null;
+  let hasPriorSubscription = Boolean(effectiveSub?.stripeSubscriptionId && !isBillingPassRecord(effectiveSub));
+  if (!hasPriorSubscription && customerId && typeof stripe.subscriptions?.list === "function") {
+    const priorSubs = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 }).catch(() => null);
+    if (priorSubs?.data?.length) {
+      hasPriorSubscription = true;
+    }
+  }
+
+  const isOneTimePass = plan === CAREER_SWITCH_90D_PLAN;
+  const metadataPlan = isOneTimePass ? CAREER_SWITCH_90D_PLAN : plan === "year" ? "annual_subscription" : "monthly_subscription";
+
+  // Deduplicate / reuse in-flight checkout sessions per user so two tabs cannot double-charge.
+  let claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan });
+  if (claim.kind === "creating") {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await sleep(200);
+      const polled = await readBillingCheckoutSessionRecord(profile.id);
+      if (!polled) {
+        claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan });
+        break;
+      }
+      if (polled.status === "open") {
+        claim = { kind: "open", record: polled };
+        break;
+      }
+      if (polled.status !== "creating") {
+        claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan });
+        break;
+      }
+    }
+    if (claim.kind === "creating") {
+      throw new Error("BILLING_CHECKOUT_IN_PROGRESS");
+    }
+  }
+
+  if (claim.kind === "open") {
+    const openSessionId = claim.record.stripeCheckoutSessionId;
+    const retrieved = openSessionId
+      ? await stripe.checkout.sessions
+          .retrieve(openSessionId, {
+            expand: ["subscription", "payment_intent.latest_charge", "line_items"],
+          })
+          .catch(() => null)
+      : null;
+
+    if (retrieved?.status === "complete") {
+      await markCheckoutSessionStatus({
+        userId: profile.id,
+        status: "completed",
+        sessionId: retrieved.id,
+      });
+      if ((retrieved.mode === "payment" && retrieved.payment_status === "paid") || retrieved.mode === "subscription") {
+        await syncBillingFromCheckoutSession({
+          userId: profile.id,
+          sessionId: retrieved.id,
+        }).catch(() => null);
+      }
+      const [latestPasses, latestRawSub] = await Promise.all([
+        listBillingPasses(profile.id),
+        getRawSubscriptionRecord(profile.id),
+      ]);
+      if (resolveEffectiveBillingEntitlement({ passes: latestPasses, subscription: latestRawSub }).accessAllowed) {
+        throw new Error("BILLING_SUBSCRIPTION_ALREADY_ACTIVE");
+      }
+      claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan, forceNewAttempt: true });
+    } else if (isOpenCheckoutSessionReusable(retrieved)) {
+      if (claim.record.plan === plan) {
+        return {
+          profile,
+          session: retrieved,
+          plan,
+        };
+      }
+      await expireCheckoutSessionSafely(stripe, retrieved.id);
+      await markCheckoutSessionStatus({ userId: profile.id, status: "expired", sessionId: retrieved.id });
+      claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan, forceNewAttempt: true });
+    } else {
+      await markCheckoutSessionStatus({ userId: profile.id, status: "expired", sessionId: openSessionId });
+      claim = await claimCheckoutSessionAttempt({ userId: profile.id, plan, forceNewAttempt: true });
+    }
+  }
+
+  if (claim.kind !== "claimed") {
+    throw new Error("BILLING_CHECKOUT_IN_PROGRESS");
+  }
+
+  // Fallback check against Stripe for open sessions belonging to an existing Stripe customer.
+  if (customerId && typeof stripe.checkout?.sessions?.list === "function") {
+    const openList = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 10 }).catch(() => null);
+    for (const candidate of openList?.data ?? []) {
+      if (candidate.metadata?.userId?.trim() !== profile.id) continue;
+      if (candidate.metadata?.plan?.trim() === metadataPlan && isOpenCheckoutSessionReusable(candidate)) {
+        await saveCheckoutSessionOpen({
+          userId: profile.id,
+          plan,
+          sessionId: candidate.id,
+          url: candidate.url ?? null,
+          expiresAt: stripeTimestampToIso(candidate.expires_at),
+          idempotencyKey: claim.record.idempotencyKey,
+          attemptSeq: claim.record.attemptSeq,
+        });
+        return {
+          profile,
+          session: candidate,
+          plan,
+        };
+      }
+      await expireCheckoutSessionSafely(stripe, candidate.id);
+    }
+  }
+
   const urls = buildCheckoutUrls({
     appUrl: getStripeReturnBaseUrl(),
     returnTo: input.returnTo,
   });
-  const stripe = getStripeServerClient();
 
-  const isOneTimePass = plan === CAREER_SWITCH_90D_PLAN;
-  const session = await stripe.checkout.sessions.create(
-    buildStripeCheckoutSessionParams({
-      mode: isOneTimePass ? "payment" : "subscription",
-      plan: isOneTimePass ? CAREER_SWITCH_90D_PLAN : plan === "year" ? "annual_subscription" : "monthly_subscription",
-      priceId: getStripePriceId(plan),
-      successUrl: urls.successUrl,
-      cancelUrl: urls.cancelUrl,
-      customerId,
-      customerEmail: profile.contactEmail ?? input.email ?? null,
-      userId: profile.id,
-      trialDays: isOneTimePass || hasPriorSubscription ? 0 : 7,
-      metadata: extractCheckoutUtmMetadata(profile),
-    }),
-  );
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create(
+      buildStripeCheckoutSessionParams({
+        mode: isOneTimePass ? "payment" : "subscription",
+        plan: metadataPlan,
+        priceId: getStripePriceId(plan),
+        successUrl: urls.successUrl,
+        cancelUrl: urls.cancelUrl,
+        customerId,
+        customerEmail: profile.contactEmail ?? input.email ?? null,
+        userId: profile.id,
+        trialDays: isOneTimePass || hasPriorSubscription ? 0 : 7,
+        metadata: {
+          ...extractCheckoutUtmMetadata(profile),
+          client_user_agent: input.clientUserAgent ?? undefined,
+          client_ip_address: input.clientIpAddress ?? undefined,
+          meta_fbp: input.fbp ?? undefined,
+          meta_fbc: input.fbc ?? undefined,
+        },
+      }),
+      { idempotencyKey: claim.record.idempotencyKey },
+    );
+  } catch (error) {
+    await markCheckoutSessionStatus({ userId: profile.id, status: "expired" }).catch(() => null);
+    throw error;
+  }
 
   if (!session.url) {
+    await markCheckoutSessionStatus({ userId: profile.id, status: "expired" }).catch(() => null);
     throw new Error("STRIPE_CHECKOUT_URL_MISSING");
   }
+
+  await saveCheckoutSessionOpen({
+    userId: profile.id,
+    plan,
+    sessionId: session.id,
+    url: session.url,
+    expiresAt: stripeTimestampToIso(session.expires_at),
+    idempotencyKey: claim.record.idempotencyKey,
+    attemptSeq: claim.record.attemptSeq,
+  });
 
   const recipientEmail = profile.contactEmail ?? input.email ?? null;
   if (recipientEmail?.trim() && !resumedFromBillingReminder(input)) {
@@ -469,24 +651,102 @@ export async function syncBillingFromCheckoutSession(input: {
       lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? null,
     });
 
-    const synced = await runtimeUpsertBillingSubscription(record);
-    const profile = await runtimeGetOrCreateProfile({ userId: input.userId });
-    await relayPaidPassConversion({
+    const savedPass = await upsertBillingPassRecord({
       userId: input.userId,
-      profile,
-      session: {
-        id: session.id,
-        amountTotal: session.amount_total,
-        currency: session.currency,
-        paymentStatus: session.payment_status,
-        created: session.created,
-        paidAtUnix,
-        priceId: sessionPriceId,
-        paymentIntentId,
-      },
-      plan,
+      stripeCheckoutSessionId: session.id,
+      stripePaymentIntentId: paymentIntentId,
+      stripeCustomerId: customerId,
+      stripePriceId: sessionPriceId,
+      purchasedAt: new Date(paidAtUnix * 1000).toISOString(),
+      passExpiresAt: record.passExpiresAt,
+      lastWebhookEventId: input.lastWebhookEventId ?? null,
+      lastWebhookReceivedAt: input.lastWebhookReceivedAt ?? null,
     });
-    return synced;
+    await markCheckoutSessionStatus({
+      userId: input.userId,
+      status: "completed",
+      sessionId: session.id,
+    }).catch(() => null);
+
+    const profile = await runtimeGetOrCreateProfile({ userId: input.userId });
+    try {
+      const first = profile.acquisition?.first;
+      const last = profile.acquisition?.last;
+      const completedWon = await claimUniqueBillingFunnelEvent({
+        eventKey: "billing_checkout_completed",
+        eventId: session.id,
+        occurredAt: savedPass.purchasedAt,
+        authUserId: input.userId === profile.id ? null : input.userId,
+        learnerProfileId: profile.id,
+        utmSource: last?.utmSource ?? first?.utmSource ?? null,
+        utmMedium: last?.utmMedium ?? first?.utmMedium ?? null,
+        utmCampaign: last?.utmCampaign ?? first?.utmCampaign ?? null,
+        utmContent: last?.utmContent ?? first?.utmContent ?? null,
+        utmTerm: last?.utmTerm ?? first?.utmTerm ?? null,
+        firstUtmSource: first?.utmSource ?? null,
+        firstUtmMedium: first?.utmMedium ?? null,
+        firstUtmCampaign: first?.utmCampaign ?? null,
+        firstUtmContent: first?.utmContent ?? null,
+        firstUtmTerm: first?.utmTerm ?? null,
+        landingPath: last?.landingPath ?? first?.landingPath ?? null,
+        firstLandingPath: first?.landingPath ?? null,
+        referrer: last?.referrer ?? first?.referrer ?? null,
+        firstReferrer: first?.referrer ?? null,
+        properties: {
+          billing_status: savedPass.status,
+          plan_type: savedPass.planType,
+          stripe_checkout_session_id: savedPass.stripeCheckoutSessionId,
+          stripe_customer_id: savedPass.stripeCustomerId,
+        },
+      });
+      if (completedWon.won) {
+        await captureServerPosthogEvent({
+          event: "billing_checkout_completed",
+          distinctId: input.userId || profile.id,
+          insertId: `checkout_completed_${session.id}`,
+          timestamp: savedPass.purchasedAt,
+          properties: {
+            funnel: "acquisition_activation",
+            learner_profile_id: profile.id,
+            billing_status: savedPass.status,
+            plan_type: savedPass.planType,
+            stripe_checkout_session_id: savedPass.stripeCheckoutSessionId,
+            stripe_customer_id: savedPass.stripeCustomerId,
+            utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
+            utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
+            utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+            landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
+          },
+        });
+      }
+      await relayPaidPassConversion({
+        userId: input.userId,
+        profile,
+        session: {
+          id: session.id,
+          amountTotal: session.amount_total,
+          currency: session.currency,
+          paymentStatus: session.payment_status,
+          created: session.created,
+          paidAtUnix,
+          priceId: sessionPriceId,
+          paymentIntentId,
+          customerEmail: session.customer_details?.email ?? session.customer_email ?? null,
+          clientUserAgent: session.metadata?.client_user_agent ?? null,
+          clientIpAddress: session.metadata?.client_ip_address ?? null,
+          fbp: session.metadata?.meta_fbp ?? null,
+          fbc: session.metadata?.meta_fbc ?? null,
+        },
+        plan,
+      });
+    } catch (relayError) {
+      console.warn(
+        "[billing] pass conversion relay failed without affecting entitlement",
+        relayError instanceof Error ? relayError.message : "unknown",
+      );
+    }
+
+    return billingPassToSubscriptionRecord(savedPass);
   }
 
   if (session.mode !== "subscription") {
@@ -503,6 +763,12 @@ export async function syncBillingFromCheckoutSession(input: {
   if (sessionOwnerId && subscriptionOwnerId && sessionOwnerId !== subscriptionOwnerId) {
     throw new Error("STRIPE_SESSION_OWNERSHIP_MISMATCH");
   }
+
+  await markCheckoutSessionStatus({
+    userId: input.userId,
+    status: "completed",
+    sessionId: session.id,
+  }).catch(() => null);
 
   return syncBillingFromStripeSubscription({
     userId: input.userId,
@@ -843,14 +1109,85 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<Bil
         }
 
         const profile = await runtimeGetOrCreateProfile({ userId });
-        await relayFirstPaidInvoiceConversion({
-          userId,
-          profile,
-          invoice,
-          subscription,
-        });
+        try {
+          await relayFirstPaidInvoiceConversion({
+            userId,
+            profile,
+            invoice,
+            subscription,
+          });
+        } catch (relayError) {
+          console.warn(
+            "[billing] invoice conversion relay failed without affecting entitlement",
+            relayError instanceof Error ? relayError.message : "unknown",
+          );
+        }
 
         return synced;
+      },
+    });
+  }
+
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    let paymentIntentId: string | null = null;
+    if (event.type === "charge.refunded") {
+      const charge = event.data.object as Stripe.Charge;
+      const isFullRefund =
+        charge.refunded === true ||
+        (typeof charge.amount === "number" &&
+          charge.amount > 0 &&
+          typeof charge.amount_refunded === "number" &&
+          charge.amount_refunded >= charge.amount);
+      if (!isFullRefund) {
+        return null;
+      }
+      paymentIntentId = stripeExpandableId(charge.payment_intent);
+    } else {
+      const dispute = event.data.object as Stripe.Dispute;
+      paymentIntentId = stripeExpandableId(dispute.payment_intent);
+      if (!paymentIntentId && dispute.charge) {
+        if (typeof dispute.charge === "object") {
+          paymentIntentId = stripeExpandableId(dispute.charge.payment_intent);
+        } else if (typeof dispute.charge === "string") {
+          const retrievedCharge = await getStripeServerClient().charges.retrieve(dispute.charge).catch(() => null);
+          paymentIntentId = stripeExpandableId(retrievedCharge?.payment_intent);
+        }
+      }
+    }
+
+    if (!paymentIntentId) {
+      return null;
+    }
+
+    const pass = await findPassByPaymentIntent(paymentIntentId);
+    if (!pass) {
+      return null;
+    }
+
+    return withWebhookClaim({
+      eventId: event.id,
+      eventType: event.type,
+      userId: pass.userId,
+      receivedAt,
+      run: async () => {
+        const revoked = await revokePassByPaymentIntent({
+          paymentIntentId,
+          reason: event.type,
+          revokedAt: receivedAt,
+          lastWebhookEventId: event.id,
+        });
+        await captureServerPosthogEvent({
+          event: "billing_pass_revoked",
+          distinctId: pass.userId,
+          insertId: `pass_revoked_${event.id}`,
+          timestamp: receivedAt,
+          properties: {
+            reason: event.type,
+            payment_intent_id: paymentIntentId,
+            checkout_session_id: pass.stripeCheckoutSessionId,
+          },
+        }).catch(() => null);
+        return revoked ? billingPassToSubscriptionRecord(revoked) : null;
       },
     });
   }

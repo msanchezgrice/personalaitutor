@@ -12,7 +12,7 @@ describe("billing gate overlay", () => {
     expect(source).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
     expect(source).toContain("Verified skill badges anyone can check — add them to LinkedIn");
     expect(source).toContain("Guided skill modules + an AI coach that knows your Career Map");
-    expect(source).toContain("8 hands-on workplace AI scenarios with instant scoring");
+    expect(source).toContain("Custom AI workflow tools tuned on your own examples + weekly build logs");
     expect(source).toContain("90-Day Career Switch");
     expect(source).toContain("90 days · no subscription · 7-day money-back guarantee");
     expect(source).toContain("Get 90-Day Access — $99");

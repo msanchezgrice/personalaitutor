@@ -1,4 +1,4 @@
-import type { BillingPlanType, BillingSubscription, BillingSubscriptionStatus } from "@aitutor/shared";
+import type { BillingPass, BillingPlanType, BillingSubscription, BillingSubscriptionStatus } from "@aitutor/shared";
 
 export type NormalizedBillingStatus = BillingSubscriptionStatus;
 
@@ -97,6 +97,134 @@ export function billingAccessAllowed(
     return false;
   }
   return true;
+}
+
+export function billingPassToSubscriptionRecord(pass: BillingPass): BillingSubscription {
+  return {
+    userId: pass.userId,
+    stripeCustomerId: pass.stripeCustomerId,
+    stripeSubscriptionId: `pass_${pass.stripeCheckoutSessionId}`,
+    stripePriceId: pass.stripePriceId,
+    status: pass.status === "revoked" ? "canceled" : "active",
+    planType: CAREER_SWITCH_90D_PLAN,
+    stripeCheckoutSessionId: pass.stripeCheckoutSessionId,
+    stripePaymentIntentId: pass.stripePaymentIntentId,
+    trialEndsAt: null,
+    currentPeriodEndsAt: pass.passExpiresAt,
+    passExpiresAt: pass.passExpiresAt,
+    cancelAtPeriodEnd: false,
+    lastWebhookEventId: pass.lastWebhookEventId ?? null,
+    lastWebhookReceivedAt: pass.lastWebhookReceivedAt ?? null,
+    createdAt: pass.createdAt,
+    updatedAt: pass.updatedAt,
+  };
+}
+
+export function resolveEffectiveBillingEntitlement(input: {
+  passes?: BillingPass[] | null;
+  subscription?: BillingSubscription | null;
+  now?: Date | number;
+}): {
+  accessAllowed: boolean;
+  status: NormalizedBillingStatus;
+  subscription: BillingSubscription | null;
+  activePass: BillingPass | null;
+  hasActivePass: boolean;
+  hasActiveSubscription: boolean;
+} {
+  const now = input.now ?? Date.now();
+  const passes = (input.passes ?? []).slice().sort((left, right) => {
+    const expDiff = Date.parse(right.passExpiresAt) - Date.parse(left.passExpiresAt);
+    if (Number.isFinite(expDiff) && expDiff !== 0) return expDiff;
+    return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
+  });
+  const activePass =
+    passes.find((pass) => pass.status === "active" && billingAccessAllowed(billingPassToSubscriptionRecord(pass), now)) ??
+    null;
+
+  const sub = input.subscription ?? null;
+  const hasActiveSubscription = Boolean(sub && billingAccessAllowed(sub, now));
+
+  if (activePass) {
+    return {
+      accessAllowed: true,
+      status: "active",
+      subscription: billingPassToSubscriptionRecord(activePass),
+      activePass,
+      hasActivePass: true,
+      hasActiveSubscription,
+    };
+  }
+
+  if (sub && hasActiveSubscription) {
+    return {
+      accessAllowed: true,
+      status: resolveEffectiveBillingStatus(sub, now),
+      subscription: sub,
+      activePass: null,
+      hasActivePass: false,
+      hasActiveSubscription: true,
+    };
+  }
+
+  const latestPass = passes[0] ?? null;
+  if (latestPass && sub) {
+    const passTime = Date.parse(latestPass.revokedAt || latestPass.passExpiresAt || latestPass.updatedAt) || 0;
+    const subTime = Date.parse(sub.updatedAt || sub.currentPeriodEndsAt || "") || 0;
+    if (passTime >= subTime) {
+      const passSub = billingPassToSubscriptionRecord(latestPass);
+      return {
+        accessAllowed: false,
+        status: resolveEffectiveBillingStatus(passSub, now),
+        subscription: passSub,
+        activePass: null,
+        hasActivePass: false,
+        hasActiveSubscription: false,
+      };
+    }
+  } else if (latestPass) {
+    const passSub = billingPassToSubscriptionRecord(latestPass);
+    return {
+      accessAllowed: false,
+      status: resolveEffectiveBillingStatus(passSub, now),
+      subscription: passSub,
+      activePass: null,
+      hasActivePass: false,
+      hasActiveSubscription: false,
+    };
+  }
+
+  if (sub) {
+    return {
+      accessAllowed: false,
+      status: resolveEffectiveBillingStatus(sub, now),
+      subscription: sub,
+      activePass: null,
+      hasActivePass: false,
+      hasActiveSubscription: false,
+    };
+  }
+
+  return {
+    accessAllowed: false,
+    status: "none",
+    subscription: null,
+    activePass: null,
+    hasActivePass: false,
+    hasActiveSubscription: false,
+  };
+}
+
+export function formatPassExpiryDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export function buildBillingGateRedirect(pathnameWithSearch: string) {
