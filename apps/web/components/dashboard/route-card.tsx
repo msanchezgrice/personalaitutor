@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { CAREER_MAP_FIT_LABELS } from "@aitutor/shared";
 import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import { RouteStrip } from "@/components/remap/translation-list";
@@ -68,12 +70,12 @@ function WithMap({ data }: { data: YourRouteCardData }) {
           <span className="rm-chip rm-chip--green">{CAREER_MAP_FIT_LABELS[map.primary.fit]}</span>
         </div>
         <div className={styles.actions}>
-          <a href="/dashboard/map" data-testid="your-route-open-map">
+          <Link href="/dashboard/map" prefetch={false} data-testid="your-route-open-map">
             Open your career map
-          </a>
-          <a href="/dashboard/proof" data-testid="your-route-open-proof">
+          </Link>
+          <Link href="/dashboard/proof" prefetch={false} data-testid="your-route-open-proof">
             Open Proof Studio
-          </a>
+          </Link>
         </div>
       </div>
       <div className={styles.section} data-testid="your-route-next">
@@ -85,8 +87,9 @@ function WithMap({ data }: { data: YourRouteCardData }) {
             <h3 className="rm-h4">{next.piece.nextLabel}</h3>
             {next.status.summary ? <p className="rm-p">{next.status.summary}</p> : null}
             <div>
-              <a
-                href={next.piece.href}
+              <Link
+                href={next.piece.href as Route}
+                prefetch={false}
                 className="rm-btn rm-btn--primary rm-btn--sm"
                 data-analytics-event="dashboard_home_cta_clicked"
                 data-analytics-cta={`proof_next_${next.piece.key}`}
@@ -94,7 +97,7 @@ function WithMap({ data }: { data: YourRouteCardData }) {
                 data-analytics-destination={next.piece.href}
               >
                 {next.status.state === "empty" ? next.piece.startLabel : next.piece.openLabel}
-              </a>
+              </Link>
             </div>
           </>
         ) : next.kind === "done" ? (
@@ -103,9 +106,9 @@ function WithMap({ data }: { data: YourRouteCardData }) {
             <h3 className="rm-h4">Your site, voice model and build log are public.</h3>
             <p className="rm-p">Keep the build log moving: one short post each time you ship something.</p>
             <div>
-              <a href="/dashboard/proof/log" className="rm-btn rm-btn--secondary rm-btn--sm">
+              <Link href="/dashboard/proof/log" prefetch={false} className="rm-btn rm-btn--secondary rm-btn--sm">
                 Write a new post
-              </a>
+              </Link>
             </div>
           </>
         ) : (
@@ -114,9 +117,9 @@ function WithMap({ data }: { data: YourRouteCardData }) {
             <h3 className="rm-h4">Build your proof in Proof Studio</h3>
             <p className="rm-p">A public site, a voice model tuned on your writing and a build log.</p>
             <div>
-              <a href="/dashboard/proof" className="rm-btn rm-btn--primary rm-btn--sm">
+              <Link href="/dashboard/proof" prefetch={false} className="rm-btn rm-btn--primary rm-btn--sm">
                 Open Proof Studio
-              </a>
+              </Link>
             </div>
           </>
         )}

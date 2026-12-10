@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import {
   advanceStreak,
@@ -237,7 +238,7 @@ export async function countCompletedDailyActions(learnerProfileId: string): Prom
 
 // --- streak store ---------------------------------------------------------------
 
-export async function getStreak(learnerProfileId: string): Promise<StreakRecord> {
+const getStreakCached = cache(async (learnerProfileId: string): Promise<StreakRecord> => {
   if (mode() === "memory") {
     const record = memoryStreaks.get(learnerProfileId);
     if (record) return { ...record };
@@ -273,6 +274,10 @@ export async function getStreak(learnerProfileId: string): Promise<StreakRecord>
     lastActionDate: data.last_action_date ? String(data.last_action_date).slice(0, 10) : null,
     updatedAt: String(data.updated_at ?? new Date().toISOString()),
   };
+});
+
+export async function getStreak(learnerProfileId: string): Promise<StreakRecord> {
+  return getStreakCached(learnerProfileId);
 }
 
 async function saveStreak(record: StreakRecord): Promise<StreakRecord> {

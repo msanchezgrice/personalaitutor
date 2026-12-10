@@ -222,7 +222,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isLearnerSite = Boolean(requestHeaders.get(LEARNER_SITE_HEADER));
   const shouldDisableClerk =
     isLearnerSite || (disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype"));
-  const needsIconFont = pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding");
+  const needsIconFont = pathname.startsWith("/onboarding");
 
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>

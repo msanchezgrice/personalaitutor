@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import type { Project, UserProfile } from "@aitutor/shared";
 import { getProofSiteStatus } from "@/lib/proof/site-store";
 import { getBuildLogStatus } from "@/lib/build-log/store";
@@ -44,28 +45,70 @@ async function loadLabProgress(learnerProfileId: string): Promise<ModelLabProgre
   );
 }
 
+export type CourseLearnerSignals = {
+  completedTutorTitles: string[];
+  proof: { site: boolean; model: boolean; log: boolean };
+  lab: ModelLabProgressInput | null;
+};
+
+const loadCourseSignalsCached = cache(
+  async (learnerProfileId: string, published: boolean): Promise<CourseLearnerSignals> => {
+    const [completedTutorTitles, site, model, log, lab] = await Promise.all([
+      safe("tutor sessions", () => listCompletedTutorSessionModuleTitles(learnerProfileId), [] as string[]),
+      safe("proof site", () => getProofSiteStatus({ learnerProfileId, published }), null),
+      safe("voice model", () => getVoiceModelStatus(learnerProfileId), null),
+      safe("build log", () => getBuildLogStatus(learnerProfileId), null),
+      loadLabProgress(learnerProfileId),
+    ]);
+    return {
+      completedTutorTitles,
+      proof: { site: site?.state === "live", model: model?.state === "live", log: log?.state === "live" },
+      lab,
+    };
+  },
+);
+
+/** Loads the profile-scoped signals a learner's course view depends on (independent of summary/projects). */
+export async function loadCourseSignalsForLearner(input: {
+  learnerProfileId: string;
+  published: boolean;
+}): Promise<CourseLearnerSignals> {
+  return loadCourseSignalsCached(input.learnerProfileId, Boolean(input.published));
+}
+
+/** Assembles the CourseView from preloaded signals and projects. */
+export function buildCourseForLearnerFromSignals(input: {
+  signals: CourseLearnerSignals;
+  user: Pick<UserProfile, "careerPathId">;
+  projects: Array<Pick<Project, "slug">>;
+  trackId?: string | null;
+}): CourseView {
+  const startedModuleIds = input.projects
+    .map((project) => courseModuleIdFromProjectSlug(project.slug))
+    .filter((id): id is string => Boolean(id));
+
+  return buildCourseView(resolveCourseTrackId(input.trackId, input.user.careerPathId), {
+    completedTutorTitles: input.signals.completedTutorTitles,
+    startedModuleIds,
+    proof: input.signals.proof,
+    lab: input.signals.lab,
+  });
+}
+
 /** Builds the learner's course from what they have done. Never throws: a failed source counts as not done. */
 export async function loadCourseForLearner(input: {
   user: Pick<UserProfile, "id" | "careerPathId" | "published">;
   projects: Array<Pick<Project, "slug">>;
   trackId?: string | null;
 }): Promise<CourseView> {
-  const learnerProfileId = input.user.id;
-  const [completedTutorTitles, site, model, log, lab] = await Promise.all([
-    safe("tutor sessions", () => listCompletedTutorSessionModuleTitles(learnerProfileId), [] as string[]),
-    safe("proof site", () => getProofSiteStatus({ learnerProfileId, published: Boolean(input.user.published) }), null),
-    safe("voice model", () => getVoiceModelStatus(learnerProfileId), null),
-    safe("build log", () => getBuildLogStatus(learnerProfileId), null),
-    loadLabProgress(learnerProfileId),
-  ]);
-  const startedModuleIds = input.projects
-    .map((project) => courseModuleIdFromProjectSlug(project.slug))
-    .filter((id): id is string => Boolean(id));
-
-  return buildCourseView(resolveCourseTrackId(input.trackId, input.user.careerPathId), {
-    completedTutorTitles,
-    startedModuleIds,
-    proof: { site: site?.state === "live", model: model?.state === "live", log: log?.state === "live" },
-    lab,
+  const signals = await loadCourseSignalsForLearner({
+    learnerProfileId: input.user.id,
+    published: Boolean(input.user.published),
+  });
+  return buildCourseForLearnerFromSignals({
+    signals,
+    user: input.user,
+    projects: input.projects,
+    trackId: input.trackId,
   });
 }

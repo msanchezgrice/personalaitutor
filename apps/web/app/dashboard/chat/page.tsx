@@ -1,6 +1,6 @@
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { resolveTutorFocusModule } from "@/lib/tutor-chat/learner-context";
 import { loadTutorStarterContext } from "@/lib/tutor-chat/load-context";
 import { buildTutorStarterPrompts } from "@/lib/tutor-chat/starter-prompts";
@@ -20,7 +20,13 @@ export default async function DashboardChatPage({
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [state, params] = await Promise.all([getDashboardServerState(), searchParams ?? Promise.resolve({})]);
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfileId = billingGate.accessAllowed ? billingGate.profile?.id ?? null : null;
+  const [state, params, starterBase] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    searchParams ?? Promise.resolve({}),
+    gateProfileId ? loadTutorStarterContext(gateProfileId) : Promise.resolve(null),
+  ]);
   const user = state.user;
   const activeProject = state.activeProject;
   const moduleId = moduleIdFromSearch((params as Record<string, string | string[] | undefined>).module);
@@ -28,9 +34,18 @@ export default async function DashboardChatPage({
   const focusModule = resolveTutorFocusModule(moduleId, moduleStatus);
   // Career Map coaching context (Wave 2): drives the Coach Context strip and the 4 coaching-mode chips.
   const coachExtra = { activeTrack: state.course?.careerPathName ?? null, activeProjectTitle: activeProject?.title ?? null };
-  const { targetTitle, coach } = user
-    ? await loadTutorStarterContext(user.id, coachExtra)
-    : { targetTitle: null, coach: emptyCoachContext(coachExtra) };
+  const { targetTitle, coach } = starterBase
+    ? {
+        targetTitle: starterBase.targetTitle,
+        coach: {
+          ...starterBase.coach,
+          activeTrack: coachExtra.activeTrack,
+          activeProjectTitle: coachExtra.activeProjectTitle,
+        },
+      }
+    : user
+      ? await loadTutorStarterContext(user.id, coachExtra)
+      : { targetTitle: null, coach: emptyCoachContext(coachExtra) };
   const coachChips = buildCoachingModeChips(coach);
   const starters = buildTutorStarterPrompts({
     module: focusModule,

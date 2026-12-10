@@ -1,4 +1,6 @@
 import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
+import Link from "next/link";
+import type { Route } from "next";
 import { RouteCopyLink } from "@/components/dashboard/route-copy-link";
 import {
   PROOF_PIECES,
@@ -92,9 +94,9 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null,
                   {status ? status.summary : "We couldn't load this right now. You can still open it."}
                 </p>
                 <div>
-                  <a href={piece.href} className="rm-btn rm-btn--primary rm-btn--sm" data-testid={`proof-studio-open-${piece.key}`}>
+                  <Link href={piece.href as Route} prefetch={false} className="rm-btn rm-btn--primary rm-btn--sm" data-testid={`proof-studio-open-${piece.key}`}>
                     {proofPieceButtonLabel(piece, status)}
-                  </a>
+                  </Link>
                 </div>
               </li>
             );
@@ -117,9 +119,9 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null,
             Your voice model is tuned in context. In the lab you train a small open model on the same samples with LoRA, watch its loss fall, then test it against the untouched base model. Five short modules explain each step.
           </p>
           <div className={styles.actions}>
-            <a href="/dashboard/proof/lab" className="rm-btn rm-btn--primary rm-btn--sm" data-testid="proof-studio-open-lab">
+            <Link href="/dashboard/proof/lab" prefetch={false} className="rm-btn rm-btn--primary rm-btn--sm" data-testid="proof-studio-open-lab">
               {lab.state === "none" ? "Open the model lab" : lab.state === "ready" ? "Test your model" : "Open the model lab"}
-            </a>
+            </Link>
           </div>
         </section>
       ) : null}
@@ -143,9 +145,9 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null,
               Your page is private until you publish it. Publish it from your site once it says what you want a stranger to read.
             </p>
             <div>
-              <a href="/dashboard/proof/site" className="rm-btn rm-btn--secondary rm-btn--sm">
+              <Link href="/dashboard/proof/site" prefetch={false} className="rm-btn rm-btn--secondary rm-btn--sm">
                 Go to your site
-              </a>
+              </Link>
             </div>
           </>
         )}

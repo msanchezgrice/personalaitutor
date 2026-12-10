@@ -22,10 +22,17 @@
   var HOME_NEWS_CACHE_PREFIX = "ai_tutor_home_news_v1:";
   var HOME_NEWS_WARM_PROMISES = {};
   var SOCIAL_DRAFT_WARM_PROMISES = {};
-  var SUMMARY_CACHE_TTL_MS = 120000;
+  var SUMMARY_CACHE_TTL_MS = 30000;
+  var SUMMARY_STALE_TTL_MS = 120000;
+  var TUTOR_SESSION_CACHE_TTL_MS = 60000;
+  var TUTOR_SESSION_STALE_TTL_MS = 600000;
   var AUTH_SESSION_CACHE_TTL_MS = 45000;
   var SNAPSHOT_CACHE_TTL_MS = 1800000;
   var CHAT_HISTORY_CACHE_TTL_MS = 604800000;
+  // In-memory SWR cache keyed strictly by authenticated user scope; cleared on
+  // sign-out, user switch, and explicit mutation invalidation.
+  var MEMORY_CACHE_BY_USER = {};
+  var SUMMARY_REVALIDATE_LISTENERS = {};
   var SIGN_UP_INTENT_KEY = "ai_tutor_clerk_signup_intent_v1";
   var PENDING_ONBOARDING_SESSION_KEY = "ai_tutor_pending_onboarding_session_v1";
   var ONBOARDING_ASSESSMENT_FUNNEL = "onboarding_assessment";
@@ -635,19 +642,226 @@
     return DASHBOARD_SUMMARY_CACHE_PREFIX + scope;
   }
 
-  function readDashboardSummaryCache() {
-    var key = dashboardSummaryCacheKey();
+  function userMemoryBucket(explicitUserId) {
+    var scope = cacheScope(explicitUserId);
+    if (!scope) return null;
+    if (!MEMORY_CACHE_BY_USER[scope]) {
+      MEMORY_CACHE_BY_USER[scope] = {
+        summary: null,
+        summaryInFlight: null,
+        tutorSessions: {},
+        tutorSessionInFlight: {},
+        lastServerTs: 0,
+        lastInvalidatedAt: 0,
+        serverClockOffsetMs: 0,
+        seenBootstrapTimestamps: {},
+      };
+    }
+    return MEMORY_CACHE_BY_USER[scope];
+  }
+
+  function registerSummaryRevalidateListener(pathname, listener) {
+    if (!pathname) return;
+    if (typeof listener === "function") {
+      SUMMARY_REVALIDATE_LISTENERS[pathname] = listener;
+    } else {
+      delete SUMMARY_REVALIDATE_LISTENERS[pathname];
+    }
+  }
+
+  function summaryFingerprint(summary) {
+    if (!summary || typeof summary !== "object") return "";
+    var u = summary.user && typeof summary.user === "object" ? summary.user : {};
+    var projects = Array.isArray(summary.projects) ? summary.projects : [];
+    var events = Array.isArray(summary.latestEvents) ? summary.latestEvents : [];
+    var g = summary.gamification && typeof summary.gamification === "object" ? summary.gamification : {};
+    var projectPart = projects
+      .map(function (p) {
+        var steps = Array.isArray(p.moduleSteps)
+          ? p.moduleSteps.map(function (s) { return String(s.status || ""); }).join(",")
+          : "";
+        var arts = Array.isArray(p.artifacts) ? p.artifacts.length : 0;
+        var logs = Array.isArray(p.buildLog) ? p.buildLog.length : 0;
+        return [p.id, p.state, p.updatedAt || "", steps, arts, logs].join(":");
+      })
+      .join(";");
+    var latestEventId = events.length && events[0] && events[0].id ? String(events[0].id) : "";
+    return [
+      u.name || "",
+      u.headline || "",
+      u.bio || "",
+      u.avatarUrl || "",
+      u.handle || "",
+      u.published ? "1" : "0",
+      u.socialLinks && u.socialLinks.linkedin ? u.socialLinks.linkedin : "",
+      projectPart,
+      events.length,
+      latestEventId,
+      g.xpTotal || 0,
+      g.level || 0,
+      summary.dailyUpdate && summary.dailyUpdate.id ? summary.dailyUpdate.id : "",
+    ].join("|");
+  }
+
+  function shouldAcceptBootstrapData(data, source, explicitUserId) {
+    if (source !== "server_bootstrap" && source !== "server_bootstrap_nav") {
+      return { accept: true, serverTs: Number(data && data.generatedAt) || null };
+    }
+    var incomingServerTs = Number(data && data.generatedAt) || 0;
+    var bucket = userMemoryBucket(explicitUserId);
+    var existingEntry = readDashboardSummaryEntry(explicitUserId);
+    var existingServerTs = existingEntry && existingEntry.serverTs ? Number(existingEntry.serverTs) : 0;
+
+    if (source === "server_bootstrap_nav") {
+      // Soft navigation DOM bootstrap can be replayed from Next.js's Router
+      // Cache (staleTimes.dynamic) or browser Back/Forward cache. Only accept
+      // it when we have a server timestamp strictly newer than every payload
+      // and mutation already observed in this tab.
+      if (!incomingServerTs) {
+        return { accept: false, serverTs: null };
+      }
+      if (bucket && bucket.seenBootstrapTimestamps && bucket.seenBootstrapTimestamps[incomingServerTs]) {
+        return { accept: false, serverTs: incomingServerTs };
+      }
+      var maxKnownServerTs = Math.max(
+        bucket && bucket.lastServerTs ? Number(bucket.lastServerTs) : 0,
+        existingServerTs,
+      );
+      if (maxKnownServerTs && incomingServerTs <= maxKnownServerTs) {
+        return { accept: false, serverTs: incomingServerTs };
+      }
+      if (bucket && bucket.lastInvalidatedAt) {
+        var invalidationServerTs = Number(bucket.lastInvalidatedAt) + Number(bucket.serverClockOffsetMs || 0);
+        if (incomingServerTs <= invalidationServerTs) {
+          return { accept: false, serverTs: incomingServerTs };
+        }
+      }
+      return { accept: true, serverTs: incomingServerTs };
+    }
+
+    // Initial boot() server_bootstrap: reject only if sessionStorage already
+    // holds a strictly newer server-stamped summary (e.g. browser bfcache).
+    if (incomingServerTs && existingServerTs && incomingServerTs < existingServerTs) {
+      return { accept: false, serverTs: incomingServerTs };
+    }
+    return { accept: true, serverTs: incomingServerTs || null };
+  }
+
+  function readDashboardSummaryEntry(explicitUserId) {
+    var bucket = userMemoryBucket(explicitUserId);
+    if (bucket && bucket.summary && bucket.summary.summary && bucket.summary.ts) {
+      return bucket.summary;
+    }
+    var scope = cacheScope(explicitUserId);
+    var key = scope ? DASHBOARD_SUMMARY_CACHE_PREFIX + scope : null;
     if (!key) return null;
     var payload = readSessionObject(key);
     if (!payload || !payload.summary || !payload.ts) return null;
-    if (Date.now() - Number(payload.ts) > SUMMARY_CACHE_TTL_MS) return null;
-    return payload.summary;
+    if (bucket) {
+      bucket.summary = payload;
+      if (payload.serverTs && Number(payload.serverTs) > Number(bucket.lastServerTs || 0)) {
+        bucket.lastServerTs = Number(payload.serverTs);
+      }
+    }
+    return payload;
   }
 
-  function writeDashboardSummaryCache(summary) {
-    var key = dashboardSummaryCacheKey();
+  function readDashboardSummaryCache() {
+    var entry = readDashboardSummaryEntry();
+    if (!entry) return null;
+    if (Date.now() - Number(entry.ts) > SUMMARY_CACHE_TTL_MS) return null;
+    return entry.summary;
+  }
+
+  function writeDashboardSummaryCache(summary, options) {
+    var explicitUserId = options && options.userId ? options.userId : null;
+    var scope = cacheScope(explicitUserId);
+    var key = scope ? DASHBOARD_SUMMARY_CACHE_PREFIX + scope : null;
     if (!key || !summary) return;
-    writeSessionObject(key, { ts: Date.now(), summary: summary });
+    var incomingScope = options && options.scope === "lean" ? "lean" : "full";
+    var serverTs = options && Number(options.serverTs) ? Number(options.serverTs) : null;
+    var bucket = userMemoryBucket(explicitUserId);
+    var existing = readDashboardSummaryEntry(explicitUserId);
+    // Never overwrite a fresh full summary with a lean summary unless the lean
+    // payload has a strictly newer server timestamp.
+    if (
+      incomingScope === "lean" &&
+      existing &&
+      existing.scope !== "lean" &&
+      Date.now() - Number(existing.ts || 0) <= SUMMARY_CACHE_TTL_MS &&
+      (!serverTs || !existing.serverTs || serverTs <= Number(existing.serverTs))
+    ) {
+      return;
+    }
+    var entry = {
+      ts: Date.now(),
+      serverTs: serverTs,
+      scope: incomingScope,
+      summary: summary,
+    };
+    if (bucket) {
+      bucket.summary = entry;
+      if (serverTs && serverTs > Number(bucket.lastServerTs || 0)) {
+        bucket.lastServerTs = serverTs;
+      }
+    }
+    writeSessionObject(key, entry);
+  }
+
+  function readTutorSessionCacheEntry(projectId) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId) return null;
+    var entry = bucket.tutorSessions[String(projectId)];
+    if (!entry || !entry.ts) return null;
+    return entry;
+  }
+
+  function writeTutorSessionCache(projectId, session) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId) return;
+    bucket.tutorSessions[String(projectId)] = {
+      ts: Date.now(),
+      session: session || null,
+    };
+  }
+
+  // Drops the cached tutor session (and any fetch already in flight for it)
+  // so the next read revalidates with the server. Used when a session ends or
+  // starts outside the Start button, where the cached entry is now wrong.
+  function clearTutorSessionCache(projectId) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId) return;
+    var key = String(projectId);
+    delete bucket.tutorSessions[key];
+    delete bucket.tutorSessionInFlight[key];
+    if (!bucket.tutorSessionEpoch) bucket.tutorSessionEpoch = {};
+    bucket.tutorSessionEpoch[key] = Number(bucket.tutorSessionEpoch[key] || 0) + 1;
+  }
+
+  // Bumped by clearTutorSessionCache; a read that started under an older
+  // epoch must not write its (now outdated) result into the cache.
+  function tutorSessionEpoch(projectId) {
+    var bucket = userMemoryBucket();
+    if (!bucket || !projectId || !bucket.tutorSessionEpoch) return 0;
+    return Number(bucket.tutorSessionEpoch[String(projectId)] || 0);
+  }
+
+  function invalidateActiveUserDataCache() {
+    var scope = cacheScope();
+    if (scope) {
+      var bucket = userMemoryBucket(scope);
+      if (bucket) {
+        bucket.lastInvalidatedAt = Date.now();
+        bucket.summary = null;
+        bucket.summaryInFlight = null;
+        bucket.tutorSessions = {};
+        bucket.tutorSessionInFlight = {};
+      }
+    }
+    var summaryKey = dashboardSummaryCacheKey();
+    if (summaryKey) removeSessionObject(summaryKey);
+    var authKey = authSessionCacheKey();
+    if (authKey) removeSessionObject(authKey);
   }
 
   function gamificationCacheKey() {
@@ -794,6 +1008,8 @@
 
   function clearScopedCaches(scope) {
     if (!scope) return;
+    delete MEMORY_CACHE_BY_USER[scope];
+    delete HOME_NEWS_WARM_PROMISES[scope];
     removeSessionObject(DASHBOARD_SUMMARY_CACHE_PREFIX + scope);
     removeSessionObject(AUTH_SESSION_CACHE_PREFIX + scope);
     removeStorageKeysWithPrefix(window.sessionStorage, DASHBOARD_SNAPSHOT_CACHE_PREFIX + scope + ":");
@@ -1433,6 +1649,9 @@
 
   async function performSignOut() {
     captureEvent("auth_sign_out_clicked", { auth_provider: "clerk" });
+    MEMORY_CACHE_BY_USER = {};
+    SUMMARY_REVALIDATE_LISTENERS = {};
+    resetCtxIdentity();
     var posthog = posthogClient();
     if (posthog && typeof posthog.reset === "function") {
       try {
@@ -1510,19 +1729,43 @@
   function applyAuthData(data, source) {
     if (!data || !data.auth) return null;
     var incomingUserId = data.auth.userId || null;
-    if (incomingUserId && ctx.userId && incomingUserId !== ctx.userId) {
+    var switchedUser = Boolean(incomingUserId && ctx.userId && incomingUserId !== ctx.userId);
+    if (switchedUser) {
       clearScopedCaches(String(ctx.userId));
       ctx.sessionId = null;
       ctx.projectId = null;
       ctx.handle = null;
       ctx.headline = null;
     }
+    var acceptSummaryFromData = true;
+    if (!switchedUser && (source === "server_bootstrap" || source === "server_bootstrap_nav")) {
+      var decision = shouldAcceptBootstrapData(data, source, incomingUserId || ctx.userId);
+      if (!decision.accept) {
+        if (hasAppliedAuthCtx) {
+          return null;
+        }
+        acceptSummaryFromData = false;
+      }
+    }
+    var bucket = userMemoryBucket(incomingUserId || ctx.userId);
+    var serverTs = Number(data.generatedAt || 0) || null;
+    if (bucket && serverTs && acceptSummaryFromData) {
+      if (source === "server_bootstrap" || source === "network") {
+        bucket.serverClockOffsetMs = serverTs - Date.now();
+      }
+      if (source === "server_bootstrap" || source === "server_bootstrap_nav") {
+        bucket.seenBootstrapTimestamps[serverTs] = true;
+      }
+      if (serverTs > Number(bucket.lastServerTs || 0)) {
+        bucket.lastServerTs = serverTs;
+      }
+    }
     ctx.authUserId = incomingUserId || ctx.authUserId;
     ctx.userId = incomingUserId || ctx.userId;
     if (data.auth.name) ctx.name = data.auth.name;
     if (data.auth.avatarUrl) ctx.avatarUrl = data.auth.avatarUrl;
     if (data.auth.email) ctx.email = data.auth.email;
-    if (data.summary && data.summary.user && data.summary.user.handle) {
+    if (acceptSummaryFromData && data.summary && data.summary.user && data.summary.user.handle) {
       if (data.summary.user.id) ctx.profileUserId = data.summary.user.id;
       ctx.handle = data.summary.user.handle;
       ctx.headline = headlineForUser(data.summary.user);
@@ -1531,8 +1774,12 @@
       if (data.summary.user.avatarUrl) ctx.avatarUrl = data.summary.user.avatarUrl;
       primeDashboardDailyData(data.summary);
     }
-    if (data.summary) {
-      writeDashboardSummaryCache(data.summary);
+    if (acceptSummaryFromData && data.summary) {
+      writeDashboardSummaryCache(data.summary, {
+        userId: incomingUserId || ctx.userId,
+        serverTs: serverTs,
+        scope: data.summaryScope === "lean" ? "lean" : "full",
+      });
     }
     saveCtx(ctx);
     identifyPosthogUser();
@@ -2110,46 +2357,104 @@
     };
   }
 
-  async function getDashboardSummary() {
-    var cached = readDashboardSummaryCache();
-    if (cached) {
-      captureEvent("dashboard_summary_cache_hit", { source: "session_storage" });
-      primeDashboardDailyData(cached);
-      return cached;
+  async function fetchFreshDashboardSummary(sourceLabel) {
+    var bucket = userMemoryBucket();
+    if (bucket && bucket.summaryInFlight) {
+      return bucket.summaryInFlight;
     }
 
-    try {
-      var response = await getJson("/api/dashboard/summary");
-      if (response && response.summary) {
-        writeDashboardSummaryCache(response.summary);
-        captureEvent("dashboard_summary_loaded", { source: "network" });
-        primeDashboardDailyData(response.summary);
-      }
-      return response.summary;
-    } catch (err) {
-      if (isSubscriptionRequiredError(err)) {
-        return null;
-      }
-      if (!isUnauthenticatedError(err)) {
-        throw err;
-      }
-      await ensureSession();
-      var retry;
+    var requestPromise = (async function () {
       try {
-        retry = await getJson("/api/dashboard/summary");
-      } catch (retryErr) {
-        if (isSubscriptionRequiredError(retryErr)) {
+        var response = await getJson("/api/dashboard/summary");
+        if (response && response.summary) {
+          var serverTs = Number(response.generatedAt || 0) || null;
+          if (bucket && serverTs) {
+            bucket.serverClockOffsetMs = serverTs - Date.now();
+          }
+          writeDashboardSummaryCache(response.summary, { serverTs: serverTs, scope: "full" });
+          captureEvent("dashboard_summary_loaded", { source: sourceLabel || "network" });
+          primeDashboardDailyData(response.summary);
+        }
+        return response.summary;
+      } catch (err) {
+        if (isSubscriptionRequiredError(err)) {
           return null;
         }
-        throw retryErr;
+        if (!isUnauthenticatedError(err)) {
+          throw err;
+        }
+        await ensureSession();
+        var retry;
+        try {
+          retry = await getJson("/api/dashboard/summary");
+        } catch (retryErr) {
+          if (isSubscriptionRequiredError(retryErr)) {
+            return null;
+          }
+          throw retryErr;
+        }
+        if (retry && retry.summary) {
+          var retryServerTs = Number(retry.generatedAt || 0) || null;
+          if (bucket && retryServerTs) {
+            bucket.serverClockOffsetMs = retryServerTs - Date.now();
+          }
+          writeDashboardSummaryCache(retry.summary, { serverTs: retryServerTs, scope: "full" });
+          captureEvent("dashboard_summary_loaded", { source: "network_after_session" });
+          primeDashboardDailyData(retry.summary);
+        }
+        return retry.summary;
       }
-      if (retry && retry.summary) {
-        writeDashboardSummaryCache(retry.summary);
-        captureEvent("dashboard_summary_loaded", { source: "network_after_session" });
-        primeDashboardDailyData(retry.summary);
+    })().finally(function () {
+      if (bucket && bucket.summaryInFlight === requestPromise) {
+        bucket.summaryInFlight = null;
       }
-      return retry.summary;
+    });
+
+    if (bucket) {
+      bucket.summaryInFlight = requestPromise;
     }
+    return requestPromise;
+  }
+
+  async function getDashboardSummary(options) {
+    var requireFull = Boolean(options && options.requireFull);
+    var entry = readDashboardSummaryEntry();
+    if (entry && entry.summary && (!requireFull || entry.scope !== "lean")) {
+      var ageMs = Date.now() - Number(entry.ts || 0);
+      if (ageMs <= SUMMARY_CACHE_TTL_MS) {
+        captureEvent("dashboard_summary_cache_hit", { source: "memory_or_session" });
+        primeDashboardDailyData(entry.summary);
+        return entry.summary;
+      }
+      if (ageMs <= SUMMARY_STALE_TTL_MS) {
+        // Stale-while-revalidate: paint immediately from the last known
+        // summary, refresh in the background, and re-render active UI when the
+        // fresh summary differs.
+        var staleFingerprint = summaryFingerprint(entry.summary);
+        var startedPath = currentPath;
+        captureEvent("dashboard_summary_cache_hit", { source: "stale_while_revalidate" });
+        primeDashboardDailyData(entry.summary);
+        void fetchFreshDashboardSummary("background_revalidate")
+          .then(function (freshSummary) {
+            if (!freshSummary) return;
+            if (summaryFingerprint(freshSummary) === staleFingerprint) return;
+            updateSharedUserUi(freshSummary);
+            if (currentPath === startedPath && typeof SUMMARY_REVALIDATE_LISTENERS[startedPath] === "function") {
+              try {
+                SUMMARY_REVALIDATE_LISTENERS[startedPath](freshSummary);
+              } catch {
+                // Revalidation UI update must never throw into unhandled rejection.
+              }
+            }
+          })
+          .catch(function () {
+            return null;
+          });
+        return entry.summary;
+      }
+    }
+
+    return fetchFreshDashboardSummary("network");
   }
 
   // The learner's active project, chosen the same way as the server
@@ -2215,7 +2520,7 @@
 
   async function hydrateDashboardHome() {
     captureEvent("dashboard_tab_viewed", { tab: "home" });
-    var summary = await getDashboardSummary();
+    var summary = await getDashboardSummary({ requireFull: true });
     // A brand-new account (no onboarding yet) has no summary; normalize so the
     // home tab renders its empty states instead of crashing the module.
     summary = summary || {};
@@ -2928,6 +3233,22 @@
   // Starter chips on the chat page (data-chat-starter-prompt) are bound once;
   // each hydration points the dispatcher at its own send function.
   var activeChatStarterHandler = null;
+  // Binds one listener per (node, event, key) no matter how often a page's
+  // render runs on that node (clobber recovery, a second hydrate). The node
+  // keeps a single dispatcher; a later bind only swaps the handler it calls,
+  // so one click never runs two handlers.
+  function bindNodeOnce(node, type, key, handler) {
+    if (!node || typeof node.addEventListener !== "function") return;
+    var slot = "__aitutorHandler_" + type + "_" + key;
+    var alreadyBound = typeof node[slot] === "function";
+    node[slot] = handler;
+    if (alreadyBound) return;
+    node.addEventListener(type, function (event) {
+      var current = node[slot];
+      if (typeof current === "function") return current.call(node, event);
+    });
+  }
+
   var chatStarterListenerBound = false;
 
   function bindChatStarterListener() {
@@ -2951,9 +3272,6 @@
     });
 
     if (!history || !textarea || !sendBtn) return;
-
-    history.innerHTML = "";
-    history.appendChild(createBubble("Welcome! Loading your workspace context...", false));
 
     var summary = await getDashboardSummary();
     updateSharedUserUi(summary);
@@ -3021,20 +3339,59 @@
       return "/api/projects/" + encodeURIComponent(projectId) + "/tutor-session";
     }
 
-    async function fetchActiveTutorSession(projectId) {
-      try {
-        var result = await getJson(tutorSessionUrl(projectId));
-        var session = result && result.session ? result.session : null;
-        if (session && session.status === "active") {
-          // UX audit F5: the route flags sessions whose playbook changed
-          // after they snapshotted their steps.
-          session.playbookDrifted = Boolean(result && result.playbookDrifted);
-          return session;
+    async function fetchActiveTutorSession(projectId, options) {
+      var forceRefresh = Boolean(options && options.forceRefresh);
+      var bucket = userMemoryBucket();
+      var key = String(projectId || "");
+      if (!forceRefresh && key) {
+        var cachedEntry = readTutorSessionCacheEntry(key);
+        if (cachedEntry) {
+          var ageMs = Date.now() - Number(cachedEntry.ts || 0);
+          if (ageMs <= TUTOR_SESSION_CACHE_TTL_MS) {
+            return cachedEntry.session;
+          }
+          if (ageMs <= TUTOR_SESSION_STALE_TTL_MS) {
+            // SWR: return cached session immediately and refresh in background.
+            void fetchActiveTutorSession(projectId, { forceRefresh: true }).catch(function () {
+              return null;
+            });
+            return cachedEntry.session;
+          }
         }
-        return null;
-      } catch {
-        return null;
       }
+      if (bucket && key && bucket.tutorSessionInFlight[key]) {
+        return bucket.tutorSessionInFlight[key];
+      }
+      var fetchEpoch = tutorSessionEpoch(projectId);
+      var fetchPromise = (async function () {
+        try {
+          var result = await getJson(tutorSessionUrl(projectId));
+          var session = result && result.session ? result.session : null;
+          var resolved = null;
+          if (session && session.status === "active") {
+            // UX audit F5: the route flags sessions whose playbook changed
+            // after they snapshotted their steps.
+            session.playbookDrifted = Boolean(result && result.playbookDrifted);
+            resolved = session;
+          }
+          // A session that ended (or started) while this read was in flight
+          // must not be written back over the cleared entry.
+          if (tutorSessionEpoch(projectId) === fetchEpoch) {
+            writeTutorSessionCache(projectId, resolved);
+          }
+          return resolved;
+        } catch {
+          return null;
+        }
+      })().finally(function () {
+        if (bucket && key && bucket.tutorSessionInFlight[key] === fetchPromise) {
+          delete bucket.tutorSessionInFlight[key];
+        }
+      });
+      if (bucket && key) {
+        bucket.tutorSessionInFlight[key] = fetchPromise;
+      }
+      return fetchPromise;
     }
 
     function truncateChatText(value, maxChars) {
@@ -3145,6 +3502,7 @@
         var result = await postJson(tutorSessionUrl(project.id), {});
         var session = result && result.session ? result.session : null;
         activeTutorSession = session && session.status === "active" ? session : null;
+        writeTutorSessionCache(project.id, activeTutorSession);
         renderTutorSessionBanner(project);
         updateChatSubtitle(project);
         if (activeTutorSession) {
@@ -3249,7 +3607,6 @@
       history.scrollTop = history.scrollHeight;
     }
 
-    history.innerHTML = "";
     var project = null;
     try {
       project = await projectPromise;
@@ -3257,12 +3614,17 @@
       project = null;
     }
 
-    activeTutorSession = project && project.id ? await fetchActiveTutorSession(project.id) : null;
+    var cachedSessionEntry = project && project.id ? readTutorSessionCacheEntry(project.id) : null;
+    var cachedSessionAgeMs = cachedSessionEntry ? Date.now() - Number(cachedSessionEntry.ts || 0) : Infinity;
+    var hasFreshSessionCache = Boolean(cachedSessionEntry) && cachedSessionAgeMs <= TUTOR_SESSION_CACHE_TTL_MS;
+    var hasFreshOrStaleSessionCache = Boolean(cachedSessionEntry) && cachedSessionAgeMs <= TUTOR_SESSION_STALE_TTL_MS;
+    activeTutorSession = hasFreshOrStaleSessionCache ? cachedSessionEntry.session : null;
     renderTutorSessionBanner(project);
     updateChatSubtitle(project);
 
     cacheProjectId = (project && project.id) || ctx.projectId || "none";
     var cachedMessages = readChatHistoryCache(cacheProjectId);
+    history.innerHTML = "";
 
     if (Array.isArray(cachedMessages) && cachedMessages.length) {
       chatHistoryState = cachedMessages.slice(-80).map(function (entry) {
@@ -3300,6 +3662,27 @@
       }
       renderMessage("assistant", introText);
       appendAndPersist("assistant", introText);
+    }
+
+    // Revalidate tutor session in the background without blocking first paint
+    // of the cached transcript or composer. Pass forceRefresh so stale entries
+    // (60s-10min old) actually refetch instead of returning the cached entry.
+    if (project && project.id && !hasFreshSessionCache) {
+      var sessionProject = project;
+      var sessionPath = currentPath;
+      void fetchActiveTutorSession(sessionProject.id, { forceRefresh: true }).then(function (latestSession) {
+        if (currentPath !== sessionPath) return;
+        var prevId = activeTutorSession && activeTutorSession.id ? String(activeTutorSession.id) : null;
+        var nextId = latestSession && latestSession.id ? String(latestSession.id) : null;
+        var prevStep = activeTutorSession ? Number(activeTutorSession.currentStepIndex || 0) : -1;
+        var nextStep = latestSession ? Number(latestSession.currentStepIndex || 0) : -1;
+        activeTutorSession = latestSession;
+        if (prevId !== nextId || prevStep !== nextStep || !hasFreshOrStaleSessionCache) {
+          renderTutorSessionBanner(sessionProject);
+          updateChatSubtitle(sessionProject);
+          insertSessionDividerOnce(activeTutorSession);
+        }
+      });
     }
 
     // The last few turns go with each message so the tutor remembers the
@@ -3398,6 +3781,7 @@
           // The session ended elsewhere (e.g. completed in the workbench):
           // drop to generic chat instead of failing the message.
           activeTutorSession = null;
+          clearTutorSessionCache(project.id);
           renderTutorSessionBanner(project);
           updateChatSubtitle(project);
           return await postJson("/api/projects/" + encodeURIComponent(project.id) + "/chat", { message: text });
@@ -3409,11 +3793,17 @@
     async function syncSessionFromStream(project, mode) {
       if (mode === "generic" && activeTutorSession) {
         // The session ended elsewhere; the server answered as generic chat.
+        // Clear the cached session too, or the next visit to Chat within the
+        // fresh window would show the ended session and send to it.
         activeTutorSession = null;
+        clearTutorSessionCache(project.id);
         renderTutorSessionBanner(project);
         updateChatSubtitle(project);
       } else if (mode === "tutor_session" && !activeTutorSession) {
-        activeTutorSession = await fetchActiveTutorSession(project.id);
+        // A session started elsewhere: the cached entry (often "no session")
+        // is wrong, so drop it and read the server's.
+        clearTutorSessionCache(project.id);
+        activeTutorSession = await fetchActiveTutorSession(project.id, { forceRefresh: true });
         renderTutorSessionBanner(project);
         updateChatSubtitle(project);
       }
@@ -3526,12 +3916,14 @@
     };
     bindChatStarterListener();
 
+    // Idempotent per node: re-running this on a surviving textarea or send
+    // button replaces its handler instead of adding a second one.
     function bindChatComposer() {
-      sendBtn.addEventListener("click", function () {
+      bindNodeOnce(sendBtn, "click", "chatSend", function () {
         void sendMessage();
       });
 
-      textarea.addEventListener("keydown", function (event) {
+      bindNodeOnce(textarea, "keydown", "chatSend", function (event) {
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
           void sendMessage();
@@ -3551,8 +3943,9 @@
     }
 
     // Clobber recovery: re-query the live chat surface, re-render the
-    // in-memory transcript, and re-bind the composer only if its nodes were
-    // replaced (idempotent — never double-binds surviving nodes).
+    // in-memory transcript, and re-bind the composer if its nodes were
+    // replaced (bindChatComposer is idempotent per node, so a surviving node
+    // keeps exactly one handler).
     function recoverChatSurface() {
       var liveHistory = document.querySelector("main .flex-1.overflow-y-auto");
       var liveTextarea = document.querySelector("textarea");
@@ -3602,15 +3995,6 @@
       "main .p-10.max-w-4xl.mx-auto.w-full.pb-24.space-y-8, main .p-6.md\\:p-10.max-w-5xl.mx-auto.w-full.pb-24",
     );
     if (!contentWrap) return;
-
-    contentWrap.innerHTML =
-      '<section class="glass p-6 md:p-8 rounded-2xl border border-white/10 bg-white/5 runtime-social-shell">' +
-      '<div class="h-5 w-40 rounded bg-white/10 runtime-skeleton mb-4"></div>' +
-      '<div class="grid gap-4 md:grid-cols-2">' +
-      '<div class="rounded-xl border border-white/10 p-4"><div class="h-40 rounded-lg bg-white/10 runtime-skeleton"></div></div>' +
-      '<div class="rounded-xl border border-white/10 p-4"><div class="h-40 rounded-lg bg-white/10 runtime-skeleton"></div></div>' +
-      "</div>" +
-      "</section>";
 
     var summary = await getDashboardSummary();
     updateSharedUserUi(summary);
@@ -3964,17 +4348,17 @@
     }
     }
 
-    renderSocialShell();
     var cachedDrafts = readSocialDraftCache(primaryProject ? primaryProject.id : null);
     if (cachedDrafts && (hasMeaningfulDraftText(cachedDrafts.linkedin) || hasMeaningfulDraftText(cachedDrafts.x))) {
       draftState.linkedin = normalizeDraftText(cachedDrafts.linkedin || "");
       draftState.x = normalizeDraftText(cachedDrafts.x || "");
       draftState.contextLabel = String(cachedDrafts.contextLabel || draftState.contextLabel || "Fresh ideas").trim();
-      applyAuthorLabel(cachedDrafts.authorLabel);
-      updateDraftInputs();
-      setSourceLabel(cachedDrafts.source === "llm" ? "Cached personalized ideas" : "Cached draft ideas");
+      draftState.authorLabel = String(cachedDrafts.authorLabel || "").trim();
+      draftState.sourceLabel = cachedDrafts.source === "llm" ? "Cached personalized ideas" : "Cached draft ideas";
+      renderSocialShell();
       captureEvent("social_ideas_cache_hit", { source: cachedDrafts.source || "cached" });
     } else {
+      renderSocialShell();
       try {
         setAllDraftsLoading(true);
         await loadIdeas(false, false);
@@ -4001,11 +4385,15 @@
 
   async function hydrateUpdatesPage() {
     captureEvent("dashboard_tab_viewed", { tab: "activity" });
-    var summary = await getDashboardSummary();
+    var summary = await getDashboardSummary({ requireFull: true });
     updateSharedUserUi(summary);
     var UPDATES_WRAP_SELECTOR = "main .p-10.max-w-4xl.mx-auto.w-full.pb-24.space-y-4";
     var contentWrap = document.querySelector(UPDATES_WRAP_SELECTOR);
     if (!contentWrap) return;
+
+    registerSummaryRevalidateListener("/dashboard/updates", function () {
+      void hydrateUpdatesPage();
+    });
 
     var updates = Array.isArray(summary.latestEvents) ? summary.latestEvents.slice(0, 30) : [];
 
@@ -4291,8 +4679,7 @@
           refreshButton.setAttribute("disabled", "true");
           refreshButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Refreshing';
           try {
-            var summaryKey = dashboardSummaryCacheKey();
-            if (summaryKey) removeSessionObject(summaryKey);
+            invalidateActiveUserDataCache();
             toast("Activity refreshed.", false);
             await hydrateUpdatesPage();
           } catch (err) {
@@ -4386,8 +4773,6 @@
         "</div>" +
         "</section>";
     }
-
-    renderLoading("AI news stories picked for your field, from feeds we fetched today.");
 
     var summary = await getDashboardSummary();
     var summaryUserId = summary && summary.user && summary.user.id ? String(summary.user.id) : null;
@@ -4534,6 +4919,8 @@
       return;
     }
 
+    renderLoading("AI news stories picked for your field, from feeds we fetched today.");
+
     try {
       var initial = await warmHomeNews(summaryUserId, false, { timeoutMs: 12000 });
       if (!initial || !Array.isArray(initial.insights) || !initial.insights.length) {
@@ -4607,10 +4994,39 @@
       avatarUrlInput = avatarField.querySelector("#profile-avatar-url");
     }
 
-    if (nameInput) nameInput.value = resolvedName;
-    if (roleInput) roleInput.value = resolvedHeadline;
-    if (bioInput) bioInput.value = resolvedBio;
-    if (linkedInInput) linkedInInput.value = resolvedLinkedIn;
+    function trackFieldTouched(el) {
+      if (!el || (el.dataset && el.dataset.profileTouchBound === "1")) return;
+      if (el.dataset) el.dataset.profileTouchBound = "1";
+      el.addEventListener("input", function () {
+        if (el.dataset) el.dataset.userTouched = "1";
+      });
+    }
+
+    function fieldWasTouchedByUser(el) {
+      if (!el) return false;
+      if (el.dataset && el.dataset.userTouched === "1") return true;
+      if (typeof document !== "undefined" && document.activeElement === el) return true;
+      if (typeof el.defaultValue === "string" && el.value !== el.defaultValue) return true;
+      return false;
+    }
+
+    function syncUntouchedField(el, nextValue) {
+      if (!el) return;
+      trackFieldTouched(el);
+      if (fieldWasTouchedByUser(el)) return;
+      var normalized = String(nextValue || "");
+      if (el.value !== normalized) {
+        el.value = normalized;
+      }
+      if (typeof el.defaultValue === "string" && el.defaultValue !== normalized) {
+        el.defaultValue = normalized;
+      }
+    }
+
+    syncUntouchedField(nameInput, resolvedName);
+    syncUntouchedField(roleInput, resolvedHeadline);
+    syncUntouchedField(bioInput, resolvedBio);
+    syncUntouchedField(linkedInInput, resolvedLinkedIn);
     var identityHeader = profileForm ? profileForm.parentElement && profileForm.parentElement.querySelector(".flex.items-center.gap-6") : null;
     if (identityHeader) {
       var topName = identityHeader.querySelector("h3");
@@ -4668,13 +5084,30 @@
       applyAvatarToUi(nextUrl);
     }
     if (avatarUrlInput) {
-      if (currentAvatarUrl.indexOf("data:image/") === 0) {
-        avatarUrlInput.value = "";
-        avatarUrlInput.placeholder = "Uploaded image saved.";
-      } else {
-        avatarUrlInput.value = currentAvatarUrl;
+      trackFieldTouched(avatarUrlInput);
+      if (!fieldWasTouchedByUser(avatarUrlInput)) {
+        if (currentAvatarUrl.indexOf("data:image/") === 0) {
+          avatarUrlInput.value = "";
+          if (typeof avatarUrlInput.defaultValue === "string") avatarUrlInput.defaultValue = "";
+          avatarUrlInput.placeholder = "Uploaded image saved.";
+        } else {
+          var cleanAvatarInput = currentAvatarUrl.indexOf("/assets/") === 0 ? "" : currentAvatarUrl;
+          avatarUrlInput.value = cleanAvatarInput;
+          if (typeof avatarUrlInput.defaultValue === "string") avatarUrlInput.defaultValue = cleanAvatarInput;
+        }
       }
     }
+    registerSummaryRevalidateListener("/dashboard/profile", function (freshSummary) {
+      var freshUser = freshSummary && freshSummary.user ? freshSummary.user : {};
+      var nextName = profileInlineText(freshUser.name) || resolvedName;
+      var nextHeadline = profileInlineText(headlineForUser(freshUser)) || resolvedHeadline;
+      var nextBio = profileInlineText(freshUser.bio) || resolvedBio;
+      var nextLinkedIn = freshUser.socialLinks && freshUser.socialLinks.linkedin ? freshUser.socialLinks.linkedin : "";
+      syncUntouchedField(nameInput, nextName);
+      syncUntouchedField(roleInput, nextHeadline);
+      syncUntouchedField(bioInput, nextBio);
+      syncUntouchedField(linkedInInput, nextLinkedIn);
+    });
     if (ctx.email) {
       var emailNode = Array.prototype.find.call(document.querySelectorAll("p.text-sm"), function (node) {
         return (node.textContent || "").indexOf("@") !== -1;
@@ -4726,7 +5159,7 @@
     });
 
     if (saveButton) {
-      saveButton.addEventListener("click", async function () {
+      bindNodeOnce(saveButton, "click", "profileSave", async function () {
         try {
           var normalizedAvatar = avatarUrlInput && avatarUrlInput.value ? normalizeAvatarValue(avatarUrlInput.value) : undefined;
           var nextAvatar = normalizedAvatar || currentAvatarUrl || null;
@@ -4764,6 +5197,8 @@
 
           if (data.profile && data.profile.handle) {
             ctx.handle = data.profile.handle;
+            if (payload.name) ctx.name = payload.name;
+            if (payload.headline) ctx.headline = payload.headline;
             if (data.profile.avatarUrl) {
               ctx.avatarUrl = data.profile.avatarUrl;
               currentAvatarUrl = data.profile.avatarUrl;
@@ -4772,6 +5207,12 @@
               currentAvatarUrl = nextAvatar;
             }
             saveCtx(ctx);
+            [nameInput, roleInput, bioInput, linkedInInput, avatarUrlInput].forEach(function (el) {
+              if (!el) return;
+              if (typeof el.defaultValue === "string") el.defaultValue = el.value;
+              if (el.dataset) delete el.dataset.userTouched;
+            });
+            invalidateActiveUserDataCache();
             applyPublicProfileUrl(data.profile.handle, Boolean(data.profile.published));
             if (avatarUrlInput && currentAvatarUrl) avatarUrlInput.value = currentAvatarUrl;
             applyAvatarToUi(currentAvatarUrl);
@@ -4789,7 +5230,7 @@
     }
 
     if (publishProfileBtn) {
-      publishProfileBtn.addEventListener("click", async function () {
+      bindNodeOnce(publishProfileBtn, "click", "profilePublish", async function () {
         var original = publishProfileBtn.innerHTML;
         publishProfileBtn.setAttribute("disabled", "true");
         publishProfileBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Publishing';
@@ -5035,7 +5476,7 @@
     }
 
     Array.prototype.forEach.call(document.querySelectorAll("[data-avatar-trigger='1']"), function (avatarTrigger) {
-      avatarTrigger.addEventListener("click", function (event) {
+      bindNodeOnce(avatarTrigger, "click", "avatarPicker", function (event) {
         event.preventDefault();
         openAvatarPicker();
       });
@@ -5867,6 +6308,10 @@
       wireThemeToggle();
       if (isDashboardPath) {
         document.documentElement.setAttribute("data-mobile-nav", "closed");
+        var navBootstrap = readDashboardBootstrap();
+        if (navBootstrap) {
+          applyAuthData(navBootstrap, "server_bootstrap_nav");
+        }
       }
       try {
         if (needsAuth() && (!hasAppliedAuthCtx || !readAuthSessionCache())) {
@@ -5908,6 +6353,12 @@
   }
 
   window.__AITUTOR_ROUTE_HYDRATE = routeHydrate;
+  window.__AITUTOR_INVALIDATE_CACHE = invalidateActiveUserDataCache;
+  window.__AITUTOR_CLEAR_CACHES = function () {
+    MEMORY_CACHE_BY_USER = {};
+    SUMMARY_REVALIDATE_LISTENERS = {};
+    resetCtxIdentity();
+  };
 
   async function boot() {
     captureEvent("app_boot_started", { path: currentPath });
@@ -5925,7 +6376,9 @@
         applyAuthData(dashboardBootstrap, "server_bootstrap");
       }
       await trySyncLandingAuth();
-      await syncOptionalAuthUi();
+      if (!dashboardBootstrap) {
+        await syncOptionalAuthUi();
+      }
 
       try {
         if (needsAuth() && (!hasAppliedAuthCtx || !readAuthSessionCache())) {

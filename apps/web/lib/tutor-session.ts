@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import type { RecommendedModuleGuide } from "@aitutor/shared";
 import { callOpenAiResponses } from "@/lib/openai-responses";
@@ -419,37 +420,42 @@ export type TutorSessionMilestones = {
  * Tutor-session milestone counts — a gamification XP signal (rebuild
  * dashboard batch item 4).
  */
-export async function countTutorSessionMilestones(learnerProfileId: string): Promise<TutorSessionMilestones> {
+type TutorSessionSummaryRow = {
+  module_title: string;
+  status: string;
+  completed_at: string | null;
+};
+
+const listTutorSessionSummaryRowsCached = cache(async (learnerProfileId: string): Promise<TutorSessionSummaryRow[]> => {
   if (mode() === "memory") {
-    const sessions = Array.from(memorySessions.values()).filter(
-      (session) => session.learnerProfileId === learnerProfileId,
-    );
-    const completedAts = sessions
-      .filter((session) => session.status === "completed" && session.completedAt)
-      .map((session) => String(session.completedAt))
-      .sort();
-    return {
-      started: sessions.length,
-      // Archived sessions (completed + no completedAt) never count as
-      // completed — restarting after a playbook update must not grant XP.
-      completed: sessions.filter((session) => session.status === "completed" && session.completedAt).length,
-      firstCompletedAt: completedAts[0] ?? null,
-    };
+    return Array.from(memorySessions.values())
+      .filter((session) => session.learnerProfileId === learnerProfileId)
+      .map((session) => ({
+        module_title: session.moduleTitle,
+        status: session.status,
+        completed_at: session.completedAt,
+      }));
   }
 
   const supabase = getSupabaseAdminClient();
   const { data } = await supabase
     .from("module_tutor_sessions")
-    .select("status,completed_at")
+    .select("module_title,status,completed_at")
     .eq("learner_profile_id", learnerProfileId);
 
-  const rows = (data ?? []) as Array<{ status: string; completed_at: string | null }>;
+  return (data ?? []) as TutorSessionSummaryRow[];
+});
+
+export async function countTutorSessionMilestones(learnerProfileId: string): Promise<TutorSessionMilestones> {
+  const rows = await listTutorSessionSummaryRowsCached(learnerProfileId);
   const completedAts = rows
     .filter((row) => row.status === "completed" && row.completed_at)
     .map((row) => String(row.completed_at))
     .sort();
   return {
     started: rows.length,
+    // Archived sessions (completed + no completedAt) never count as
+    // completed — restarting after a playbook update must not grant XP.
     completed: rows.filter((row) => row.status === "completed" && row.completed_at).length,
     firstCompletedAt: completedAts[0] ?? null,
   };
@@ -462,28 +468,11 @@ export async function countTutorSessionMilestones(learnerProfileId: string): Pro
  * Feeds the current-plan-week helper and the dashboard week tracker.
  */
 export async function listCompletedTutorSessionModuleTitles(learnerProfileId: string): Promise<string[]> {
-  if (mode() === "memory") {
-    const titles = Array.from(memorySessions.values())
-      .filter(
-        (session) =>
-          session.learnerProfileId === learnerProfileId &&
-          session.status === "completed" &&
-          Boolean(session.completedAt),
-      )
-      .map((session) => session.moduleTitle);
-    return Array.from(new Set(titles));
-  }
-
-  const supabase = getSupabaseAdminClient();
-  const { data } = await supabase
-    .from("module_tutor_sessions")
-    .select("module_title,completed_at")
-    .eq("learner_profile_id", learnerProfileId)
-    .eq("status", "completed")
-    .not("completed_at", "is", null);
-
-  const rows = (data ?? []) as Array<{ module_title: string }>;
-  return Array.from(new Set(rows.map((row) => String(row.module_title))));
+  const rows = await listTutorSessionSummaryRowsCached(learnerProfileId);
+  const titles = rows
+    .filter((row) => row.status === "completed" && Boolean(row.completed_at))
+    .map((row) => String(row.module_title));
+  return Array.from(new Set(titles));
 }
 
 export function tutorSessionChecklistComplete(session: TutorSessionRecord) {

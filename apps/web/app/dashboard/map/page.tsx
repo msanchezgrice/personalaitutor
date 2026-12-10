@@ -1,20 +1,26 @@
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { RouteCareerMapEmpty, RouteCareerMapUnavailable, RouteCareerMapView } from "@/components/dashboard/route-career-map-view";
 import { loadLearnerCareerMap, loadProofStatuses } from "@/components/dashboard/route-data";
 import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 
 export default async function DashboardCareerMapPage() {
-  const state = await getDashboardServerState();
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfile = billingGate.accessAllowed ? billingGate.profile : null;
+  const gateProfileId = gateProfile?.id ?? null;
+  // Load server state, career map, live title counts, and proof statuses in one
+  // parallel round (proof statuses also share the per-request cache with course).
+  const [state, mapResult, , preloadedStatuses] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    loadLearnerCareerMap(gateProfileId),
+    ensureLiveTitleCounts(),
+    gateProfileId
+      ? loadProofStatuses({ learnerProfileId: gateProfileId, published: Boolean(gateProfile?.published) })
+      : Promise.resolve(null),
+  ]);
   const user = state.user;
-  const learnerProfileId = user?.id ?? null;
-  // The map's role cards show posting counts: load the latest stored counts first (never throws).
-  const [mapResult] = await Promise.all([loadLearnerCareerMap(learnerProfileId), ensureLiveTitleCounts()]);
-  const statuses =
-    mapResult.status === "ok" && learnerProfileId
-      ? await loadProofStatuses({ learnerProfileId, published: Boolean(user?.published) })
-      : null;
+  const statuses = mapResult.status === "ok" && gateProfileId ? preloadedStatuses : null;
 
   return (
     <DashboardShell

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { ProofPieceStatus, ProofSite } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -87,7 +88,7 @@ export function resetProofSiteStateForTests(): void {
   memorySites.clear();
 }
 
-export async function getProofSite(learnerProfileId: string): Promise<ProofSite | null> {
+const getProofSiteCached = cache(async (learnerProfileId: string): Promise<ProofSite | null> => {
   if (!learnerProfileId) return null;
   if (mode() === "memory") {
     const found = memorySites.get(learnerProfileId);
@@ -104,6 +105,10 @@ export async function getProofSite(learnerProfileId: string): Promise<ProofSite 
     throw new Error(`PROOF_SITE_READ_FAILED:${error.message}`);
   }
   return data ? fromRow(data as ProofSiteRow) : null;
+});
+
+export async function getProofSite(learnerProfileId: string): Promise<ProofSite | null> {
+  return getProofSiteCached(learnerProfileId);
 }
 
 export async function upsertProofSite(input: Omit<ProofSite, "createdAt" | "updatedAt">): Promise<ProofSite> {

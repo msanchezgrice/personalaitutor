@@ -45,6 +45,17 @@ const config: NextConfig = {
   typedRoutes: true,
   outputFileTracingRoot: repoRoot,
   poweredByHeader: false,
+  // Browser-only Next.js Client Router Cache (never shared/CDN): keep recently
+  // visited dynamic dashboard pages instant on back/tab switches instead of
+  // flashing DashboardSkeleton on every revisit. After a real mutation the
+  // next dashboard navigation is a full page load (DashboardNavLink), which
+  // drops this cache; sign-out performs a full reload.
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   // Résumé parsing (app/api/career-map/extract). unpdf loads its bundled pdf.js
   // through a dynamic self-import and mammoth is CommonJS with its own zip and
   // XML deps; both are required from node_modules at runtime instead of bundled.

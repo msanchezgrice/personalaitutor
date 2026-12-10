@@ -75,7 +75,10 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const [profile, project] = await Promise.all([runtimeFindUserById(userId), runtimeFindProjectById(parsed.data.projectId)]);
+  const [profile, project] = await Promise.all([
+    access.billing?.profile ? Promise.resolve(access.billing.profile) : runtimeFindUserById(userId),
+    runtimeFindProjectById(parsed.data.projectId),
+  ]);
   if (!profile) {
     return jsonError("USER_NOT_FOUND", "Profile was not found", 404);
   }

@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       userId,
       maxStories: parsed.data.maxStories,
       preferFresh: parsed.data.preferFresh,
+      billing: access.billing,
       seed: seed
         ? {
             name: seed.name,

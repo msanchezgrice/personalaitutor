@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { resolveLearnerRoleLabel, type VoiceModelSample } from "@aitutor/shared";
 import { DashboardShell } from "@/components/dashboard-runtime-shell";
 import { VoiceModelStudio } from "@/components/proof/voice-model-studio";
-import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
+import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
 import { loadVoiceModelPrefill } from "@/lib/voice-model/prefill";
 import { listVoiceModelSamples, listVoiceModelsForProfile } from "@/lib/voice-model/store";
 
@@ -13,17 +14,30 @@ export const metadata: Metadata = {
 
 /** Proof Studio: the learner's voice model (tuned in context on their own writing). */
 export default async function DashboardProofModelPage() {
-  const state = await getDashboardServerState();
+  const billingGate = await getDashboardBillingGateState();
+  const gateProfileId = billingGate.accessAllowed ? billingGate.profile?.id ?? null : null;
+
+  const modelDataPromise = gateProfileId
+    ? (async () => {
+        const models = await listVoiceModelsForProfile(gateProfileId);
+        const [sampleLists, prefill] = await Promise.all([
+          Promise.all(models.map((model) => listVoiceModelSamples(model.id))),
+          models.length === 0 ? loadVoiceModelPrefill(gateProfileId) : Promise.resolve(null),
+        ]);
+        const initialSamples: Record<string, VoiceModelSample[]> = {};
+        models.forEach((model, index) => {
+          initialSamples[model.id] = sampleLists[index] ?? [];
+        });
+        return { models, initialSamples, prefill };
+      })()
+    : Promise.resolve({ models: [], initialSamples: {} as Record<string, VoiceModelSample[]>, prefill: null });
+
+  const [state, { models, initialSamples, prefill }] = await Promise.all([
+    getDashboardServerState({ summaryScope: "lean" }),
+    modelDataPromise,
+  ]);
   const user = state.user;
   const learnerProfileId = user?.id ?? null;
-
-  const models = learnerProfileId ? await listVoiceModelsForProfile(learnerProfileId) : [];
-  const sampleLists = await Promise.all(models.map((model) => listVoiceModelSamples(model.id)));
-  const initialSamples: Record<string, VoiceModelSample[]> = {};
-  models.forEach((model, index) => {
-    initialSamples[model.id] = sampleLists[index] ?? [];
-  });
-  const prefill = learnerProfileId && models.length === 0 ? await loadVoiceModelPrefill(learnerProfileId) : null;
 
   return (
     <DashboardShell
@@ -47,9 +61,9 @@ export default async function DashboardProofModelPage() {
     >
       <div className="rm" style={{ minHeight: 0, background: "transparent" }}>
         <p style={{ margin: 0, padding: "16px clamp(16px, 3vw, 32px) 0", maxWidth: 1040, marginInline: "auto" }}>
-          <a href="/dashboard/proof">← Proof Studio</a>
+          <Link href="/dashboard/proof" prefetch={false}>← Proof Studio</Link>
           {" · "}
-          <a href="/dashboard/proof/lab">Fine-tune a real model in the model lab</a>
+          <Link href="/dashboard/proof/lab" prefetch={false}>Fine-tune a real model in the model lab</Link>
         </p>
         {learnerProfileId ? (
           <VoiceModelStudio

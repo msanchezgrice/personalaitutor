@@ -4,13 +4,16 @@ import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { buildDashboardRuntimeBootstrap, getDashboardServerState } from "@/app/dashboard/_lib";
 
 export default async function DashboardProfilePage() {
-  const state = await getDashboardServerState();
+  const state = await getDashboardServerState({ summaryScope: "lean" });
   const user = state.user;
   const displayName = user?.name?.trim() || state.seed?.name?.trim() || "New Learner";
   const displayHeadline = resolveLearnerRoleLabel({ headline: user?.headline, careerPathId: user?.careerPathId });
   const displayBio = user?.bio?.trim() || "Building practical AI workflows and sharing public proof of execution.";
   const linkedInUrl = user?.socialLinks?.linkedin?.trim() || "";
   const avatarUrl = user?.avatarUrl?.trim() || state.seed?.avatarUrl?.trim() || "/assets/avatar.png";
+  const isUploadedAvatar = avatarUrl.startsWith("data:image/");
+  const avatarInputDefaultValue = avatarUrl.startsWith("/assets/") || isUploadedAvatar ? "" : avatarUrl;
+  const avatarInputPlaceholder = isUploadedAvatar ? "Uploaded image saved." : "https://...";
   const privatePreviewUrl = user?.handle ? `/u/${user.handle}/` : "/dashboard/profile";
   const publicProfileUrl = state.publicProfileUrl;
   const displayEmail = state.seed?.email?.trim() || "No email on file";
@@ -100,7 +103,7 @@ export default async function DashboardProfilePage() {
             </div>
           </div>
 
-          <form className="space-y-4">
+          <form className="space-y-4" data-profile-ssr-filled="1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Full Name</label>
@@ -150,8 +153,8 @@ export default async function DashboardProfilePage() {
                 id="profile-avatar-url"
                 type="url"
                 className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition"
-                defaultValue={avatarUrl.startsWith("/assets/") ? "" : avatarUrl}
-                placeholder="https://..."
+                defaultValue={avatarInputDefaultValue}
+                placeholder={avatarInputPlaceholder}
               />
             </div>
             <div className="pt-4 mt-4 border-t border-white/10 flex justify-end">
