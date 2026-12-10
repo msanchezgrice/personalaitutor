@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@aitutor/shared";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { aiDeadlineFor, callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
 import { resolveProofSiteAccess } from "@/lib/proof/site-access";
 import { revalidatePublicProfile } from "@/lib/proof/site-api";
 import { getPublishedSandboxApp, publishSandboxApp, reserveSandboxAiGeneration, unpublishSandboxApp, type SandboxAiBudget } from "@/lib/proof/sandbox-store";
@@ -150,7 +150,7 @@ function rateLimitMessage(budget: Extract<SandboxAiBudget, { ok: false }>): stri
     : `You've hit the hourly AI build limit. Try again in ${wait}, or keep refining with the built-in changes and the code editor.`;
 }
 
-async function create(input: GenerateInput, learnerProfileId: string): Promise<Response> {
+async function create(input: GenerateInput, learnerProfileId: string, deadlineAt: number): Promise<Response> {
   const remix = (notes: string) => {
     const app = remixSandboxFromPrompt({
       prompt: input.prompt,
@@ -178,9 +178,15 @@ async function create(input: GenerateInput, learnerProfileId: string): Promise<R
       raw = await callOpenAiResponses({
         prompt: buildSandboxGeneratePrompt(input, attempt > 0 ? issues : undefined),
         model: resolveOpenAiModel(),
+        tier: "everyday",
+        feature: "sandbox-generate",
         temperature: attempt > 0 ? 0.3 : 0.6,
         textFormat: { type: "json_object" },
         maxOutputTokens: 9000,
+        // A whole app is a long answer: more time than the everyday default,
+        // and every attempt shares the request's deadline.
+        timeoutMs: 150_000,
+        deadlineAt,
       });
     } catch (error) {
       console.error("[proof-sandbox] generation failed", error instanceof Error ? error.message : error);
@@ -217,7 +223,7 @@ async function create(input: GenerateInput, learnerProfileId: string): Promise<R
   return remix("The generated code didn't pass the safety checks, so this is the closest starter retitled for your role.");
 }
 
-async function refine(input: GenerateInput, learnerProfileId: string): Promise<Response> {
+async function refine(input: GenerateInput, learnerProfileId: string, deadlineAt: number): Promise<Response> {
   const instruction = (input.instruction ?? "").slice(0, SANDBOX_REFINE_INSTRUCTION_MAX);
   const current = normalizeSandboxApp({
     templateId: input.templateId,
@@ -260,9 +266,15 @@ async function refine(input: GenerateInput, learnerProfileId: string): Promise<R
       raw = await callOpenAiResponses({
         prompt: buildSandboxRefinePrompt({ app: current, instruction, role: input.role }, attempt > 0 ? issues : undefined),
         model: resolveOpenAiModel(),
+        tier: "everyday",
+        feature: "sandbox-refine",
         temperature: attempt > 0 ? 0.2 : 0.4,
         textFormat: { type: "json_object" },
         maxOutputTokens: 16000,
+        // Up to 16,000 tokens back: more time than the everyday default,
+        // and every attempt shares the request's deadline.
+        timeoutMs: 240_000,
+        deadlineAt,
       });
     } catch (error) {
       console.error("[proof-sandbox] refine failed", error instanceof Error ? error.message : error);
@@ -324,7 +336,12 @@ export async function GET(req: NextRequest) {
   }
 }
 
+/** Vercel's default, stated so the model deadline below matches it. */
+export const maxDuration = 300;
+
 export async function POST(req: NextRequest) {
+  // Every model call in this request ends before the platform limit.
+  const deadlineAt = aiDeadlineFor(300);
   try {
     const access = await resolveProofSiteAccess(req);
     if (!access.ok) return access.response;
@@ -337,8 +354,8 @@ export async function POST(req: NextRequest) {
     }
     const input = parsed.data;
     const mode = input.mode ?? (input.instruction && input.currentHtml ? "refine" : "create");
-    if (mode === "refine") return refine(input, access.profile.id);
-    return create(input, access.profile.id);
+    if (mode === "refine") return refine(input, access.profile.id, deadlineAt);
+    return create(input, access.profile.id, deadlineAt);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN";
     return jsonError("SANDBOX_GENERATE_FAILED", "Unable to build your proof app right now.", 500, { reason: reason.slice(0, 300) });

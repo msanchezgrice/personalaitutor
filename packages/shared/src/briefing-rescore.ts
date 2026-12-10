@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callOpenAiResponses, resolveOpenAiModel } from "./openai-responses";
+import { callOpenAiResponses, callOpenAiResponsesDetailed, resolveOpenAiFastModel } from "./openai-responses";
 
 /**
  * Event-driven re-scoring (rebuild Phase 3.3): interpret today's landscape
@@ -69,6 +69,8 @@ export type RescorePlanWeekInput = {
 };
 
 export type BriefingRescoreInput = {
+  /** The request's deadline (epoch ms) for the model call; see aiDeadlineFor. */
+  deadlineAt?: number;
   briefing: RescoreBriefingInput;
   report: RescoreReportInput;
   careerPathName: string;
@@ -182,15 +184,26 @@ export async function generateBriefingRescore(
   input: BriefingRescoreInput,
   options: { callLlm?: typeof callOpenAiResponses } = {},
 ): Promise<{ rescore: BriefingRescore; model: string }> {
-  const model = resolveOpenAiModel();
+  const model = resolveOpenAiFastModel();
   const prompt = buildBriefingRescorePrompt(input);
-  const callLlm = options.callLlm ?? callOpenAiResponses;
+  // The model that answered: the fallback model when it was used.
+  let answeredBy = model;
+  const callLlm: typeof callOpenAiResponses =
+    options.callLlm ??
+    (async (args) => {
+      const result = await callOpenAiResponsesDetailed(args);
+      answeredBy = result.model;
+      return result.text;
+    });
 
   let raw: string;
   try {
     raw = await callLlm({
       prompt,
       model,
+      tier: "background",
+      feature: "briefing-rescore",
+      deadlineAt: input.deadlineAt,
       temperature: 0.2,
       textFormat: { type: "json_object" },
     });
@@ -205,5 +218,5 @@ export async function generateBriefingRescore(
     raw,
     input.report.gaps.map((gap) => gap.title),
   );
-  return { rescore, model };
+  return { rescore, model: answeredBy };
 }

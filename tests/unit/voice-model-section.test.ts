@@ -71,7 +71,9 @@ describe("ProfileVoiceModelSection", () => {
     expect(html).toContain("Exciting update coming soon! Season 4 arrives this Friday with new content.");
     expect(html).toContain("Squad up. Season 4 drops Friday.");
     expect(html).toContain("A saved run of the task above.");
-    expect(html).toContain("gpt-4.1-mini");
+    // The model card names no internal model id.
+    expect(html).toContain("A standard AI model");
+    expect(html).not.toContain("gpt-4.1-mini");
     expect(html).toContain(VOICE_MODEL_METHOD_LABEL);
     expect(html).toContain(`${VOICE_MODEL_MIN_SAMPLES} launch emails`);
     expect(html).toContain("Not fine-tuned");

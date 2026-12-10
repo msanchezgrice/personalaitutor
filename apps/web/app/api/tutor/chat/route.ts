@@ -5,7 +5,7 @@ import { getUserId } from "@/lib/api";
 import { requireBillingAccess } from "@/lib/billing-access";
 import { resolveModuleGuideForProfile } from "@/lib/artifact-generation";
 import { getLatestAssessmentReportForProfile } from "@/lib/anonymous-assessment";
-import { streamOpenAiResponses } from "@/lib/openai-responses";
+import { aiDeadlineFor, streamOpenAiResponses } from "@/lib/openai-responses";
 import { jsonError, runtimeFindProjectById, runtimeFindUserById } from "@/lib/runtime";
 import { buildTutorSessionPrompt, getTutorSessionForProject } from "@/lib/tutor-session";
 import { loadTutorLearnerContext } from "@/lib/tutor-chat/load-context";
@@ -55,6 +55,8 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  // The stream stops before the 60 s limit, so the learner gets our own "stopped partway" message.
+  const deadlineAt = aiDeadlineFor(60);
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     return jsonError("INVALID_BODY", "Invalid chat message", 400, { issues: parsed.error.issues });
@@ -146,7 +148,10 @@ export async function POST(req: NextRequest) {
     prompt,
     // Coaching modes (interview questions, rewrites, drills) read better with a little more range.
     temperature: coachingMode ? 0.4 : activeSession ? 0.3 : 0.2,
+    tier: "everyday",
+    feature: "tutor-chat",
     signal: upstream.signal,
+    deadlineAt,
   });
 
   // Wait for the first words, so a provider failure is still a normal JSON error with a status code.

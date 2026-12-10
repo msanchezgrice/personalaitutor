@@ -324,6 +324,7 @@ describe("POST /api/proof/sandbox-generate", () => {
     }));
     vi.doMock("@/lib/proof/site-api", () => ({ revalidatePublicProfile: async () => undefined }));
     vi.doMock("@/lib/openai-responses", () => ({
+      aiDeadlineFor: (seconds: number) => Date.now() + seconds * 1000 - 9000,
       resolveOpenAiModel: () => "test-model",
       callOpenAiResponses: async (input: { prompt: string }) => {
         if (!options.llm) throw new Error("OPENAI_API_KEY_MISSING");

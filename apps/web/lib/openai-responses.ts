@@ -9,19 +9,29 @@ import "server-only";
  * Next.js and preserves the existing import path — all web LLM callers keep
  * importing from `@/lib/openai-responses`.
  *
- * Failure contract (no silent fallbacks):
+ * Model ids come from the tier helpers only (writing, everyday, background).
+ *
+ * Failure contract:
  * - `OPENAI_API_KEY_MISSING` when the key is absent.
- * - `OPENAI_RESPONSE_FAILED:<status>:<detail>` on HTTP errors.
+ * - `OPENAI_RESPONSE_FAILED:<status|timeout|network>:<detail>` on failures.
  * - `OPENAI_EMPTY_RESPONSE` when no output text is returned.
  */
 
 export {
+  AI_DEADLINE_MARGIN_MS,
+  aiDeadlineFor,
   callOpenAiResponses,
+  callOpenAiResponsesDetailed,
   extractOpenAiOutputText,
   parseOpenAiStreamBuffer,
+  resolveOpenAiFastModel,
   resolveOpenAiModel,
+  resolveOpenAiModelForTier,
   resolveOpenAiWritingModel,
   streamOpenAiResponses,
+  type OpenAiCallInput,
+  type OpenAiCallResult,
+  type OpenAiModelTier,
   type OpenAiResponsesPayload,
   type OpenAiStreamEvent,
 } from "@aitutor/shared";

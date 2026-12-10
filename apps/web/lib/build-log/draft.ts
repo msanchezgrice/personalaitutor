@@ -141,6 +141,8 @@ export async function draftBuildLogPost(input: {
   notes: string;
   title?: string | null;
   context?: BuildLogDraftContext;
+  /** The request's deadline (epoch ms) for both prompts; see aiDeadlineFor. */
+  deadlineAt?: number;
 }): Promise<{ draft: BuildLogDraft; model: string }> {
   const notes = input.notes.trim();
   if (notes.length < BUILD_LOG_NOTES_MIN_CHARS) throw new Error("BUILD_LOG_NOTES_TOO_SHORT");
@@ -154,6 +156,9 @@ export async function draftBuildLogPost(input: {
       raw = await callOpenAiResponses({
         prompt: buildBuildLogDraftPrompt({ notes, title: input.title, context: input.context, strict }),
         model,
+        tier: "everyday",
+        feature: "build-log-draft",
+        deadlineAt: input.deadlineAt,
         temperature: strict ? 0.2 : 0.4,
         textFormat: { type: "json_object" },
         maxOutputTokens: 1800,

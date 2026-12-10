@@ -152,6 +152,24 @@ describe("briefing news service", () => {
     expect(second.id).toBe(first.id);
   });
 
+  test("daily_briefings.model stores the model that wrote the summaries, not a setting", async () => {
+    const now = new Date("2026-07-08T10:00:00Z");
+    const summarized = await getOrGenerateDailyBriefing({
+      careerPathId: "marketing-seo",
+      now,
+      build: async () => fixtureBriefing({ summaryModel: "fallback-model" }),
+    });
+    expect(summarized.model).toBe("fallback-model");
+
+    // No summary rewritten (feed text passed through): no model.
+    const passthrough = await getOrGenerateDailyBriefing({
+      careerPathId: "data-analytics",
+      now,
+      build: async () => fixtureBriefing({ careerPathId: "data-analytics", summaryModel: null }),
+    });
+    expect(passthrough.model).toBeNull();
+  });
+
   test("briefingToNewsStories maps top story + quick hits with real URLs only", () => {
     const stories = briefingToNewsStories(fixtureBriefing(), 5);
     expect(stories).toHaveLength(3);

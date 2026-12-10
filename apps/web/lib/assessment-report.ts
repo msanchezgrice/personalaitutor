@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { CAREER_PATHS, canonicalModuleTitle, getCareerPath } from "@aitutor/shared";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponsesDetailed, resolveOpenAiModel } from "@/lib/openai-responses";
 
 /**
  * LLM-generated skill-gap report anchored on a persistent 0-100 AI-readiness
@@ -250,13 +250,19 @@ export async function generateAssessmentReport(input: AssessmentReportInput): Pr
   const prompt = buildAssessmentReportPrompt(input);
 
   let raw: string;
+  // The model that answered (the fallback model when it was used).
+  let answeredBy = model;
   try {
-    raw = await callOpenAiResponses({
+    const result = await callOpenAiResponsesDetailed({
       prompt,
       model,
+      tier: "everyday",
+      feature: "assessment-report",
       temperature: 0.4,
       textFormat: { type: "json_object" },
     });
+    raw = result.text;
+    answeredBy = result.model;
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {
       throw new Error("OPENAI_CONFIG_MISSING");
@@ -265,5 +271,5 @@ export async function generateAssessmentReport(input: AssessmentReportInput): Pr
   }
 
   const report = parseAssessmentReport(raw);
-  return { report, model };
+  return { report, model: answeredBy };
 }

@@ -10,7 +10,7 @@ import {
   type BriefingStory,
   type DailyBriefing,
 } from "@aitutor/daily-content";
-import { resolveOpenAiModel } from "@aitutor/shared";
+import { resolveOpenAiFastModel } from "@aitutor/shared";
 import {
   getDailyBriefing,
   getLatestDailyBriefing,
@@ -55,12 +55,20 @@ export function resolveBriefingPathId(candidates: Array<string | null | undefine
 
 type BriefingBuildFn = (careerPathId: string, now: Date) => Promise<DailyBriefing>;
 
-function defaultBriefingBuild(): BriefingBuildFn {
-  return (careerPathId: string, at: Date) => buildBriefing({ careerPathId, now: at });
+/** `deadlineAt` (epoch ms): past it, stories keep the feed text instead of a summary. */
+function defaultBriefingBuild(deadlineAt?: number): BriefingBuildFn {
+  return (careerPathId: string, at: Date) => buildBriefing({ careerPathId, now: at, deadlineAt });
 }
 
-function briefingModel(): string | null {
-  return process.env.OPENAI_API_KEY?.trim() ? resolveOpenAiModel() : null;
+/**
+ * The model that wrote the briefing's summaries (daily_briefings.model), as
+ * the engine recorded it. Null when no summary was rewritten: the stories
+ * are the feeds' own text. Briefings built before the engine recorded it
+ * fall back to the background model when a key is set.
+ */
+function briefingModel(briefing: DailyBriefing): string | null {
+  if (briefing.summaryModel !== undefined) return briefing.summaryModel;
+  return process.env.OPENAI_API_KEY?.trim() ? resolveOpenAiFastModel() : null;
 }
 
 export async function getOrGenerateDailyBriefing(input: {
@@ -68,6 +76,8 @@ export async function getOrGenerateDailyBriefing(input: {
   now?: Date;
   /** Injectable for tests; defaults to the real engine (network fetch). */
   build?: BriefingBuildFn;
+  /** The request's deadline (epoch ms) for the summary calls; see aiDeadlineFor. */
+  deadlineAt?: number;
 }): Promise<DailyBriefingRecord> {
   const now = input.now ?? new Date();
   const briefingDate = todayBriefingDate(now);
@@ -75,14 +85,14 @@ export async function getOrGenerateDailyBriefing(input: {
   const cached = await getDailyBriefing({ careerPathId: input.careerPathId, briefingDate });
   if (cached) return cached;
 
-  const build = input.build ?? defaultBriefingBuild();
+  const build = input.build ?? defaultBriefingBuild(input.deadlineAt);
   const briefing = await build(input.careerPathId, now);
 
   return persistDailyBriefing({
     careerPathId: input.careerPathId,
     briefingDate,
     briefing,
-    model: briefingModel(),
+    model: briefingModel(briefing),
   });
 }
 
@@ -131,7 +141,7 @@ function triggerBackgroundBriefingRefresh(input: {
         careerPathId: input.careerPathId,
         briefingDate: input.briefingDate,
         briefing,
-        model: briefingModel(),
+        model: briefingModel(briefing),
       });
     } catch (error) {
       // Background refresh is best-effort: the caller already served the
@@ -179,7 +189,7 @@ export async function resolveServableDailyBriefing(input: {
     careerPathId: input.careerPathId,
     briefingDate,
     briefing,
-    model: briefingModel(),
+    model: briefingModel(briefing),
   });
   return { record, isToday: true };
 }
@@ -197,6 +207,8 @@ export async function refreshAllDailyBriefings(options: {
   listMapTitleIds?: () => Promise<string[]>;
   /** Injectable for tests; defaults to the real engine (one fetch pass). */
   buildMany?: typeof buildBriefingsForPaths;
+  /** The request's deadline (epoch ms) for the summary calls; see aiDeadlineFor. */
+  deadlineAt?: number;
 } = {}): Promise<{
   refreshed: string[];
   failures: Array<{ careerPathId: string; error: string }>;
@@ -221,7 +233,7 @@ export async function refreshAllDailyBriefings(options: {
   }
 
   const buildMany = options.buildMany ?? buildBriefingsForPaths;
-  const { briefings, failures, stats } = await buildMany([...pathIds, ...fieldKeys], { now });
+  const { briefings, failures, stats } = await buildMany([...pathIds, ...fieldKeys], { now, deadlineAt: options.deadlineAt });
 
   const refreshed: string[] = [];
   const persistFailures: Array<{ careerPathId: string; error: string }> = [];
@@ -231,7 +243,7 @@ export async function refreshAllDailyBriefings(options: {
         careerPathId: briefing.careerPathId,
         briefingDate,
         briefing,
-        model: process.env.OPENAI_API_KEY?.trim() ? resolveOpenAiModel() : null,
+        model: briefingModel(briefing),
       });
       refreshed.push(briefing.careerPathId);
     } catch (error) {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { callOpenAiResponses } from "@aitutor/shared";
+import { callOpenAiResponses, callOpenAiResponsesDetailed, resolveOpenAiFastModel } from "@aitutor/shared";
 import { allFeeds, feedsForField, type FeedSource } from "./feeds";
 import { matchPhrases } from "./phrases";
 import { cleanFeedText, parseFeedXml } from "./rss";
@@ -386,6 +386,13 @@ export type SummarizeOptions = {
   log?: (message: string) => void;
   /** Injectable for tests; defaults to the shared Responses client. */
   callLlm?: typeof callOpenAiResponses;
+  /** Called with the model that wrote each rewrite that was kept. */
+  onModelUsed?: (model: string) => void;
+  /**
+   * The request's deadline (epoch ms). Past it, no summary is attempted and
+   * the feed text is kept, so the briefing still finishes in time.
+   */
+  deadlineAt?: number;
 };
 
 /**
@@ -403,42 +410,69 @@ export async function summarizeGrounded<T extends FeedItem>(items: T[], options:
     return items.map((item) => ({ ...item }));
   }
 
-  const callLlm = options.callLlm ?? callOpenAiResponses;
-  const model = options.model ?? "gpt-4.1-mini";
+  const model = options.model ?? resolveOpenAiFastModel();
 
   return Promise.all(
-    items.map(async (item) => {
-      const next = { ...item };
-      try {
-        const prompt = [
-          GROUNDED_EDITOR_SYSTEM_PROMPT,
-          "",
-          JSON.stringify({ title: item.title, summary: item.summary, url: item.url }),
-        ].join("\n");
-        const raw = await callLlm({
-          prompt,
-          model,
-          temperature: 0,
-          maxOutputTokens: 300,
-          textFormat: { type: "json_object" },
-        });
-        const data = JSON.parse(raw) as { headline?: string; summary?: string; url?: string };
-        // GUARD: never let the model change the URL. If it did, discard the
-        // rewrite and fall back to the real feed text for this item.
-        if ((data.url ?? "").trim() === item.url) {
-          next.title = (data.headline ?? item.title).trim() || item.title;
-          next.summary = (data.summary ?? item.summary).trim() || item.summary;
-        } else {
-          log(`summary URL drift on '${item.title.slice(0, 60)}' -> keeping original feed text`);
-        }
-      } catch (error) {
-        log(
-          `summarize failed for '${item.title.slice(0, 60)}' (${error instanceof Error ? error.message : error}) -> keeping original feed text`,
-        );
-      }
-      return next;
-    }),
+    items.map((item) =>
+      summarizeOne(item, { model, log, callLlm: options.callLlm, onModelUsed: options.onModelUsed, deadlineAt: options.deadlineAt }),
+    ),
   );
+}
+
+async function summarizeOne<T extends FeedItem>(
+  item: T,
+  options: {
+    model: string;
+    log: (message: string) => void;
+    callLlm?: typeof callOpenAiResponses;
+    onModelUsed?: (model: string) => void;
+    deadlineAt?: number;
+  },
+): Promise<T> {
+  const { model, log } = options;
+  // The model that answered this item (the fallback model when it was used).
+  let answeredBy = model;
+  const callLlm: typeof callOpenAiResponses =
+    options.callLlm ??
+    (async (args) => {
+      const result = await callOpenAiResponsesDetailed(args);
+      answeredBy = result.model;
+      return result.text;
+    });
+
+  const next = { ...item };
+  try {
+    const prompt = [
+      GROUNDED_EDITOR_SYSTEM_PROMPT,
+      "",
+      JSON.stringify({ title: item.title, summary: item.summary, url: item.url }),
+    ].join("\n");
+    const raw = await callLlm({
+      prompt,
+      model,
+      tier: "background",
+      feature: "news-summary",
+      deadlineAt: options.deadlineAt,
+      temperature: 0,
+      maxOutputTokens: 300,
+      textFormat: { type: "json_object" },
+    });
+    const data = JSON.parse(raw) as { headline?: string; summary?: string; url?: string };
+    // GUARD: never let the model change the URL. If it did, discard the
+    // rewrite and fall back to the real feed text for this item.
+    if ((data.url ?? "").trim() === item.url) {
+      next.title = (data.headline ?? item.title).trim() || item.title;
+      next.summary = (data.summary ?? item.summary).trim() || item.summary;
+      options.onModelUsed?.(answeredBy);
+    } else {
+      log(`summary URL drift on '${item.title.slice(0, 60)}' -> keeping original feed text`);
+    }
+  } catch (error) {
+    log(
+      `summarize failed for '${item.title.slice(0, 60)}' (${error instanceof Error ? error.message : error}) -> keeping original feed text`,
+    );
+  }
+  return next;
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -531,6 +565,8 @@ export type ComposeOptions = {
   maxQuickHits?: number;
   summarize?: (items: RankedFeedItem[]) => Promise<RankedFeedItem[]>;
   log?: (message: string) => void;
+  /** Deadline (epoch ms) for the summary calls; see SummarizeOptions. */
+  deadlineAt?: number;
 };
 
 /**
@@ -558,7 +594,19 @@ export async function composeBriefing(options: ComposeOptions): Promise<DailyBri
 
   const storyTarget = 1 + maxQuickHits;
   const renderable = ranked.slice(0, storyTarget);
-  const summarizer = options.summarize ?? ((items: RankedFeedItem[]) => summarizeGrounded(items, { log }));
+  // The model that wrote the kept rewrites; null when none was kept (no key,
+  // every call failed, or an injected summarizer).
+  let summaryModel: string | null = null;
+  const summarizer =
+    options.summarize ??
+    ((items: RankedFeedItem[]) =>
+      summarizeGrounded(items, {
+        log,
+        deadlineAt: options.deadlineAt,
+        onModelUsed: (model) => {
+          summaryModel ??= model;
+        },
+      }));
   const summarized = await summarizer(renderable);
 
   const top = summarized[0] ?? null;
@@ -585,6 +633,7 @@ export async function composeBriefing(options: ComposeOptions): Promise<DailyBri
     categoryKind: options.category.kind,
     storyTarget,
     matchedStoryCount: ranked.length,
+    summaryModel,
   };
 
   // Build the sources list from the rendered items (top + quick hits).
@@ -611,6 +660,8 @@ export type BuildBriefingOptions = {
   feeds?: FeedSource[];
   fetchImpl?: typeof fetch;
   log?: (message: string) => void;
+  /** Deadline (epoch ms) for the summary calls; see SummarizeOptions. */
+  deadlineAt?: number;
 };
 
 /**
@@ -651,6 +702,7 @@ export async function buildBriefing(options: BuildBriefingOptions): Promise<Dail
     dayOfWeek: options.dayOfWeek,
     maxQuickHits: options.maxQuickHits,
     log: options.log,
+    deadlineAt: options.deadlineAt,
   });
 }
 
@@ -694,6 +746,7 @@ export async function buildBriefingsForPaths(
           dayOfWeek: options.dayOfWeek,
           maxQuickHits: options.maxQuickHits,
           log: options.log,
+          deadlineAt: options.deadlineAt,
         }),
       );
     } catch (error) {

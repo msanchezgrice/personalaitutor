@@ -100,4 +100,39 @@ describe("grounded summarization", () => {
     });
     expect(out[0].title).toBe("Real feed title");
   });
+
+  test("reports the model that wrote each kept rewrite (the fallback model when it answered)", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    const previousFallback = process.env.OPENAI_FALLBACK_MODEL;
+    process.env.OPENAI_FALLBACK_MODEL = "fallback-model";
+    const { openAiClientTiming } = await import("@aitutor/shared");
+    const originalSleep = openAiClientTiming.sleep;
+    openAiClientTiming.sleep = async () => undefined;
+    const originalFetch = globalThis.fetch;
+    const log = console.log;
+    console.log = () => undefined;
+    const sentModels: string[] = [];
+    globalThis.fetch = (async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { model: string };
+      sentModels.push(body.model);
+      if (body.model !== "fallback-model") return new Response("down", { status: 503 });
+      return new Response(
+        JSON.stringify({ output_text: JSON.stringify({ headline: "H", summary: "S", url: "https://real.example.com/story" }) }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    try {
+      const used: string[] = [];
+      const out = await summarizeGrounded([feedItem()], { model: "primary-model", onModelUsed: (model) => used.push(model) });
+      expect(out[0].title).toBe("H");
+      expect(used).toEqual(["fallback-model"]);
+      expect(sentModels).toEqual(["primary-model", "primary-model", "fallback-model"]);
+    } finally {
+      globalThis.fetch = originalFetch;
+      console.log = log;
+      openAiClientTiming.sleep = originalSleep;
+      if (previousFallback === undefined) delete process.env.OPENAI_FALLBACK_MODEL;
+      else process.env.OPENAI_FALLBACK_MODEL = previousFallback;
+    }
+  });
 });

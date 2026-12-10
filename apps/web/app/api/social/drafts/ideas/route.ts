@@ -4,12 +4,18 @@ import { NextRequest } from "next/server";
 import { getAuthSeed } from "@/lib/auth";
 import { getUserId } from "@/lib/api";
 import { billingSeedFromAuthSeed, requireBillingAccess } from "@/lib/billing-access";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 
 const schema = z.object({
   projectId: z.string().optional().nullable(),
 });
 
+/** Vercel's default, stated so the model deadline below matches it. */
+export const maxDuration = 300;
+
 export async function POST(req: NextRequest) {
+  // Both idea prompts end before the 300 s limit.
+  const deadlineAt = aiDeadlineFor(300);
   try {
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
@@ -41,6 +47,7 @@ export async function POST(req: NextRequest) {
             email: seed.email ?? null,
           }
         : undefined,
+      deadlineAt,
     });
 
     if (!result.ok) {

@@ -19,7 +19,7 @@ import { RESUME_UPDATER_MAX_OUTPUT_TOKENS, buildResumeUpdaterPrompt } from "./pr
 
 export const RESUME_UPDATER_INVALID_OUTPUT = "RESUME_UPDATER_INVALID_OUTPUT";
 
-async function callModel(prompt: string, model: string, temperature: number): Promise<string> {
+async function callModel(prompt: string, model: string, temperature: number, deadlineAt: number): Promise<string> {
   try {
     return await callOpenAiResponses({
       prompt,
@@ -27,6 +27,9 @@ async function callModel(prompt: string, model: string, temperature: number): Pr
       temperature,
       textFormat: { type: "json_object" },
       maxOutputTokens: RESUME_UPDATER_MAX_OUTPUT_TOKENS,
+      // The route's limit is 60 s: 25 s per attempt, 50 s for everything (both prompts and retries).
+      timeoutMs: 25_000,
+      deadlineAt,
     });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) throw new Error("OPENAI_CONFIG_MISSING");
@@ -39,10 +42,11 @@ export async function generateResumeUpdate(input: {
   families: readonly CareerRoleFamily[];
 }): Promise<{ rows: ResumeUpdaterRow[]; model: string; dropped: number }> {
   const model = resolveOpenAiWritingModel();
-  const first = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt(input), model, 0.2), input);
+  const deadlineAt = Date.now() + 50_000;
+  const first = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt(input), model, 0.2, deadlineAt), input);
   if (first.ok) return { rows: first.rows, model, dropped: first.dropped };
 
-  const second = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt({ ...input, problems: first.problems }), model, 0.1), input);
+  const second = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt({ ...input, problems: first.problems }), model, 0.1, deadlineAt), input);
   if (second.ok) return { rows: second.rows, model, dropped: second.dropped };
 
   // Problems are fixed strings (no quotes from the lines), so they are safe to log.

@@ -158,11 +158,14 @@ function mapProviderError(error: unknown): never {
   throw error instanceof Error ? error : new Error(reason);
 }
 
-async function callForText(prompt: string, model: string): Promise<string> {
+async function callForText(prompt: string, model: string, deadlineAt?: number): Promise<string> {
   try {
     return await callOpenAiResponses({
       prompt,
       model,
+      tier: "everyday",
+      feature: "voice-model-run",
+      deadlineAt,
       temperature: 0.7,
       maxOutputTokens: VOICE_MODEL_RUN_MAX_OUTPUT_TOKENS,
     });
@@ -184,6 +187,8 @@ export async function runVoiceComparison(input: {
   model: Pick<VoiceModel, "purpose" | "sampleType" | "styleProfile" | "baseModel">;
   samples: Array<{ content: string }>;
   prompt: string;
+  /** The request's deadline (epoch ms) for every call here; see aiDeadlineFor. */
+  deadlineAt?: number;
 }): Promise<VoiceComparison> {
   const profile = input.model.styleProfile;
   if (!profile) throw new Error("VOICE_MODEL_NOT_TUNED");
@@ -205,15 +210,15 @@ export async function runVoiceComparison(input: {
     buildTunedRunPrompt({ purpose, sampleType: input.model.sampleType, profile, samples, task, strict });
 
   const [baseRaw, tunedRaw] = await Promise.all([
-    callForText(buildBaseRunPrompt({ purpose, task }), model),
-    callForText(tunedPrompt(false), model),
+    callForText(buildBaseRunPrompt({ purpose, task }), model, input.deadlineAt),
+    callForText(tunedPrompt(false), model, input.deadlineAt),
   ]);
   const baseOutput = cleanRunOutput(baseRaw);
   let tunedOutput = cleanRunOutput(tunedRaw);
   if (baseOutput === null || tunedOutput === null) return refused();
 
   if (findCopiedSpan(tunedOutput, samples, RUN_COPY_SPAN_WORDS)) {
-    tunedOutput = cleanRunOutput(await callForText(tunedPrompt(true), model));
+    tunedOutput = cleanRunOutput(await callForText(tunedPrompt(true), model, input.deadlineAt));
     if (tunedOutput === null) return refused();
     if (findCopiedSpan(tunedOutput, samples, RUN_COPY_SPAN_WORDS)) {
       throw new Error("VOICE_MODEL_INVALID_OUTPUT:COPIED_SAMPLE");

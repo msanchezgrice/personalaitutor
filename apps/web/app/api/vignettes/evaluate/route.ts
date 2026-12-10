@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@aitutor/shared";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponses, resolveOpenAiFastModel } from "@/lib/openai-responses";
 import { getVignetteBySlug } from "@/lib/vignettes/catalog";
 import {
   VIGNETTE_RESPONSE_MAX_CHARS,
@@ -65,7 +65,9 @@ export async function POST(req: NextRequest) {
       try {
         const raw = await callOpenAiResponses({
           prompt: buildVignetteAiPrompt(vignette, response),
-          model: resolveOpenAiModel(),
+          model: resolveOpenAiFastModel(),
+          tier: "background",
+          feature: "vignette-grader",
           temperature: 0.1,
           textFormat: { type: "json_object" },
           maxOutputTokens: 1800,

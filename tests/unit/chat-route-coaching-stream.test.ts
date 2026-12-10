@@ -52,6 +52,7 @@ vi.mock("@/lib/tutor-chat/record", () => ({
   },
 }));
 vi.mock("@/lib/openai-responses", () => ({
+  aiDeadlineFor: (seconds: number) => Date.now() + seconds * 1000 - 9000,
   streamOpenAiResponses: (input: { prompt: string; temperature?: number }) => {
     state.prompts.push(input.prompt);
     state.temperatures.push(input.temperature);

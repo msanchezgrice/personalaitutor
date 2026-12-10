@@ -597,7 +597,7 @@ export async function generateTutorSessionReply(input: {
 }): Promise<string> {
   const prompt = buildTutorSessionPrompt(input);
   try {
-    return await callOpenAiResponses({ prompt, temperature: 0.3 });
+    return await callOpenAiResponses({ prompt, temperature: 0.3, tier: "everyday", feature: "tutor-session" });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {
       throw new Error("OPENAI_CONFIG_MISSING");

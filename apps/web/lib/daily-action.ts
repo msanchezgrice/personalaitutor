@@ -329,6 +329,8 @@ export async function runDailyRescoreForUser(input: {
     generateRescore?: typeof generateBriefingRescore;
     buildBriefing?: (careerPathId: string, now: Date) => Promise<DailyBriefing>;
   };
+  /** The request's deadline (epoch ms) for the briefing summaries and the re-score; see aiDeadlineFor. */
+  deadlineAt?: number;
 }): Promise<RunDailyRescoreResult> {
   const now = input.now ?? new Date();
   const actionDate = todayBriefingDate(now);
@@ -354,6 +356,7 @@ export async function runDailyRescoreForUser(input: {
       careerPathId,
       now,
       build: input.deps?.buildBriefing,
+      deadlineAt: input.deadlineAt,
     });
     const briefing = briefingRecord.briefing;
 
@@ -364,6 +367,7 @@ export async function runDailyRescoreForUser(input: {
 
     const generate = input.deps?.generateRescore ?? generateBriefingRescore;
     const { rescore, model } = await generate({
+      deadlineAt: input.deadlineAt,
       briefing: {
         date: briefing.date,
         careerPathName: briefing.careerPathName,

@@ -274,7 +274,12 @@ function annotate(error: unknown, model: string, attempts: number): Error {
   return Object.assign(wrapped, { model, attempts });
 }
 
-export async function draftProofSite(input: { map: CareerMap; profile: ProofSiteDraftProfile }): Promise<ProofSiteDraftResult> {
+export async function draftProofSite(input: {
+  map: CareerMap;
+  profile: ProofSiteDraftProfile;
+  /** The request's deadline (epoch ms) for every attempt; see aiDeadlineFor. */
+  deadlineAt?: number;
+}): Promise<ProofSiteDraftResult> {
   const model = resolveOpenAiWritingModel();
   const title = mapTitle(input.map);
   let lastIssue: string | undefined;
@@ -285,6 +290,9 @@ export async function draftProofSite(input: { map: CareerMap; profile: ProofSite
       raw = await callOpenAiResponses({
         prompt: buildProofSiteDraftPrompt({ ...input, strict: attempt > 0, lastIssue }),
         model,
+        tier: "writing",
+        feature: "proof-site-draft",
+        deadlineAt: input.deadlineAt,
         temperature: ATTEMPT_TEMPERATURES[attempt] ?? 0.1,
         textFormat: { type: "json_object" },
         maxOutputTokens: 1200,

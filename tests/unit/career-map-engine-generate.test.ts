@@ -505,11 +505,118 @@ describe("career map generation", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("upstream HTTP errors are not retried", async () => {
-    const fetchMock = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => "boom" }));
+  test("upstream HTTP errors do not trigger the stricter second prompt", async () => {
+    // The shared client retries a 5xx once with the same request; the career
+    // map itself does not spend its stricter second prompt on a provider error.
+    const { openAiClientTiming } = await import("@aitutor/shared");
+    const originalSleep = openAiClientTiming.sleep;
+    openAiClientTiming.sleep = async () => undefined;
+    try {
+      const fetchMock = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => "boom" }));
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT })).rejects.toThrow("OPENAI_RESPONSE_FAILED:500");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const prompts = fetchMock.mock.calls.map((call) => JSON.parse(String((call as unknown as [string, RequestInit])[1].body)).input);
+      expect(prompts[1]).toBe(prompts[0]);
+
+      // A 4xx is not retried at all.
+      const badRequest = vi.fn(async () => ({ ok: false, status: 400, json: async () => ({}), text: async () => "bad" }));
+      vi.stubGlobal("fetch", badRequest);
+      await expect(generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT })).rejects.toThrow("OPENAI_RESPONSE_FAILED:400");
+      expect(badRequest).toHaveBeenCalledTimes(1);
+    } finally {
+      openAiClientTiming.sleep = originalSleep;
+    }
+  });
+});
+
+describe("career map time budget", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    vi.stubEnv("OPENAI_MODEL", "test-model");
+    vi.stubEnv("OPENAI_FALLBACK_MODEL", "");
+    vi.stubEnv("OPENAI_TIMEOUT_MS", "");
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const thin = () => withTranslations([T1, { ...T2, evidence: "Invented line one" }, { ...T3, evidence: "Invented line two" }]);
+
+  /**
+   * Each fetch either answers after `delayMs` or never answers (until aborted).
+   * Returns the prompts sent, to tell the first prompt from the stricter second one.
+   */
+  function scriptedFetch(script: Array<{ delayMs: number; answer: object } | "hang">) {
+    const prompts: string[] = [];
+    const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+      prompts.push(JSON.parse(String(init.body)).input as string);
+      const step = script.shift() ?? "hang";
+      return new Promise((resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+        if (step !== "hang") setTimeout(() => resolve(okResponse(JSON.stringify(step.answer))), step.delayMs);
+      });
+    });
     vi.stubGlobal("fetch", fetchMock);
-    await expect(generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT })).rejects.toThrow("OPENAI_RESPONSE_FAILED:500");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    return { prompts, fetchMock };
+  }
+
+  async function runWithBudget(budgetMs: number) {
+    const { openAiClientTiming } = await import("@aitutor/shared");
+    const originalJitter = openAiClientTiming.jitterMs;
+    openAiClientTiming.jitterMs = () => 500;
+    const started = Date.now();
+    let outcome: { error?: unknown; value?: unknown } | null = null;
+    generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT, deadlineAt: started + budgetMs }).then(
+      (value) => (outcome = { value }),
+      (error) => (outcome = { error }),
+    );
+    try {
+      while (!outcome) await vi.advanceTimersByTimeAsync(250);
+    } finally {
+      openAiClientTiming.jitterMs = originalJitter;
+    }
+    return { outcome: outcome as { error?: unknown; value?: unknown }, elapsedMs: Date.now() - started };
+  }
+
+  test("a slow first answer and a hung second prompt stay inside the route's budget", async () => {
+    // First prompt answers (ungrounded) at 50 s; the stricter second prompt hangs.
+    const { prompts } = scriptedFetch([{ delayMs: 50_000, answer: thin() }, "hang", "hang"]);
+    const budgetMs = 111_000; // aiDeadlineFor(120)
+    const { outcome, elapsedMs } = await runWithBudget(budgetMs);
+    expect(String(outcome.error)).toContain("OPENAI_RESPONSE_FAILED:timeout");
+    expect(elapsedMs).toBeLessThanOrEqual(budgetMs);
+    // The second prompt ran once; its retry did not start with under 8 s left.
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).not.toBe(prompts[0]);
+  });
+
+  test("the second prompt never starts when the first used up the budget", async () => {
+    // First prompt: a 55 s timeout, then its retry answers (ungrounded) 48.5 s later, at 104 s.
+    const { prompts } = scriptedFetch(["hang", { delayMs: 48_500, answer: thin() }]);
+    const budgetMs = 111_000;
+    const { outcome, elapsedMs } = await runWithBudget(budgetMs);
+    expect(String(outcome.error)).toContain("OPENAI_RESPONSE_FAILED:timeout");
+    expect(elapsedMs).toBeLessThanOrEqual(budgetMs);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toBe(prompts[0]);
+  });
+
+  test("whatever the timing, both prompts together never pass the budget", async () => {
+    for (const firstDelay of [5_000, 30_000, 54_000, 70_000]) {
+      const script: Array<{ delayMs: number; answer: object } | "hang"> =
+        firstDelay < 55_000 ? [{ delayMs: firstDelay, answer: thin() }] : ["hang", { delayMs: firstDelay - 55_500, answer: thin() }];
+      scriptedFetch(script);
+      const { elapsedMs } = await runWithBudget(111_000);
+      expect(elapsedMs).toBeLessThanOrEqual(111_000);
+    }
   });
 });
 

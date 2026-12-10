@@ -135,6 +135,18 @@ Logging input and output tokens per call (the API returns them) should ship with
 
 If we want cover for an OpenAI outage, `gemini-4-hydrogen` for the chat tier and `gemini-3.5-flash-lite` for the background tier are the closest matches. It needs a `GEMINI_API_KEY` and a third adapter, and each prompt would need its own check. I would only do this after Step 1's fallback model shows how often OpenAI errors actually occur.
 
+## Settings added
+
+Step 1's plumbing is in the shared client (`packages/shared/src/openai-responses.ts`). With none of these set, every call runs on the same model as before.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `OPENAI_FAST_MODEL` | The everyday model (`OPENAI_MODEL`, else `gpt-4.1-mini`) | Model for the background tier: news summaries, daily re-score, vignette grader, Model Lab pair prep. |
+| `OPENAI_FALLBACK_MODEL` | Not set (no fallback) | One extra attempt on this model when the main model times out, returns a 5xx or a 404, or rejects a parameter. Not used for 429s or other 4xx errors. |
+| `OPENAI_TIMEOUT_MS` | Not set: 45 s per attempt for everyday and background calls, 90 s for writing calls | Per-attempt timeout for every call that does not set its own. Whole milliseconds from 1,000 to 600,000; anything else is ignored. |
+
+`OPENAI_MODEL` (default `gpt-4.1-mini`) and `OPENAI_WRITING_MODEL` (default `gpt-4.1`) are unchanged. Each call is retried once on a network error, a timeout, a 408, 409, 429 or 5xx, and every call logs one `[ai]` line with its tier, model, feature, time, tokens and outcome. Routes pass a deadline a few seconds before their function limit, so retries and second prompts stop in time.
+
 ## Decisions needed
 
 1. Go ahead with Step 1 on the three OpenAI tiers above?

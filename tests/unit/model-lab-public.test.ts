@@ -131,7 +131,9 @@ describe("public card", () => {
     const card = toModelLabPublicCard({ run, sampleType: "product briefs", pinnedCompares: [compare(run.id, "a", "2026-12-09T01:00:00.000Z")] })!;
     const html = renderToStaticMarkup(createElement(ModelLabPublicSectionView, { cards: [card], displayName: "Jordan Lee" }));
     expect(html).toContain('data-testid="profile-model-lab"');
-    expect(html).toContain("Qwen/Qwen3.5-9B");
+    // The card names the kind of model, not the internal id.
+    expect(html).toContain("A small open model");
+    expect(html).not.toContain("Qwen/Qwen3.5-9B");
     expect(html).toContain("9 of my product briefs");
     expect(html).toContain("2.46 → 1.23");
     expect(html).toContain("Tuned answer.");

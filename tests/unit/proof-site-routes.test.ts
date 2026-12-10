@@ -262,7 +262,10 @@ describe("POST /api/proof/site/draft", () => {
     const json = await response.json();
     expect(response.status).toBe(200);
     expect(json).toMatchObject({ draft, newTitle: "Go-to-Market Engineer", previousRole: "Senior Marketing Manager", careerMapId: "map-record-1" });
-    expect(mocks.draftProofSite).toHaveBeenCalledWith({ map: EXAMPLE_CAREER_MAP, profile: { name: "Pat Rivera" } });
+    // The route passes one deadline, before its 120 s limit, to every draft attempt.
+    expect(mocks.draftProofSite).toHaveBeenCalledWith({ map: EXAMPLE_CAREER_MAP, profile: { name: "Pat Rivera" }, deadlineAt: expect.any(Number) });
+    const { deadlineAt } = mocks.draftProofSite.mock.calls[0][0] as { deadlineAt: number };
+    expect(deadlineAt - Date.now()).toBeLessThanOrEqual(111_000);
     expect(await getProofSite(USER_ID)).toBeNull();
   });
 

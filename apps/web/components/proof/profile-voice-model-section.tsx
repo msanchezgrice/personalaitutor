@@ -1,4 +1,5 @@
 import React from "react";
+import { modelDisplayLabel } from "@/lib/model-display";
 import { VOICE_MODEL_METHOD_LABEL, type VoiceModelPublic } from "@aitutor/shared";
 import { formatVoiceModelDate, formatVoiceModelSamples } from "@/lib/voice-model/format";
 import { listPublishedVoiceModels } from "@/lib/voice-model/store";
@@ -56,7 +57,7 @@ function VoiceModelBlock({ model, handle, displayName }: { model: VoiceModelPubl
           <dl className={styles.cardList} aria-label={`Model card for ${model.name} by ${displayName}`}>
             <div className={styles.cardRow}>
               <dt className={styles.cardTerm}>Base model</dt>
-              <dd className={styles.cardValue}>{model.baseModel ?? "Not recorded"}</dd>
+              <dd className={styles.cardValue}>{modelDisplayLabel(model.baseModel)}</dd>
             </div>
             <div className={styles.cardRow}>
               <dt className={styles.cardTerm}>How it was tuned</dt>

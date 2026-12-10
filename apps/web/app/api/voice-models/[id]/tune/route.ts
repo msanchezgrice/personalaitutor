@@ -4,6 +4,7 @@ import { resolveOwnedVoiceModel } from "@/lib/voice-model/access";
 import { runVoiceComparison, voiceModelFailureCode } from "@/lib/voice-model/run";
 import { listVoiceModelSamples, recordVoiceModelRun, saveVoiceModelTuning } from "@/lib/voice-model/store";
 import { tuneVoiceModel } from "@/lib/voice-model/tune";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 
 export const maxDuration = 120;
 
@@ -16,6 +17,8 @@ type Context = { params: Promise<{ id: string }> };
  * profile is still saved and the existing demo, if any, is kept.
  */
 export async function POST(req: NextRequest, context: Context) {
+  // Tuning and the first comparison share one deadline before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     const { id } = await context.params;
     const access = await resolveOwnedVoiceModel(req, id);
@@ -39,6 +42,7 @@ export async function POST(req: NextRequest, context: Context) {
         purpose: model.purpose,
         sampleType: model.sampleType,
         samples,
+        deadlineAt,
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "UNKNOWN";
@@ -57,6 +61,7 @@ export async function POST(req: NextRequest, context: Context) {
         model: { ...model, styleProfile: tuned.profile, baseModel: tuned.model },
         samples,
         prompt: demoPrompt,
+        deadlineAt,
       });
       if (comparison.refused) {
         demoMessage = "The first comparison was refused as off-topic. Test a task below and save it as your demo.";

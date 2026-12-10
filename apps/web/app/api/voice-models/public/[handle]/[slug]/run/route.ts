@@ -4,6 +4,7 @@ import { readJsonBody } from "@/lib/voice-model/access";
 import { findPublicVoiceModel, voiceModelOwnerHasBillingAccess } from "@/lib/voice-model/public";
 import { checkVoiceModelPublicRateLimit, hashVoiceModelRequestIp } from "@/lib/voice-model/rate-limit";
 import { runVoiceComparison, voiceModelFailureCode } from "@/lib/voice-model/run";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 import { runBodySchema } from "@/lib/voice-model/schemas";
 import {
   deleteVoiceModelRun,
@@ -39,6 +40,8 @@ async function forgetRun(id: string) {
  * rendered publicly.
  */
 export async function POST(req: NextRequest, context: Context) {
+  // Every model call in this run ends before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     const { handle, slug } = await context.params;
     const parsed = runBodySchema.safeParse(await readJsonBody(req));
@@ -90,7 +93,7 @@ export async function POST(req: NextRequest, context: Context) {
 
     try {
       const samples = await listVoiceModelSamples(model.id);
-      const comparison = await runVoiceComparison({ model, samples, prompt: parsed.data.prompt });
+      const comparison = await runVoiceComparison({ model, samples, prompt: parsed.data.prompt, deadlineAt });
       return jsonOk({ result: comparison.result, refused: comparison.refused });
     } catch (error) {
       await forgetRun(run.id);

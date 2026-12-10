@@ -1,3 +1,4 @@
+import React from "react";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { notFound } from "next/navigation";
