@@ -45,15 +45,14 @@ All five tools were run on the live server on 2026-12-10 under both protocol ver
 
 Package: `docs/mcp/job-titles-chatgpt-plugin.zip` (source in `docs/mcp/chatgpt-plugin/`). It holds `plugin.json`, `mcp.json` (one remote server, auth type `none`), the logo, one short usage skill, five positive and three negative test cases, and release notes.
 
+Status on 2026-12-10: the draft exists in the portal (version 1.0.0). The ZIP was accepted, metadata and the skill passed their checks, the domain is verified, and the MCP scan found all five tools with no findings. Test cases, negative test cases, country and release notes are read from the ZIP.
+
 Still needed from the owner:
 
-1. Developer identity check at platform.openai.com/settings/organization/general: under Verifications, press Start next to Individual (or Business). On 2026-12-10 the organisation showed "Verified", yet the upload still asked for a verified developer identity, and both Start buttons were still offered.
-2. Upload the ZIP (Upload new or existing plugin, pick the verified developer identity, Upload plugin).
-3. The portal shows a domain token. The address `https://www.myaiskilltutor.com/.well-known/openai-apps-challenge` is live (since 2026-12-10) and answers with whatever the Vercel production setting `OPENAI_APPS_CHALLENGE` holds, as plain text; it is a 404 until that is set. Set the token there, redeploy, then press Verify Domain.
-4. A short screen recording of the five test prompts running in ChatGPT, at a link reviewers can open. Add it under Review details.
-5. Tick the policy attestations and submit.
+1. A short screen recording of the five test prompts running in ChatGPT, at a link reviewers can open. Paste it under Add review information > Supporting content > Video walkthrough URL, then Save details.
+2. Press Submit for review and tick the policy attestations.
 
-Not verified: whether the portal accepts this exact manifest. The field names come from OpenAI's submission and error pages read on 2026-12-10; the upload validator lists anything it rejects (Copy issues), and those are quick to fix.
+Learned from the upload check: `tools_triggered` in each test case is one string, not a list. To change anything read-only in the portal, edit `docs/mcp/chatgpt-plugin/`, rebuild the ZIP and use Upload new version.
 
 **Annotation justifications** (the same for all five tools):
 
