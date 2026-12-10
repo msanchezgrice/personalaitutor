@@ -151,6 +151,37 @@
 .removeButton {
   flex: none;
 }
+/* Style picker and the private cheat sheet: their own blocks under a hairline. */
+.privateSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rm-hairline);
+}
+.privateSection > button {
+  align-self: flex-start;
+}
+.cheatRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--rm-hairline);
+}
+.cheatRow:last-child {
+  border-bottom: 1px solid var(--rm-hairline);
+}
+.cheatRow > input {
+  flex: 1 1 200px;
+  min-height: 44px;
+}
+.cheatJoin {
+  flex: none;
+  font-size: 15px;
+  color: var(--rm-muted);
+}
 .handleRow {
   display: flex;
   align-items: stretch;

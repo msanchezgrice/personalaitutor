@@ -94,11 +94,11 @@ export const LANDING_PROOF = {
   badgeDemoLabel: "Inspect a verified skill badge →",
   site: {
     title: "A site of your own — with a working live proof tool",
-    body: "Your new title, translated skills, and an interactive proof mini-tool on your own public portfolio site (yourname.myaiskilltutor.app). Hiring managers can tweak weights, test scenarios, or paste their own CSV and run it live.",
+    body: "Your title, the things you built, the skills you have had checked and your build log, on a public site of your own (yourname.myaiskilltutor.app). You pick how it looks. It can also host a live tool that hiring managers can try with their own data.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
-    headline: "Marketing manager for game launches",
-    bio: "I plan launches, write the emails players open and run paid campaigns, and I show the work here.",
+    headline: "Marketing Manager",
+    bio: "I plan game launches, write the emails players open and run the paid campaigns.",
     demoCta: "Try the live Ops Triage Analyzer demo →",
   },
   badge: {

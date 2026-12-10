@@ -192,7 +192,7 @@ describe("public card wiring", () => {
     expect(route).toContain("MODEL_LAB_RUN_NOT_READY");
     expect(route).toContain("MODEL_LAB_PIN_COPIES_SAMPLE");
     const page = readFileSync("apps/web/app/u/[handle]/page.tsx", "utf8");
-    expect(page).toContain("modelLabSection={<ProfileModelLabSection {...sectionProps} />}");
+    expect(page).toMatch(/modelLabSection=\{[^}]*<ProfileModelLabSection \{\.\.\.sectionProps\} \/>\}/);
     const migration = readFileSync("supabase/migrations/20261209120000_add_model_lab_public_card.sql", "utf8");
     expect(migration).toContain("add column if not exists public_at timestamptz");
     expect(migration).toContain("add column if not exists pinned_at timestamptz");

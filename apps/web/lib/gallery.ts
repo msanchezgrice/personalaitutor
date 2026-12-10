@@ -12,7 +12,8 @@ import { isLearnerSiteHandle, learnerSiteUrl } from "@/lib/learner-sites";
  * handles (Maya Ortiz, Alex Chen: fictional, so never mixed in as real), with
  * a proof site that is live by the existing draft-vs-live rule
  * (lib/proof/site-publication.ts). Nothing is padded: a card shows only what
- * the learner wrote on their site.
+ * the learner wrote on their site. The before -> now rows on a proof site
+ * are the learner's private cheat sheet, so cards never show them.
  */
 
 export type GalleryProfile = { learnerProfileId: string; handle: string; name: string; published: boolean };
@@ -25,8 +26,6 @@ export type GalleryEntry = {
   /** The new title from the proof site. */
   title: string;
   tagline: string;
-  /** Up to two "now" lines from the site's translations (what their old work became). */
-  highlights: string[];
   /** https://{handle}.{LEARNER_SITES_DOMAIN} */
   url: string;
 };
@@ -35,7 +34,6 @@ export type GalleryEntry = {
 export const GALLERY_MAX_ENTRIES = 48;
 /** Below this many real sites the page says plainly that the gallery is just starting. */
 export const GALLERY_FULL_THRESHOLD = 3;
-const MAX_HIGHLIGHTS = 2;
 
 /** The talent list's visibility rule plus the gallery's exclusions; no proof-site check. */
 export function isGalleryCandidate(profile: GalleryProfile): boolean {
@@ -44,19 +42,6 @@ export function isGalleryCandidate(profile: GalleryProfile): boolean {
   if (!handle) return false;
   if (isSyntheticOrQaHandle(handle) || isReservedProfileHandle(handle) || !isLearnerSiteHandle(handle)) return false;
   return Boolean(profile.name?.trim());
-}
-
-function highlightsFor(site: GallerySite): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const row of site.translations ?? []) {
-    const now = typeof row?.now === "string" ? row.now.trim() : "";
-    if (!now || seen.has(now.toLowerCase())) continue;
-    seen.add(now.toLowerCase());
-    out.push(now);
-    if (out.length >= MAX_HIGHLIGHTS) break;
-  }
-  return out;
 }
 
 /** Cards for the gallery, in the order given, one per handle. */
@@ -77,7 +62,6 @@ export function buildGalleryEntries(rows: GalleryRow[], options: { domain: strin
       name: row.profile.name.trim(),
       title,
       tagline: row.site.tagline?.trim() ?? "",
-      highlights: highlightsFor(row.site),
       url: learnerSiteUrl(handle, options.domain),
     });
   }

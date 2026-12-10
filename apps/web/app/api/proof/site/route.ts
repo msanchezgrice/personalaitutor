@@ -7,7 +7,9 @@ import {
   loadLatestCompletedMap,
   normalizeLinkedinUrl,
   proofSiteUpdateSchema,
+  readSiteLook,
   revalidatePublicProfile,
+  saveSiteLook,
 } from "@/lib/proof/site-api";
 import { checkProfileHandleAvailable } from "@/lib/proof/site-profile";
 import { isProofSiteLive } from "@/lib/proof/site-publication";
@@ -89,12 +91,19 @@ export async function PUT(req: NextRequest) {
       linkedinUrl,
     });
 
+    // Style and accent live with the website design; a failed write never fails the save.
+    const styleSaved = await saveSiteLook(profile.id, { style: body.style, accent: body.accent });
+    const look = await readSiteLook(profile.id);
+
     await revalidatePublicProfile([profile.handle, updatedProfile.handle]);
     const siteLive = await isProofSiteLive({ site, profilePublished: Boolean(updatedProfile.published) });
 
     return jsonOk({
       site,
       siteLive,
+      style: look.style,
+      accent: look.accent,
+      styleSaved,
       profile: { handle: updatedProfile.handle, name: updatedProfile.name, published: Boolean(updatedProfile.published) },
       publicUrl: `/u/${updatedProfile.handle}`,
     });

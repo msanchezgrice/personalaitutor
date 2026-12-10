@@ -244,59 +244,68 @@ describe("/api/proof/website", () => {
 });
 
 describe("themed ProofSitePage", () => {
-  test("without a website design the classic page renders unchanged (no theme attribute)", () => {
+  test("without a website design the page uses the default style (Plain, green)", () => {
     const html = renderToStaticMarkup(createElement(ProofSitePage, { data: baseData, variant: "public", footerNote: "Footer" }));
     expect(html).toContain('data-testid="proof-site-page"');
-    expect(html).not.toContain("data-proof-theme");
+    expect(html).toContain('data-site-style="plain"');
+    expect(html).toContain('data-site-accent="green"');
     expect(html).not.toContain("proof-site-case-studies");
   });
 
-  test("renders theme, positioning headline and case studies; user copy is escaped text", () => {
-    for (const theme of ["warm-editorial", "studio-dark", "executive-clean"] as const) {
+  test("an older saved theme maps to the closest style", () => {
+    for (const [theme, style] of [["warm-editorial", "ledger"], ["studio-dark", "night"], ["executive-clean", "plain"]] as const) {
+      const html = renderToStaticMarkup(createElement(ProofSitePage, { data: baseData, variant: "public", footerNote: "F", website: { theme } }));
+      expect(html).toContain(`data-site-style="${style}"`);
+    }
+  });
+
+  test("renders style, positioning headline and case studies; user copy is escaped text", () => {
+    for (const style of ["plain", "ledger", "night", "signal", "grid", "studio"] as const) {
       const html = renderToStaticMarkup(
         createElement(ProofSitePage, {
           data: baseData,
           variant: "public",
           footerNote: "Footer",
           website: {
-            theme,
+            style,
             heroHeadline: "<img src=x onerror=alert(1)> Nine years of clinics, rebuilt",
             caseStudies: [{ id: "c1", title: "Intake triage", context: "Paper intake", approach: "AI checklist with nurse sign-off", outcome: "Same-day follow-up", metric: "Sample data" }],
           },
         }),
       );
-      expect(html).toContain(`data-proof-theme="${theme}"`);
+      expect(html).toContain(`data-site-style="${style}"`);
       expect(html).toContain('data-testid="proof-site-hero-headline"');
       expect(html).toContain("&lt;img src=x onerror=alert(1)&gt; Nine years of clinics, rebuilt");
       expect(html).not.toContain("<img src=x");
       expect(html).toContain('data-testid="proof-site-case-studies"');
       expect(html).toContain("Intake triage");
-      expect(html).toContain("What I built");
       expect(html).toContain("Sample data");
-      expect(html).toContain("Built the weekly staffing grid");
+      // The before -> now rows are private in every style.
+      expect(html).not.toContain("Built the weekly staffing grid");
     }
   });
 
-  test("translations can be hidden from the page", () => {
+  test("translations are never on the page, even when an older design asked to show them", () => {
     const html = renderToStaticMarkup(
-      createElement(ProofSitePage, { data: baseData, variant: "public", footerNote: "F", website: { theme: "studio-dark", showTranslations: false } }),
+      createElement(ProofSitePage, { data: baseData, variant: "public", footerNote: "F", website: { theme: "studio-dark", showTranslations: true } }),
     );
     expect(html).not.toContain("Built the weekly staffing grid");
+    expect(html).not.toContain("Designs AI-assisted scheduling checks");
   });
 
-  test("theme switcher renders three radio options when enabled", () => {
+  test("style switcher renders six radio options when enabled", () => {
     const html = renderToStaticMarkup(
-      createElement(ProofSitePage, { data: baseData, variant: "example", footerNote: "F", website: { theme: "warm-editorial" }, themeSwitcher: true }),
+      createElement(ProofSitePage, { data: baseData, variant: "example", footerNote: "F", website: { style: "ledger" }, themeSwitcher: true }),
     );
     expect(html).toContain('data-testid="proof-theme-switcher"');
     expect(html).toContain('role="radiogroup"');
-    expect(html.match(/role="radio"/g)).toHaveLength(3);
-    expect(html).toContain('data-proof-theme="warm-editorial"');
+    expect(html.match(/role="radio"/g)).toHaveLength(6);
+    expect(html).toContain('data-site-style="ledger"');
   });
 });
 
 describe("builder UI shells (SSR)", () => {
-  test("WebsiteBuilder renders themes, hero fields, case studies, section toggles, device preview and publish", () => {
+  test("WebsiteBuilder renders the style picker, hero fields, case studies, section toggles, device preview and publish", () => {
     const html = renderToStaticMarkup(
       createElement(WebsiteBuilder, {
         initialConfig: DEMO_PROOF_WEBSITE_CONFIG,
@@ -308,8 +317,11 @@ describe("builder UI shells (SSR)", () => {
       }),
     );
     expect(html).toContain('data-testid="website-builder"');
-    for (const theme of PROOF_WEBSITE_THEMES) expect(html).toContain(`data-testid="website-theme-${theme.id}"`);
-    expect(html).toContain('aria-checked="true"');
+    for (const style of ["plain", "ledger", "night", "signal", "grid", "studio"]) expect(html).toContain(`data-testid="site-style-${style}"`);
+    for (const accent of ["green", "blue", "violet", "red", "amber", "slate"]) expect(html).toContain(`data-testid="site-accent-${accent}"`);
+    // The demo design is Ledger with a red accent.
+    expect(html).toMatch(/data-testid="site-style-ledger" data-selected="true"/);
+    expect(html).not.toContain('data-testid="website-section-translations"');
     expect(html).toContain('data-testid="website-hero-headline"');
     expect(html).toContain('data-testid="website-target-title"');
     expect(html).toContain('data-testid="website-story"');
@@ -369,8 +381,10 @@ describe("/u/[handle] uses the saved website design", () => {
       },
     });
     const html = await render("riley-park");
-    expect(html).toContain('data-proof-theme="studio-dark"');
+    expect(html).toContain('data-site-style="night"');
     expect(html).toContain("Clinic ops, rebuilt as AI workflows");
+    expect(html).not.toContain("Built the weekly staffing grid");
+    expect(html).not.toContain("Designs scheduling checks");
     expect(html).toContain("Clinical AI Operations Lead");
     expect(html).toContain("Intake triage");
     expect(html).toContain('"jobTitle":"Clinical AI Operations Lead"');
@@ -386,7 +400,7 @@ describe("/u/[handle] uses the saved website design", () => {
     });
     const html = await render("riley-park");
     expect(html).toContain('data-testid="proof-site-page"');
-    expect(html).toContain('data-proof-theme="executive-clean"');
+    expect(html).toContain('data-site-style="plain"');
     expect(html).toContain("Ops leader turned AI workflow builder");
     expect(html).toContain("My own story, from the builder.");
     expect(html).toContain("&gt;Riley Park&lt;/h1&gt;".replace(/&gt;|&lt;/g, (m) => (m === "&gt;" ? ">" : "<")));
@@ -423,9 +437,9 @@ describe("/u/demo upgraded showcase & auditor P1 hardenings", () => {
   test("/u/demo renders theme switcher, 3 case studies, tabbed Workbench + Sandbox App, and verified badges without linkedin.com", async () => {
     const html = await render("demo");
     expect(html).toContain('data-testid="proof-theme-switcher"');
-    expect(html).toContain('data-testid="proof-theme-option-warm-editorial"');
-    expect(html).toContain('data-testid="proof-theme-option-studio-dark"');
-    expect(html).toContain('data-testid="proof-theme-option-executive-clean"');
+    for (const style of ["plain", "ledger", "night", "signal", "grid", "studio"]) {
+      expect(html).toContain(`data-testid="proof-theme-option-${style}"`);
+    }
     expect(html).toContain('data-testid="proof-site-case-studies"');
     expect(html).toContain("Monday ops-log triage, rebuilt");
     expect(html).toContain('data-testid="proof-showcase-tabs"');

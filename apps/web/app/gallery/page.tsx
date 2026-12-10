@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
-import { EXAMPLE_PROOF_SITE_HANDLE, exampleProofSiteData } from "@/components/proof/example-profile";
+import { EXAMPLE_PROFILES, type ExampleProfile } from "@/components/proof/example-profile";
 import { galleryIsSparse, type GalleryEntry } from "@/lib/gallery";
 import { listGallerySites } from "@/lib/gallery-data";
 import { getLearnerSitesDomain } from "@/lib/learner-sites";
@@ -23,7 +23,7 @@ import styles from "./gallery.module.css";
 
 const PAGE_TITLE = `Sites learners built | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
-  "Public proof sites published by learners on My AI Skill Tutor: their new title, what their old work has become, and what they built.";
+  "Public proof sites published by learners on My AI Skill Tutor: their title, what they built and the skills they have had checked.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -57,15 +57,6 @@ function GalleryCard({ entry }: { entry: GalleryEntry }) {
         <p className={styles.title}>{entry.title}</p>
       </div>
       {entry.tagline ? <p className={`rm-p ${styles.tagline}`}>{entry.tagline}</p> : null}
-      {entry.highlights.length ? (
-        <ul className={styles.highlights} aria-label="What their old work became">
-          {entry.highlights.map((line) => (
-            <li key={line} className="rm-chip">
-              {line}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <a href={entry.url} className={styles.visit} data-testid="gallery-site-link">
         Visit {hostOf(entry.url)}
       </a>
@@ -74,32 +65,24 @@ function GalleryCard({ entry }: { entry: GalleryEntry }) {
 }
 
 function sparseNote(count: number) {
-  if (count === 0) return "Learner sites show up here as soon as their owners publish them. Until the first one goes live, here is a finished example.";
+  if (count === 0) return "Learner sites show up here as soon as their owners publish them. Until the first one goes live, here are a few finished examples.";
   return `The gallery is new. ${count === 1 ? "This is the one site" : `These are the ${count} sites`} learners have published so far.`;
 }
 
-/** The fictional example, shown in the grid's place while no learner site is live. */
-function ExamplePreviewCard({ example }: { example: ReturnType<typeof exampleProofSiteData> }) {
+/** A fictional example, shown in the grid's place while no learner site is live. */
+function ExamplePreviewCard({ example }: { example: ExampleProfile }) {
+  const data = example.data();
   return (
     <li className={`rm-card ${styles.card}`} data-testid="gallery-example-preview">
       <span className={`rm-chip ${styles.exampleTag}`}>Example · fictional person</span>
       <div className={styles.cardHead}>
-        <h2 className={`rm-h4 ${styles.name}`}>{example.name}</h2>
-        <p className={styles.title}>{example.newTitle}</p>
+        <h2 className={`rm-h4 ${styles.name}`}>{data.name}</h2>
+        <p className={styles.title}>{data.newTitle}</p>
       </div>
-      <p className={`rm-p ${styles.tagline}`}>{example.tagline}</p>
-      {example.translations.length ? (
-        <ul className={styles.highlights} aria-label="What their old work became">
-          {example.translations.slice(0, 2).map((row) => (
-            <li key={row.now} className="rm-chip">
-              {row.now}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <p className={`rm-p ${styles.tagline}`}>{example.summary}</p>
       <div className={styles.exampleActions}>
-        <a href={`/u/${EXAMPLE_PROOF_SITE_HANDLE}`} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="gallery-example-link">
-          Open the example site
+        <a href={`/u/${example.handle}`} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="gallery-example-link">
+          Open {data.name.split(" ")[0]}&apos;s example site
         </a>
       </div>
     </li>
@@ -109,7 +92,6 @@ function ExamplePreviewCard({ example }: { example: ReturnType<typeof examplePro
 export default async function GalleryPage() {
   const entries = await listGallerySites();
   const domain = getLearnerSitesDomain();
-  const example = exampleProofSiteData();
   const appBaseUrl = getSiteUrl();
   const listLd = {
     "@context": "https://schema.org",
@@ -139,7 +121,7 @@ export default async function GalleryPage() {
             Sites learners built
           </h1>
           <p className="rm-lede">
-            Each learner on {BRAND_NAME} publishes a proof site: their new title, what their old work has become, and what they built. Each one lives at its own address on {domain}.
+            Each learner on {BRAND_NAME} publishes a proof site: their title, what they built and the skills they have had checked. Each one lives at its own address on {domain}.
           </p>
         </section>
 
@@ -150,7 +132,9 @@ export default async function GalleryPage() {
                 {sparseNote(0)}
               </p>
               <ul className={styles.grid} data-testid="gallery-sites">
-                <ExamplePreviewCard example={example} />
+                {EXAMPLE_PROFILES.map((example) => (
+                  <ExamplePreviewCard key={example.handle} example={example} />
+                ))}
               </ul>
             </>
           ) : (
@@ -176,12 +160,19 @@ export default async function GalleryPage() {
             <h2 id="gallery-example-heading" className="rm-h3">
               See what a finished site looks like
             </h2>
-            <p className="rm-p">
-              {example.name} is a made-up learner we use to show a complete proof site ({example.newTitle}). This example is not part of the list above.
-            </p>
-            <a href={`/u/${EXAMPLE_PROOF_SITE_HANDLE}`} className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="gallery-example-link">
-              Open the example
-            </a>
+            <p className="rm-p">These people are made up. We use them to show complete proof sites in different styles. They are not part of the list above.</p>
+            <ul className={styles.exampleList}>
+              {EXAMPLE_PROFILES.map((example) => {
+                const data = example.data();
+                return (
+                  <li key={example.handle}>
+                    <a href={`/u/${example.handle}`} data-testid="gallery-example-link">
+                      {data.name}, {data.newTitle}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
         ) : null}

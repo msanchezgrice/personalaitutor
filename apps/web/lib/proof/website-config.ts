@@ -10,6 +10,17 @@
  * are about layout sanity, not escaping.
  */
 
+import {
+  DEFAULT_SITE_ACCENT,
+  DEFAULT_SITE_STYLE,
+  isSiteAccent,
+  isSiteStyle,
+  siteStyleFromLegacyTheme,
+  type SiteAccent,
+  type SiteStyle,
+} from "@/lib/proof/site-style";
+
+/** Older theme field, kept so saved designs still parse. The page look now comes from `style` and `accent`. */
 export type ProofWebsiteTheme = "warm-editorial" | "studio-dark" | "executive-clean";
 
 export type ProofWebsiteThemeMeta = {
@@ -68,12 +79,16 @@ export type ProofWebsiteSections = {
   sandbox: boolean;
   /** Verified skill badges strip (if any are earned). */
   badges: boolean;
-  /** Before → now translations from the career map. */
+  /** Kept for older saves only. The before -> now mapping is private and never shown on the public page. */
   translations: boolean;
 };
 
 export type ProofWebsiteConfig = {
   theme: ProofWebsiteTheme;
+  /** The page style (lib/proof/site-style.ts). Missing in older saves: derived from `theme`, else Plain. */
+  style: SiteStyle;
+  /** Accent colour for links, the primary button and the Signal band. */
+  accent: SiteAccent;
   /** Big positioning line above the bio. Empty = not shown. */
   heroHeadline: string;
   /** Target AI-era title override. Empty = the proof site / career map title. */
@@ -168,8 +183,11 @@ export function normalizeProofWebsiteConfig(raw: unknown): ProofWebsiteConfig {
       caseStudies.push({ ...study, id });
     }
   }
+  const legacy = isSiteStyle(obj.style) ? null : siteStyleFromLegacyTheme(obj.theme);
   return {
     theme: isProofWebsiteTheme(obj.theme) ? obj.theme : DEFAULT_PROOF_WEBSITE_THEME,
+    style: isSiteStyle(obj.style) ? obj.style : (legacy?.style ?? DEFAULT_SITE_STYLE),
+    accent: isSiteAccent(obj.accent) ? obj.accent : (legacy && !isSiteStyle(obj.style) ? legacy.accent : DEFAULT_SITE_ACCENT),
     heroHeadline: cleanWebsiteText(obj.heroHeadline, PROOF_WEBSITE_LIMITS.heroHeadline),
     targetTitle: cleanWebsiteText(obj.targetTitle, PROOF_WEBSITE_LIMITS.targetTitle),
     story: cleanWebsiteText(obj.story, PROOF_WEBSITE_LIMITS.story, { multiline: true }),
@@ -211,6 +229,8 @@ export const CASE_STUDY_STARTERS: ReadonlyArray<Omit<ProofWebsiteCaseStudy, "id"
 /** The public demo page's website design (Jordan Ellis, fictional showcase persona). */
 export const DEMO_PROOF_WEBSITE_CONFIG: ProofWebsiteConfig = normalizeProofWebsiteConfig({
   theme: "warm-editorial",
+  style: "ledger",
+  accent: "red",
   heroHeadline: "Seven years of running stores, rebuilt as AI workflows you can test on this page.",
   targetTitle: "AI Operations Specialist",
   story: "",

@@ -1,21 +1,26 @@
-import React from "react";
-import { EXAMPLE_CAREER_MAP, VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
+import { EXAMPLE_CAREER_MAP, describeCareerMapRole } from "@aitutor/shared";
 import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import type { ProofSitePageData } from "@/components/proof/site-page";
-import styles from "./site-page.module.css";
+import type { SiteAccent, SiteStyle } from "@/lib/proof/site-style";
+import { BRAND_NAME } from "@/lib/site";
 
 /**
- * The static example proof page at /u/maya-ortiz. Maya Ortiz and Kiteborne
- * Games are fictional (the launch-film example); every surface that shows
- * her says "Example". Built from EXAMPLE_CAREER_MAP so it matches the map the
- * landing page and /map show for the same résumé.
+ * Static example profiles at /u/{handle}. Every person here is fictional and
+ * every page says so. They render through the same ProofSitePage as real
+ * learners, each in a different site style, so a visitor sees what a real
+ * page can look like.
+ *
+ * Titles come from the career catalog through describeCareerMapRole, so they
+ * are the posted titles a real map would show. No employer is named, and no
+ * number reads as a market statistic. The before -> now mapping is private on
+ * real pages, so the examples carry none.
  */
 
 export const EXAMPLE_PROOF_SITE_HANDLE = "maya-ortiz";
 export const DEMO_PROOF_SITE_HANDLE = "demo";
 
 export const DEMO_PROOF_SITE_FOOTER =
-  "This is a live interactive demo proof page. Jordan Ellis is a fictional showcase persona. Published learner pages can host interactive live proof tools and publicly checkable verified skill badges earned in Career Builder.";
+  "This is a demo page. Jordan Ellis is a fictional person. Real pages can host a live tool a visitor can try and skill badges anyone can check.";
 
 export function demoProofSiteData(): ProofSitePageData {
   return {
@@ -23,45 +28,49 @@ export function demoProofSiteData(): ProofSitePageData {
     name: "Jordan Ellis",
     newTitle: "AI Operations Specialist",
     previousRole: "Regional Retail Operations Manager, 2018 to 2025",
-    tagline:
-      "I turn messy weekly ops logs, policy exceptions, and shift rosters into live human-in-the-loop AI workflows.",
-    bio:
-      "After seven years running multi-site retail and fulfillment operations, I rebuilt my playbook into working AI-assisted triage tools, auditable compliance guardrails, and shift coverage optimizers that hiring teams can test live right on this page.",
-    translations: [
-      {
-        before: "Reviewed 40+ weekly store & maintenance tickets in spreadsheets every Monday",
-        now: "Builds automated CSV/log Pareto triage workflows",
-      },
-      {
-        before: "Audited policy exceptions and vendor sign-offs manually across regional branches",
-        now: "Designs deterministic human-in-the-loop policy audit checks",
-      },
-      {
-        before: "Rebalanced shift coverage and call-out gaps across 6 retail locations",
-        now: "Runs AI-assisted staffing & escalation optimizers",
-      },
-    ],
+    tagline: "I turn weekly ops logs, policy exceptions and shift rosters into working tools with a person reviewing each step.",
+    bio: "I spent seven years running retail and fulfillment operations across several sites. The tools on this page are ones I built from that work, and you can try them here.",
+    translations: [],
     contactEmail: null,
     linkedinUrl: null,
     built: [
       {
-        title: "Automated Ops Triage & Escalation Playbook",
+        title: "Ops triage and escalation playbook",
         description:
-          "Turns raw maintenance and support logs into ranked Pareto priorities, estimated cost impact, and shift-ready runbooks with human review checkpoints.",
+          "Turns raw maintenance and support logs into a ranked list of priorities with an estimated cost, and a runbook for the next shift. A person reviews each step.",
         href: "#live-project",
         flow: true,
-        steps: [
-          { label: "CSV / Ops Log" },
-          { label: "Weighted Pareto Scoring" },
-          { label: "Human Review & Export", highlight: true },
-        ],
+        steps: [{ label: "Ops log" }, { label: "Weighted scoring" }, { label: "Human review and export", highlight: true }],
       },
     ],
   };
 }
 
-export const EXAMPLE_PROOF_SITE_FOOTER =
-  "This is an example profile. Maya Ortiz and Kiteborne Games are fictional. A real page is written and published by its owner, with the site, the voice model and the build log built in My AI Skill Tutor.";
+/** Footer line for an example page, using the existing "This is an example profile" wording. */
+export function exampleFooterFor(name: string): string {
+  return `This is an example profile. ${name} is a fictional person. A real page is written and published by its owner with ${BRAND_NAME}.`;
+}
+
+export const EXAMPLE_PROOF_SITE_FOOTER = exampleFooterFor("Maya Ortiz");
+
+const FICTIONAL_META = "Fictional example, nothing to open";
+
+export type ExampleProfile = {
+  handle: string;
+  style: SiteStyle;
+  accent: SiteAccent;
+  /** Catalog title id; the shown title is its posted title. */
+  titleId: string;
+  /** Short line for the gallery card. */
+  summary: string;
+  data: () => ProofSitePageData;
+};
+
+function postedTitle(titleId: string, postedTitleHint?: string): string {
+  const role = describeCareerMapRole({ titleId, postedTitle: postedTitleHint ?? null });
+  if (!role) throw new Error(`Example profile title id is not in the catalog: ${titleId}`);
+  return role.postedTitle;
+}
 
 export function exampleProofSiteData(): ProofSitePageData {
   const map = EXAMPLE_CAREER_MAP;
@@ -71,113 +80,178 @@ export function exampleProofSiteData(): ProofSitePageData {
     handle: EXAMPLE_PROOF_SITE_HANDLE,
     name: map.person.displayName ?? "Maya Ortiz",
     newTitle,
-    previousRole: `${map.person.previousTitle} at Kiteborne Games, 2018 to 2025`,
-    tagline: "I plan launches, write the emails players open and run paid campaigns, and I show the work here.",
-    bio: "I spent seven years in games publishing: launches, lifecycle email, community and paid campaigns. Postings still call that job Marketing Manager; what changed is the tooling around it. I write up each project here as I build it.",
-    translations: map.translations.slice(0, 3).map((row) => ({ before: row.before, now: row.now })),
+    previousRole: `${map.person.previousTitle} in games publishing, 2018 to 2025`,
+    tagline: "I plan game launches, write the emails players open and run the paid campaigns.",
+    bio: "I have done this job for seven years. The job title has not changed, the tools around it have. I write up each project here as I build it.",
+    translations: [],
     contactEmail: "maya@example.com",
     linkedinUrl: null,
     built: [
       {
         title: "Launch-day agent workflow",
-        description: "One brief goes in. Store copy, patch notes and three email variants come out for review. Built in n8n with a human approval step.",
+        description: "One launch brief goes in. Store copy, patch notes and three email drafts come out for me to review. Built in n8n with an approval step before anything is sent.",
         href: null,
-        flow: true,
-        steps: [{ label: "Brief" }, { label: "Agent drafts" }, { label: "Maya reviews", highlight: true }],
+        meta: FICTIONAL_META,
+        steps: [],
+      },
+      {
+        title: "Voice model trained on my launch emails",
+        description: "A small model tuned on emails I wrote, so first drafts sound like the studio and not like a press release.",
+        href: null,
+        meta: FICTIONAL_META,
+        steps: [],
       },
     ],
+    skills: [
+      { name: "Agent workflows with a review step", status: "checked" },
+      { name: "Prompting for brand voice", status: "checked" },
+    ],
+    buildLog: [
+      { date: "Week 3", title: "I turned our launch checklist into one agent workflow" },
+      { date: "Week 2", title: "24 emails later, the model stopped saying “exciting”" },
+      { date: "Week 1", title: "My studio closed. Here is the plan I'm following" },
+    ],
+    tools: ["n8n", "HubSpot", "Google Sheets"],
   };
 }
 
-export const EXAMPLE_VOICE_MODEL = {
-  name: "maya-voice-v1",
-  baseModel: "gpt-4.1-mini",
-  methodLabel: VOICE_MODEL_METHOD_LABEL,
-  samples: "24 launch emails",
-  updated: "Nov 18, 2026",
-  task: "Announce that Season 4 starts Friday",
-  baseOutput: "Exciting update coming soon! Season 4 arrives this Friday with new content.",
-  tunedOutput: "Squad up. Season 4 drops Friday.",
-} as const;
+export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
+  {
+    handle: EXAMPLE_PROOF_SITE_HANDLE,
+    style: "studio",
+    accent: "violet",
+    titleId: "marketing-manager",
+    summary: "Games marketing. Launch workflow and a voice model trained on her own emails.",
+    data: exampleProofSiteData,
+  },
+  {
+    handle: "renee-alvarez",
+    style: "ledger",
+    accent: "green",
+    titleId: "accounts-payable-specialist",
+    summary: "Accounts payable. An invoice exception checker and a statement reconciliation sheet.",
+    data: () => ({
+      handle: "renee-alvarez",
+      name: "Renee Alvarez",
+      newTitle: postedTitle("accounts-payable-specialist"),
+      previousRole: "Accounts Payable Clerk, six years",
+      tagline: "I key and code vendor invoices, match them to purchase orders and receipts, and run the weekly payment batch.",
+      bio: "Most of my week used to go on chasing invoices that did not match. I built two small tools to find those faster, and I explain how they work below.",
+      translations: [],
+      contactEmail: "renee@example.com",
+      linkedinUrl: null,
+      built: [
+        {
+          title: "Invoice exception checker",
+          description: "A spreadsheet that flags invoices whose price or quantity does not match the purchase order or the receipt, with a short note on each one for review.",
+          href: null,
+          meta: FICTIONAL_META,
+          steps: [],
+        },
+        {
+          title: "Vendor statement reconciliation sheet",
+          description: "Lines up a vendor statement against our ledger and lists the open items to chase, oldest first.",
+          href: null,
+          meta: FICTIONAL_META,
+          steps: [],
+        },
+      ],
+      skills: [
+        { name: "Three-way matching with a spreadsheet check", status: "checked" },
+        { name: "Writing clear exception notes", status: "checked" },
+      ],
+      buildLog: [
+        { date: "Week 3", title: "Writing the review note so a manager can sign off quickly" },
+        { date: "Week 2", title: "The three mismatches that came up most" },
+        { date: "Week 1", title: "Why I started checking invoices with a formula" },
+      ],
+      tools: ["Excel", "Google Sheets", "ChatGPT"],
+    }),
+  },
+  {
+    handle: "marcus-bell",
+    style: "signal",
+    accent: "blue",
+    titleId: "customer-support-specialist",
+    summary: "Call centre to support. A reply library and a call note summarizer.",
+    data: () => ({
+      handle: "marcus-bell",
+      name: "Marcus Bell",
+      newTitle: postedTitle("customer-support-specialist", "Customer Support Specialist"),
+      previousRole: "Call Centre Representative for a home internet provider, five years",
+      tagline: "I answer customer questions by phone, chat and email, and I fix the problem on the first contact when I can.",
+      bio: "I took calls for five years. Now I am building the tools I wished I had on the phones, and I post what I learn.",
+      translations: [],
+      contactEmail: "marcus@example.com",
+      linkedinUrl: null,
+      built: [
+        {
+          title: "Reply library for common questions",
+          description: "Replies to the questions I heard most, drafted with an AI assistant from my call notes and then edited by hand. Each one has a chat version and an email version.",
+          href: null,
+          meta: FICTIONAL_META,
+          steps: [],
+        },
+        {
+          title: "Call note summarizer",
+          description: "Turns rough call notes into a short ticket summary with the next step and who owns it.",
+          href: null,
+          meta: FICTIONAL_META,
+          steps: [],
+        },
+      ],
+      skills: [
+        { name: "Writing help-desk replies with an AI assistant", status: "checked" },
+        { name: "Summarizing tickets for handoff", status: "checked" },
+      ],
+      buildLog: [
+        { date: "Week 2", title: "Teaching the summarizer to name the next step" },
+        { date: "Week 1", title: "The questions I answered every single day" },
+      ],
+      tools: ["Zendesk", "ChatGPT", "Google Docs"],
+    }),
+  },
+  {
+    handle: "dana-kowalski",
+    style: "grid",
+    accent: "amber",
+    titleId: "maintenance-technician",
+    summary: "Plant maintenance. A preventive maintenance checklist builder.",
+    data: () => ({
+      handle: "dana-kowalski",
+      name: "Dana Kowalski",
+      newTitle: postedTitle("maintenance-technician"),
+      previousRole: "Maintenance Mechanic at a food packaging plant, eight years",
+      tagline: "I keep packaging lines running: weekly preventive maintenance, troubleshooting breakdowns and logging every job.",
+      bio: "I have always kept good notes. I am turning them into tools the next shift can use.",
+      translations: [],
+      contactEmail: "dana@example.com",
+      linkedinUrl: null,
+      built: [
+        {
+          title: "Preventive maintenance checklist builder",
+          description: "Turns a machine manual into a weekly checklist with the parts and tools each task needs. I check every step against the manual before it goes on the route.",
+          href: null,
+          meta: FICTIONAL_META,
+          steps: [],
+        },
+      ],
+      skills: [
+        { name: "Reading manuals into checklists with an AI assistant", status: "checked" },
+        { name: "Logging work orders in a maintenance system", status: "checked" },
+      ],
+      buildLog: [
+        { date: "Week 3", title: "What the checklist got wrong, and how I caught it" },
+        { date: "Week 2", title: "Turning a forty-page manual into one page" },
+        { date: "Week 1", title: "Why I started with the weekly route" },
+      ],
+      tools: ["Fiix", "Excel", "Claude"],
+    }),
+  },
+];
 
-export const EXAMPLE_BUILD_LOG = [
-  { date: "Week 3 · Nov 16", title: "I turned our launch checklist into one agent workflow" },
-  { date: "Week 2 · Nov 9", title: "24 emails later, the model stopped saying “exciting”" },
-  { date: "Week 1 · Nov 2", title: "My studio closed. Here is the map I'm following" },
-] as const;
+export const EXAMPLE_PROFILE_HANDLES: readonly string[] = EXAMPLE_PROFILES.map((profile) => profile.handle);
 
-/** Static "Try my model" section: a saved comparison, no live runs on the example page. */
-export function ExampleVoiceModelSection() {
-  const model = EXAMPLE_VOICE_MODEL;
-  return (
-    <section className="rm-band" aria-labelledby="example-model-heading" data-testid="example-voice-model">
-      <div className={`rm-container rm-container--narrow ${styles.modelBand}`}>
-        <div className="rm-stack" style={{ gap: 8 }}>
-          <h2 id="example-model-heading" className={styles.h2}>
-            Try my model
-          </h2>
-          <p className="rm-p" style={{ maxWidth: "42em" }}>
-            {model.name} writes game announcements the way I do. On a real page you give it a task and compare it with the untuned model. On this example page the outputs below are fixed.
-          </p>
-        </div>
-        <div className={styles.modelLayout}>
-          <div className={styles.modelMain}>
-            <div className="rm-stack" style={{ gap: 6 }}>
-              <span className="rm-label" style={{ marginBottom: 0 }}>
-                Example task
-              </span>
-              <p className={styles.taskBox}>{model.task}</p>
-            </div>
-            <div className={styles.outputs}>
-              <div className={styles.outputBase}>
-                <span className={styles.outputLabel}>Base model</span>
-                <span className={styles.outputBaseText}>{model.baseOutput}</span>
-              </div>
-              <div className={styles.outputTuned}>
-                <span className={styles.outputLabel}>{model.name}</span>
-                <span className={styles.outputTunedText}>{model.tunedOutput}</span>
-              </div>
-            </div>
-          </div>
-          <dl className={styles.modelCard} aria-label="Model card">
-            <div>
-              <dt>Base model</dt>
-              <dd>{model.baseModel}</dd>
-            </div>
-            <div>
-              <dt>How it was tuned</dt>
-              <dd>{model.methodLabel}</dd>
-            </div>
-            <div>
-              <dt>Samples</dt>
-              <dd>{model.samples}</dd>
-            </div>
-            <div>
-              <dt>Updated</dt>
-              <dd>{model.updated}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Static build log list: titles only, no links (the example has no post pages). */
-export function ExampleBuildLogSection() {
-  return (
-    <section className={`rm-container rm-container--narrow ${styles.logSection}`} aria-labelledby="example-log-heading" data-testid="example-build-log">
-      <h2 id="example-log-heading" className={styles.h2}>
-        Build log
-      </h2>
-      <ul className={styles.logList}>
-        {EXAMPLE_BUILD_LOG.map((post) => (
-          <li key={post.title} className={styles.logItem}>
-            <span className={styles.logDate}>{post.date}</span>
-            <span className={styles.logTitle}>{post.title}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+export function findExampleProfile(handle: string): ExampleProfile | null {
+  return EXAMPLE_PROFILES.find((profile) => profile.handle === handle) ?? null;
 }

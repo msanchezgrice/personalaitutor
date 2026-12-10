@@ -127,7 +127,8 @@ describe("public profile project cards", () => {
   const source = read("apps/web/app/u/[handle]/page.tsx");
 
   test("project cards list their module chip when a module session exists", () => {
-    expect(source).toContain("Module:");
+    // The page loads the tutor-session module; the shared page-data builder writes "Module: ..." on built work.
+    expect(read("apps/web/lib/proof/website-page-data.ts")).toContain("Module:");
     expect(source).toContain("getTutorSessionForProject");
   });
 });

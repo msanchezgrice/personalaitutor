@@ -1,0 +1,163 @@
+/* Style picker (site editor and Website Builder). Spacing 8/12/16/24. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rm-ink, #111);
+}
+.hint {
+  margin: -4px 0 12px;
+  font-size: 15px;
+  color: var(--rm-muted, #5c5c5c);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--rm-border, #ccc);
+  border-radius: 8px;
+  background: var(--rm-surface, #fff);
+  cursor: pointer;
+}
+.tile[data-selected="true"] {
+  border-color: var(--rm-ink, #111);
+  outline: 1px solid var(--rm-ink, #111);
+}
+.tile:focus-within,
+.swatch:focus-within {
+  outline: 2px solid var(--rm-ink, #111);
+  outline-offset: 2px;
+}
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 104px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--ps-hairline);
+  background: var(--ps-bg);
+  color: var(--ps-ink);
+  font-family: var(--ps-font-text);
+}
+.sampleBand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: -12px -12px 0;
+  padding: 12px 12px 0;
+}
+.sample[data-site-style="signal"] .sampleBand {
+  padding-bottom: 12px;
+}
+.sampleName {
+  font-family: var(--ps-font-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sample[data-site-style="studio"] .sampleName {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.sample[data-site-style="grid"] .sampleName {
+  font-family: var(--ps-font-label);
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.sampleTitle {
+  font-size: 12px;
+  color: var(--ps-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sample[data-site-style="ledger"] .sampleTitle {
+  font-style: italic;
+}
+.sampleRule {
+  display: block;
+  height: 1px;
+  background: var(--ps-hairline);
+}
+.sample[data-site-style="grid"] .sampleRule {
+  height: 2px;
+  background: var(--ps-ink);
+}
+.sampleButton {
+  display: block;
+  width: 56px;
+  height: 16px;
+  border-radius: var(--ps-radius);
+  background: var(--ps-button-bg);
+}
+.tileLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rm-ink, #111);
+}
+.tileDesc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--rm-muted, #5c5c5c);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rm-border, #ccc);
+  border-radius: 8px;
+  background: var(--rm-surface, #fff);
+  font-size: 15px;
+  color: var(--rm-ink, #111);
+  cursor: pointer;
+}
+.swatch[data-selected="true"] {
+  border-color: var(--rm-ink, #111);
+  outline: 1px solid var(--rm-ink, #111);
+}
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}

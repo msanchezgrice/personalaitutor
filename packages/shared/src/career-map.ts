@@ -714,7 +714,7 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
     { gap: "Anything public. Nothing in your résumé links to work a stranger can open.", closeWith: "Publish your site and your first build log post." },
   ],
   proofPlan: {
-    site: { headline: "Marketing manager for game launches", summary: "A public page with your title, the four translations above and room for your first project." },
+    site: { headline: "Marketing manager for game launches", summary: "A public page with your title, the things you build and room for your first project." },
     model: { name: "maya-voice", sampleType: "launch emails", summary: "Paste 10 or more emails you wrote. Visitors compare it with the untuned model on your page." },
     buildLog: { firstPostTitle: "I rebuilt our launch email flow as one documented automation", summary: "Your first post: the brief, the flow and what broke. This is the lifecycle gap, closed in public." },
   },
