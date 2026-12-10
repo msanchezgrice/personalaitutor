@@ -59,6 +59,8 @@ export async function POST(req: NextRequest) {
       recoveryAction: "Open /tools/resume-updater and try again.",
     });
   }
+  // Model calls must end before the platform stops this request (maxDuration, less a margin for the reply).
+  const requestDeadlineAt = Date.now() + (maxDuration - 9) * 1000;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     return jsonError("INVALID_BODY", parsed.error.issues[0]?.message ?? "Invalid request", 400);
@@ -98,7 +100,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const generated = await generateResumeUpdate({ lines: input.lines, families });
+    const generated = await generateResumeUpdate({ lines: input.lines, families, deadlineAt: requestDeadlineAt });
     return jsonOk({
       result: {
         kind: "result",

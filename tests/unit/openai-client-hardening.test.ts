@@ -153,6 +153,19 @@ describe("callOpenAiResponses hardening", () => {
     expect(failing).toHaveBeenCalledTimes(2);
   });
 
+  test("a cut-off 200 body is retried once, then fails with the usual error prefix", async () => {
+    const cutOff = () => new Response('{"output_text": "half an ans', { status: 200, headers: { "content-type": "application/json" } });
+    const fetchMock = vi.fn().mockResolvedValueOnce(cutOff()).mockResolvedValueOnce(okResponse("whole answer"));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await callOpenAiResponses({ prompt: "x" })).toBe("whole answer");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const alwaysCutOff = vi.fn(async () => cutOff());
+    vi.stubGlobal("fetch", alwaysCutOff);
+    await expect(callOpenAiResponses({ prompt: "x" })).rejects.toThrow(/^OPENAI_RESPONSE_FAILED:/);
+    expect(alwaysCutOff).toHaveBeenCalledTimes(2);
+  });
+
   test("a 400 is not retried", async () => {
     const fetchMock = vi.fn(async () => errorResponse(400, "bad request: missing input"));
     vi.stubGlobal("fetch", fetchMock);

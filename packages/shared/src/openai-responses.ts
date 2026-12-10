@@ -344,7 +344,10 @@ async function attemptOnce(input: {
       data = (await response.json()) as OpenAiResponsesPayload;
     } catch (error) {
       if (timedOut) throw new AttemptError({ kind: "timeout", timeoutMs: input.timeoutMs });
-      throw error;
+      // A cut-off or malformed 200 body is a transport failure: retry it like
+      // one, and report it with the error prefix callers already match on.
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new AttemptError({ kind: "network", detail: `invalid response body: ${detail}`.slice(0, 120) });
     }
     const text = extractOpenAiOutputText(data);
     if (!text) throw new AttemptError({ kind: "empty" });

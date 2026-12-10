@@ -40,9 +40,11 @@ async function callModel(prompt: string, model: string, temperature: number, dea
 export async function generateResumeUpdate(input: {
   lines: readonly ResumeUpdaterLine[];
   families: readonly CareerRoleFamily[];
+  /** When every model call must have ended (epoch ms). The route passes its own start-based limit. */
+  deadlineAt?: number;
 }): Promise<{ rows: ResumeUpdaterRow[]; model: string; dropped: number }> {
   const model = resolveOpenAiWritingModel();
-  const deadlineAt = Date.now() + 50_000;
+  const deadlineAt = Math.min(input.deadlineAt ?? Number.POSITIVE_INFINITY, Date.now() + 50_000);
   const first = evaluateResumeUpdaterOutput(await callModel(buildResumeUpdaterPrompt(input), model, 0.2, deadlineAt), input);
   if (first.ok) return { rows: first.rows, model, dropped: first.dropped };
 
