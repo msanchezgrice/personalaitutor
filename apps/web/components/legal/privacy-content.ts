@@ -179,6 +179,20 @@ const sections: LegalSection[] = [
     ],
   },
   {
+    id: "mcp",
+    title: "Job-title server for AI assistants",
+    blocks: [
+      {
+        kind: "p",
+        text: [
+          "Our ",
+          { text: "job-title server", href: "/mcp" },
+          " lets AI assistants such as Claude and ChatGPT look up our public job catalog. It is read-only and needs no account. We do not store or log the job titles or background text an assistant sends to it. To limit abuse, we keep a scrambled form of the caller's network address in memory for about a minute. Our hosting provider keeps its usual request logs.",
+        ],
+      },
+    ],
+  },
+  {
     id: "emails",
     title: "Emails we send",
     blocks: [

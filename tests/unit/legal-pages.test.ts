@@ -37,7 +37,7 @@ describe("legal pages render", () => {
       expect(html).toContain(`<h1 id="${doc.path.slice(1)}-title"`);
       expect(body).toContain(doc.title);
       expect(body).toContain(`Last updated: ${LEGAL_LAST_UPDATED}`);
-      expect(LEGAL_LAST_UPDATED).toBe("December 8, 2026");
+      expect(LEGAL_LAST_UPDATED).toBe("December 10, 2026");
       expect(html).toContain('dateTime="2026-12-08"');
       expect(body).toContain("The short version");
       for (const section of doc.sections) {

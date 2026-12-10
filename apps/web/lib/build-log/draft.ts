@@ -1,7 +1,7 @@
 import "server-only";
 
 import { buildLogDraftSchema, type BuildLogDraft } from "@aitutor/shared";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponses, resolveOpenAiWritingModel } from "@/lib/openai-responses";
 import { BUILD_LOG_NOTES_MAX_CHARS, BUILD_LOG_NOTES_MIN_CHARS } from "@/lib/build-log/limits";
 
 /**
@@ -146,7 +146,8 @@ export async function draftBuildLogPost(input: {
 }): Promise<{ draft: BuildLogDraft; model: string }> {
   const notes = input.notes.trim();
   if (notes.length < BUILD_LOG_NOTES_MIN_CHARS) throw new Error("BUILD_LOG_NOTES_TOO_SHORT");
-  const model = resolveOpenAiModel();
+  // The quality tier: the learner publishes this under their own name.
+  const model = resolveOpenAiWritingModel();
   const groundingSource = `${notes}\n${input.title ?? ""}`;
 
   let lastMissing: string[] = [];
@@ -156,7 +157,7 @@ export async function draftBuildLogPost(input: {
       raw = await callOpenAiResponses({
         prompt: buildBuildLogDraftPrompt({ notes, title: input.title, context: input.context, strict }),
         model,
-        tier: "everyday",
+        tier: "writing",
         feature: "build-log-draft",
         deadlineAt: input.deadlineAt,
         temperature: strict ? 0.2 : 0.4,

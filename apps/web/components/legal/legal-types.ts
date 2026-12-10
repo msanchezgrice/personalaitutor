@@ -11,7 +11,7 @@ export const LEGAL_OPERATOR_NAME = "My AI Skill Tutor";
 export const LEGAL_CONTACT_EMAIL = "support@myaiskilltutor.com";
 export const LEGAL_SITE_URL = "https://www.myaiskilltutor.com";
 export const LEGAL_OPERATING_STATE = "Texas";
-export const LEGAL_LAST_UPDATED = "December 8, 2026";
+export const LEGAL_LAST_UPDATED = "December 10, 2026";
 export const LEGAL_LAST_UPDATED_ISO = "2026-12-08";
 
 /** A run of text with optional links (internal paths, mailto: or https:). */

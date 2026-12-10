@@ -4568,7 +4568,7 @@ export async function runtimeGenerateSocialIdeas(input: {
     const text = await callOpenAiResponses({
       prompt: buildSocialIdeasPrompt(ideasContext, { strict }),
       temperature: strict ? 0.3 : 0.7,
-      tier: "everyday",
+      tier: "writing",
       feature: "social-ideas",
       deadlineAt: input.deadlineAt,
     }).catch((error: unknown) => {

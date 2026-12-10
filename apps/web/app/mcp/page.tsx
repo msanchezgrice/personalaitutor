@@ -8,6 +8,7 @@ import { MCP_ENDPOINT_URL, MCP_SERVER_INFO, MODERN_PROTOCOL_VERSIONS, LATEST_LEG
 import { MCP_DEFAULT_RATE_LIMIT } from "@/lib/mcp/rate-limit";
 import { BACKGROUND_MAX, LOCATION_MAX, MCP_TOOLS, TITLE_MAX } from "@/lib/mcp/tools";
 import { getSiteUrl } from "@/lib/site";
+import { LEGAL_CONTACT_EMAIL } from "@/components/legal/legal-types";
 
 export const revalidate = 3600;
 
@@ -127,6 +128,13 @@ export default async function McpPage() {
               </p>
             </li>
           </ul>
+        </section>
+
+        <section className="rm-container rm-catalog-section" aria-labelledby="support">
+          <h2 className="rm-h3" id="support">Support</h2>
+          <p className="rm-p">
+            A wrong result, a missing title or a question about the server: email <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+          </p>
         </section>
       </main>
       <RemapSiteFooter />

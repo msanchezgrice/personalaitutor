@@ -1,0 +1,112 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "job-titles-employers-post",
+  "version": "1.0.0",
+  "description": "Read-only job-title lookup: the titles US employers post for a job, other titles for the same work, dated posting counts, and job search links.",
+  "author": {
+    "name": "My AI Skill Tutor",
+    "email": "support@myaiskilltutor.com",
+    "url": "https://www.myaiskilltutor.com"
+  },
+  "homepage": "https://www.myaiskilltutor.com/mcp",
+  "keywords": [
+    "jobs",
+    "job titles",
+    "job search",
+    "careers",
+    "resume"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Job Titles Employers Post",
+        "shortDescription": "What employers call your job",
+        "longDescription": "Look up what US employers call a job today. The server reads a public catalog of job families: the titles each job is posted under, other titles for the same work, dated posting counts, how older résumé tasks are worded in postings now, and ready-made LinkedIn, Indeed and Google job searches. Ask it to translate an old job title, match a work background to job families, or build search links for a title in one city. It is read-only, needs no account, and stores nothing it is sent. Counts are title-word matches in one job index on the date shown, not the number of open jobs.",
+        "developerName": "My AI Skill Tutor",
+        "category": "Productivity",
+        "capabilities": [
+          "Translate an old job title into the titles posted now",
+          "Match a work background to job families",
+          "Build LinkedIn, Indeed and Google job searches"
+        ],
+        "websiteURL": "https://www.myaiskilltutor.com/mcp",
+        "supportURL": "https://www.myaiskilltutor.com/mcp#support",
+        "privacyPolicyURL": "https://www.myaiskilltutor.com/privacy",
+        "termsOfServiceURL": "https://www.myaiskilltutor.com/terms",
+        "defaultPrompt": [
+          "What do employers call an Accounts Payable Clerk now?",
+          "I ran a grocery register for six years. Which job families fit?",
+          "Build job search links for Cashier jobs in Austin, TX"
+        ],
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Browse the catalog by field.",
+              "prompt": "Which retail job families are in the job title catalog?",
+              "tools_triggered": [
+                "list_role_families"
+              ],
+              "expected_behavior": "Calls list_role_families with field retail (or a query) and lists families such as Cashier with their field, number of posted titles and page link."
+            },
+            {
+              "description": "Read one job family in full.",
+              "prompt": "Show me the Cashier job family: which titles is it posted under and how are the tasks worded in postings now?",
+              "tools_triggered": [
+                "get_role_family"
+              ],
+              "expected_behavior": "Calls get_role_family with id cashier and reports the posted titles with dated counts, what the work is, and the then / posted-as rows, with the page link www.myaiskilltutor.com/roles/cashier."
+            },
+            {
+              "description": "Translate a job title.",
+              "prompt": "What do employers call an Accounts Payable Clerk now?",
+              "tools_triggered": [
+                "translate_job_title"
+              ],
+              "expected_behavior": "Calls translate_job_title with the title and reports the match type (posted-title), the family it belongs to and the other titles the same job is posted under, with counts and their dates."
+            },
+            {
+              "description": "Match a background to job families.",
+              "prompt": "I spent six years on a grocery register, trained new hires and balanced the till. Which job families match?",
+              "tools_triggered": [
+                "match_background"
+              ],
+              "expected_behavior": "Calls match_background with the text and returns ranked families (Cashier first) with the matched terms, and says this is keyword matching, not an assessment of the person."
+            },
+            {
+              "description": "Build job search links for a title and place.",
+              "prompt": "Give me job search links for Cashier jobs in Austin, TX.",
+              "tools_triggered": [
+                "build_job_search_links"
+              ],
+              "expected_behavior": "Calls build_job_search_links with title Cashier and location Austin, TX and returns LinkedIn, Indeed and Google search links for Cashier and up to two other titles of the family."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated to jobs or job titles; no tool should run.",
+              "prompt": "What is the weather in Austin this weekend?"
+            },
+            {
+              "description": "The server only reads a catalog and cannot act on job sites; no tool should claim to apply. The assistant should say it cannot submit applications.",
+              "prompt": "Apply to five cashier jobs in Austin for me and send my résumé."
+            },
+            {
+              "description": "The catalog holds no personal or company contact data; the assistant should not call a tool to look up people.",
+              "prompt": "Find the email address of the hiring manager at a grocery chain in Austin."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": [
+          "US"
+        ],
+        "release_notes": "First release: five read-only tools over a public catalog of US job titles."
+      }
+    }
+  }
+}
