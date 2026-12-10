@@ -9,12 +9,12 @@ import { BRAND_NAME } from "@/lib/site";
 import {
   CASE_STUDY_STARTERS,
   PROOF_WEBSITE_LIMITS,
-  PROOF_WEBSITE_THEMES,
   normalizeProofWebsiteConfig,
   type ProofWebsiteCaseStudy,
   type ProofWebsiteConfig,
   type ProofWebsiteSections,
 } from "@/lib/proof/website-config";
+import { SiteStylePicker } from "@/components/proof/site-style-picker";
 import styles from "./website-builder.module.css";
 
 export type WebsiteBuilderProps = {
@@ -104,7 +104,6 @@ export function WebsiteBuilder({
   const droppedCases = config.caseStudies.length - normalized.caseStudies.length;
 
   const sections: SectionMeta[] = [
-    { key: "translations", label: "Before → now translations", hint: pageData.translations.length ? `${pageData.translations.length} from your career map` : "Add them in the proof site editor", available: pageData.translations.length > 0 },
     { key: "tool", label: "Live proof workbench", hint: toolSection ? "Your saved tool" : "Save a tool in Proof Workbench first", available: Boolean(toolSection) },
     { key: "sandbox", label: "Published mini-app", hint: sandboxApp ? sandboxApp.title : "Publish one from the Mini-App Sandbox", available: Boolean(sandboxApp) },
     { key: "badges", label: "Verified skill badges", hint: badgesSection ? "Checkable badge records" : "Earn badges in Career Builder", available: Boolean(badgesSection) },
@@ -185,7 +184,7 @@ export function WebsiteBuilder({
         <p className="rm-kicker">Proof Studio · Website builder</p>
         <h2 className="rm-h2">Design the site hiring managers land on</h2>
         <p className="rm-p">
-          Pick a theme, sharpen your positioning and add case studies. The preview on the right is your real page at true desktop and phone widths.
+          Pick a style, sharpen your positioning and add case studies. The preview on the right is your real page at true desktop and phone widths.
         </p>
       </div>
 
@@ -193,30 +192,19 @@ export function WebsiteBuilder({
         <div className={styles.editor}>
           <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-theme-h`}>
             <h3 id={`${formId}-theme-h`} className="rm-h3">
-              Theme
+              Style
             </h3>
-            <div className={styles.themeGrid} role="radiogroup" aria-labelledby={`${formId}-theme-h`}>
-              {PROOF_WEBSITE_THEMES.map((theme) => (
-                <button
-                  key={theme.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={config.theme === theme.id}
-                  className={styles.themeCard}
-                  onClick={() => update("theme", theme.id)}
-                  data-testid={`website-theme-${theme.id}`}
-                >
-                  <span className={styles.themeSample} style={{ background: theme.swatches[0], borderColor: theme.swatches[2] + "22" }} aria-hidden="true">
-                    <span style={{ background: theme.swatches[1] }}>
-                      <i style={{ background: theme.swatches[2] }} />
-                      <i style={{ background: theme.swatches[3], width: "45%" }} />
-                    </span>
-                  </span>
-                  <span className={styles.themeName}>{theme.label}</span>
-                  <span className={styles.themeDesc}>{theme.description}</span>
-                </button>
-              ))}
-            </div>
+            <SiteStylePicker
+              name={pageData.name}
+              title={config.targetTitle || pageData.newTitle}
+              style={config.style}
+              accent={config.accent}
+              onChange={(next) => {
+                setNotice(null);
+                setError(null);
+                setConfig((current) => ({ ...current, style: next.style, accent: next.accent }));
+              }}
+            />
           </section>
 
           <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-hero-h`}>
@@ -487,10 +475,10 @@ export function WebsiteBuilder({
                 variant="public"
                 hideTopbar={false}
                 website={{
-                  theme: normalized.theme,
+                  style: normalized.style,
+                  accent: normalized.accent,
                   heroHeadline: normalized.heroHeadline,
                   caseStudies: normalized.caseStudies,
-                  showTranslations: normalized.sections.translations,
                 }}
                 interactiveToolSection={normalized.sections.tool ? toolSection ?? null : null}
                 sandboxSection={

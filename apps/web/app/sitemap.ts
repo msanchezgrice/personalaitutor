@@ -1,3 +1,4 @@
+import { EXAMPLE_PROFILE_HANDLES } from "@/components/proof/example-profile";
 import type { MetadataRoute } from "next";
 import {
   runtimeFindUserByHandle,
@@ -43,8 +44,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/careers-after`,
     `${appBaseUrl}/privacy`,
     `${appBaseUrl}/terms`,
-    // The worked example of a finished proof page (fictional person, labelled as an example).
-    `${appBaseUrl}/u/maya-ortiz`,
+    // Worked examples of finished proof pages (fictional people, labelled as examples).
+    ...EXAMPLE_PROFILE_HANDLES.map((handle) => `${appBaseUrl}/u/${handle}`),
   ]);
 
   for (const route of remappedRoutes) {

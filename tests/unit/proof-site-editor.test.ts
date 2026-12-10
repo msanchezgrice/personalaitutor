@@ -118,3 +118,51 @@ describe("proof site editor states", () => {
     expect(publishBody.indexOf("if (!result.ok)")).toBeLessThan(publishBody.indexOf('captureAnalyticsEvent("proof_site_published"'));
   });
 });
+
+describe("private cheat sheet and style", () => {
+  test("translations sit under the private cheat-sheet heading as 'X was like -> Y is now'", () => {
+    const html = render({ site: SITE, map: MAP_VIEW });
+    expect(html).toContain('data-testid="proof-site-cheat-sheet"');
+    expect(html).toContain("Your cheat sheet (private)");
+    expect(html).toContain(
+      "Only you see this. Use it to prepare for interviews and to read job postings: what you did, and what postings call it now.",
+    );
+    const cheat = html.slice(html.indexOf('data-testid="proof-site-cheat-sheet"'));
+    expect(cheat).toContain('value="Planned 4 global game launches"');
+    expect(cheat).toContain("was like →");
+    expect(cheat).toContain('value="Builds AI launch workflows"');
+    expect(cheat).toContain("is now");
+    // The old public-facing heading is gone.
+    expect(html).not.toContain("What your work has become");
+  });
+
+  test("the intro no longer promises a public page of what old work has become", () => {
+    const html = render({ site: SITE });
+    expect(html).not.toContain("what your old work has become");
+    expect(html).toContain("One public page with your title, the things you built, the skills you have had checked and your build log.");
+  });
+
+  test("style section: six tiles drawn with the person's name and six accent swatches, saved selection checked", () => {
+    const html = render({ site: SITE, style: "grid", accent: "amber" });
+    expect(html).toContain('data-testid="proof-site-style"');
+    for (const style of ["plain", "ledger", "night", "signal", "grid", "studio"]) expect(html).toContain(`data-testid="site-style-${style}"`);
+    for (const accent of ["green", "blue", "violet", "red", "amber", "slate"]) expect(html).toContain(`data-testid="site-accent-${accent}"`);
+    expect(html.match(/Pat Rivera/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
+    expect(html).toMatch(/data-testid="site-style-grid" data-selected="true"/);
+    expect(html).toMatch(/data-testid="site-accent-amber" data-selected="true"/);
+    // Native radios: keyboard reachable and arrow-key navigable.
+    expect(html.match(/type="radio"/g)).toHaveLength(12);
+  });
+
+  test("a missing or unknown saved style falls back to Plain and green", () => {
+    const html = render({ site: SITE, style: "neon" as never, accent: undefined });
+    expect(html).toMatch(/data-testid="site-style-plain" data-selected="true"/);
+    expect(html).toMatch(/data-testid="site-accent-green" data-selected="true"/);
+  });
+
+  test("the map prefill uses the posted title", () => {
+    const source = readFileSync(path.resolve(process.cwd(), "apps/web/components/proof/site-editor.tsx"), "utf8");
+    expect(source).toContain("describeCareerMapRole");
+    expect(source).not.toContain("getCareerMapTitle");
+  });
+});

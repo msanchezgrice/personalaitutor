@@ -65,6 +65,9 @@ describe("gallery candidates (talent-list visibility + exclusions)", () => {
   test("the fictional examples are never listed as real", () => {
     expect(isGalleryCandidate(profile("maya-ortiz", { name: "Maya Ortiz" }))).toBe(false);
     expect(isGalleryCandidate(profile("alex-chen-ai", { name: "Alex Chen" }))).toBe(false);
+    for (const handle of ["renee-alvarez", "marcus-bell", "dana-kowalski"]) {
+      expect(isGalleryCandidate(profile(handle)), handle).toBe(false);
+    }
   });
 
   test("handles that cannot be a subdomain, and nameless profiles, are left out", () => {
@@ -93,19 +96,18 @@ describe("gallery entries", () => {
       name: "Name jordan-lee",
       title: "Model Evaluator",
       tagline: "I write the tests that show where an AI system fails.",
-      highlights: ["Writes eval sets", "Triages model failures"],
       url: "https://jordan-lee.myaiskilltutor.app",
     });
   });
 
-  test("no padding: a site without a title is skipped, empty translations give no highlights", () => {
+  test("no padding: a site without a title is skipped; the private translations never reach a card", () => {
     const entries = buildGalleryEntries(
       [row("no-title", { site: site({ newTitle: "  " }) }), row("plain", { site: site({ translations: [], tagline: "" }) })],
       { domain: DOMAIN },
     );
     expect(entries.map((entry) => entry.handle)).toEqual(["plain"]);
-    expect(entries[0]?.highlights).toEqual([]);
     expect(entries[0]?.tagline).toBe("");
+    expect(JSON.stringify(buildGalleryEntries([row("with-rows")], { domain: DOMAIN }))).not.toContain("Writes eval sets");
   });
 
   test("one card per handle, and the limit holds", () => {
@@ -164,7 +166,11 @@ describe("/gallery page", () => {
     expect(html).not.toContain('data-testid="gallery-site"');
     expect(html).toContain('data-testid="gallery-example-preview"');
     expect(html).toContain("Example · fictional person");
-    expect(html).toContain('href="/u/maya-ortiz"');
+    // All four fictional examples, each labelled.
+    for (const handle of ["maya-ortiz", "renee-alvarez", "marcus-bell", "dana-kowalski"]) {
+      expect(html).toContain(`href="/u/${handle}"`);
+    }
+    expect(html.match(/data-testid="gallery-example-preview"/g)).toHaveLength(4);
   });
 
   test("real sites link to their subdomain; under three still shows the line", async () => {
@@ -172,7 +178,8 @@ describe("/gallery page", () => {
     const html = renderToStaticMarkup(await GalleryPage());
     expect(html).toContain('href="https://jordan-lee.myaiskilltutor.app"');
     expect(html).toContain("Name jordan-lee");
-    expect(html).toContain("Writes eval sets");
+    expect(html).not.toContain("Writes eval sets");
+    expect(html).toContain('href="/u/renee-alvarez"');
     expect(html).toContain("This is the one site learners have published so far.");
   });
 

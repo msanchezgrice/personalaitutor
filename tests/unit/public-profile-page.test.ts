@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import React, { createElement } from "react";
 // eslint-disable-next-line import/no-relative-packages -- matches existing test convention
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
 import {
@@ -25,6 +26,18 @@ import { runtimePublishProfile } from "@/lib/runtime";
 
 const authSeedMock = vi.hoisted(() => vi.fn(async () => null as { userId: string } | null));
 vi.mock("@/lib/auth", () => ({ getAuthSeed: authSeedMock }));
+// The voice model, Model Lab and build log sections are async server
+// components owned by other workstreams; stub them so the sync renderer works.
+vi.stubGlobal("React", React);
+vi.mock("@/components/proof/profile-voice-model-section", () => ({
+  ProfileVoiceModelSection: () => createElement("section", { "data-stub": "voice-model" }),
+}));
+vi.mock("@/components/proof/profile-model-lab-section", () => ({
+  ProfileModelLabSection: () => createElement("section", { "data-stub": "model-lab" }),
+}));
+vi.mock("@/components/proof/profile-build-log-section", () => ({
+  ProfileBuildLogSection: () => createElement("section", { "data-stub": "build-log" }),
+}));
 
 import PublicProfilePage from "@/app/u/[handle]/page";
 import PublicProjectPage from "@/app/u/[handle]/projects/[projectSlug]/page";
@@ -105,29 +118,38 @@ describe("public profile page (memory mode, real data assembly)", () => {
 
     const html = await renderProfile(profile.handle);
 
-    // Readiness score from assessment_report_history with delta vs first row.
-    expect(html).toContain("AI-readiness score");
-    expect(html).toContain(">61<");
-    expect(html).toContain("+7 since first assessment");
+    // The same page every learner gets, built from real tables.
+    expect(html).toContain('data-testid="proof-site-page"');
+    expect(html).toContain('data-variant="public"');
 
-    // 30-day plan progress (fresh report => week 1).
-    expect(html).toContain("30-Day Plan");
-    expect(html).toContain("Week 1");
-    expect(html).toContain("Interview synthesis");
-    expect(html).toContain("Synthetic User Research");
+    // The latest assessment score is one plain fact, never a headline number.
+    expect(html).toContain("AI skills assessment");
+    expect(html).toContain("61 of 100");
+    expect(html).not.toContain("AI-readiness score");
+    expect(html).not.toContain("since first assessment");
+
+    // No plan, XP, levels, momentum or tooling box on the public page.
+    expect(html).not.toContain("30-Day Plan");
+    expect(html).not.toContain("Momentum");
+    expect(html).not.toContain("Tooling and signals");
+    expect(html).not.toMatch(/\bXP\b/);
 
     // Gated skills: built evidence exists, no completed tutor session =>
-    // "Built" chips, never "Verified", and never the old percentage bars
+    // "Built", never "Checked", and never the old percentage bars
     // (skill score 0.73 would have rendered as "73%").
     expect(html).toContain("PRD Generation");
     expect(html).toContain(">Built<");
-    expect(html).not.toContain(">Verified<");
+    expect(html).not.toContain("Checked in a tutor session");
     expect(html).not.toContain("73%");
 
-    // Real artifact link to the /generated page.
+    // Real built work a stranger can open, with its artifact link.
+    expect(html).toContain("Things I built");
+    expect(html).toContain("Discovery Copilot");
     expect(html).toContain(`/generated/${project.slug}/pdf-1.pdf`);
-    expect(html).toContain("Generated artifact");
-    expect(html).toContain("Public proof profile");
+    expect(html).toContain(`href="/u/${profile.handle}/projects/${project.slug}"`);
+
+    // Tools as one plain line.
+    expect(html).toContain("Tools I use:</span> Cursor.");
   });
 
   test("placeholder-era artifacts never render: excluded from links, counts, and skill gating", async () => {
@@ -151,9 +173,12 @@ describe("public profile page (memory mode, real data assembly)", () => {
     const html = await renderProfile(profile.handle);
 
     expect(html).not.toContain(`/generated/${project.slug}/website-1.html`);
-    expect(html).toContain("0 proof artifacts");
-    expect(html).toContain("No verified skills yet");
-    expect(html).not.toContain("Proof Artifacts");
+    // Nothing to open, so it is not portfolio: one plain "working on next" line.
+    expect(html).not.toContain("Things I built");
+    expect(html).toContain("Working on next:</span> Legacy Project.");
+    // Never a zero shown as a stat.
+    expect(html).not.toContain("0 proof artifacts");
+    expect(html).not.toContain("No verified skills yet");
   });
 
   test("a published user with no report, plan, streak, or sessions renders gracefully with sections hidden", async () => {
@@ -167,14 +192,17 @@ describe("public profile page (memory mode, real data assembly)", () => {
 
     const html = await renderProfile(profile.handle);
 
-    expect(html).toContain("Bare Page User");
-    expect(html).not.toContain("AI-readiness score");
-    expect(html).not.toContain("30-Day Plan");
-    // A real Level 1 may render, but streak/session activity never appear
-    // without data behind them.
+    // Name, title and the footer: still a complete page, with every empty section left out.
+    expect(html).toContain(">Bare Page User</h1>");
+    expect(html).toContain('data-testid="proof-site-title"');
+    expect(html).toContain('data-testid="proof-site-checking"');
+    expect(html).not.toContain('data-testid="proof-site-facts"');
+    expect(html).not.toContain('data-testid="proof-site-skills"');
+    expect(html).not.toContain("Things I built");
+    expect(html).not.toContain("AI skills assessment");
     expect(html).not.toContain("Current streak");
-    expect(html).not.toContain("Tutor-session build activity");
-    expect(html).toContain("No verified skills yet");
+    expect(html).not.toContain("Level 1");
+    expect(html).not.toContain(">0<");
   });
 
   test("unpublished profiles 404 for anonymous visitors but render as owner preview for the owner", async () => {
@@ -190,8 +218,8 @@ describe("public profile page (memory mode, real data assembly)", () => {
 
     authSeedMock.mockResolvedValue({ userId: profile.id });
     const html = await renderProfile(profile.handle);
-    expect(html).toContain("Private owner preview");
-    expect(html).toContain("owner preview");
+    expect(html).toContain('data-variant="preview"');
+    expect(html).toContain("Private preview. Only you can see this page until you publish it.");
     // The owner gets their way back to the dashboard.
     expect(html).toContain('href="/dashboard/profile"');
   });
@@ -240,23 +268,20 @@ describe("public profile page (memory mode, real data assembly)", () => {
     expect(published?.published).toBe(true);
 
     const html = await renderProfile(profile.handle);
-    expect(html).toContain("Public proof profile");
+    expect(html).toContain('data-variant="public"');
+    expect(html).not.toContain("Private preview");
   });
 
   test("the example profile keeps its label and demonstrates the rebuilt sections", async () => {
     const html = await renderProfile("alex-chen-ai");
 
     expect(html).toContain("Example profile");
-    expect(html).toContain("AI-readiness score");
-    expect(html).toContain(">78<");
-    expect(html).toContain("+26 since first assessment");
-    expect(html).toContain("30-Day Plan");
-    expect(html).toContain("Week 3");
-    expect(html).toContain("Spec an AI Feature");
-    expect(html).toContain(">Verified<");
+    expect(html).toContain('data-variant="example"');
+    expect(html).toContain("78 of 100");
+    expect(html).toContain("Checked in a tutor session");
     expect(html).toContain("/generated/demo/");
-    expect(html).toContain("Momentum");
-    expect(html).toContain("Current streak");
+    expect(html).not.toContain("Momentum");
+    expect(html).not.toContain("Current streak");
     // The old fabricated skill-percentage badges (86%/79%-style) are gone;
     // the example's 0.82-score skill must not render as "82%".
     expect(html).not.toContain("82%");

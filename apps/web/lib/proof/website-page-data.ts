@@ -1,13 +1,21 @@
 import "server-only";
-import { resolveLearnerRoleLabel, type Project, type ProofSite, type UserProfile } from "@aitutor/shared";
-import type { ProofSitePageData, ProofSitePageWebsite } from "@/components/proof/site-page";
-import { collectPublicArtifacts } from "@/lib/public-profile-proof";
+import {
+  resolveLearnerRoleLabel,
+  type CareerMap,
+  type Project,
+  type ProofSite,
+  type UserProfile,
+} from "@aitutor/shared";
+import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
+import { cleanToolNames, type ProofPageFact, type ProofSitePageData, type ProofSitePageWebsite } from "@/components/proof/site-page";
+import { collectPublicArtifacts, type PublicProfileProof } from "@/lib/public-profile-proof";
 import type { ProofWebsiteConfig } from "@/lib/proof/website-config";
 
 /**
  * Shared assembly for the proof page data, used by the public page
- * (/u/{handle}) and the Website Builder preview in /dashboard/proof so both
- * render exactly the same thing.
+ * (/u/{handle}) for every real learner (with or without a proof site) and by
+ * the Website Builder preview in /dashboard/proof, so both render the same
+ * thing.
  */
 
 function safeHttpUrl(value: string | null | undefined): string | null {
@@ -26,17 +34,41 @@ export function safeArtifactHref(url: string): string | null {
   return safeHttpUrl(url);
 }
 
-/** "Things I built": real projects that have at least one public artifact, artifacts as links. */
-export function builtItemsFor(handle: string, projects: Project[]): ProofSitePageData["built"] {
+function shortDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** Planned, idea and archived projects are never portfolio, even with a stray artifact. */
+const NOT_BUILT_STATES = new Set<string>(["idea", "planned", "archived"]);
+
+/**
+ * "Things I built": real projects that are past planning and have at least
+ * one public artifact a stranger can open. Each opens its project page; the
+ * artifacts are listed as links in the meta line.
+ */
+export function builtItemsFor(
+  handle: string,
+  projects: Project[],
+  moduleTitles?: ReadonlyMap<string, string>,
+): ProofSitePageData["built"] {
   const artifacts = collectPublicArtifacts(projects);
   const items: ProofSitePageData["built"] = [];
   for (const project of projects) {
+    if (NOT_BUILT_STATES.has(project.state)) continue;
     const links = artifacts.filter((artifact) => artifact.projectSlug === project.slug);
     if (!links.length) continue;
+    const checked = shortDate(links[0]?.createdAt);
+    // The module a project ran comes from its tutor-session snapshot; missing session = no module, never guessed.
+    const moduleTitle = moduleTitles?.get(project.id);
+    const meta = [moduleTitle ? `Module: ${moduleTitle}` : null, checked ? `Checked ${checked}` : null].filter(Boolean).join(" · ");
     items.push({
       title: project.title,
       description: project.description,
       href: `/u/${handle}/projects/${project.slug}`,
+      meta: meta || undefined,
       steps: links.map((artifact) => ({ label: artifact.label, href: safeArtifactHref(artifact.url) })),
     });
   }
@@ -44,40 +76,92 @@ export function builtItemsFor(handle: string, projects: Project[]): ProofSitePag
 }
 
 /**
+ * Projects that are not portfolio yet (planned, ideas, or nothing to open):
+ * one plain "Working on next" line. The auto-created starter scaffold is left
+ * out entirely.
+ */
+export function workingOnNextFor(projects: Project[]): string[] {
+  const builtSlugs = new Set(collectPublicArtifacts(projects).map((artifact) => artifact.projectSlug));
+  return projects
+    .filter((project) => project.state !== "archived" && project.slug !== "starter-build")
+    .filter((project) => NOT_BUILT_STATES.has(project.state) || !builtSlugs.has(project.slug))
+    .map((project) => project.title.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+}
+
+/** The posted title on the learner's Career Map (retired ids resolve through the shared helper), or null. */
+export function careerMapPostedTitle(map: CareerMap | null | undefined): string | null {
+  if (!map?.primary) return null;
+  return careerMapPrimaryTitle(map);
+}
+
+/**
  * Page data for a learner. With a proof site the copy comes from it; without
- * one (a learner who designed their website before drafting the site) it
- * falls back to the profile's own name, role and bio. Website overrides
- * (target title, story) win when set.
+ * one it comes from the profile, with the title from the Career Map. Website
+ * overrides (target title, story) win when set. `proof` adds the checked
+ * skills, the assessment score and the last build date; nothing is shown as
+ * zero.
  */
 export function buildProofPageData(input: {
   profile: UserProfile;
   site: ProofSite | null;
   projects: Project[];
   website?: ProofWebsiteConfig | null;
-  /** Fallback title when there is no proof site (career-map title or role label). */
+  /** Fallback title when there is no proof site and no map (role label). */
   fallbackTitle?: string | null;
+  proof?: PublicProfileProof | null;
+  map?: CareerMap | null;
+  /** Project id -> tutor module title, for the "Module:" note on built work. */
+  moduleTitles?: ReadonlyMap<string, string>;
 }): ProofSitePageData {
-  const { profile, site, projects, website } = input;
-  const baseTitle = site?.newTitle || input.fallbackTitle || resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId }) || "AI-era professional";
+  const { profile, site, projects, website, proof, map } = input;
+  const roleLabel = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId });
+  const baseTitle = site?.newTitle || careerMapPostedTitle(map) || input.fallbackTitle || roleLabel || "AI-era professional";
+  const newTitle = website?.targetTitle || baseTitle;
+
+  // Facts a stranger can check. No "before -> now" title pair: that mapping is the learner's private cheat sheet.
+  const facts: ProofPageFact[] = [];
+  const checkedSkills = (proof?.skills ?? []).filter((skill) => skill.status === "verified").length;
+  if (checkedSkills > 0) facts.push({ label: "Skills checked", value: String(checkedSkills) });
+  if (proof?.readiness && Number.isFinite(proof.readiness.score) && proof.readiness.score > 0) {
+    facts.push({ label: "AI skills assessment", value: `${proof.readiness.score} of 100` });
+  }
+  const lastBuild = shortDate(collectPublicArtifacts(projects)[0]?.createdAt);
+  if (lastBuild) facts.push({ label: "Last build", value: lastBuild });
+
+  const social = profile.socialLinks ?? {};
+  const links = [
+    { label: "Website", href: safeHttpUrl(social.website) },
+    { label: "GitHub", href: safeHttpUrl(social.github) },
+    { label: "X", href: safeHttpUrl(social.x) },
+  ].filter((link): link is { label: string; href: string } => Boolean(link.href));
+
   return {
     handle: profile.handle,
     name: profile.name,
-    newTitle: website?.targetTitle || baseTitle,
+    newTitle,
     previousRole: site?.previousRole ?? null,
     tagline: site?.tagline ?? "",
     bio: website?.story || (site ? site.bio : profile.bio || ""),
     translations: site?.translations ?? [],
     contactEmail: site?.contactEmail ?? null,
-    linkedinUrl: safeHttpUrl(site?.linkedinUrl ?? undefined),
-    built: builtItemsFor(profile.handle, projects),
+    linkedinUrl: safeHttpUrl(site ? (site.linkedinUrl ?? undefined) : social.linkedin),
+    built: builtItemsFor(profile.handle, projects, input.moduleTitles),
+    facts,
+    skills: (proof?.skills ?? []).map((skill) => ({ name: skill.skill, status: skill.status === "verified" ? ("checked" as const) : ("built" as const) })),
+    links,
+    tools: cleanToolNames(profile.tools),
+    workingOnNext: workingOnNextFor(projects),
   };
 }
 
 export function websiteRenderProps(config: ProofWebsiteConfig): ProofSitePageWebsite {
   return {
     theme: config.theme,
+    style: config.style,
+    accent: config.accent,
     heroHeadline: config.heroHeadline,
     caseStudies: config.caseStudies,
-    showTranslations: config.sections.translations,
   };
 }

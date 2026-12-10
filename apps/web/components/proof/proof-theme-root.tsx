@@ -1,53 +1,57 @@
 "use client";
 
-import React, { useState, type ReactNode } from "react";
-import { PROOF_WEBSITE_THEMES, isProofWebsiteTheme, type ProofWebsiteTheme } from "@/lib/proof/website-config";
+import React, { useState, type CSSProperties, type ReactNode } from "react";
+import { SITE_STYLES, isSiteStyle, siteStyleVars, type SiteAccent, type SiteStyle } from "@/lib/proof/site-style";
 import styles from "./site-page.module.css";
 
 /**
- * Root of a themed proof page that lets the visitor flip between the three
- * website themes (used on the public /u/demo showcase). The page content is
- * server-rendered and passed in as children; only the theme attribute and the
- * switcher bar are client state.
+ * Root of a proof page that lets the visitor flip between the six site styles
+ * (used on the public /u/demo showcase). The page content is server-rendered
+ * and passed in as children; only the style and the switcher bar are client
+ * state.
  */
 export function ProofThemeRoot({
-  initialTheme,
+  initialStyle,
+  accent,
   className,
   variant,
   children,
 }: {
-  initialTheme: ProofWebsiteTheme;
+  initialStyle: SiteStyle;
+  accent: SiteAccent;
   className: string;
   variant: string;
   children: ReactNode;
 }) {
-  const [theme, setTheme] = useState<ProofWebsiteTheme>(initialTheme);
-  const active = PROOF_WEBSITE_THEMES.find((entry) => entry.id === theme) ?? PROOF_WEBSITE_THEMES[0];
+  const [style, setStyle] = useState<SiteStyle>(initialStyle);
+  const active = SITE_STYLES.find((entry) => entry.id === style) ?? SITE_STYLES[0];
   return (
-    <div className={className} data-testid="proof-site-page" data-variant={variant} data-proof-theme={theme}>
+    <div
+      className={className}
+      style={siteStyleVars(style, accent) as CSSProperties}
+      data-testid="proof-site-page"
+      data-variant={variant}
+      data-site-style={style}
+      data-site-accent={accent}
+    >
       <div className={styles.themeBar} data-testid="proof-theme-switcher">
-        <div className={`rm-container rm-container--narrow ${styles.themeBarInner}`}>
+        <div className={`${styles.wrap} ${styles.themeBarInner}`}>
           <span className={styles.themeBarLabel} id="proof-theme-switcher-label">
-            Preview this page in a website theme
+            Preview this page in another style
           </span>
           <div className={styles.themeBarOptions} role="radiogroup" aria-labelledby="proof-theme-switcher-label">
-            {PROOF_WEBSITE_THEMES.map((entry) => (
+            {SITE_STYLES.map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 role="radio"
-                aria-checked={theme === entry.id}
+                aria-checked={style === entry.id}
                 className={styles.themeOption}
                 data-testid={`proof-theme-option-${entry.id}`}
                 onClick={() => {
-                  if (isProofWebsiteTheme(entry.id)) setTheme(entry.id);
+                  if (isSiteStyle(entry.id)) setStyle(entry.id);
                 }}
               >
-                <span className={styles.themeSwatches} aria-hidden="true">
-                  {entry.swatches.map((color) => (
-                    <span key={color} style={{ background: color }} />
-                  ))}
-                </span>
                 {entry.label}
               </button>
             ))}

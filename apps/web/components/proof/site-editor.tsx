@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useMemo, useState, type FormEvent } from "react";
-import { getCareerMapTitle, type CareerMapView, type ProofSite } from "@aitutor/shared";
+import { describeCareerMapRole, type CareerMapView, type ProofSite } from "@aitutor/shared";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
 import { ProofToolConfigurator } from "@/components/proof/proof-tool-configurator";
@@ -10,6 +10,9 @@ import {
   type ProofToolConfig,
 } from "@/components/proof/proof-tool-templates";
 import { isLearnerSiteHandle, learnerSiteUrl } from "@/lib/learner-sites";
+import { BRAND_NAME } from "@/lib/site";
+import { SiteStylePicker } from "@/components/proof/site-style-picker";
+import { normalizeSiteAccent, normalizeSiteStyle, type SiteAccent, type SiteStyle } from "@/lib/proof/site-style";
 import styles from "./site-editor.module.css";
 
 /**
@@ -20,6 +23,10 @@ import styles from "./site-editor.module.css";
  *  - profile already public, site saved but never published from here:
  *    visitors still see the earlier page; preview, publish to replace it
  *  - published: public URL, copy link, view page, unpublish
+ *
+ * The before -> now rows ("translations") are the learner's private cheat
+ * sheet: edited here under their own heading, saved with the site, never
+ * shown on the public page.
  */
 
 export type SiteEditorInitial = {
@@ -33,6 +40,9 @@ export type SiteEditorInitial = {
   learnerSitesDomain?: string;
   /** Saved live interactive proof tool configuration for this learner, if any. */
   toolConfig?: ProofToolConfig | null;
+  /** Page style and accent (defaults when missing). */
+  style?: SiteStyle;
+  accent?: SiteAccent;
 };
 
 type Translation = { before: string; now: string };
@@ -46,14 +56,18 @@ type FormState = {
   translations: Translation[];
   contactEmail: string;
   linkedinUrl: string;
+  style: SiteStyle;
+  accent: SiteAccent;
 };
+
+type Look = { style?: unknown; accent?: unknown };
 
 type ApiError = { code: string; message: string; field?: string; recoveryAction?: string };
 
 const MAX_TRANSLATIONS = 6;
 const LIMITS = { newTitle: 80, previousRole: 140, tagline: 140, bio: 1200, before: 160, now: 90 } as const;
 
-function fromSite(site: ProofSite, handle: string): FormState {
+function fromSite(site: ProofSite, handle: string, look: Look = {}): FormState {
   return {
     handle,
     newTitle: site.newTitle,
@@ -63,21 +77,32 @@ function fromSite(site: ProofSite, handle: string): FormState {
     translations: site.translations.map((row) => ({ ...row })),
     contactEmail: site.contactEmail ?? "",
     linkedinUrl: site.linkedinUrl ?? "",
+    style: normalizeSiteStyle(look.style),
+    accent: normalizeSiteAccent(look.accent),
   };
 }
 
-/** Prefill straight from the map, no AI: title, previous role and the map's own translations. */
-function fromMap(map: CareerMapView | null, handle: string): FormState {
+/** The posted title on the map (retired ids resolve through the shared helper), or null. */
+function mapPostedTitle(map: CareerMapView | null): string | null {
+  const data = map?.map ?? null;
+  if (!data) return null;
+  return describeCareerMapRole(data.primary, { previousTitle: data.person?.previousTitle ?? null })?.postedTitle ?? null;
+}
+
+/** Prefill straight from the map, no AI: title, previous role and the map's own cheat-sheet rows. */
+function fromMap(map: CareerMapView | null, handle: string, look: Look = {}): FormState {
   const data = map?.map ?? null;
   return {
     handle,
-    newTitle: data ? (getCareerMapTitle(data.primary.titleId)?.title ?? "") : "",
+    newTitle: mapPostedTitle(map) ?? "",
     previousRole: data?.person.previousTitle ?? "",
     tagline: "",
     bio: "",
     translations: data ? data.translations.slice(0, MAX_TRANSLATIONS).map((row) => ({ before: row.before, now: row.now })) : [{ before: "", now: "" }],
     contactEmail: "",
     linkedinUrl: "",
+    style: normalizeSiteStyle(look.style),
+    accent: normalizeSiteAccent(look.accent),
   };
 }
 
@@ -131,9 +156,8 @@ function validate(form: FormState): string | null {
   if (form.tagline.trim().length < 8) return "Add a tagline (at least 8 characters).";
   if (form.bio.trim().length < 40) return "Write a short bio (at least 40 characters).";
   const rows = form.translations.filter((row) => row.before.trim() || row.now.trim());
-  if (!rows.length) return "Add at least one translation.";
   if (rows.some((row) => row.before.trim().length < 4 || row.now.trim().length < 4)) {
-    return "Each translation needs both sides, at least 4 characters each.";
+    return "Each cheat sheet row needs both sides, at least 4 characters each.";
   }
   if (form.handle.trim().length < 3) return "Pick a page address (at least 3 characters).";
   return null;
@@ -154,7 +178,8 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
   const [published, setPublished] = useState(initial.profile.published);
   const [siteLive, setSiteLive] = useState(initial.siteLive);
   const [savedHandle, setSavedHandle] = useState(initial.profile.handle);
-  const [form, setForm] = useState<FormState | null>(initial.site ? fromSite(initial.site, initial.profile.handle) : null);
+  const initialLook = { style: initial.style, accent: initial.accent };
+  const [form, setForm] = useState<FormState | null>(initial.site ? fromSite(initial.site, initial.profile.handle, initialLook) : null);
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(form ? JSON.stringify(form) : null);
   const [busy, setBusy] = useState<null | "draft" | "save" | "publish" | "unpublish">(null);
   const [error, setError] = useState<string | null>(null);
@@ -167,7 +192,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
   const publicUrl = `${initial.siteUrl}${publicPath}`;
   const ownSiteUrl =
     initial.learnerSitesDomain && isLearnerSiteHandle(savedHandle) ? learnerSiteUrl(savedHandle, initial.learnerSitesDomain) : null;
-  const mapTitle = useMemo(() => (initial.map?.map ? getCareerMapTitle(initial.map.map.primary.titleId)?.title ?? null : null), [initial.map]);
+  const mapTitle = useMemo(() => mapPostedTitle(initial.map), [initial.map]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => (current ? { ...current, [key]: value } : current));
@@ -207,13 +232,15 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
       translations: draft.translations.map((row) => ({ ...row })),
       contactEmail: current?.contactEmail ?? "",
       linkedinUrl: current?.linkedinUrl ?? "",
+      style: current?.style ?? normalizeSiteStyle(initial.style),
+      accent: current?.accent ?? normalizeSiteAccent(initial.accent),
     }));
     setNotice("Draft ready. Read it, change anything that is not quite you, then save.");
   }
 
   function startBlank() {
     setError(null);
-    setForm(fromMap(initial.map, savedHandle));
+    setForm(fromMap(initial.map, savedHandle, initialLook));
   }
 
   async function save(): Promise<boolean> {
@@ -237,8 +264,16 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
         .map((row) => ({ before: row.before.trim(), now: row.now.trim() })),
       contactEmail: form.contactEmail.trim() || null,
       linkedinUrl: form.linkedinUrl.trim() || null,
+      style: form.style,
+      accent: form.accent,
     };
-    const result = await callApi<{ site: ProofSite; siteLive: boolean; profile: { handle: string; published: boolean } }>("/api/proof/site", {
+    const result = await callApi<{
+      site: ProofSite;
+      siteLive: boolean;
+      profile: { handle: string; published: boolean };
+      style?: SiteStyle;
+      accent?: SiteAccent;
+    }>("/api/proof/site", {
       method: "PUT",
       body: JSON.stringify(body),
     });
@@ -249,7 +284,10 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
       else setError(sentence);
       return false;
     }
-    const next = fromSite(result.data.site, result.data.profile.handle);
+    const next = fromSite(result.data.site, result.data.profile.handle, {
+      style: result.data.style ?? form.style,
+      accent: result.data.accent ?? form.accent,
+    });
     setSite(result.data.site);
     setSavedHandle(result.data.profile.handle);
     setPublished(result.data.profile.published);
@@ -316,7 +354,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
       <div className={styles.intro}>
         <p className="rm-kicker">Proof Studio · Site</p>
         <h1 className="rm-h2">Your proof site</h1>
-        <p className="rm-p">One public page with your new title, what your old work has become, and what you built. Employers can open it without an account.</p>
+        <p className="rm-p">One public page with your title, the things you built, the skills you have had checked and your build log. Employers can open it without an account. You choose how it looks.</p>
       </div>
 
       {status !== "empty" ? (
@@ -395,7 +433,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
         <section className={`rm-card ${styles.emptyCard}`} data-testid="proof-site-draft-offer">
           <h2 className="rm-h3">Draft your site from your map</h2>
           <p className="rm-p">
-            {mapTitle ? `Your map points to ${mapTitle}. ` : ""}We write a tagline, a short bio and your translations from the map. Nothing goes live until you publish.
+            {mapTitle ? `Your map points to ${mapTitle}. ` : ""}We write a tagline, a short bio and your private cheat sheet from the map. Nothing goes live until you publish.
           </p>
           <div className={styles.buttonRow}>
             <button type="button" className="rm-btn rm-btn--primary" onClick={draftFromMap} disabled={busy !== null} data-testid="proof-site-draft" data-agent-action="draft-proof-site">
@@ -470,45 +508,6 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
             <textarea id={`${formId}-bio`} className="rm-textarea" rows={5} value={form.bio} maxLength={LIMITS.bio} onChange={(e) => update("bio", e.target.value)} />
           </div>
 
-          <fieldset className={styles.fieldset}>
-            <legend className="rm-label">What your work has become</legend>
-            <p className="rm-field-hint" style={{ marginTop: 0 }}>
-              Left: what you did, in your own words. Right: the skill it is now.
-            </p>
-            <ol className={styles.translations}>
-              {form.translations.map((row, index) => (
-                <li key={index} className={styles.translationRow}>
-                  <div className={styles.field}>
-                    <label className="rm-label" htmlFor={`${formId}-before-${index}`}>
-                      Before {index + 1}
-                    </label>
-                    <input id={`${formId}-before-${index}`} className="rm-input" value={row.before} maxLength={LIMITS.before} onChange={(e) => updateTranslation(index, "before", e.target.value)} />
-                  </div>
-                  <div className={styles.field}>
-                    <label className="rm-label" htmlFor={`${formId}-now-${index}`}>
-                      Now {index + 1}
-                    </label>
-                    <input id={`${formId}-now-${index}`} className="rm-input" value={row.now} maxLength={LIMITS.now} onChange={(e) => updateTranslation(index, "now", e.target.value)} />
-                  </div>
-                  <button
-                    type="button"
-                    className={`rm-btn rm-btn--secondary rm-btn--sm ${styles.removeButton}`}
-                    onClick={() => update("translations", form.translations.filter((_, i) => i !== index))}
-                    disabled={form.translations.length <= 1}
-                    aria-label={`Remove translation ${index + 1}`}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ol>
-            {form.translations.length < MAX_TRANSLATIONS ? (
-              <button type="button" className="rm-btn rm-btn--secondary rm-btn--sm" onClick={() => update("translations", [...form.translations, { before: "", now: "" }])}>
-                Add a translation
-              </button>
-            ) : null}
-          </fieldset>
-
           <div className={styles.grid2}>
             <div className={styles.field}>
               <label className="rm-label" htmlFor={`${formId}-email`}>
@@ -556,6 +555,73 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
               {handleError ?? "Lower-case letters, numbers and dashes. Changing it changes your page link."}
             </p>
           </div>
+
+          <section className={styles.privateSection} aria-labelledby={`${formId}-style-h`} data-testid="proof-site-style">
+            <h3 id={`${formId}-style-h`} className="rm-h3">
+              Style
+            </h3>
+            <p className="rm-field-hint" style={{ marginTop: 0 }}>
+              How your public page looks. It does not have to look like {BRAND_NAME}.
+            </p>
+            <SiteStylePicker
+              name={initial.profile.name}
+              title={form.newTitle}
+              style={form.style}
+              accent={form.accent}
+              onChange={(next) => {
+                setForm((current) => (current ? { ...current, style: next.style, accent: next.accent } : current));
+                setNotice(null);
+              }}
+            />
+          </section>
+
+          <section className={styles.privateSection} aria-labelledby={`${formId}-cheat-h`} data-testid="proof-site-cheat-sheet">
+            <h3 id={`${formId}-cheat-h`} className="rm-h3">
+              Your cheat sheet (private)
+            </h3>
+            <p className="rm-field-hint" style={{ marginTop: 0 }}>
+              Only you see this. Use it to prepare for interviews and to read job postings: what you did, and what postings call it now.
+            </p>
+            {form.translations.length ? (
+              <ol className={styles.translations}>
+                {form.translations.map((row, index) => (
+                  <li key={index} className={styles.cheatRow}>
+                    <input
+                      id={`${formId}-before-${index}`}
+                      className="rm-input"
+                      aria-label={`What you did, row ${index + 1}`}
+                      value={row.before}
+                      maxLength={LIMITS.before}
+                      onChange={(e) => updateTranslation(index, "before", e.target.value)}
+                    />
+                    <span className={styles.cheatJoin}>was like →</span>
+                    <input
+                      id={`${formId}-now-${index}`}
+                      className="rm-input"
+                      aria-label={`What postings call it now, row ${index + 1}`}
+                      value={row.now}
+                      maxLength={LIMITS.now}
+                      onChange={(e) => updateTranslation(index, "now", e.target.value)}
+                    />
+                    <span className={styles.cheatJoin}>is now</span>
+                    <button
+                      type="button"
+                      className={`rm-btn rm-btn--secondary rm-btn--sm ${styles.removeButton}`}
+                      onClick={() => update("translations", form.translations.filter((_, i) => i !== index))}
+                      aria-label={`Remove cheat sheet row ${index + 1}`}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {form.translations.length < MAX_TRANSLATIONS ? (
+              <button type="button" className="rm-btn rm-btn--secondary rm-btn--sm" onClick={() => update("translations", [...form.translations, { before: "", now: "" }])}>
+                Add a row
+              </button>
+            ) : null}
+          </section>
 
           <div className={styles.saveRow}>
             <button type="submit" className="rm-btn rm-btn--primary" disabled={busy !== null || (!dirty && Boolean(site))} data-testid="proof-site-save">

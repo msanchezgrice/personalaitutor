@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import React, { createElement } from "react";
 // eslint-disable-next-line import/no-relative-packages -- matches existing test convention
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { createProject, publishProfile, recordProjectArtifact, resetStateForTests, upsertUserProfile, VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
+import { createProject, publishProfile, recordProjectArtifact, resetStateForTests, upsertUserProfile } from "@aitutor/shared";
 
 /**
- * /u/[handle] branches: a learner with a proof site gets the new page, a
- * learner without one keeps the existing page, maya-ortiz is the static
- * example, alex-chen-ai is unchanged. The voice model and build log sections
- * belong to other workstreams and are stubbed here to check the wiring.
+ * /u/[handle] branches: every learner (with or without a proof site), the
+ * fictional examples and alex-chen-ai render through the same ProofSitePage.
+ * The before -> now translations are private and never rendered. The voice
+ * model and build log sections belong to other workstreams and are stubbed
+ * here to check the wiring.
  */
 
 // Foundation components (components/remap/*) rely on the automatic JSX runtime;
@@ -88,24 +89,26 @@ beforeEach(() => {
 });
 
 describe("learner with a proof site", () => {
-  test("renders the new page: hero, route strip, translations, sections, contact and JSON-LD", async () => {
+  test("renders the page: hero, sections, contact and JSON-LD; the translations stay private", async () => {
     seedLearner();
     await seedSite();
     const html = await render("jordan-lee");
 
     expect(html).toContain('data-testid="proof-site-page"');
     expect(html).toContain('data-variant="public"');
-    expect(html).toContain("A proof page on");
     expect(html).toContain("Map your own career");
+    expect(html).toContain('data-testid="cta-map-career-proof-footer"');
+    expect(html).toContain("Made with My AI Skill Tutor");
     expect(html).toContain(">Jordan Lee</h1>");
     expect(html).toContain(">JL</div>");
     expect(html).toContain("Model Evaluator");
     expect(html).toContain("I write the tests that show where an AI system fails. Previously QA Lead at a mobile studio, 2017 to 2025.");
     expect(html).toContain("Eight years of game QA.");
-    // Route strip uses the role part of the previous role.
-    expect(html).toContain("QA Lead</span>");
-    expect(html).toContain("Wrote regression suites for 3 live games");
-    expect(html).toContain("Writes eval sets");
+    // The cheat sheet (before -> now) never reaches the public page or its JSON-LD.
+    expect(html).not.toContain("Wrote regression suites for 3 live games");
+    expect(html).not.toContain("Writes eval sets");
+    expect(html).not.toContain("Triages model failures");
+    expect(html).not.toContain("What my work is called now");
     // Contact: button to the footer, visible copyable address, no form.
     expect(html).toContain('href="#contact"');
     expect(html).toContain("Contact Jordan");
@@ -160,7 +163,11 @@ describe("learner with a proof site", () => {
     expect(html).toContain("Eval Harness");
     expect(html).toContain(`/u/jordan-lee/projects/${project.slug}"`);
     expect(html).toContain(`/generated/${project.slug}/pdf-1.pdf`);
-    expect(html).not.toContain("Placeholder Project");
+    // Nothing a stranger can open: never under Things I built, only in the plain "working on next" line.
+    const built = html.slice(html.indexOf('data-testid="proof-site-built"'), html.indexOf("</section>", html.indexOf('data-testid="proof-site-built"')));
+    expect(built).toContain("Eval Harness");
+    expect(built).not.toContain("Placeholder Project");
+    expect(html).toContain("Working on next:</span> Placeholder Project.");
   });
 
   test("hides contact and LinkedIn when not set, and the route strip without a previous role", async () => {
@@ -171,8 +178,6 @@ describe("learner with a proof site", () => {
     expect(html).not.toContain("mailto:");
     expect(html).not.toContain(">LinkedIn<");
     expect(html).not.toContain("Previously");
-    // Without a route strip the translation list shows its column headings.
-    expect(html).toContain(">Before</span>");
   });
 
   test("unpublished: 404 for visitors, private preview for the owner, no JSON-LD", async () => {
@@ -213,7 +218,7 @@ describe("profile public before the proof site existed (draft vs live)", () => {
     await seedDraftSite();
 
     const html = await render("jordan-lee");
-    expect(html).not.toContain('data-testid="proof-site-page"');
+    // Visitors get the page built from the profile, not the draft site.
     expect(html).toContain("Legacy bio that the old page shows.");
     expect(html).not.toContain("jordan@example.com");
     expect(html).not.toContain("I write the tests that show where an AI system fails.");
@@ -257,54 +262,52 @@ describe("profile public before the proof site existed (draft vs live)", () => {
 });
 
 describe("learner without a proof site", () => {
-  test("renders the existing page exactly as before", async () => {
+  test("renders the same page from the profile, with the profile's metadata and JSON-LD", async () => {
     seedLearner();
     const html = await render("jordan-lee");
-    expect(html).not.toContain('data-testid="proof-site-page"');
-    expect(html).toContain("Public proof profile");
+    expect(html).toContain('data-testid="proof-site-page"');
+    expect(html).toContain('data-variant="public"');
     expect(html).toContain("Legacy bio that the old page shows.");
-    expect(html).toContain("Verified Skill Stack");
+    expect(html).toContain('data-testid="cta-map-career-profile"');
+    expect(html).toContain('"@type":"Person"');
+    expect(html).not.toContain("Verified Skill Stack");
     const metadata = await generateMetadata({ params: Promise.resolve({ handle: "jordan-lee" }) });
     expect(metadata.title).toBe("Jordan Lee | My AI Skill Tutor Profile");
   });
 
-  test("alex-chen-ai stays the old example page", async () => {
+  test("alex-chen-ai still resolves, labelled as an example, through the same page", async () => {
     const html = await render("alex-chen-ai");
-    expect(html).not.toContain('data-testid="proof-site-page"');
+    expect(html).toContain('data-variant="example"');
     expect(html).toContain("Example profile");
-    expect(html).toContain("AI-readiness score");
+    expect(html).toContain("AI skills assessment");
+    const metadata = await generateMetadata({ params: Promise.resolve({ handle: "alex-chen-ai" }) });
+    expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 });
 
 describe("maya-ortiz example", () => {
-  test("renders the new layout from the example map, clearly labelled", async () => {
+  test("renders from the example map, clearly labelled, with no before -> now rows", async () => {
     const html = await render("maya-ortiz");
     expect(html).toContain('data-variant="example"');
+    expect(html).toContain('data-site-style="studio"');
     expect(html).toContain('data-testid="example-profile-label"');
     expect(html).toContain("Example profile");
     expect(html).toContain(">Maya Ortiz</h1>");
-    expect(html).toContain("Marketing Manager");
-    expect(html).toContain("Previously Senior Marketing Manager at Kiteborne Games, 2018 to 2025.");
-    expect(html).toContain("Planned 4 global game launches");
-    expect(html).toContain("Planning go-to-market launches");
+    // The posted title on EXAMPLE_CAREER_MAP: same title as before, no coined one.
+    expect(html).toContain('data-testid="proof-site-title">Marketing Manager</p>');
+    expect(html).not.toContain("Go-to-Market Engineer");
+    expect(html).toContain("Previously Senior Marketing Manager in games publishing, 2018 to 2025.");
+    // The map's translations are private, so the example shows none.
+    expect(html).not.toContain("Planned 4 global game launches");
+    expect(html).not.toContain("Planning go-to-market launches");
     expect(html).toContain("Launch-day agent workflow");
-    expect(html).toContain("Maya reviews");
-    // Static model comparison with the honest method label.
-    expect(html).toContain("Try my model");
-    expect(html).toContain("maya-voice-v1");
-    expect(html).toContain("Exciting update coming soon! Season 4 arrives this Friday with new content.");
-    expect(html).toContain("Squad up. Season 4 drops Friday.");
-    expect(html).toContain(VOICE_MODEL_METHOD_LABEL);
-    expect(html).toContain("gpt-4.1-mini");
-    expect(html).toContain("24 launch emails");
-    expect(html).toContain("the outputs below are fixed");
     // Three build log titles, not links to missing pages.
     expect(html).toContain("I turned our launch checklist into one agent workflow");
     expect(html).toContain("24 emails later, the model stopped saying “exciting”");
-    expect(html).toContain("My studio closed. Here is the map I&#x27;m following");
     expect(html).not.toContain("/u/maya-ortiz/log/");
     // Fictional: says so, no live model form, no JSON-LD person, no other workstream sections.
-    expect(html).toContain("Maya Ortiz and Kiteborne Games are fictional");
+    expect(html).toContain("Maya Ortiz is a fictional person");
+    expect(html).not.toContain("Kiteborne");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("application/ld+json");
     expect(html).not.toContain('data-stub="voice-model"');
@@ -316,6 +319,35 @@ describe("maya-ortiz example", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ handle: "maya-ortiz" }) });
     expect(String(metadata.title)).toMatch(/^Example profile: Maya Ortiz, Marketing Manager/);
     expect(metadata.alternates?.canonical).toBe("/u/maya-ortiz");
+  });
+});
+
+describe("new example profiles", () => {
+  test("each renders in its own style, says the person is fictional, and is labelled in metadata", async () => {
+    const expected = {
+      "renee-alvarez": ["ledger", "Accounts Payable Specialist", "Renee Alvarez is a fictional person"],
+      "marcus-bell": ["signal", "Customer Support Specialist", "Marcus Bell is a fictional person"],
+      "dana-kowalski": ["grid", "Maintenance Technician", "Dana Kowalski is a fictional person"],
+    } as const;
+    for (const [handle, [style, title, fictional]] of Object.entries(expected)) {
+      const html = await render(handle);
+      expect(html).toContain(`data-site-style="${style}"`);
+      expect(html).toContain(`data-testid="proof-site-title">${title}</p>`);
+      expect(html).toContain('data-testid="example-profile-label"');
+      expect(html).toContain(fictional);
+      expect(html).toContain("Things I built");
+      expect(html).toContain('data-testid="profile-build-log"');
+      expect(html).not.toContain("application/ld+json");
+      const metadata = await generateMetadata({ params: Promise.resolve({ handle }) });
+      expect(String(metadata.title)).toBe(`Example profile: ${title === "Accounts Payable Specialist" ? "Renee Alvarez" : title === "Customer Support Specialist" ? "Marcus Bell" : "Dana Kowalski"}, ${title} | My AI Skill Tutor`);
+      expect(metadata.alternates?.canonical).toBe(`/u/${handle}`);
+    }
+  });
+
+  test("/u/demo still resolves with its style switcher", async () => {
+    const html = await render("demo");
+    expect(html).toContain('data-testid="proof-theme-switcher"');
+    expect(html).toContain("Jordan Ellis");
   });
 });
 

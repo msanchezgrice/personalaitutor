@@ -1,12 +1,19 @@
 /**
  * Profile handles no learner may hold: the built-in example pages
- * (`maya-ortiz` is the fictional example linked from the landing page and
- * sitemap, `alex-chen-ai` the older example) and words that read as product
+ * (`maya-ortiz`, `renee-alvarez`, `marcus-bell` and `dana-kowalski` are the
+ * fictional examples linked from the gallery and sitemap, `alex-chen-ai` the
+ * older example) and words that read as product
  * pages. The single source of truth: imported by lib/runtime.ts (handle
  * generation at sign-up) and lib/proof/site-profile.ts (handle edits).
  * Deliberately import-free so neither side can create an import cycle.
  */
-export const RESERVED_PROFILE_HANDLES = ["alex-chen-ai", "maya-ortiz", "example", "examples", "admin", "dashboard", "api"] as const;
+export const RESERVED_PROFILE_HANDLES = [
+  "alex-chen-ai",
+  "maya-ortiz",
+  "renee-alvarez",
+  "marcus-bell",
+  "dana-kowalski",
+  "example", "examples", "admin", "dashboard", "api"] as const;
 
 const RESERVED = new Set<string>(RESERVED_PROFILE_HANDLES);
 

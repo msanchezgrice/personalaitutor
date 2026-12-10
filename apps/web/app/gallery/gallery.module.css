@@ -48,13 +48,19 @@
 .tagline {
   margin: 0;
 }
-.highlights {
+.exampleList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+}
+.exampleList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rm-green-deep);
+  font-weight: 600;
 }
 .visit {
   margin-top: auto;

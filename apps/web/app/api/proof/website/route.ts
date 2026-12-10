@@ -32,7 +32,10 @@ const caseStudySchema = z.object({
 });
 
 const configSchema = z.object({
-  theme: z.enum(PROOF_WEBSITE_THEME_IDS as [string, ...string[]]),
+  theme: z.enum(PROOF_WEBSITE_THEME_IDS as [string, ...string[]]).optional(),
+  // Unknown values fall back to the defaults in normalizeProofWebsiteConfig rather than failing the save.
+  style: z.string().max(20).optional(),
+  accent: z.string().max(20).optional(),
   heroHeadline: text(PROOF_WEBSITE_LIMITS.heroHeadline),
   targetTitle: text(PROOF_WEBSITE_LIMITS.targetTitle),
   story: text(PROOF_WEBSITE_LIMITS.story),

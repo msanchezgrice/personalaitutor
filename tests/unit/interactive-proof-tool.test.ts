@@ -226,7 +226,7 @@ describe("InteractiveProofTool component & /u/demo rendering", () => {
     expect(html).toContain("Live Demo — Try It Yourself");
     expect(html).toContain("Sample showcase · Jordan Ellis (Demo)");
     expect(html).not.toContain("Built by Jordan Ellis");
-    expect(html).toContain("Published learner pages can host interactive live proof tools and publicly checkable verified skill badges earned in Career Builder.");
+    expect(html).toContain("Jordan Ellis is a fictional person. Real pages can host a live tool a visitor can try and skill badges anyone can check.");
     expect(html).not.toContain("<form");
     expect(html).not.toMatch(/Miguel\s+Sanchez/i);
 
