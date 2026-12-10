@@ -136,6 +136,13 @@ describe("generateImage", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  test("a refused key or a quota error that mentions verifying is not reported as 'not enabled'", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => apiError(401, { message: "Incorrect API key provided. Verify your key at the dashboard." })));
+    expect((await generateImage({ prompt: "p", size: "1024x1024", feature: "t" }).catch((e) => e)).kind).toBe("config");
+    vi.stubGlobal("fetch", vi.fn(async () => apiError(429, { message: "Quota exceeded. Please verify your billing details." })));
+    expect((await generateImage({ prompt: "p", size: "1024x1024", feature: "t" }).catch((e) => e)).kind).toBe("failed");
+  });
+
   test("a timeout is retried once, then succeeds", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn().mockImplementationOnce(hangingFetch).mockImplementationOnce(async () => okImage());

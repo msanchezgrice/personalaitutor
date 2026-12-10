@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
-import { SITE_IMAGE_FOLDER, isSiteImageUrl, siteImageBucket, siteImageUrlPrefixFromEnv } from "@/lib/proof/site-image";
+import { SITE_IMAGE_FOLDER, isSiteImageUrl, siteImageBucket, siteImageOwnerUrlPrefix, siteImageUrlPrefixFromEnv } from "@/lib/proof/site-image";
 
 /**
  * Stores generated proof-site pictures in the public proof bucket (the same
@@ -35,6 +35,12 @@ export function siteImageOwnerFolder(learnerProfileId: string): string {
   return createHash("sha256").update(`site-image:${learnerProfileId}`).digest("hex").slice(0, 24);
 }
 
+/** Where this learner's own pictures live; a saved design may only use pictures under it. Null: storage not configured. */
+export function siteImageOwnerUrlPrefixFor(learnerProfileId: string): string | null {
+  if (!learnerProfileId) return null;
+  return siteImageOwnerUrlPrefix(siteImageUrlPrefixFromEnv(), siteImageOwnerFolder(learnerProfileId));
+}
+
 async function ensureBucketExists(bucket: string) {
   const supabase = getSupabaseAdminClient();
   const { data: buckets } = await supabase.storage.listBuckets();
@@ -66,7 +72,7 @@ export async function storeSiteImage(input: { learnerProfileId: string; bytes: B
   });
   if (error) throw new Error(`SITE_IMAGE_STORE_FAILED:${error.message}`);
   const url = supabase.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
-  if (!isSiteImageUrl(url, prefix)) {
+  if (!isSiteImageUrl(url, siteImageOwnerUrlPrefixFor(input.learnerProfileId))) {
     // Never hand back a URL the config would reject; the file stays orphaned rather than half-used.
     throw new Error("SITE_IMAGE_STORE_FAILED:URL_SHAPE");
   }

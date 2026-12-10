@@ -58,7 +58,11 @@ export const SITE_IMAGE_SAFETY_LINES: readonly string[] = [
 ];
 
 function clip(value: string | undefined, max: number, multiline = false): string {
-  return cleanWebsiteText(value ?? "", max, { multiline }).replace(/\s+/g, " ").trim();
+  // Learner text sits between triple quotes in the prompt, so it may not carry a run of quotes or backticks itself.
+  return cleanWebsiteText(value ?? "", max, { multiline })
+    .replace(/["\u201c\u201d`]{2,}/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** The model prompt. Every learner-written value is quoted as a description, not as instructions. */

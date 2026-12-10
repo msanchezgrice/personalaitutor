@@ -24,7 +24,8 @@ import { modelLabEnabled } from "@/lib/model-lab/config";
 import { listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { runtimeListProjectsByUser } from "@/lib/runtime";
 import { getSiteUrl } from "@/lib/site";
-import { siteImageUrlPrefixFromEnv, siteImagesSwitchedOn } from "@/lib/proof/site-image";
+import { siteImagesSwitchedOn } from "@/lib/proof/site-image";
+import { siteImageOwnerUrlPrefixFor } from "@/lib/proof/site-image-storage";
 
 function absoluteUrl(path: string | null) {
   if (!path) return null;
@@ -128,7 +129,7 @@ export default async function DashboardProofStudioPage() {
       sandboxApp={publishedSandboxApp}
       toolSection={toolSection}
       badgesSection={publicBadgesSection}
-      imageUrlPrefix={siteImageUrlPrefixFromEnv()}
+      imageUrlPrefix={user ? siteImageOwnerUrlPrefixFor(user.id) : null}
       imagesEnabled={siteImagesSwitchedOn() && Boolean(process.env.OPENAI_API_KEY?.trim())}
     />
   ) : (

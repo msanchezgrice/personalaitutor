@@ -79,13 +79,29 @@ export function siteImageUrlPrefixFromEnv(): string | null {
   return `${origin}/storage/v1/object/public/${encodeURIComponent(siteImageBucket())}/${SITE_IMAGE_FOLDER}/`;
 }
 
-/** The part after the prefix: `<owner folder>/<random name>.<ext>`, nothing else. */
+/** The part after the bucket prefix: `<owner folder>/<random name>.<ext>`, nothing else. */
 const OBJECT_TAIL = /^[a-f0-9]{16,64}\/[a-z0-9-]{16,80}\.(webp|png|jpg)$/;
+/** The part after an owner prefix: `<random name>.<ext>`. */
+const OBJECT_NAME = /^[a-z0-9-]{16,80}\.(webp|png|jpg)$/;
+const OWNER_FOLDER = /^[a-f0-9]{16,64}$/;
+const OWNER_PREFIX_END = /\/site-images\/[a-f0-9]{16,64}\/$/;
 
+/**
+ * The bucket prefix narrowed to one learner's folder (`.../site-images/<folder>/`).
+ * Saving a design checks pictures against this, so a design can only use the
+ * learner's own pictures. Null when storage is not configured.
+ */
+export function siteImageOwnerUrlPrefix(prefix: string | null, ownerFolder: string): string | null {
+  if (!prefix || !OWNER_FOLDER.test(ownerFolder)) return null;
+  return `${prefix}${ownerFolder}/`;
+}
+
+/** `prefix` is the bucket prefix (any learner's folder) or an owner prefix (that learner's folder only). */
 export function isSiteImageUrl(value: unknown, prefix: string | null): value is string {
   if (!prefix || typeof value !== "string" || value.length > SITE_IMAGE_URL_MAX) return false;
   if (!value.startsWith(prefix)) return false;
-  return OBJECT_TAIL.test(value.slice(prefix.length));
+  const tail = value.slice(prefix.length);
+  return OWNER_PREFIX_END.test(prefix) ? OBJECT_NAME.test(tail) : OBJECT_TAIL.test(tail);
 }
 
 export function cleanSiteImageAlt(value: unknown): string {

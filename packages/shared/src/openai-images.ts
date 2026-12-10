@@ -12,7 +12,7 @@
  * Failure contract: throws `OpenAiImageError` with a stable `kind`:
  * - "config": no OPENAI_API_KEY (message `OPENAI_API_KEY_MISSING`, nothing sent) or the key was refused (401)
  * - "moderation": the prompt was refused (`error.code = "moderation_blocked"`)
- * - "not_enabled": the organisation cannot use image models yet (403, or a 4xx about verification)
+ * - "not_enabled": the organisation cannot use image models yet (403, or a 400 / 404 about verification)
  * - "failed": anything else (other 4xx, 5xx, timeout, network, an empty or unreadable answer)
  * 4xx answers are never retried. Network errors, 5xx and timeouts get one
  * retry when the deadline leaves room for it.
@@ -169,10 +169,11 @@ function toImageError(failure: Failure): OpenAiImageError {
   if (failure.code === "moderation_blocked" || (failure.status === 400 && /moderation_blocked|safety system/.test(text))) {
     return new OpenAiImageError("moderation", "OPENAI_IMAGE_MODERATION_BLOCKED", detailKind);
   }
-  if (failure.status === 403 || (failure.status >= 400 && failure.status < 500 && /verif/.test(text))) {
+  if (failure.status === 401) return new OpenAiImageError("config", "OPENAI_IMAGE_KEY_REFUSED", detailKind);
+  // 403, or a 400 / 404 that says the organisation must be verified. A 429 (quota) that mentions verifying is not this.
+  if (failure.status === 403 || ((failure.status === 400 || failure.status === 404) && /\bverif(y|ied|ication)\b/.test(text))) {
     return new OpenAiImageError("not_enabled", "OPENAI_IMAGE_NOT_ENABLED", detailKind);
   }
-  if (failure.status === 401) return new OpenAiImageError("config", "OPENAI_IMAGE_KEY_REFUSED", detailKind);
   return new OpenAiImageError("failed", `OPENAI_IMAGE_FAILED:${failure.status}`, detailKind);
 }
 

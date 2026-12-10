@@ -11,6 +11,7 @@ import {
 } from "@/lib/proof/website-config";
 import { getProofWebsiteConfig, saveProofWebsiteConfig } from "@/lib/proof/website-store";
 import { SITE_IMAGE_ALT_MAX, SITE_IMAGE_URL_MAX } from "@/lib/proof/site-image";
+import { siteImageOwnerUrlPrefixFor } from "@/lib/proof/site-image-storage";
 
 /**
  * Proof Website Builder API (same access rules as the proof site: signed in + active plan).
@@ -89,7 +90,8 @@ export async function PUT(req: NextRequest) {
     }
     const config = await saveProofWebsiteConfig({
       learnerProfileId: access.profile.id,
-      config: normalizeProofWebsiteConfig(parsed.data.config),
+      // Pictures must sit in this learner's own storage folder.
+      config: normalizeProofWebsiteConfig(parsed.data.config, { imageUrlPrefix: siteImageOwnerUrlPrefixFor(access.profile.id) }),
     });
     await revalidatePublicProfile([access.profile.handle]);
     return jsonOk({ config, saved: true, publicUrl: `/u/${access.profile.handle}`, published: Boolean(access.profile.published) });

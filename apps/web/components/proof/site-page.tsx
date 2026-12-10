@@ -1,5 +1,6 @@
 import React, { type CSSProperties, type ReactNode } from "react";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
+import { SitePicture } from "@/components/proof/site-picture";
 import { ProofThemeRoot } from "@/components/proof/proof-theme-root";
 import { BRAND_NAME } from "@/lib/site";
 import { dedupeToolNames } from "@/lib/proof/tool-names";
@@ -237,15 +238,13 @@ function CaseStudies({ studies }: { studies: ProofWebsiteCaseStudy[] }) {
         {studies.map((study) => (
           <li key={study.id} className={study.image ? `${styles.row} ${styles.caseRow}` : styles.row}>
             {study.image ? (
-              <img
+              <SitePicture
                 className={styles.caseImage}
                 src={study.image.url}
                 alt={study.image.alt}
                 width={SITE_IMAGE_WIDTH}
                 height={SITE_IMAGE_HEIGHT}
-                loading="lazy"
-                decoding="async"
-                data-testid="proof-site-case-image"
+                testId="proof-site-case-image"
               />
             ) : null}
             <div className={styles.rowText}>
@@ -394,15 +393,14 @@ export function ProofSitePage({
               </p>
             ) : null}
             {coverImage ? (
-              <img
+              <SitePicture
                 className={styles.cover}
                 src={coverImage.url}
                 alt={coverImage.alt}
                 width={SITE_IMAGE_WIDTH}
                 height={SITE_IMAGE_HEIGHT}
-                decoding="async"
-                fetchPriority="high"
-                data-testid="proof-site-cover-image"
+                priority
+                testId="proof-site-cover-image"
               />
             ) : null}
             <div className={styles.identity}>
