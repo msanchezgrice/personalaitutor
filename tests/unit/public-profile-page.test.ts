@@ -293,7 +293,7 @@ describe("public profile page (memory mode, real data assembly)", () => {
     });
     const html = renderToStaticMarkup(element);
     expect(html).toContain("/generated/demo/pdf-support-brief.pdf");
-    expect(html).toContain("Project Brief");
+    expect(html).toContain("Project brief (PDF)");
     expect(html).toContain("Proof artifacts");
     expect(html).toContain('data-testid="example-project-label"');
   });

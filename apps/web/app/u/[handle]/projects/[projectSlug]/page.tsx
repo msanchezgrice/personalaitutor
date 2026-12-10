@@ -5,7 +5,8 @@ import { notFound, redirect } from "next/navigation";
 import { getAuthSeed } from "@/lib/auth";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
 import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
-import { artifactKindLabel, isPublicArtifact } from "@/lib/public-profile-proof";
+import { isPublicArtifact } from "@/lib/public-profile-proof";
+import { describePublicArtifact } from "@/lib/public-artifact-display";
 import { publicBuildLogEntries } from "@/lib/proof/public-build-log";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import {
@@ -260,18 +261,57 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
               </h2>
               {publicArtifacts.length ? (
                 <div className="space-y-3">
-                  {publicArtifacts.map((artifact, index) => (
-                    <a
-                      key={`${artifact.kind}-${artifact.url}-${index}`}
-                      href={artifact.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block rounded-xl border border-white/10 bg-black/30 p-4 transition hover:bg-white/5 hover:border-emerald-500/30"
-                    >
-                      <div className="mb-1 text-xs uppercase tracking-[0.18em] text-gray-500">{artifactKindLabel(String(artifact.kind))}</div>
-                      <div className="break-all text-sm text-gray-300">{artifact.url}</div>
-                    </a>
-                  ))}
+                  {publicArtifacts.map((artifact, index) => {
+                    const display = describePublicArtifact(artifact);
+                    const key = `${artifact.kind}-${artifact.createdAt}-${index}`;
+                    if (display.image && display.href) {
+                      // Uploaded screenshot: shown inline with a caption and a link to the full file.
+                      return (
+                        <figure key={key} data-testid="public-artifact-image" className="m-0 rounded-xl border border-white/10 bg-black/30 p-4">
+                          <img
+                            src={display.href}
+                            alt={`${display.name}, uploaded as proof for ${project.title}`}
+                            width={1200}
+                            height={750}
+                            loading="lazy"
+                            decoding="async"
+                            className="block h-auto max-h-[480px] w-full rounded-lg border border-white/10 object-contain"
+                          />
+                          <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <span className="min-w-0 break-words text-gray-300">{display.name}</span>
+                            <a href={display.href} target="_blank" rel="noreferrer" className="font-semibold text-emerald-400 hover:underline">
+                              Open full image <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+                            </a>
+                          </figcaption>
+                        </figure>
+                      );
+                    }
+                    const kicker = artifact.kind === "proof_upload" ? "Uploaded file" : artifact.kind === "proof_link" ? "Link" : null;
+                    const body = (
+                      <>
+                        <span className="min-w-0">
+                          {kicker ? <span className="mb-1 block text-xs uppercase tracking-[0.18em] text-gray-500">{kicker}</span> : null}
+                          <span className="block break-words text-sm font-semibold text-white">{display.name}</span>
+                        </span>
+                        {display.href ? <i className="fa-solid fa-arrow-up-right-from-square text-gray-500" aria-hidden="true"></i> : null}
+                      </>
+                    );
+                    return display.href ? (
+                      <a
+                        key={key}
+                        href={display.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4 transition hover:bg-white/5 hover:border-emerald-500/30"
+                      >
+                        {body}
+                      </a>
+                    ) : (
+                      <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4">
+                        {body}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="rounded-xl border border-white/10 bg-black/30 p-5 text-gray-400">
