@@ -79,6 +79,12 @@ type AnchorLike = {
 const prefetchedOnIntent = new Set<string>();
 let originalFetchRef: typeof window.fetch | null = null;
 let dirtyNavListeners: { click: (event: Event) => void; popstate: (event: Event) => void } | null = null;
+/** Path and query of the page that was on screen when the data last changed. */
+let dirtyPathKey: string | null = null;
+
+function currentPathKey() {
+  return `${window.location.pathname}${window.location.search || ""}`;
+}
 
 export function resetDashboardNavPrefetchIntentForTests() {
   prefetchedOnIntent.clear();
@@ -95,6 +101,7 @@ export function resetDashboardNavPrefetchIntentForTests() {
     window.__AITUTOR_FETCH_WATCHED = false;
     window.__AITUTOR_DATA_CHANGED_AT = undefined;
   }
+  dirtyPathKey = null;
   dirtyNavListeners = null;
 }
 
@@ -190,6 +197,9 @@ export function handleDirtyDocumentClick(event: DirtyNavClickEvent) {
  */
 export function handleDirtyPopState(event: { stopImmediatePropagation?: () => void }) {
   if (typeof window === "undefined" || !isDashboardDataDirty()) return false;
+  // A same-page #fragment link also fires popstate. The page did not change,
+  // so there is nothing to reload.
+  if (dirtyPathKey !== null && currentPathKey() === dirtyPathKey) return false;
   event.stopImmediatePropagation?.();
   window.location.reload();
   return true;
@@ -226,6 +236,7 @@ export function watchDataChanges() {
       // Dirty until the next full page load: dashboard navigations become
       // full loads (see the guards above). Nothing refreshes the page here.
       window.__AITUTOR_DATA_CHANGED_AT = Date.now();
+      dirtyPathKey = currentPathKey();
     }
     return response;
   };

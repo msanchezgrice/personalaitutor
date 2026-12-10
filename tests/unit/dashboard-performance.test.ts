@@ -733,6 +733,16 @@ describe("DashboardNavLink: mutations mark data dirty, dirty navigations are ful
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  test("popstate from a same-page #fragment link while dirty => no reload", async () => {
+    const { mockWindow, popState } = installWatchedWindow("/dashboard/projects");
+    await mockWindow.fetch("/api/projects", { method: "POST" });
+    mockWindow.location.hash = "#pack-workbench";
+
+    const event = popState();
+    expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+    expect(mockWindow.location.reload).not.toHaveBeenCalled();
+  });
+
   test("prefetchDashboardHref requests full dynamic prefetch and re-arms onInvalidate (Part A #7)", () => {
     const calls: Array<{ href: string; kind: unknown; onInvalidate?: () => void }> = [];
     const router: DashboardNavRouterLike = {
@@ -1378,6 +1388,8 @@ describe("Worker memory.refresh max age and repeat-job guard (finding 5)", () =>
     expect(parseNonNegativeMs(undefined, hours(24))).toBe(hours(24));
     expect(parseNonNegativeMs("3600000", hours(24))).toBe(3_600_000);
     expect(parseNonNegativeMs("0", hours(24))).toBe(0);
+    expect(parseNonNegativeMs("", hours(24))).toBe(hours(24));
+    expect(parseNonNegativeMs("   ", hours(24))).toBe(hours(24));
     expect(parseNonNegativeMs("-5", hours(24))).toBe(hours(24));
     expect(parseNonNegativeMs("soon", hours(24))).toBe(hours(24));
     expect(parseNonNegativeMs("Infinity", hours(24))).toBe(hours(24));

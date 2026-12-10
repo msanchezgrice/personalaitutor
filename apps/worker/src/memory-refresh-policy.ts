@@ -14,7 +14,10 @@ export const DEFAULT_MEMORY_REFRESH_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Parses a non-negative millisecond setting; anything else falls back. */
 export function parseNonNegativeMs(raw: string | undefined, fallback: number): number {
-  const parsed = Number(raw ?? String(fallback));
+  // An empty or blank value is "not set": Number("") is 0, which would turn an
+  // interval off by accident.
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
