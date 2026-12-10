@@ -19,7 +19,7 @@ function withBackgrounds(id: string, backgrounds: string[], overrides: Partial<C
 }
 
 describe("careers-after origins", () => {
-  test("the ten origins and slugs from the spec", () => {
+  test("the ten origins from the spec plus the four frontline origins", () => {
     expect(CAREERS_AFTER_ORIGINS.map((origin) => origin.slug)).toEqual([
       "teacher",
       "customer-service-representative",
@@ -31,8 +31,29 @@ describe("careers-after origins", () => {
       "store-manager",
       "journalist-editor",
       "project-coordinator",
+      "cashier",
+      "retail-sales-associate",
+      "warehouse-associate",
+      "delivery-driver",
     ]);
     expect(getCareersAfterOrigin("journalist-editor")?.backgrounds).toEqual(["Journalist", "Editor"]);
+  });
+
+  test("frontline origins: the page keeps the job itself as 'staying' and lists the moves", () => {
+    for (const [slug, ownId] of [
+      ["cashier", "cashier"],
+      ["retail-sales-associate", "retail-sales-associate"],
+      ["warehouse-associate", "warehouse-associate"],
+    ] as const) {
+      const view = buildCareersAfterView(slug);
+      expect(view, slug).not.toBeNull();
+      expect(view!.own?.id, slug).toBe(ownId);
+      expect(view!.entries.map((entry) => entry.family.id), slug).not.toContain(ownId);
+      expect(view!.entries.length, slug).toBeGreaterThanOrEqual(CAREERS_AFTER_MIN_FAMILIES);
+    }
+    // Only two families list "Delivery Driver" as a background today, so no page is built yet.
+    expect(careersAfterFamilies(getCareersAfterOrigin("delivery-driver")!).map((family) => family.id).sort()).toEqual(["logistics-coordinator", "warehouse-associate"]);
+    expect(buildCareersAfterView("delivery-driver")).toBeNull();
   });
 
   test("matching is case-insensitive on exact strings, excludes the origin's own family, and orders open -> stretch -> advanced then by count", () => {
