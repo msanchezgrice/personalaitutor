@@ -30,14 +30,30 @@ Every title the product shows is a string employers post, backed by a dated post
   - [x] Review fixes by the main session after live model tests on a Vercel preview: `new-name`, `lost-number`, `same-wording` guards in `packages/shared/src/resume-update.ts`; held-title family does not use the advanced slot; own title found when it opens a sentence of a long paragraph (`findTitlesInText`); for a held title the model's brief lists tools the text does not name instead of newcomer gaps (`unmentionedExpectedTools`); same-title fit sentence; nine clerk/agent titles added (Accounts Payable Clerk, Accounting Clerk, Billing Clerk, Payroll Clerk, Customer Service Agent, Call Center Representative, Call Center Agent, Office Assistant, Office Administrator); expected tool falls back to the matched task's first tool
   - [x] Preview checks done on preview 9 (2026-12-10): live maps keep real titles, held-title gaps name unmentioned tools, résumé tool rewrites lines on gpt-4.1 (the small model echoed them), MCP round trip, phone width
   - [x] Committed 212f240 (catalog) and cc505f5 (proof site draft fix: model writes tagline and bio only, translations copied from the map, 3 attempts, reason logged; OPENAI_WRITING_MODEL default gpt-4.1 for résumé updater and site draft)
-- Now: [→] Fast-forward main, push, `vercel deploy --prod`, live checks, first count run, `cos-log change`
+  - [x] Shipped to production in three pushes on 2026-12-10: catalog + tools + MCP (c92739d, with layout pass, rebuilt public profiles, four gallery examples), then the readiness release (main = 92a3cec)
+  - [x] Readiness release (branch `release/readiness`, 2,855 tests, 0 failures; reviewed by Grok via `cursor-agent` and Ember via `muse exec`, two rounds each on the dashboard work, one on the AI client):
+    - Dashboard speed: 11 read indexes (live), batched reads, client navigation with prefetch; after any save the next dashboard navigation is a full page load (no `router.refresh()`, it wiped content the legacy runtime had filled in); handlers bound once per node; tutor session cache cleared on end/start; worker memory refresh only on change, at most every 6 h, at least every 24 h; worker no longer writes placeholder news
+    - Résumé tool is now a lookup (`/tools/resume-updater`, "What your old résumé lines are called now"): no reworded line anywhere, including Career Map results (`updatedBullet` retired; stored maps drop it on read via `withoutRewordedLines`)
+    - Header: How it works, Job titles, Free tools, Examples, Pricing, Guides; "Weekly career routes" for `/remapped`; landing film removed (cannot be re-rendered from the repo: map scenes exist only in the MP4)
+    - `/remapped`: five retired slugs redirect to live routes; index shows posting counts
+    - Catalog: 137 families (Cashier, Sales Associate, Warehouse Associate, Delivery Driver); sales has 5 feeds
+    - AI client (`packages/shared/src/openai-responses.ts`): tiers (`OPENAI_WRITING_MODEL`, `OPENAI_MODEL`, new `OPENAI_FAST_MODEL`), per-attempt timeout, one retry, optional `OPENAI_FALLBACK_MODEL`, per-request deadline (`aiDeadlineFor`), `[ai]` log line with token counts; default model ids unchanged (gpt-4.1 / gpt-4.1-mini)
+    - Model ids no longer shown to users (`apps/web/lib/model-display.ts`); profile tools line de-duplicated (`apps/web/lib/proof/tool-names.ts`); employer talent page imports React (the 2 long-failing tests pass)
+  - [x] Database cleanup 2026-12-10: `agent_jobs` 962,732 → 3,175, `agent_job_events` ~2.1M → 6,247, `daily_update_emails` 405,276 → 288, QA career maps deleted, tables vacuumed
+- Now: [→] Owner-only follow-ups below
+- Owner-only (as of 2026-12-10 20:30 UTC):
+  - [ ] Redeploy the Render worker (service srv-d6jfa7fkijhs73c5rhng) from main; until then the old worker still writes a daily-update row, a memory.refresh job and three placeholder shared news rows every minute. After it is live: delete the three shared placeholder rows in `news_insights` (learner_profile_id is null) and re-run the junk-row cleanup
+  - [ ] MCP registry: key at `~/.mcp-registry/myaiskilltutor/key.pem` (outside the repo), proof line in `proof.txt` next to it; add it as an apex TXT record, then `mcp-publisher login dns --algorithm ecdsap384 ...`, `mcp-publisher publish` from `docs/mcp/`
+  - [ ] Signed-in checks nobody has done: dashboard navigation after the speed work, Proof screens, style picker + private cheat sheet, "Draft it from my map", site launcher
+  - [ ] Decide on newer default models (docs/planning/2026-12-10-model-inventory-and-upgrade.md); the plumbing is in, switching is an env change
+  - [ ] Scheduled check of the first count-cron run: task `mast-title-count-first-run-check`, 2026-12-11 08:00 CT
 - Follow-up branches (2026-12-10, owner requests after testing):
-  - [ ] `perf/dashboard-load` (worktree aitutor-perf-20261210): dashboard load pass by Gemini 4 Neon via `agy`; findings in docs/planning/2026-12-10-dashboard-performance.md
-  - [ ] `design/public-pages` (worktree aitutor-design-20261210): public proof page rebuilt, six site styles + accent, four new example profiles with catalog titles. Owner rule: the before → now mapping is the user's private cheat sheet and is never shown to employers; user sites need not use our brand style
-  - [ ] Site-wide marketing shell pass (landing spacing, footer wrap) after the profile work
+  - [x] `perf/dashboard-load` (worktree aitutor-perf-20261210): dashboard load pass by Gemini 4 Neon via `agy`; findings in docs/planning/2026-12-10-dashboard-performance.md; shipped in the readiness release
+  - [x] `design/public-pages` (worktree aitutor-design-20261210): public proof page rebuilt, six site styles + accent, four new example profiles with catalog titles. Owner rule: the before → now mapping is the user's private cheat sheet and is never shown to employers; user sites need not use our brand style
+  - [x] Site-wide marketing shell pass (landing spacing, footer wrap) after the profile work
 - Remaining:
   - [ ] Manual, owner only: publish the MCP server to the official registry / connector directories (steps in `docs/mcp/PUBLISHING.md`)
-  - [x] Frontline families added on branch `fix/readiness-data` (worktree aitutor-design-20261210, not committed): `cashier`, `retail-sales-associate` (retail), `warehouse-associate`, `delivery-driver` (supply-chain); 137 families; counts re-queried through treg 2026-12-10 and written to the seed + snapshot; careers-after origins cashier / retail-sales-associate / warehouse-associate (delivery-driver origin configured, page not built until 3 families list it); tests in `tests/unit/career-catalog-frontline.test.ts`
+  - [x] Frontline families added on branch `fix/readiness-data` (shipped): `cashier`, `retail-sales-associate` (retail), `warehouse-associate`, `delivery-driver` (supply-chain); 137 families; counts re-queried through treg 2026-12-10 and written to the seed + snapshot; careers-after origins cashier / retail-sales-associate / warehouse-associate (delivery-driver origin configured, page not built until 3 families list it); tests in `tests/unit/career-catalog-frontline.test.ts`
   - [x] Sales news feeds: Sales & Marketing Management, Entrepreneur (sales), Sales Gravy added (5 total); Search Engine Land (403) replaced by Search Engine Roundtable
   - [ ] Career Map API rate limit (per IP per hour) blocks more than ~6 test maps an hour; plan live checks around it
 
@@ -52,3 +68,4 @@ Every title the product shows is a string employers post, backed by a dated post
 - Matching: `packages/shared/src/career-map.ts`, `packages/shared/src/resume-update.ts`, `apps/web/lib/career-map/generate.ts`
 - Pages: `apps/web/app/{roles,tools,careers-after}/**`, `apps/web/lib/career-catalog/pages.ts`
 - Tests: `pnpm vitest run tests/unit/career-catalog tests/unit/career-map`; full `pnpm test`; `pnpm typecheck`
+- Known limits left in place: memory refresh only considers the 60 most recently updated profiles (179 exist; a learner who only chats can age out); the daily-update cron sweep has no overall deadline; dashboard pages that build a briefing on demand pass no AI deadline (`app/dashboard/_lib.ts`)
