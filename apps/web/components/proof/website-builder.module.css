@@ -375,3 +375,22 @@
   border-left: 1.5px solid var(--rm-border);
   border-right: 1.5px solid var(--rm-border);
 }
+
+/* Generated picture controls (cover and case studies) */
+.imageField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.imagePreview {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--rm-radius-sm);
+  border: 1.5px solid var(--rm-hairline);
+  background: var(--rm-surface);
+}

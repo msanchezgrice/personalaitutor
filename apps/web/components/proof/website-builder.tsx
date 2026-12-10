@@ -15,6 +15,9 @@ import {
   type ProofWebsiteSections,
 } from "@/lib/proof/website-config";
 import { SiteStylePicker } from "@/components/proof/site-style-picker";
+import { SiteImageField } from "@/components/proof/site-image-field";
+import { siteImageAlt, type SiteImage } from "@/lib/proof/site-image";
+import { siteImageAltFor } from "@/lib/proof/site-image-prompt";
 import styles from "./website-builder.module.css";
 
 export type WebsiteBuilderProps = {
@@ -36,6 +39,11 @@ export type WebsiteBuilderProps = {
   /** Server-rendered verified badges strip (null when none are earned). */
   badgesSection?: ReactNode;
   endpoint?: string;
+  /**
+   * Where generated pictures may live (siteImageUrlPrefixFromEnv on the server).
+   * The browser cannot read that setting, so the server page passes it.
+   */
+  imageUrlPrefix?: string | null;
 };
 
 type SectionMeta = { key: keyof ProofWebsiteSections; label: string; hint: string; available: boolean };
@@ -44,8 +52,10 @@ function blankCaseStudy(index: number): ProofWebsiteCaseStudy {
   return { id: `case-${Date.now().toString(36)}-${index}`, title: "", context: "", approach: "", outcome: "", metric: "" };
 }
 
-function sameConfig(a: ProofWebsiteConfig, b: ProofWebsiteConfig) {
-  const strip = (c: ProofWebsiteConfig) => JSON.stringify({ ...normalizeProofWebsiteConfig(c), updatedAt: undefined });
+type NormalizeOptions = Parameters<typeof normalizeProofWebsiteConfig>[1];
+
+function sameConfig(a: ProofWebsiteConfig, b: ProofWebsiteConfig, options?: NormalizeOptions) {
+  const strip = (c: ProofWebsiteConfig) => JSON.stringify({ ...normalizeProofWebsiteConfig(c, options), updatedAt: undefined });
   return strip(a) === strip(b);
 }
 
@@ -60,7 +70,9 @@ export function WebsiteBuilder({
   toolSection,
   badgesSection,
   endpoint = "/api/proof/website",
+  imageUrlPrefix,
 }: WebsiteBuilderProps) {
+  const normalizeOptions = useMemo<NormalizeOptions>(() => (imageUrlPrefix === undefined ? undefined : { imageUrlPrefix }), [imageUrlPrefix]);
   const formId = useId();
   const [config, setConfig] = useState<ProofWebsiteConfig>(initialConfig);
   const [lastSaved, setLastSaved] = useState<ProofWebsiteConfig | null>(initiallySaved ? initialConfig : null);
@@ -69,6 +81,8 @@ export function WebsiteBuilder({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imagesLeft, setImagesLeft] = useState<number | null>(null);
   const caseListRef = useRef<HTMLOListElement | null>(null);
 
   // Draft autosave in this browser so a refresh never loses edits.
@@ -77,8 +91,8 @@ export function WebsiteBuilder({
     try {
       const raw = window.localStorage.getItem(draftKey);
       if (!raw) return;
-      const draft = normalizeProofWebsiteConfig(JSON.parse(raw));
-      if (!sameConfig(draft, initialConfig)) {
+      const draft = normalizeProofWebsiteConfig(JSON.parse(raw), normalizeOptions);
+      if (!sameConfig(draft, initialConfig, normalizeOptions)) {
         setConfig(draft);
         setNotice("Restored your unsaved edits from this browser.");
       }
@@ -90,17 +104,17 @@ export function WebsiteBuilder({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        if (lastSaved && sameConfig(config, lastSaved)) window.localStorage.removeItem(draftKey);
+        if (lastSaved && sameConfig(config, lastSaved, normalizeOptions)) window.localStorage.removeItem(draftKey);
         else window.localStorage.setItem(draftKey, JSON.stringify(config));
       } catch {
         // storage full / disabled: the builder still works
       }
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [config, lastSaved, draftKey]);
+  }, [config, lastSaved, draftKey, normalizeOptions]);
 
-  const dirty = !lastSaved || !sameConfig(config, lastSaved);
-  const normalized = useMemo(() => normalizeProofWebsiteConfig(config), [config]);
+  const dirty = !lastSaved || !sameConfig(config, lastSaved, normalizeOptions);
+  const normalized = useMemo(() => normalizeProofWebsiteConfig(config, normalizeOptions), [config, normalizeOptions]);
   const droppedCases = config.caseStudies.length - normalized.caseStudies.length;
 
   const sections: SectionMeta[] = [
@@ -116,7 +130,47 @@ export function WebsiteBuilder({
   }
 
   function updateCase(id: string, patch: Partial<ProofWebsiteCaseStudy>) {
-    setConfig((current) => ({ ...current, caseStudies: current.caseStudies.map((study) => (study.id === id ? { ...study, ...patch } : study)) }));
+    setConfig((current) => ({
+      ...current,
+      caseStudies: current.caseStudies.map((study) => {
+        if (study.id !== id) return study;
+        const next = { ...study, ...patch };
+        // Alt text follows the title it describes.
+        if (patch.title !== undefined && next.image) next.image = { ...next.image, alt: siteImageAlt(next.title) };
+        return next;
+      }),
+    }));
+  }
+
+  function setCaseImage(id: string, image: SiteImage | null) {
+    setNotice(null);
+    setError(null);
+    setConfig((current) => ({
+      ...current,
+      caseStudies: current.caseStudies.map((study) => {
+        if (study.id !== id) return study;
+        const { image: _old, ...rest } = study;
+        return image ? { ...rest, image } : rest;
+      }),
+    }));
+  }
+
+  function setCoverImage(image: SiteImage | null) {
+    setNotice(null);
+    setError(null);
+    setConfig((current) => {
+      const { coverImage: _old, ...rest } = current;
+      return image ? { ...rest, coverImage: image } : rest;
+    });
+  }
+
+  /** The unsaved design the picture route reads: public fields only, the title as the page shows it. */
+  function imageDraft(): Record<string, unknown> {
+    return {
+      targetTitle: normalized.targetTitle || pageData.newTitle,
+      accent: normalized.accent,
+      caseStudies: normalized.caseStudies.map(({ id, title, context, approach, outcome }) => ({ id, title, context, approach, outcome })),
+    };
   }
 
   function moveCase(index: number, delta: -1 | 1) {
@@ -159,7 +213,7 @@ export function WebsiteBuilder({
         setError(payload?.error?.message ?? "Could not save your website right now. Try again.");
         return;
       }
-      const savedConfig = normalizeProofWebsiteConfig(payload.config);
+      const savedConfig = normalizeProofWebsiteConfig(payload.config, normalizeOptions);
       setConfig(savedConfig);
       setLastSaved(savedConfig);
       setNotice(pageLive ? "Published. Your live page now uses this design." : "Saved. It goes live the moment your page is published.");
@@ -238,7 +292,16 @@ export function WebsiteBuilder({
                 className="rm-input"
                 maxLength={PROOF_WEBSITE_LIMITS.targetTitle}
                 value={config.targetTitle}
-                onChange={(e) => update("targetTitle", e.target.value)}
+                onChange={(e) => {
+                  const targetTitle = e.target.value;
+                  setNotice(null);
+                  setError(null);
+                  setConfig((current) =>
+                    current.coverImage
+                      ? { ...current, targetTitle, coverImage: { ...current.coverImage, alt: siteImageAltFor({ target: "cover", targetTitle: targetTitle.trim() || pageData.newTitle }) } }
+                      : { ...current, targetTitle },
+                  );
+                }}
                 placeholder={pageData.newTitle}
                 data-testid="website-target-title"
               />
@@ -263,6 +326,21 @@ export function WebsiteBuilder({
                 {pageData.bio ? " · empty uses your proof site bio" : ""}
               </span>
             </div>
+            <SiteImageField
+              label="Cover image"
+              image={config.coverImage}
+              onChange={setCoverImage}
+              buildRequest={() => ({ target: "cover", draft: imageDraft() })}
+              locked={imageBusy}
+              onBusyChange={setImageBusy}
+              onRemaining={setImagesLeft}
+              testId="website-cover-image"
+            />
+            {imagesLeft !== null ? (
+              <span className={styles.count} role="status">
+                {imagesLeft === 1 ? "1 picture left today." : `${imagesLeft} pictures left today.`}
+              </span>
+            ) : null}
           </section>
 
           <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-cases-h`}>
@@ -348,6 +426,20 @@ export function WebsiteBuilder({
                         value={study.outcome}
                         onChange={(e) => updateCase(study.id, { outcome: e.target.value })}
                         placeholder="What changed"
+                      />
+                      <SiteImageField
+                        label={`Case ${index + 1} image`}
+                        image={study.image}
+                        onChange={(image) => setCaseImage(study.id, image)}
+                        buildRequest={() => {
+                          const position = normalized.caseStudies.findIndex((entry) => entry.id === study.id);
+                          return position < 0 ? null : { target: "caseStudy", caseStudyIndex: position, draft: imageDraft() };
+                        }}
+                        unavailableHint="Add a title and one filled-in field to draw a picture for this case."
+                        locked={imageBusy}
+                        onBusyChange={setImageBusy}
+                        onRemaining={setImagesLeft}
+                        testId={`website-case-image-${index + 1}`}
                       />
                     </div>
                   </li>
@@ -484,6 +576,7 @@ export function WebsiteBuilder({
                   style: normalized.style,
                   accent: normalized.accent,
                   heroHeadline: normalized.heroHeadline,
+                  coverImage: normalized.coverImage ?? null,
                   caseStudies: normalized.caseStudies,
                 }}
                 interactiveToolSection={normalized.sections.tool ? toolSection ?? null : null}
