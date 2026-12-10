@@ -3674,8 +3674,13 @@
     if (project && project.id && !hasFreshSessionCache) {
       var sessionProject = project;
       var sessionPath = currentPath;
+      var sessionEpochAtStart = tutorSessionEpoch(sessionProject.id);
       void fetchActiveTutorSession(sessionProject.id, { forceRefresh: true }).then(function (latestSession) {
         if (currentPath !== sessionPath) return;
+        // The session ended, started or was invalidated while this read was
+        // in flight: its answer is out of date, so it must not replace the
+        // session the page already shows.
+        if (tutorSessionEpoch(sessionProject.id) !== sessionEpochAtStart) return;
         var prevId = activeTutorSession && activeTutorSession.id ? String(activeTutorSession.id) : null;
         var nextId = latestSession && latestSession.id ? String(latestSession.id) : null;
         var prevStep = activeTutorSession ? Number(activeTutorSession.currentStepIndex || 0) : -1;
@@ -3958,6 +3963,9 @@
       });
       if (!liveHistory || !liveTextarea || !liveSendBtn) return;
       var composerChanged = liveTextarea !== textarea || liveSendBtn !== sendBtn;
+      // Keep a message the person was typing when the textarea was replaced.
+      var draftInProgress = textarea && textarea !== liveTextarea ? String(textarea.value || "") : "";
+      if (draftInProgress && !liveTextarea.value) liveTextarea.value = draftInProgress;
       history = liveHistory;
       textarea = liveTextarea;
       sendBtn = liveSendBtn;
