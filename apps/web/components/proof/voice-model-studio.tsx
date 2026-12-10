@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { modelDisplayLabel } from "@/lib/model-display";
 import {
   VOICE_MODEL_MAX_SAMPLES,
   VOICE_MODEL_METHOD_LABEL,
@@ -1017,7 +1018,7 @@ function PublishCard(props: { model: VoiceModel; handle: string; profilePublishe
       ) : (
         <p className="rm-p">
           Publishing adds a &ldquo;Try my model&rdquo; section to your page with your saved demo and the model card:{" "}
-          {model.baseModel ?? "the base model"}, {VOICE_MODEL_METHOD_LABEL.toLowerCase()},{" "}
+          {modelDisplayLabel(model.baseModel, { inSentence: true })}, {VOICE_MODEL_METHOD_LABEL.toLowerCase()},{" "}
           {formatVoiceModelSamples(model.sampleCount, model.sampleType)}.
         </p>
       )}

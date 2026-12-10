@@ -78,4 +78,9 @@ export type DailyBriefing = {
   storyTarget?: number;
   /** How many fetched stories matched at least one phrase. Fewer than storyTarget = a short briefing. */
   matchedStoryCount?: number;
+  /**
+   * The model that wrote the story summaries, or null when none was rewritten
+   * (feed text passed through). Absent on briefings stored before 2026-12-10.
+   */
+  summaryModel?: string | null;
 };

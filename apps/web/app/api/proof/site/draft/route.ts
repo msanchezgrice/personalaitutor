@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@aitutor/shared";
 import { resolveProofSiteAccess } from "@/lib/proof/site-access";
 import { loadLatestCompletedMap } from "@/lib/proof/site-api";
 import { draftProofSite } from "@/lib/proof/site-draft";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 
 export const maxDuration = 120;
 
@@ -31,6 +32,8 @@ function logDraftFailure(error: unknown, reason: string) {
  * Hard failure on any LLM problem; nothing is invented to fill the gap.
  */
 export async function POST(req: NextRequest) {
+  // Every draft attempt ends before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     const access = await resolveProofSiteAccess(req);
     if (!access.ok) return access.response;
@@ -43,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      const result = await draftProofSite({ map: record.map, profile: { name: access.profile.name } });
+      const result = await draftProofSite({ map: record.map, profile: { name: access.profile.name }, deadlineAt });
       return jsonOk({
         draft: result.draft,
         model: result.model,

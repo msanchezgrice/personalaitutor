@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@aitutor/shared";
 import { readJsonBody, resolveOwnedVoiceModel } from "@/lib/voice-model/access";
 import { signVoiceModelRun } from "@/lib/voice-model/rate-limit";
 import { runVoiceComparison, voiceModelFailureCode } from "@/lib/voice-model/run";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 import { runBodySchema } from "@/lib/voice-model/schemas";
 import { listVoiceModelSamples, recordVoiceModelRun } from "@/lib/voice-model/store";
 
@@ -16,6 +17,8 @@ type Context = { params: Promise<{ id: string }> };
  * public demo (PATCH /api/voice-models/[id] with `demo`).
  */
 export async function POST(req: NextRequest, context: Context) {
+  // Every model call in this run ends before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     const { id } = await context.params;
     const access = await resolveOwnedVoiceModel(req, id);
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest, context: Context) {
     await recordVoiceModelRun({ voiceModelId: model.id, source: "owner", ipHash: null, prompt: parsed.data.prompt });
     const samples = await listVoiceModelSamples(model.id);
     try {
-      const comparison = await runVoiceComparison({ model, samples, prompt: parsed.data.prompt });
+      const comparison = await runVoiceComparison({ model, samples, prompt: parsed.data.prompt, deadlineAt });
       return jsonOk({
         result: comparison.result,
         refused: comparison.refused,

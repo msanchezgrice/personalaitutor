@@ -23,7 +23,7 @@ import {
   type ResumeUpdateVocabularyEntry,
 } from "@aitutor/shared";
 import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
-import { callOpenAiResponses, resolveOpenAiModel } from "@/lib/openai-responses";
+import { callOpenAiResponsesDetailed, resolveOpenAiModel } from "@/lib/openai-responses";
 import {
   applyRoleGates,
   buildCandidateFamiliesPromptBlock,
@@ -48,8 +48,10 @@ import {
  *   - fewer grounded translations than required for the input length
  *     -> `CAREER_MAP_INVALID_OUTPUT:UNGROUNDED`
  *   - anything else -> `CAREER_MAP_INVALID_OUTPUT:<path>`
- * A missing API key maps to `OPENAI_CONFIG_MISSING`. Upstream HTTP errors
- * (`OPENAI_RESPONSE_FAILED:*`, `OPENAI_EMPTY_RESPONSE`) are not retried.
+ * A missing API key maps to `OPENAI_CONFIG_MISSING`. Upstream errors
+ * (`OPENAI_RESPONSE_FAILED:*`, `OPENAI_EMPTY_RESPONSE`) do not use the stricter
+ * second prompt; the shared client's own single retry on a transient error
+ * is the only repeat.
  * There is no fallback content: a failed generation fails loudly.
  */
 
@@ -911,14 +913,21 @@ export function parseCareerMapOutput(raw: string, inputText: string): GeneratedC
   return evaluation.map;
 }
 
-async function callModel(prompt: string, model: string, temperature: number): Promise<string> {
+/** The answer, and the model that wrote it (the fallback model when it was used). */
+async function callModel(prompt: string, model: string, temperature: number, deadlineAt?: number): Promise<{ text: string; model: string }> {
   try {
-    return await callOpenAiResponses({
+    return await callOpenAiResponsesDetailed({
       prompt,
       model,
+      tier: "everyday",
+      feature: "career-map",
       temperature,
       textFormat: { type: "json_object" },
       maxOutputTokens: CAREER_MAP_MAX_OUTPUT_TOKENS,
+      // A full map is about 4,500 tokens; slow days run past the 45 s default.
+      timeoutMs: 55_000,
+      // Shared by both prompts: the second starts only with enough time left.
+      deadlineAt,
     });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {
@@ -928,20 +937,26 @@ async function callModel(prompt: string, model: string, temperature: number): Pr
   }
 }
 
-export async function generateCareerMap(input: { inputText: string }): Promise<{ map: GeneratedCareerMap; model: string }> {
+export async function generateCareerMap(input: {
+  inputText: string;
+  /** The request's deadline (epoch ms) for both prompts; see aiDeadlineFor. */
+  deadlineAt?: number;
+}): Promise<{ map: GeneratedCareerMap; model: string }> {
   const model = resolveOpenAiModel();
   // Newest posting counts first, so offerable families and posted titles are current. Never throws.
   await ensureLiveTitleCounts();
 
-  const first = evaluateCareerMapOutput(await callModel(buildCareerMapPrompt({ inputText: input.inputText }), model, 0.3), input.inputText);
-  if (first.ok) return { map: first.map, model };
+  const firstAnswer = await callModel(buildCareerMapPrompt({ inputText: input.inputText }), model, 0.3, input.deadlineAt);
+  const first = evaluateCareerMapOutput(firstAnswer.text, input.inputText);
+  if (first.ok) return { map: first.map, model: firstAnswer.model };
   logRejectedAttempt(1, model, first);
   // Not about work: a second call would only invite the model to invent a career.
   if (first.code === "NOT_WORK") throw new Error(CAREER_MAP_NOT_WORK_ERROR);
 
   const retryPrompt = buildCareerMapPrompt({ inputText: input.inputText, problems: first.problems });
-  const second = evaluateCareerMapOutput(await callModel(retryPrompt, model, 0.2), input.inputText);
-  if (second.ok) return { map: second.map, model };
+  const secondAnswer = await callModel(retryPrompt, model, 0.2, input.deadlineAt);
+  const second = evaluateCareerMapOutput(secondAnswer.text, input.inputText);
+  if (second.ok) return { map: second.map, model: secondAnswer.model };
   logRejectedAttempt(2, model, second);
 
   throw new Error(`CAREER_MAP_INVALID_OUTPUT:${second.code}`);

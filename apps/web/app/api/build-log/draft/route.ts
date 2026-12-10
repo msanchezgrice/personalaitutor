@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@aitutor/shared";
 import { resolveBuildLogAccess } from "@/lib/build-log/access";
 import { getBuildLogMapContext } from "@/lib/build-log/context";
 import { draftBuildLogPost } from "@/lib/build-log/draft";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 import { buildLogDraftBodySchema, readJsonBody } from "@/lib/build-log/schemas";
 
 export const maxDuration = 120;
@@ -12,6 +13,8 @@ export const maxDuration = 120;
  * saved here. Hard-failure contract: no placeholder text on failure.
  */
 export async function POST(req: NextRequest) {
+  // Both draft prompts end before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     const access = await resolveBuildLogAccess(req);
     if (!access.ok) return access.response;
@@ -27,6 +30,7 @@ export async function POST(req: NextRequest) {
         notes: parsed.data.notes,
         title: parsed.data.title || null,
         context: { newTitle: context?.newTitle ?? null, previousTitle: context?.previousTitle ?? null },
+        deadlineAt,
       });
       return jsonOk({ draft, model });
     } catch (error) {

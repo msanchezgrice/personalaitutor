@@ -4,6 +4,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { getUserId } from "@/lib/api";
 import { billingSeedFromAuthSeed, requireBillingAccess } from "@/lib/billing-access";
 import { getDailyActionWithStreak, runDailyRescoreForUser } from "@/lib/daily-action";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 
 export const maxDuration = 120;
 
@@ -39,12 +40,15 @@ export async function GET(req: NextRequest) {
  * action.
  */
 export async function POST(req: NextRequest) {
+  // The briefing summaries and the re-score end before the 120 s limit.
+  const deadlineAt = aiDeadlineFor(120);
   const access = await resolveAccess(req);
   if (!access.ok) return access.response;
 
   const result = await runDailyRescoreForUser({
     learnerProfileId: access.profile.id,
     careerPathId: access.profile.careerPathId,
+    deadlineAt,
   });
 
   if (!result.ok) {

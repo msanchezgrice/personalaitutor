@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callOpenAiResponses, resolveOpenAiModel } from "./openai-responses";
+import { callOpenAiResponsesDetailed, resolveOpenAiModel } from "./openai-responses";
 import type { ArtifactKind } from "./types";
 
 /**
@@ -317,14 +317,20 @@ export async function generateArtifactContent(input: {
   const prompt = buildArtifactContentPrompt({ kind: input.kind, context: input.context });
 
   let raw: string;
+  // The model that answered (the fallback model when it was used).
+  let answeredBy = model;
   try {
-    raw = await callOpenAiResponses({
+    const result = await callOpenAiResponsesDetailed({
       prompt,
       model,
+      tier: "everyday",
+      feature: `artifact-content:${contentKind}`,
       temperature: 0.5,
       textFormat: { type: "json_object" },
       maxOutputTokens: 3000,
     });
+    raw = result.text;
+    answeredBy = result.model;
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("OPENAI_API_KEY_MISSING")) {
       throw new Error("OPENAI_CONFIG_MISSING");
@@ -333,7 +339,7 @@ export async function generateArtifactContent(input: {
   }
 
   const content = parseArtifactContent(contentKind, raw);
-  return { contentKind, content, model };
+  return { contentKind, content, model: answeredBy };
 }
 
 /**

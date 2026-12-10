@@ -34,8 +34,14 @@ export async function executeModelLabRun(input: {
   samples: string[];
   config: ModelLabConfig;
   context: ModelLabCallContext;
+  /**
+   * The request's deadline (epoch ms; see aiDeadlineFor). The pairs step must
+   * finish in time to leave River its MODEL_LAB_TRAIN_DEADLINE_SECONDS.
+   */
+  deadlineAt?: number;
 }): Promise<ModelLabRun> {
   const { run, config } = input;
+  const pairsDeadlineAt = input.deadlineAt === undefined ? undefined : input.deadlineAt - MODEL_LAB_TRAIN_DEADLINE_SECONDS * 1000;
   try {
     const system = buildModelLabSystemPrompt(input.model);
     const pairs = await buildTrainingPairs({
@@ -43,7 +49,16 @@ export async function executeModelLabRun(input: {
       sampleType: input.model.sampleType,
       samples: input.samples,
       callModel: (prompt) =>
-        callOpenAiResponses({ prompt, temperature: 0.3, textFormat: { type: "json_object" }, maxOutputTokens: 4000 }),
+        callOpenAiResponses({
+          prompt,
+          tier: "background",
+          feature: "model-lab-pairs",
+          temperature: 0.3,
+          textFormat: { type: "json_object" },
+          maxOutputTokens: 4000,
+          timeoutMs: 60_000,
+          deadlineAt: pairsDeadlineAt,
+        }),
     });
     const { train, holdout } = splitHoldout(pairs);
     await updateModelLabRun(run.id, {

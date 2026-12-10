@@ -14,6 +14,7 @@ import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { getSiteUrl } from "@/lib/site";
 import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
 import {
   PREPARED_CAREER_MAP_MODEL,
@@ -110,6 +111,8 @@ function isSameSiteJsonRequest(req: NextRequest): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Both model prompts end before the 120 s limit, so a slow model gets our own error.
+  const deadlineAt = aiDeadlineFor(120);
   try {
     if (!isSameSiteJsonRequest(req)) {
       return jsonError("INVALID_REQUEST", "Send this request from the career map page", 415, {
@@ -243,7 +246,7 @@ export async function POST(req: NextRequest) {
     // the caller gets a clear reason and what to do next.
     let generated;
     try {
-      generated = await generateCareerMap({ inputText: inputTextForGeneration });
+      generated = await generateCareerMap({ inputText: inputTextForGeneration, deadlineAt });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "UNKNOWN";
       await failCareerMapRecord({ id: record.id, reason }).catch(() => undefined);

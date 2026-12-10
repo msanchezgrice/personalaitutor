@@ -34,6 +34,8 @@ export type VoiceTuneInput = {
   purpose: string;
   sampleType: string;
   samples: Array<{ content: string }>;
+  /** The request's deadline (epoch ms) for both prompts; see aiDeadlineFor. */
+  deadlineAt?: number;
 };
 
 export type VoiceTuneResult = {
@@ -142,6 +144,9 @@ export async function tuneVoiceModel(input: VoiceTuneInput): Promise<VoiceTuneRe
       raw = await callOpenAiResponses({
         prompt,
         model,
+        tier: "everyday",
+        feature: "voice-model-tune",
+        deadlineAt: input.deadlineAt,
         temperature: 0.3,
         textFormat: { type: "json_object" },
         maxOutputTokens: 1200,

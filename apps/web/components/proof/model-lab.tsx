@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { modelDisplayLabel } from "@/lib/model-display";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { MODEL_LAB_COMPARE_PROMPT_MAX } from "@/lib/model-lab/config";
 import {
@@ -567,7 +568,7 @@ export function ModelLab(props: ModelLabProps) {
             <dl className={styles.facts}>
               <div>
                 <dt>Base model</dt>
-                <dd>{props.plan.baseModel}</dd>
+                <dd>{modelDisplayLabel(props.plan.baseModel)}</dd>
               </div>
               <div>
                 <dt>Method</dt>
@@ -669,7 +670,7 @@ export function ModelLab(props: ModelLabProps) {
                 />
                 <strong>{STATUS_LABEL[run.status]}</strong>
                 <span className="rm-small">
-                  {modelName(run.voiceModelId)} · {run.baseModel} · {formatWhen(run.createdAt)}
+                  {modelName(run.voiceModelId)} · {modelDisplayLabel(run.baseModel)} · {formatWhen(run.createdAt)}
                 </span>
               </p>
               {run.status === "failed" ? (
@@ -850,7 +851,7 @@ export function ModelLab(props: ModelLabProps) {
       ) : null}
 
       <p className="rm-small">
-        Training and answers run on River (river.ai) using {props.plan.baseModel}, an open model. Outputs are written by AI.
+        Training and answers run on River (river.ai) using {modelDisplayLabel(props.plan.baseModel, { inSentence: true })}. Outputs are written by AI.
       </p>
     </div>
   );

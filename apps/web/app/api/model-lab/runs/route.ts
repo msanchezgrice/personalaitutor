@@ -11,6 +11,7 @@ import { createModelLabRun, failStaleModelLabRuns, listModelLabRunsForProfile } 
 import { recordModelLabFunnelEvent } from "@/lib/model-lab/funnel";
 import { scanSamplesForSensitive } from "@/lib/model-lab/sensitive";
 import { executeModelLabRun } from "@/lib/model-lab/train";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 import { toModelLabRunView } from "@/lib/model-lab/types";
 
 // Training runs inside after(): pairs, the River run and saving the result.
@@ -44,6 +45,8 @@ export async function GET(req: NextRequest) {
 
 /** Starts one training run on the samples of one of the learner's voice models. */
 export async function POST(req: NextRequest) {
+  // The request (and its after() work) ends at 300 s; the training job splits this deadline.
+  const deadlineAt = aiDeadlineFor(300);
   try {
     const config = getModelLabConfig();
     if (!config.enabled) return labOff();
@@ -97,7 +100,7 @@ export async function POST(req: NextRequest) {
           acknowledged_sensitive: sensitive.length > 0,
         },
       });
-      const finished = await executeModelLabRun({ run, model, samples, config, context });
+      const finished = await executeModelLabRun({ run, model, samples, config, context, deadlineAt });
       await recordModelLabFunnelEvent({
         eventKey: finished.status === "ready" ? "model_lab_run_completed" : "model_lab_run_failed",
         learnerProfileId: owner.learnerProfileId,

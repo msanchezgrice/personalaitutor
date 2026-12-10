@@ -5,6 +5,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { billingSeedFromAuthSeed, requireBillingAccess } from "@/lib/billing-access";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { refreshAllDailyBriefings } from "@/lib/daily-briefing";
+import { aiDeadlineFor } from "@/lib/openai-responses";
 
 export const maxDuration = 300;
 
@@ -17,10 +18,13 @@ export const maxDuration = 300;
  * refreshes.
  */
 export async function GET(req: NextRequest) {
+  // Summaries stop 30 s before the limit, leaving time to save every
+  // briefing; stories past the deadline keep their feed text.
+  const deadlineAt = aiDeadlineFor(300, { marginMs: 30_000 });
   const unauthorized = requireCronSecret(req);
   if (unauthorized) return unauthorized;
 
-  const result = await refreshAllDailyBriefings();
+  const result = await refreshAllDailyBriefings({ deadlineAt });
   if (!result.refreshed.length) {
     return jsonError("BRIEFING_REFRESH_FAILED", "No briefing could be refreshed", 502, {
       failures: result.failures,

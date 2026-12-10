@@ -1,4 +1,5 @@
 import React from "react";
+import { modelDisplayLabel } from "@/lib/model-display";
 import { lossCurvePoints } from "@/lib/model-lab/modules";
 import { formatModelLabLoss, toModelLabPublicCard, type ModelLabPublicCard } from "@/lib/model-lab/public";
 import { listPublicModelLabRuns } from "@/lib/model-lab/store";
@@ -81,7 +82,7 @@ function ModelLabPublicCardView({ card }: { card: ModelLabPublicCard }) {
       <dl className={styles.facts} aria-label="Model card">
         <div>
           <dt>Base model</dt>
-          <dd>{card.baseModel}</dd>
+          <dd>{modelDisplayLabel(card.baseModel)}</dd>
         </div>
         <div>
           <dt>Method</dt>

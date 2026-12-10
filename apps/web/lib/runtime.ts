@@ -73,7 +73,7 @@ import { fetchAllPagedRows } from "./supabase-paging";
 // Spine phase 2: the 30-day plan drives the starter project seed and the
 // module-recommendation order (logic lives in plan-progress, not here).
 import { getPlanModuleTitlesForProfile, getStarterProjectSeedForProfile } from "./plan-progress";
-import { callOpenAiResponses, extractOpenAiOutputText } from "./openai-responses";
+import { callOpenAiResponses, resolveOpenAiModel } from "./openai-responses";
 import {
   briefingNewsForTarget,
   generalNewsTarget,
@@ -2929,7 +2929,7 @@ async function generateTutorReply(input: {
     `Learner message: ${input.message}`,
   ].join("\n");
 
-  return callOpenAiResponses({ prompt, temperature: 0.2 });
+  return callOpenAiResponses({ prompt, temperature: 0.2, tier: "everyday", feature: "tutor-reply-legacy" });
 }
 
 export async function runtimeAddProjectChatMessage(input: {
@@ -3016,7 +3016,7 @@ export async function runtimeAddProjectChatMessage(input: {
       level: "success",
       message: `${BRAND_NAME} reply generated for: a private tutor chat turn`,
       metadata: {
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+        model: resolveOpenAiModel(),
       },
     });
 
@@ -3315,32 +3315,19 @@ export async function runtimeGenerateProjectToolAction(input: {
   ].join("\n");
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: prompt,
-        temperature: 0.3,
-      }),
-    });
-
-    if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`OPENAI_TOOL_ACTION_FAILED:${response.status}:${detail.slice(0, 200)}`);
-    }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
-    };
-    const content = extractOpenAiOutputText(payload);
-    if (!content) {
+    const content = await callOpenAiResponses({
+      prompt,
+      temperature: 0.3,
+      tier: "everyday",
+      feature: "project-tool-action",
+    }).catch((error: unknown) => {
+      // An HTTP error from OpenAI keeps its own code; no answer at all
+      // (timeout, network, empty) reads as unavailable, as before.
+      const message = error instanceof Error ? error.message : String(error);
+      const status = /^OPENAI_RESPONSE_FAILED:(\d+):([\s\S]*)$/.exec(message);
+      if (status) throw new Error(`OPENAI_TOOL_ACTION_FAILED:${status[1]}:${status[2]}`);
       throw new Error("OPENAI_TOOL_ACTION_EMPTY");
-    }
+    });
 
     if (mode() !== "memory") {
       await appendBuildLog({
@@ -4450,6 +4437,8 @@ async function preferredNewsIdsForUser(userId: string, limit = 3) {
 export async function runtimeGenerateSocialIdeas(input: {
   userId: string;
   projectId?: string | null;
+  /** The request's deadline (epoch ms) for both idea prompts; see aiDeadlineFor. */
+  deadlineAt?: number;
   seed?: {
     name?: string;
     handleBase?: string;
@@ -4576,28 +4565,18 @@ export async function runtimeGenerateSocialIdeas(input: {
   if (mapContext.targetTitle) memorySignals.push(`map_title:${mapContext.targetTitle}`);
 
   const requestIdeas = async (strict: boolean) => {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: buildSocialIdeasPrompt(ideasContext, { strict }),
-        temperature: strict ? 0.3 : 0.7,
-      }),
+    const text = await callOpenAiResponses({
+      prompt: buildSocialIdeasPrompt(ideasContext, { strict }),
+      temperature: strict ? 0.3 : 0.7,
+      tier: "everyday",
+      feature: "social-ideas",
+      deadlineAt: input.deadlineAt,
+    }).catch((error: unknown) => {
+      // An empty answer is a parse failure, as before.
+      if (error instanceof Error && error.message.startsWith("OPENAI_EMPTY_RESPONSE")) return "";
+      throw error;
     });
-
-    if (!response.ok) {
-      throw new Error(`OPENAI_RESPONSE_FAILED:${response.status}`);
-    }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
-    };
-    const ideas = parseIdeaPayload(extractOpenAiOutputText(payload));
+    const ideas = parseIdeaPayload(text);
     if (!ideas) {
       throw new Error("OPENAI_SOCIAL_PARSE_FAILED");
     }

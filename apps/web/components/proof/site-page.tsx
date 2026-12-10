@@ -2,6 +2,7 @@ import React, { type CSSProperties, type ReactNode } from "react";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
 import { ProofThemeRoot } from "@/components/proof/proof-theme-root";
 import { BRAND_NAME } from "@/lib/site";
+import { dedupeToolNames } from "@/lib/proof/tool-names";
 import type { ProofWebsiteCaseStudy, ProofWebsiteTheme } from "@/lib/proof/website-config";
 import {
   DEFAULT_SITE_ACCENT,
@@ -116,9 +117,10 @@ export function routeFromTitle(previousRole: string | null): string | null {
 }
 
 /**
- * Tool names typed by the learner, as a clean list: trimmed, de-duplicated,
- * and without junk entries (no run of 2+ letters or digits, or 3+
- * punctuation characters, like "l;asdkas;l;lqs").
+ * Tool names typed by the learner, as a clean list: trimmed, without junk
+ * entries (no run of 2+ letters or digits, or 3+ punctuation characters,
+ * like "l;asdkas;l;lqs"), and de-duplicated by dedupeToolNames ("OpenAI API,
+ * OpenAI, LLMs" reads "OpenAI API").
  */
 export function cleanToolNames(tools: ReadonlyArray<unknown> | null | undefined): string[] {
   const out: string[] = [];
@@ -135,7 +137,7 @@ export function cleanToolNames(tools: ReadonlyArray<unknown> | null | undefined)
     seen.add(key);
     out.push(value);
   }
-  return out;
+  return dedupeToolNames(out);
 }
 
 function endWithPeriod(text: string) {
