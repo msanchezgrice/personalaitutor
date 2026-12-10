@@ -55,8 +55,10 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  // The stream stops before the 60 s limit, so the learner gets our own "stopped partway" message.
-  const deadlineAt = aiDeadlineFor(60);
+  // The stream stops just before the 60 s limit, so the learner gets our own
+  // "stopped partway" message. The margin is small: a reply that is still
+  // streaming should get nearly all of the time the platform allows.
+  const deadlineAt = aiDeadlineFor(60, { marginMs: 4_000 });
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     return jsonError("INVALID_BODY", "Invalid chat message", 400, { issues: parsed.error.issues });

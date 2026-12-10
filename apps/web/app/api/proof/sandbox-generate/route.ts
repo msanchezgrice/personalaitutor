@@ -183,9 +183,10 @@ async function create(input: GenerateInput, learnerProfileId: string, deadlineAt
         temperature: attempt > 0 ? 0.3 : 0.6,
         textFormat: { type: "json_object" },
         maxOutputTokens: 9000,
-        // A whole app is a long answer: more time than the everyday default,
-        // and every attempt shares the request's deadline.
-        timeoutMs: 150_000,
+        // A whole app is a long answer. A slow answer that still fits the
+        // route's limit must not be cut off, so only the request's deadline
+        // bounds an attempt.
+        timeoutMs: 290_000,
         deadlineAt,
       });
     } catch (error) {
@@ -271,9 +272,10 @@ async function refine(input: GenerateInput, learnerProfileId: string, deadlineAt
         temperature: attempt > 0 ? 0.2 : 0.4,
         textFormat: { type: "json_object" },
         maxOutputTokens: 16000,
-        // Up to 16,000 tokens back: more time than the everyday default,
-        // and every attempt shares the request's deadline.
-        timeoutMs: 240_000,
+        // Up to 16,000 tokens back. A slow answer that still fits the route's
+        // limit must not be cut off, so only the request's deadline bounds an
+        // attempt.
+        timeoutMs: 290_000,
         deadlineAt,
       });
     } catch (error) {
