@@ -47,6 +47,16 @@ function env(name: string): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+/**
+ * The off switch. Pictures can be generated unless PROOF_SITE_IMAGES is set to
+ * "off" (also "0" or "false"). Pictures already on a site keep showing either
+ * way; only the builder's controls and the generate route are switched off.
+ */
+export function siteImagesSwitchedOn(): boolean {
+  const value = env("PROOF_SITE_IMAGES")?.toLowerCase();
+  return !(value === "off" || value === "0" || value === "false");
+}
+
 export function siteImageBucket(): string {
   return env("SUPABASE_PROJECT_PROOF_BUCKET") ?? DEFAULT_SITE_IMAGE_BUCKET;
 }

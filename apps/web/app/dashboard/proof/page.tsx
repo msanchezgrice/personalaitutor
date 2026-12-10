@@ -24,7 +24,7 @@ import { modelLabEnabled } from "@/lib/model-lab/config";
 import { listModelLabRunsForProfile } from "@/lib/model-lab/store";
 import { runtimeListProjectsByUser } from "@/lib/runtime";
 import { getSiteUrl } from "@/lib/site";
-import { siteImageUrlPrefixFromEnv } from "@/lib/proof/site-image";
+import { siteImageUrlPrefixFromEnv, siteImagesSwitchedOn } from "@/lib/proof/site-image";
 
 function absoluteUrl(path: string | null) {
   if (!path) return null;
@@ -129,6 +129,7 @@ export default async function DashboardProofStudioPage() {
       toolSection={toolSection}
       badgesSection={publicBadgesSection}
       imageUrlPrefix={siteImageUrlPrefixFromEnv()}
+      imagesEnabled={siteImagesSwitchedOn() && Boolean(process.env.OPENAI_API_KEY?.trim())}
     />
   ) : (
     <p className="rm-alert rm-alert--error" role="alert">

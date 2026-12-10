@@ -44,6 +44,8 @@ export type WebsiteBuilderProps = {
    * The browser cannot read that setting, so the server page passes it.
    */
   imageUrlPrefix?: string | null;
+  /** False hides the picture controls (generation is switched off or not set up). Pictures already added stay. */
+  imagesEnabled?: boolean;
 };
 
 type SectionMeta = { key: keyof ProofWebsiteSections; label: string; hint: string; available: boolean };
@@ -71,6 +73,7 @@ export function WebsiteBuilder({
   badgesSection,
   endpoint = "/api/proof/website",
   imageUrlPrefix,
+  imagesEnabled = true,
 }: WebsiteBuilderProps) {
   const normalizeOptions = useMemo<NormalizeOptions>(() => (imageUrlPrefix === undefined ? undefined : { imageUrlPrefix }), [imageUrlPrefix]);
   const formId = useId();
@@ -326,20 +329,24 @@ export function WebsiteBuilder({
                 {pageData.bio ? " · empty uses your proof site bio" : ""}
               </span>
             </div>
-            <SiteImageField
-              label="Cover image"
-              image={config.coverImage}
-              onChange={setCoverImage}
-              buildRequest={() => ({ target: "cover", draft: imageDraft() })}
-              locked={imageBusy}
-              onBusyChange={setImageBusy}
-              onRemaining={setImagesLeft}
-              testId="website-cover-image"
-            />
-            {imagesLeft !== null ? (
-              <span className={styles.count} role="status">
-                {imagesLeft === 1 ? "1 picture left today." : `${imagesLeft} pictures left today.`}
-              </span>
+            {imagesEnabled ? (
+              <>
+                <SiteImageField
+                  label="Cover image"
+                  image={config.coverImage}
+                  onChange={setCoverImage}
+                  buildRequest={() => ({ target: "cover", draft: imageDraft() })}
+                  locked={imageBusy}
+                  onBusyChange={setImageBusy}
+                  onRemaining={setImagesLeft}
+                  testId="website-cover-image"
+                />
+                {imagesLeft !== null ? (
+                  <span className={styles.count} role="status">
+                    {imagesLeft === 1 ? "1 picture left today." : `${imagesLeft} pictures left today.`}
+                  </span>
+                ) : null}
+              </>
             ) : null}
           </section>
 
@@ -427,20 +434,22 @@ export function WebsiteBuilder({
                         onChange={(e) => updateCase(study.id, { outcome: e.target.value })}
                         placeholder="What changed"
                       />
-                      <SiteImageField
-                        label={`Case ${index + 1} image`}
-                        image={study.image}
-                        onChange={(image) => setCaseImage(study.id, image)}
-                        buildRequest={() => {
-                          const position = normalized.caseStudies.findIndex((entry) => entry.id === study.id);
-                          return position < 0 ? null : { target: "caseStudy", caseStudyIndex: position, draft: imageDraft() };
-                        }}
-                        unavailableHint="Add a title and one filled-in field to draw a picture for this case."
-                        locked={imageBusy}
-                        onBusyChange={setImageBusy}
-                        onRemaining={setImagesLeft}
-                        testId={`website-case-image-${index + 1}`}
-                      />
+                      {imagesEnabled ? (
+                        <SiteImageField
+                          label={`Case ${index + 1} image`}
+                          image={study.image}
+                          onChange={(image) => setCaseImage(study.id, image)}
+                          buildRequest={() => {
+                            const position = normalized.caseStudies.findIndex((entry) => entry.id === study.id);
+                            return position < 0 ? null : { target: "caseStudy", caseStudyIndex: position, draft: imageDraft() };
+                          }}
+                          unavailableHint="Add a title and one filled-in field to draw a picture for this case."
+                          locked={imageBusy}
+                          onBusyChange={setImageBusy}
+                          onRemaining={setImagesLeft}
+                          testId={`website-case-image-${index + 1}`}
+                        />
+                      ) : null}
                     </div>
                   </li>
                 ))}

@@ -408,6 +408,17 @@ describe("POST /api/proof/site-image", () => {
     expect(mocks.storeSiteImage).not.toHaveBeenCalled();
   });
 
+  test("the off switch stops generation before anything is drawn or counted", async () => {
+    seedUser();
+    vi.stubEnv("PROOF_SITE_IMAGES", "off");
+    const response = await POST(request({ target: "cover", draft }));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("SITE_IMAGE_UNAVAILABLE");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.storeSiteImage).not.toHaveBeenCalled();
+    vi.stubEnv("PROOF_SITE_IMAGES", "");
+  });
+
   test("no image key or no storage is a clear 503 before anything is drawn or counted", async () => {
     seedUser();
     vi.stubEnv("OPENAI_API_KEY", "");

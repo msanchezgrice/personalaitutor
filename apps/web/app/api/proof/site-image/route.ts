@@ -8,7 +8,7 @@ import { getProofWebsiteConfig } from "@/lib/proof/website-store";
 import { SITE_IMAGE_HINT_MAX, buildSiteImagePrompt, siteImageAltFor, type SiteImagePromptInput } from "@/lib/proof/site-image-prompt";
 import { reserveSiteImageGeneration, type SiteImageBudget } from "@/lib/proof/site-image-budget";
 import { siteImageStorageAvailable, storeSiteImage } from "@/lib/proof/site-image-storage";
-import { SITE_IMAGE_MESSAGES } from "@/lib/proof/site-image";
+import { SITE_IMAGE_MESSAGES, siteImagesSwitchedOn } from "@/lib/proof/site-image";
 
 /**
  * Generated pictures for the learner's proof site (same access rules as the
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
       promptInput = { target: "cover", targetTitle: design.targetTitle, accent: design.accent, hint: input.hint };
     }
 
-    if (!process.env.OPENAI_API_KEY?.trim() || !siteImageStorageAvailable()) {
+    if (!siteImagesSwitchedOn() || !process.env.OPENAI_API_KEY?.trim() || !siteImageStorageAvailable()) {
       return jsonError("SITE_IMAGE_UNAVAILABLE", SITE_IMAGE_MESSAGES.SITE_IMAGE_UNAVAILABLE, 503);
     }
 

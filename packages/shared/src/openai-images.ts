@@ -162,7 +162,9 @@ function toImageError(failure: Failure): OpenAiImageError {
   if (failure.kind === "timeout") return new OpenAiImageError("failed", "OPENAI_IMAGE_FAILED:timeout", "timeout");
   if (failure.kind === "network") return new OpenAiImageError("failed", "OPENAI_IMAGE_FAILED:network", "network");
   if (failure.kind === "empty") return new OpenAiImageError("failed", "OPENAI_IMAGE_FAILED:empty", "empty");
-  const detailKind = `http_${failure.status}`;
+  // OpenAI's own error code (never learner text), so a refused setting can be told from a bad model id in the log.
+  const code = failure.code ? failure.code.replace(/[^a-z0-9_.-]/gi, "").slice(0, 40) : "";
+  const detailKind = code ? `http_${failure.status}:${code}` : `http_${failure.status}`;
   const text = `${failure.code ?? ""} ${failure.message}`.toLowerCase();
   if (failure.code === "moderation_blocked" || (failure.status === 400 && /moderation_blocked|safety system/.test(text))) {
     return new OpenAiImageError("moderation", "OPENAI_IMAGE_MODERATION_BLOCKED", detailKind);

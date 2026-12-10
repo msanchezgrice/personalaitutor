@@ -115,7 +115,7 @@ describe("generateImage", () => {
     expect(error.kind).toBe("moderation");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const line = aiLogLines(logSpy)[0]!;
-    expect(JSON.parse(line.slice(5))).toMatchObject({ outcome: "error", errorKind: "http_400", attempts: 1 });
+    expect(JSON.parse(line.slice(5))).toMatchObject({ outcome: "error", errorKind: "http_400:moderation_blocked", attempts: 1 });
     expect(line).not.toContain(SECRET_PROMPT);
   });
 
