@@ -34,7 +34,9 @@ vi.mock("@/components/proof/profile-build-log-section", () => ({
 import PublicProfilePage, { generateMetadata } from "@/app/u/[handle]/page";
 import { resetProofSiteStateForTests, upsertProofSite } from "@/lib/proof/site-store";
 import { recordProofSitePublished } from "@/lib/proof/site-publication";
-import { initialsFor, routeFromTitle } from "@/components/proof/site-page";
+import { initialsFor, ProofSitePage } from "@/components/proof/site-page";
+import { buildProofPageData } from "@/lib/proof/website-page-data";
+import { EXAMPLE_PROFILES, demoProofSiteData } from "@/components/proof/example-profile";
 
 async function render(handle: string) {
   const element = await PublicProfilePage({ params: Promise.resolve({ handle }) });
@@ -102,7 +104,10 @@ describe("learner with a proof site", () => {
     expect(html).toContain(">Jordan Lee</h1>");
     expect(html).toContain(">JL</div>");
     expect(html).toContain("Model Evaluator");
-    expect(html).toContain("I write the tests that show where an AI system fails. Previously QA Lead at a mobile studio, 2017 to 2025.");
+    // The lede is the tagline alone: the previous role is private to the learner.
+    expect(html).toContain(">I write the tests that show where an AI system fails.</p>");
+    expect(html).not.toContain("QA Lead at a mobile studio");
+    expect(html).not.toContain("Previously");
     expect(html).toContain("Eight years of game QA.");
     // The cheat sheet (before -> now) never reaches the public page or its JSON-LD.
     expect(html).not.toContain("Wrote regression suites for 3 live games");
@@ -296,7 +301,9 @@ describe("maya-ortiz example", () => {
     // The posted title on EXAMPLE_CAREER_MAP: same title as before, no coined one.
     expect(html).toContain('data-testid="proof-site-title">Marketing Manager</p>');
     expect(html).not.toContain("Go-to-Market Engineer");
-    expect(html).toContain("Previously Senior Marketing Manager in games publishing, 2018 to 2025.");
+    // No previous role on an example page either.
+    expect(html).not.toContain("Previously");
+    expect(html).not.toContain("in games publishing, 2018 to 2025");
     // The map's translations are private, so the example shows none.
     expect(html).not.toContain("Planned 4 global game launches");
     expect(html).not.toContain("Planning go-to-market launches");
@@ -352,12 +359,60 @@ describe("new example profiles", () => {
 });
 
 describe("helpers", () => {
-  test("initials and route titles", () => {
+  test("initials", () => {
     expect(initialsFor("Maya Ortiz")).toBe("MO");
     expect(initialsFor("cher")).toBe("C");
     expect(initialsFor("  ")).toBe("?");
-    expect(routeFromTitle("Senior Marketing Manager at Kiteborne Games, 2018 to 2025")).toBe("Senior Marketing Manager");
-    expect(routeFromTitle("Producer, 2019 to 2024")).toBe("Producer");
-    expect(routeFromTitle(null)).toBeNull();
+  });
+});
+
+describe("the previous role is never public", () => {
+  const PREVIOUS = "QA Lead at a mobile studio, 2017 to 2025";
+
+  test("a live page, its metadata and its JSON-LD leave out the saved previous role", async () => {
+    seedLearner();
+    await seedSite({ previousRole: PREVIOUS });
+    const html = await render("jordan-lee");
+    expect(html).not.toContain("QA Lead");
+    expect(html).not.toContain("mobile studio");
+    expect(html).not.toContain("Previously");
+    expect(html).not.toMatch(/formerly|background in/i);
+    const metadata = await generateMetadata({ params: Promise.resolve({ handle: "jordan-lee" }) });
+    expect(JSON.stringify(metadata)).not.toContain("QA Lead");
+  });
+
+  test("the page data never carries it, so the owner preview (Website Builder) cannot show it", async () => {
+    const profile = seedLearner();
+    const site = await seedDraftSite({ previousRole: PREVIOUS });
+    const data = buildProofPageData({ profile, site, projects: [] });
+    expect(data).not.toHaveProperty("previousRole");
+    expect(JSON.stringify(data)).not.toContain("QA Lead");
+    for (const variant of ["public", "preview"] as const) {
+      const html = renderToStaticMarkup(createElement(ProofSitePage, { data, variant, footerNote: "" }));
+      expect(html).toContain("I write the tests that show where an AI system fails.");
+      expect(html).not.toContain("QA Lead");
+      expect(html).not.toContain("Previously");
+    }
+  });
+
+  test("a previous role smuggled into the page data is still not rendered", () => {
+    const data = { ...demoProofSiteData(), previousRole: PREVIOUS };
+    const html = renderToStaticMarkup(createElement(ProofSitePage, { data, variant: "public", footerNote: "" }));
+    expect(html).not.toContain("QA Lead");
+    expect(html).not.toContain("Previously");
+  });
+
+  test("no example profile or the demo has a previous role or a Previously line", async () => {
+    const oldTitles = ["Accounts Payable Clerk", "Call Centre Representative", "Maintenance Mechanic", "Regional Retail Operations Manager", "games publishing, 2018 to 2025"];
+    for (const example of EXAMPLE_PROFILES) {
+      expect(example.data()).not.toHaveProperty("previousRole");
+      const html = await render(example.handle);
+      expect(html).not.toContain("Previously");
+      for (const title of oldTitles) expect(html).not.toContain(title);
+    }
+    expect(demoProofSiteData()).not.toHaveProperty("previousRole");
+    const demo = await render("demo");
+    expect(demo).not.toContain("Previously");
+    for (const title of oldTitles) expect(demo).not.toContain(title);
   });
 });

@@ -33,7 +33,8 @@ import styles from "./site-page.module.css";
  * Every section with nothing in it is left out, and no stat is ever shown as
  * zero. The before -> now mapping from the Career Map (`translations`) is the
  * learner's private cheat sheet: it is carried in the data for the editor but
- * never rendered here.
+ * never rendered here. The learner's previous job title is not part of the
+ * page data at all, so no public surface can print it.
  */
 
 export type ProofSiteBuiltStep = { label: string; href?: string | null; highlight?: boolean };
@@ -60,8 +61,6 @@ export type ProofSitePageData = {
   name: string;
   /** The posted job title they are going for. */
   newTitle: string;
-  /** Their own words, e.g. "QA Lead at a mobile studio, 2017 to 2025". Shown as plain history. */
-  previousRole: string | null;
   tagline: string;
   bio: string;
   /** Private cheat sheet (stored on the proof site). Never rendered on the public page. */
@@ -112,14 +111,6 @@ export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] || name.trim();
 }
 
-/** "Senior Marketing Manager at Kiteborne Games, 2018 to 2025" -> "Senior Marketing Manager". */
-export function routeFromTitle(previousRole: string | null): string | null {
-  const value = previousRole?.trim();
-  if (!value) return null;
-  const head = value.split(/\s+(?:at|@)\s+|,\s+|\s+[|·–—]\s+/i)[0]?.trim();
-  return head || value;
-}
-
 /**
  * Tool names typed by the learner, as a clean list: trimmed, without junk
  * entries (no run of 2+ letters or digits, or 3+ punctuation characters,
@@ -142,11 +133,6 @@ export function cleanToolNames(tools: ReadonlyArray<unknown> | null | undefined)
     out.push(value);
   }
   return dedupeToolNames(out);
-}
-
-function endWithPeriod(text: string) {
-  const value = text.trim();
-  return /[.!?]$/.test(value) ? value : `${value}.`;
 }
 
 /** Resolves the style and accent: explicit props, then the saved design, then an older theme, then the defaults. */
@@ -362,7 +348,9 @@ export function ProofSitePage({
 }) {
   const look = resolveSiteLook({ style, accent, website });
   const firstName = firstNameOf(data.name);
-  const lede = [data.tagline.trim(), data.previousRole?.trim() ? `Previously ${endWithPeriod(data.previousRole)}` : ""].filter(Boolean).join(" ");
+  // The lede is the learner's own tagline only. Their previous job title is never shown here: the page
+  // reframes their experience for the new title, and the old title stays private to them.
+  const lede = data.tagline.trim();
   const heroHeadline = website?.heroHeadline?.trim() ?? "";
   const coverImage = website?.coverImage?.url ? website.coverImage : null;
   const caseStudies = website?.caseStudies ?? [];

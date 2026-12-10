@@ -50,7 +50,6 @@ type Translation = { before: string; now: string };
 type FormState = {
   handle: string;
   newTitle: string;
-  previousRole: string;
   tagline: string;
   bio: string;
   translations: Translation[];
@@ -65,13 +64,12 @@ type Look = { style?: unknown; accent?: unknown };
 type ApiError = { code: string; message: string; field?: string; recoveryAction?: string };
 
 const MAX_TRANSLATIONS = 6;
-const LIMITS = { newTitle: 80, previousRole: 140, tagline: 140, bio: 1200, before: 160, now: 90 } as const;
+const LIMITS = { newTitle: 80, tagline: 140, bio: 1200, before: 160, now: 90 } as const;
 
 function fromSite(site: ProofSite, handle: string, look: Look = {}): FormState {
   return {
     handle,
     newTitle: site.newTitle,
-    previousRole: site.previousRole ?? "",
     tagline: site.tagline,
     bio: site.bio,
     translations: site.translations.map((row) => ({ ...row })),
@@ -89,13 +87,12 @@ function mapPostedTitle(map: CareerMapView | null): string | null {
   return describeCareerMapRole(data.primary, { previousTitle: data.person?.previousTitle ?? null })?.postedTitle ?? null;
 }
 
-/** Prefill straight from the map, no AI: title, previous role and the map's own cheat-sheet rows. */
+/** Prefill straight from the map, no AI: title and the map's own cheat-sheet rows. */
 function fromMap(map: CareerMapView | null, handle: string, look: Look = {}): FormState {
   const data = map?.map ?? null;
   return {
     handle,
     newTitle: mapPostedTitle(map) ?? "",
-    previousRole: data?.person.previousTitle ?? "",
     tagline: "",
     bio: "",
     translations: data ? data.translations.slice(0, MAX_TRANSLATIONS).map((row) => ({ before: row.before, now: row.now })) : [{ before: "", now: "" }],
@@ -213,7 +210,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
     setBusy("draft");
     setError(null);
     setNotice(null);
-    const result = await callApi<{ draft: { tagline: string; bio: string; translations: Translation[] }; newTitle: string; previousRole: string }>(
+    const result = await callApi<{ draft: { tagline: string; bio: string; translations: Translation[] }; newTitle: string }>(
       "/api/proof/site/draft",
       { method: "POST", body: "{}" },
     );
@@ -222,11 +219,10 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
       setError(errorSentence(result.error, "draft"));
       return;
     }
-    const { draft, newTitle, previousRole } = result.data;
+    const { draft, newTitle } = result.data;
     setForm((current) => ({
       handle: current?.handle ?? savedHandle,
       newTitle: current?.newTitle?.trim() ? current.newTitle : newTitle,
-      previousRole: current?.previousRole?.trim() ? current.previousRole : previousRole,
       tagline: draft.tagline,
       bio: draft.bio,
       translations: draft.translations.map((row) => ({ ...row })),
@@ -256,7 +252,7 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
     const body = {
       handle: form.handle.trim().toLowerCase(),
       newTitle: form.newTitle.trim(),
-      previousRole: form.previousRole.trim() || null,
+      // No previousRole: the editor no longer asks for it, and leaving it out keeps any saved value as it is.
       tagline: form.tagline.trim(),
       bio: form.bio.trim(),
       translations: form.translations
@@ -465,26 +461,11 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
             <p className="rm-field-hint">Your name comes from your account. Change it in your account settings.</p>
           </div>
 
-          <div className={styles.grid2}>
-            <div className={styles.field}>
-              <label className="rm-label" htmlFor={`${formId}-title-input`}>
-                New title
-              </label>
-              <input id={`${formId}-title-input`} className="rm-input" value={form.newTitle} maxLength={LIMITS.newTitle} onChange={(e) => update("newTitle", e.target.value)} />
-            </div>
-            <div className={styles.field}>
-              <label className="rm-label" htmlFor={`${formId}-previous`}>
-                Previous role <span className={styles.optional}>(optional)</span>
-              </label>
-              <input
-                id={`${formId}-previous`}
-                className="rm-input"
-                value={form.previousRole}
-                maxLength={LIMITS.previousRole}
-                placeholder="Senior Marketing Manager at a game studio, 2018 to 2025"
-                onChange={(e) => update("previousRole", e.target.value)}
-              />
-            </div>
+          <div className={styles.field}>
+            <label className="rm-label" htmlFor={`${formId}-title-input`}>
+              New title
+            </label>
+            <input id={`${formId}-title-input`} className="rm-input" value={form.newTitle} maxLength={LIMITS.newTitle} onChange={(e) => update("newTitle", e.target.value)} />
           </div>
 
           <div className={styles.field}>
@@ -637,7 +618,8 @@ export function SiteEditor({ initial }: { initial: SiteEditorInitial }) {
           initial.toolConfig ?? {
             templateId: selectDefaultProofToolTemplate({
               title: form?.newTitle ?? mapTitle ?? site?.newTitle ?? null,
-              previousRole: form?.previousRole ?? site?.previousRole ?? null,
+              // Only picks a starting template in this private editor; never shown on the page.
+              previousRole: site?.previousRole ?? initial.map?.map?.person?.previousTitle ?? null,
             }),
           }
         }

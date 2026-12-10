@@ -29,7 +29,6 @@ const MINIMAL: ProofSitePageData = {
   handle: "sam-ng",
   name: "Sam Ng",
   newTitle: "Payroll Specialist",
-  previousRole: null,
   tagline: "I run payroll for a small team.",
   bio: "",
   translations: [{ before: "Keyed timesheets", now: "Payroll data entry" }],

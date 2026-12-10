@@ -83,7 +83,8 @@ export async function PUT(req: NextRequest) {
       learnerProfileId: profile.id,
       careerMapId: existing?.careerMapId ?? latestMap?.id ?? null,
       newTitle: body.newTitle,
-      previousRole: body.previousRole?.trim() ? body.previousRole.trim() : null,
+      // Private, never shown publicly. The editor no longer sends it, so an absent value keeps what was saved.
+      previousRole: body.previousRole === undefined ? (existing?.previousRole ?? null) : body.previousRole?.trim() ? body.previousRole.trim() : null,
       tagline: body.tagline,
       bio: body.bio,
       translations: body.translations,

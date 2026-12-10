@@ -141,7 +141,6 @@ export function buildProofPageData(input: {
     handle: profile.handle,
     name: profile.name,
     newTitle,
-    previousRole: site?.previousRole ?? null,
     tagline: site?.tagline ?? "",
     bio: website?.story || (site ? site.bio : profile.bio || ""),
     translations: site?.translations ?? [],

@@ -49,7 +49,6 @@ const baseData: ProofSitePageData = {
   handle: "riley-park",
   name: "Riley Park",
   newTitle: "AI Operations Analyst",
-  previousRole: "Clinic Operations Manager, 2016 to 2025",
   tagline: "I ran clinic schedules for nine years. I am taking that into AI operations.",
   bio: "Nine years of clinic operations: schedules, intake, and the daily huddle.",
   translations: [{ before: "Built the weekly staffing grid", now: "Designs AI-assisted scheduling checks" }],

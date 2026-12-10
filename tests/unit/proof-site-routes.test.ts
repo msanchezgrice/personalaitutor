@@ -242,6 +242,20 @@ describe("PUT /api/proof/site", () => {
     expect(json.site.linkedinUrl).toBeNull();
     expect(findUserById(USER_ID)?.socialLinks.linkedin).toBeUndefined();
   });
+
+  test("a save without previousRole (the editor no longer sends it) keeps the saved one; an explicit null clears it", async () => {
+    seedUser();
+    await PUT(request("PUT", VALID_BODY));
+    expect((await getProofSite(USER_ID))?.previousRole).toBe(VALID_BODY.previousRole);
+    const { previousRole: _omitted, ...withoutPreviousRole } = VALID_BODY;
+    const response = await PUT(request("PUT", { ...withoutPreviousRole, tagline: "I turn launch plans into checked AI workflows." }));
+    expect(response.status).toBe(200);
+    const saved = await getProofSite(USER_ID);
+    expect(saved?.tagline).toBe("I turn launch plans into checked AI workflows.");
+    expect(saved?.previousRole).toBe(VALID_BODY.previousRole);
+    await PUT(request("PUT", { ...VALID_BODY, previousRole: null }));
+    expect((await getProofSite(USER_ID))?.previousRole).toBeNull();
+  });
 });
 
 describe("POST /api/proof/site/draft", () => {
