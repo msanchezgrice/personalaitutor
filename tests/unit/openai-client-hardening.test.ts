@@ -452,6 +452,24 @@ describe("models that do not take a temperature setting", () => {
     expect(bodies[2]).not.toHaveProperty("temperature");
   });
 
+  test("a fallback model that refuses temperature is asked once more without it", async () => {
+    vi.stubEnv("OPENAI_FALLBACK_MODEL", "fallback-reasoner");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(404, JSON.stringify({ error: { message: "The model does not exist." } })))
+      .mockResolvedValueOnce(errorResponse(400, REFUSAL))
+      .mockResolvedValueOnce(okResponse("from the fallback"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await callOpenAiResponsesDetailed({ prompt: "x", model: "gone-model", temperature: 0.4 });
+    expect(result.text).toBe("from the fallback");
+    expect(result.model).toBe("fallback-reasoner");
+    const bodies = sentBodies(fetchMock);
+    expect(bodies.map((body) => body.model)).toEqual(["gone-model", "fallback-reasoner", "fallback-reasoner"]);
+    expect(bodies[1].temperature).toBe(0.4);
+    expect(bodies[2]).not.toHaveProperty("temperature");
+  });
+
   test("two chat streams that start together both recover when the model refuses temperature", async () => {
     // Both requests go out with temperature before either refusal comes back.
     const fetchMock = vi

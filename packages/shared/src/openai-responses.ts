@@ -498,6 +498,16 @@ export async function callOpenAiResponsesDetailed(input: OpenAiCallInput): Promi
   try {
     return finish(await run(fallbackModel), fallbackModel);
   } catch (error) {
+    // The fallback model may refuse `temperature` too: remember it and ask once more without.
+    if (error instanceof AttemptError && temperature !== null && isTemperatureUnsupported(error.failure) && canStart()) {
+      modelsWithoutTemperature.add(fallbackModel);
+      temperature = null;
+      try {
+        return finish(await run(fallbackModel), fallbackModel);
+      } catch (again) {
+        return fail(again, fallbackModel);
+      }
+    }
     return fail(error, fallbackModel);
   }
 }
