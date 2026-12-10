@@ -86,6 +86,8 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const canonical =
     learnerSiteCanonical({ handle: view.profile.handle, isPublic: view.profile.published, path: projectPath }) ??
     `/u/${view.profile.handle}${projectPath}`;
+  // PNG share image (project title, one line, builder) first; the brand image is the fallback.
+  const shareImageUrl = `/api/og/project/${view.profile.handle}/${view.project.slug}/image`;
   return {
     title: `${view.project.title} | ${view.profile.name}`,
     description: view.project.description,
@@ -97,18 +99,18 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       type: "article",
       images: [
         {
+          url: shareImageUrl,
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          alt: `${view.project.title} project preview`,
+          type: "image/png",
+        },
+        {
           url: DEFAULT_OG_IMAGE_PATH,
           width: DEFAULT_OG_IMAGE_WIDTH,
           height: DEFAULT_OG_IMAGE_HEIGHT,
           alt: DEFAULT_OG_IMAGE_ALT,
           type: "image/png",
-        },
-        {
-          url: `/api/og/project/${view.profile.handle}/${view.project.slug}`,
-          width: DEFAULT_OG_IMAGE_WIDTH,
-          height: DEFAULT_OG_IMAGE_HEIGHT,
-          alt: `${view.project.title} project preview`,
-          type: "image/svg+xml",
         },
       ],
     },
@@ -118,7 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       creator: BRAND_X_HANDLE,
       title: `${view.project.title} | project proof`,
       description: view.project.description,
-      images: [DEFAULT_OG_IMAGE_PATH],
+      images: [shareImageUrl],
     },
     robots: view.profile.published && !isSyntheticOrQaHandle(view.profile.handle) ? undefined : { index: false, follow: false },
   };

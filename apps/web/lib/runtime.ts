@@ -4665,8 +4665,8 @@ export async function runtimeCreateSocialDrafts(input: {
   const profileUrl = `${baseUrl}/u/${profile.handle}`;
   const targetUrl = project ? `${profileUrl}/projects/${project.slug}` : profileUrl;
   const ogUrl = project
-    ? `${baseUrl}/api/og/project/${profile.handle}/${project.slug}`
-    : `${baseUrl}/api/og/profile/${profile.handle}`;
+    ? `${baseUrl}/api/og/project/${profile.handle}/${project.slug}/image`
+    : `${baseUrl}/api/og/profile/${profile.handle}/image`;
 
   // No "verified" claim: nothing here checks the work. The wording follows
   // the project's real state (2026-12-10).

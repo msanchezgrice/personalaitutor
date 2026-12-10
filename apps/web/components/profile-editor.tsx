@@ -134,7 +134,7 @@ export function ProfileEditor() {
           <h3>Public surfaces</h3>
           <p><strong>Published:</strong> {profile.published ? "Yes" : "No"}</p>
           <p><strong>Profile URL:</strong> <a href={`/u/${profile.handle}`}>/u/{profile.handle}</a></p>
-          <p><strong>OG URL:</strong> <code>/api/og/profile/{profile.handle}</code></p>
+          <p><strong>OG URL:</strong> <code>/api/og/profile/{profile.handle}/image</code></p>
           <label htmlFor="linkedin" style={{ marginTop: 10, display: "block" }}>LinkedIn</label>
           <input
             id="linkedin"

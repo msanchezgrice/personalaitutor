@@ -149,22 +149,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       description: profile.bio,
       url: `/u/${profile.handle}`,
       type: "profile",
-      images: [
-        {
-          url: DEFAULT_OG_IMAGE_PATH,
-          width: DEFAULT_OG_IMAGE_WIDTH,
-          height: DEFAULT_OG_IMAGE_HEIGHT,
-          alt: DEFAULT_OG_IMAGE_ALT,
-          type: "image/png",
-        },
-        {
-          url: `/api/og/profile/${profile.handle}`,
-          width: DEFAULT_OG_IMAGE_WIDTH,
-          height: DEFAULT_OG_IMAGE_HEIGHT,
-          alt: `${profile.name} profile preview`,
-          type: "image/svg+xml",
-        },
-      ],
+      images: profileShareImages(profile),
     },
     twitter: {
       card: "summary_large_image",
@@ -172,7 +157,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
       creator: BRAND_X_HANDLE,
       title: `${profile.name} | ${BRAND_NAME} Profile`,
       description: profile.bio,
-      images: [DEFAULT_OG_IMAGE_PATH],
+      images: [profileShareImageUrl(profile)],
     },
     robots: profile.published && !isSyntheticOrQaHandle(profile.handle) ? undefined : { index: false, follow: false },
   };
@@ -254,6 +239,30 @@ function publicProfileCanonical(profile: UserProfile) {
   return learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published }) ?? `/u/${profile.handle}`;
 }
 
+/** The learner's PNG share image (name and public title), then the brand image as a fallback. */
+function profileShareImageUrl(profile: UserProfile) {
+  return `/api/og/profile/${profile.handle}/image`;
+}
+
+function profileShareImages(profile: UserProfile) {
+  return [
+    {
+      url: profileShareImageUrl(profile),
+      width: DEFAULT_OG_IMAGE_WIDTH,
+      height: DEFAULT_OG_IMAGE_HEIGHT,
+      alt: `${profile.name} profile preview`,
+      type: "image/png",
+    },
+    {
+      url: DEFAULT_OG_IMAGE_PATH,
+      width: DEFAULT_OG_IMAGE_WIDTH,
+      height: DEFAULT_OG_IMAGE_HEIGHT,
+      alt: DEFAULT_OG_IMAGE_ALT,
+      type: "image/png",
+    },
+  ];
+}
+
 function proofSiteTitle(name: string, newTitle: string) {
   return `${name}, ${newTitle} | ${BRAND_NAME}`;
 }
@@ -270,29 +279,14 @@ function proofSiteMetadata(profile: UserProfile, copy: { newTitle: string; descr
       description,
       url: `/u/${profile.handle}`,
       type: "profile",
-      images: [
-        {
-          url: DEFAULT_OG_IMAGE_PATH,
-          width: DEFAULT_OG_IMAGE_WIDTH,
-          height: DEFAULT_OG_IMAGE_HEIGHT,
-          alt: DEFAULT_OG_IMAGE_ALT,
-          type: "image/png",
-        },
-        {
-          url: `/api/og/profile/${profile.handle}`,
-          width: DEFAULT_OG_IMAGE_WIDTH,
-          height: DEFAULT_OG_IMAGE_HEIGHT,
-          alt: `${profile.name} profile preview`,
-          type: "image/svg+xml",
-        },
-      ],
+      images: profileShareImages(profile),
     },
     twitter: {
       card: "summary_large_image",
       site: BRAND_X_HANDLE,
       title,
       description,
-      images: [DEFAULT_OG_IMAGE_PATH],
+      images: [profileShareImageUrl(profile)],
     },
     robots: profile.published && !isSyntheticOrQaHandle(profile.handle) ? undefined : { index: false, follow: false },
   };
