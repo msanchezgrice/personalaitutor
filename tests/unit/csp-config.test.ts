@@ -59,9 +59,11 @@ describe("content security policy allows the Google tag", () => {
     expect(directives.get("img-src")).toContain("https:");
   });
 
-  test("frame-src allows the Google Ads conversion iframe", async () => {
+  test("frame-src and form-action allow Meta Pixel and Google Ads beacons without console CSP errors", async () => {
     const directives = await readCspDirectives();
     expect(directives.get("frame-src")).toContain("https://td.doubleclick.net");
+    expect(directives.get("frame-src")).toContain("https://www.facebook.com");
+    expect(directives.get("form-action")).toContain("https://www.facebook.com");
   });
 
   test("pre-existing sources stay untouched", async () => {

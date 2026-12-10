@@ -1064,6 +1064,12 @@
   scrollbar-width: none;
   padding-bottom: 2px;
 }
+@media (min-width: 769px) {
+  .starterChipsRow {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
 .starterChipsRow::-webkit-scrollbar {
   display: none;
 }
