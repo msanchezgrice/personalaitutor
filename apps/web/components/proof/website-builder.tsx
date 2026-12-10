@@ -416,7 +416,13 @@ export function WebsiteBuilder({
           <section className={`rm-card ${styles.panel} ${styles.publishPanel}`} aria-label="Publish website">
             <div className={styles.status}>
               <span className={pageLive ? "rm-chip rm-chip--green" : "rm-chip"}>{pageLive ? "Page is live" : "Page not public yet"}</span>
-              {dirty ? <span className={styles.count}>Unsaved design changes</span> : <span className={styles.count}>All changes saved</span>}
+              {!lastSaved && sameConfig(config, initialConfig) ? (
+                <span className={styles.count}>Default design. Publish to keep it or pick another.</span>
+              ) : dirty ? (
+                <span className={styles.count}>Unsaved design changes</span>
+              ) : (
+                <span className={styles.count}>All changes saved</span>
+              )}
             </div>
             <div className={styles.buttonRow}>
               <button type="button" className="rm-btn rm-btn--primary rm-btn--sm" onClick={save} disabled={busy || !dirty} data-testid="website-publish">

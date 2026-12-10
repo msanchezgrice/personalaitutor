@@ -2197,6 +2197,42 @@
     return;
   }
 
+  function setMobileNavState(isOpen) {
+    document.documentElement.setAttribute("data-mobile-nav", isOpen ? "open" : "closed");
+    // Looked up on every call: an in-app page change replaces the header, so
+    // a button remembered from an earlier page is no longer the one on screen.
+    var toggleButton =
+      document.getElementById("dashboard-mobile-nav-toggle") || document.querySelector("[data-mobile-nav-toggle='1']");
+    if (toggleButton) {
+      toggleButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      toggleButton.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+    }
+  }
+
+  // One listener on the document serves every menu button and sidebar link,
+  // including the ones React renders after an in-app page change. Listeners
+  // attached to the nodes themselves were lost with the old header, which left
+  // the menu button dead on phones after the first page change (live
+  // 2026-12-10).
+  function wireMobileDashboardNavOnce() {
+    if (document.documentElement.getAttribute("data-mobile-nav-delegated") === "1") return;
+    document.documentElement.setAttribute("data-mobile-nav-delegated", "1");
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      if (target.closest("[data-mobile-nav-toggle='1']")) {
+        var isOpen = document.documentElement.getAttribute("data-mobile-nav") === "open";
+        setMobileNavState(!isOpen);
+        captureEvent("dashboard_mobile_nav_toggled", { is_open: !isOpen });
+        return;
+      }
+      var link = target.closest("a[href]");
+      if (link && link.closest("[data-gemini-shell='1'] > aside")) {
+        setMobileNavState(false);
+      }
+    });
+  }
+
   function ensureMobileDashboardNav() {
     if (!isDashboardPath) return;
     var shell = document.querySelector("[data-gemini-shell='1']");
@@ -2208,13 +2244,7 @@
     var header = main.querySelector(":scope > header");
     if (!header) return;
 
-    function setMobileNavState(isOpen) {
-      document.documentElement.setAttribute("data-mobile-nav", isOpen ? "open" : "closed");
-      if (toggleButton) {
-        toggleButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
-        toggleButton.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
-      }
-    }
+    wireMobileDashboardNavOnce();
 
     if (!isNarrowViewport()) {
       document.documentElement.setAttribute("data-mobile-nav", "closed");
@@ -2260,27 +2290,6 @@
     if (toggleButton.parentElement !== header && toggleButton.getAttribute("data-mobile-nav-generated") === "1") {
       header.insertBefore(toggleButton, header.firstChild);
     }
-
-    var closeMobileMenu = function () {
-      setMobileNavState(false);
-    };
-
-    if (toggleButton.getAttribute("data-mobile-nav-wired") !== "1") {
-      toggleButton.setAttribute("data-mobile-nav-wired", "1");
-      toggleButton.addEventListener("click", function () {
-        var isOpen = document.documentElement.getAttribute("data-mobile-nav") === "open";
-        setMobileNavState(!isOpen);
-        captureEvent("dashboard_mobile_nav_toggled", { is_open: !isOpen });
-      });
-    }
-
-    Array.prototype.forEach.call(aside.querySelectorAll("a[href]"), function (node) {
-      if (node.getAttribute("data-mobile-nav-bound") === "1") return;
-      node.setAttribute("data-mobile-nav-bound", "1");
-      node.addEventListener("click", function () {
-        closeMobileMenu();
-      });
-    });
 
     if (!isNarrowViewport()) {
       setMobileNavState(false);
