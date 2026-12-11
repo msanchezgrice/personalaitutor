@@ -3,8 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_STARTER_CHIPS, applyStarterChipPrompt, type CareerMapSource } from "@aitutor/shared";
-import { trackAdCareerMapEmailSaved, trackAdCareerMapLead, trackAdContentView } from "@/lib/ad-conversions";
+import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_STARTER_CHIPS, applyStarterChipPrompt, isUnchangedStarterText, type CareerMapSource } from "@aitutor/shared";
+import { trackAdCareerMapEmailSaved, trackAdContentView } from "@/lib/ad-conversions";
+import { recordCareerMapCompleted } from "./completion-tracking";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { deferPixelPageView, suppressPixelAutoPageViews } from "@/lib/fb-pixel";
 import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
@@ -23,7 +24,7 @@ import {
   isLikelyEmail,
   parseCareerMapDraft,
   shouldAutoStart,
-  starterChipFromParam,
+  prefillStarterChip,
   type ApiErrorInput,
   type CareerMapErrorCopy,
 } from "./input-helpers";
@@ -89,11 +90,13 @@ export type CareerMapInputProps = {
   startWithUpload?: boolean;
   /** `?lp=<ad id>`: the ad page that sent the visitor (analytics only). */
   lp?: string | null;
-  /** `?chip=<starter chip id>`: pre-applied on mount when there is no hand-off draft. */
+  /** `?chip=<starter chip id>`: pre-applied on mount when there is no hand-off draft (never with from=lp). */
   chip?: string | null;
+  /** Paste-box placeholder for the ad landing page that sent the visitor (from=lp). */
+  placeholder?: string | null;
 };
 
-export function CareerMapInput({ from = null, startWithUpload = false, lp = null, chip = null }: CareerMapInputProps) {
+export function CareerMapInput({ from = null, startWithUpload = false, lp = null, chip = null, placeholder = null }: CareerMapInputProps) {
   const landingContext = careerMapLandingContext({ lp, chip });
   const router = useRouter();
   const [mode, setMode] = useState<CareerMapSource>(startWithUpload ? "upload" : "paste");
@@ -199,6 +202,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
         from: from ?? null,
         lp: landingContext.lp,
         chip: landingContext.chip,
+        starter_unchanged: isUnchangedStarterText(trimmedInput),
       });
 
       let failure: ApiErrorInput | null = null;
@@ -238,14 +242,15 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
             if (res.ok) {
               const data = (await res.json().catch(() => null)) as GenerateSuccess | ApiFailure | null;
               if (data && data.ok && typeof data.mapPath === "string" && data.mapPath.startsWith("/map/")) {
-                captureAnalyticsEvent("career_map_completed", {
+                // career_map_completed always; the ad Lead only for the visitor's own text.
+                recordCareerMapCompleted({
+                  text: trimmedInput,
                   source,
                   chars: local.chars,
                   seconds: Math.round((Date.now() - startedAt) / 1000),
-                  title_id: data.view?.map?.primary?.titleId ?? null,
+                  titleId: data.view?.map?.primary?.titleId ?? null,
                   fit: data.view?.map?.primary?.fit ?? null,
                 });
-                trackAdCareerMapLead({ source });
                 suppressPixelAutoPageViews();
                 deferPixelPageView();
                 setPhase("redirecting");
@@ -322,8 +327,11 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
     }
     const draft = parseCareerMapDraft(raw);
     if (!draft) {
-      // An ad page's CTA (?chip=) pre-fills the matching starter description.
-      const starter = startWithUpload ? null : starterChipFromParam(chip);
+      // A ?chip= link pre-fills the matching starter description, except from an
+      // ad landing page (from=lp): that visitor came to map their own work, so
+      // the box stays empty with the page's own placeholder and the chips stay
+      // one tap away.
+      const starter = prefillStarterChip({ chip, from, startWithUpload });
       if (starter) {
         setTexts((current) => ({ ...current, paste: applyStarterChipPrompt(current.paste, starter.prompt) }));
         captureAnalyticsEvent("career_map_starter_chip_selected", { chip: starter.id, label: starter.label, location: "map_prefill", lp: landingContext.lp });
@@ -681,7 +689,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
             value={text}
             onChange={(event) => setText(event.target.value)}
             onBlur={() => setTouched(true)}
-            placeholder={PLACEHOLDERS[mode]}
+            placeholder={mode === "paste" && placeholder ? placeholder : PLACEHOLDERS[mode]}
             rows={mode === "describe" ? 7 : 8}
             spellCheck={mode === "describe"}
             aria-describedby={hintId}

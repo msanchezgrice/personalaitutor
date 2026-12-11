@@ -430,6 +430,16 @@ export function starterChipFromParam(value: string | null | undefined): CareerMa
   return CAREER_MAP_STARTER_CHIPS.find((chip) => chip.id === value.trim()) ?? null;
 }
 
+/**
+ * The starter chip /map pre-fills on mount: the `?chip=` one, except for the
+ * upload flow and for visitors from an ad landing page (`from=lp`), who came
+ * to map their own work and get an empty box with the page's placeholder.
+ */
+export function prefillStarterChip(input: { chip?: string | null; from?: string | null; startWithUpload?: boolean }): CareerMapStarterChip | null {
+  if (input.startWithUpload || input.from === "lp") return null;
+  return starterChipFromParam(input.chip);
+}
+
 /** Which ad page sent the visitor (`?lp=`) and which chip it pre-applied, for career_map_started. */
 export function careerMapLandingContext(input: { lp?: string | null; chip?: string | null }): { lp: string | null; chip: string | null } {
   const lp = typeof input.lp === "string" ? input.lp.trim().slice(0, 80) : "";

@@ -216,6 +216,23 @@ export function applyStarterChipPrompt(currentText: string, chipPrompt: string):
   return `${trimmed}\n${chipPrompt}`;
 }
 
+function normalizeStarterText(text: string): string {
+  return text.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * True when the text is exactly one starter chip's sample description (after
+ * collapsing whitespace and ignoring case), i.e. the visitor tapped a chip and
+ * did not change it. Such a map is still made and still counted in our own
+ * analytics (`starter_unchanged: true`), but it is not sent to the ad
+ * platforms as a Lead: it says nothing about the visitor's own work.
+ */
+export function isUnchangedStarterText(text: string): boolean {
+  const normalized = normalizeStarterText(text);
+  if (!normalized) return false;
+  return CAREER_MAP_STARTER_CHIPS.some((chip) => normalizeStarterText(chip.prompt) === normalized);
+}
+
 export const CAREER_MAP_FOLLOW_UP_QUESTIONS = [
   "What did you own week-to-week?",
   "What tool, workflow, or process did you improve or keep running?",

@@ -5,6 +5,7 @@ import {
   CAREER_MAP_INPUT_MAX_CHARS,
   CAREER_MAP_INPUT_MIN_CHARS,
   CAREER_MAP_OWNER_COOKIE_NAME,
+  isUnchangedStarterText,
   toCareerMapView,
 } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
@@ -333,6 +334,8 @@ export async function POST(req: NextRequest) {
         model: completed.model ?? undefined,
         primary_title_id: generated.map.primary.titleId,
         chars: inputTextForGeneration.length,
+        // An untouched starter-chip sample: counted here, never sent to ad platforms as a Lead.
+        starter_unchanged: isUnchangedStarterText(inputTextForGeneration),
         learner_profile_id: learnerProfileId ?? undefined,
         // The ad that sent the visitor (attribution cookie): utm_*, utm_id, ad_id, fbclid_present.
         ...serverEventAttributionProps(readAttributionFromCookieHeader(req.headers.get("cookie"))),

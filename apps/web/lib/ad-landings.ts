@@ -82,8 +82,13 @@ export type AdLanding = {
   /** 3-4 lines under the hero. */
   bullets?: readonly string[];
   proof?: AdLandingProof;
-  /** Starter chip pre-applied on /map. */
+  /**
+   * Starter chip named on the /map link (`chip=`, analytics only since
+   * 2026-12-11: /map no longer pre-fills it for from=lp visitors).
+   */
   mapChip?: AdLandingMapChip;
+  /** Paste-box placeholder on /map for visitors from this page; see adLandingMapPlaceholder. */
+  mapPlaceholder?: string;
   /** Overrides the template's default CTA label. */
   ctaLabel?: string;
   /** Image formats of the ad (both for the 2026-12b set). */
@@ -123,6 +128,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
     template: "career_map",
     primaryCta: "map",
     mapChip: "ops-logistics",
+    mapPlaceholder: "Paste your résumé, or describe your store work in a line or two.",
     chip: "Free Career Map · no account",
     h1: "Ran the store? See what employers call that work.",
     lede: "",
@@ -156,6 +162,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
     template: "career_map",
     primaryCta: "map",
     mapChip: "sales-cs",
+    mapPlaceholder: "Paste your résumé, or describe your work with customers in a line or two.",
     chip: "Free Career Map · no account",
     h1: "Years on the phones? Your work has a posted title.",
     lede: "",
@@ -189,6 +196,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
     template: "career_map",
     primaryCta: "map",
     mapChip: "ops-logistics",
+    mapPlaceholder: "Paste your résumé, or describe the operations work you ran in a line or two.",
     chip: "Real job title · real count",
     h1: "Operations Manager: about {count} US postings in the last 30 days.",
     lede: "",
@@ -448,6 +456,25 @@ export const AD_LANDINGS: readonly AdLanding[] = [
 
 export function getAdLanding(slug: string): AdLanding | null {
   return AD_LANDINGS.find((landing) => landing.slug === slug) ?? null;
+}
+
+export function getAdLandingById(id: string | null | undefined): AdLanding | null {
+  if (typeof id !== "string" || !id) return null;
+  return AD_LANDINGS.find((landing) => landing.id === id) ?? null;
+}
+
+const DEFAULT_MAP_PLACEHOLDER = "Paste your résumé, or describe your last job in a line or two.";
+
+/**
+ * The /map paste-box placeholder for a visitor from this ad page: the page's
+ * own line, else one built from its example route's starting title, else a
+ * plain default. Never sample text in the box itself (see CareerMapInput).
+ */
+export function adLandingMapPlaceholder(landing: Pick<AdLanding, "mapPlaceholder" | "proof"> | null): string {
+  if (!landing) return DEFAULT_MAP_PLACEHOLDER;
+  if (landing.mapPlaceholder) return landing.mapPlaceholder;
+  if (landing.proof?.kind === "route") return `Paste your résumé, or describe your work as a ${landing.proof.from} in a line or two.`;
+  return DEFAULT_MAP_PLACEHOLDER;
 }
 
 export function adLandingVariant(landing: Pick<AdLanding, "id">): string {

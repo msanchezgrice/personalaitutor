@@ -123,10 +123,14 @@ describe("career map ad events (browser)", () => {
     const result = read("apps/web/components/career-map/career-map-result.tsx");
     const tokenPage = read("apps/web/app/map/[token]/page.tsx");
 
-    // Exactly one call, in the POST-success branch right before the redirect.
-    expect(input.match(/trackAdCareerMapLead\(/g)).toHaveLength(1);
-    const successBranch = input.slice(input.indexOf('captureAnalyticsEvent("career_map_completed"'), input.indexOf("router.push(data.mapPath"));
-    expect(successBranch).toContain("trackAdCareerMapLead(");
+    // Exactly one call, in recordCareerMapCompleted, which the input flow calls
+    // once in the POST-success branch right before the redirect.
+    const completion = read("apps/web/components/career-map/completion-tracking.ts");
+    expect(input).not.toMatch(/trackAdCareerMapLead\(/);
+    expect(completion.match(/trackAdCareerMapLead\(/g)).toHaveLength(1);
+    expect(input.match(/recordCareerMapCompleted\(/g)).toHaveLength(1);
+    const successBranch = input.slice(input.indexOf("recordCareerMapCompleted({"), input.indexOf("router.push(data.mapPath"));
+    expect(successBranch).toContain("recordCareerMapCompleted(");
 
     // Result page (reloads, visitors on a shared link) never fires a Lead.
     for (const source of [actions, result, tokenPage]) {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CAREER_MAP_FIELD_COUNT, CAREER_MAP_ROLE_COUNT } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
+import { adLandingMapPlaceholder, getAdLandingById } from "@/lib/ad-landings";
 import { getAuthSeed } from "@/lib/auth";
 import { CAREER_MAP_OFFER_CTA, MODEL_LAB_SIGNED_IN_LABEL } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF, isModelLabFrom } from "@/lib/model-lab/intent";
@@ -77,7 +78,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             ) : null}
           </div>
           <div className={styles.inputPanel}>
-            <CareerMapInput from={from} startWithUpload={startWithUpload} lp={first(params.lp)} chip={first(params.chip)} />
+            <CareerMapInput from={from} startWithUpload={startWithUpload} lp={first(params.lp)} chip={first(params.chip)} placeholder={from === "lp" ? adLandingMapPlaceholder(getAdLandingById(first(params.lp))) : null} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
               What we store and who sees it:{" "}
               <a href="/privacy#career-map" className={styles.privacyLink}>

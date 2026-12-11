@@ -70,7 +70,10 @@ describe("/map input", () => {
     expect(source).toContain("removeItem(CAREER_MAP_DRAFT_STORAGE_KEY)");
     expect(source).toContain('data-testid="career-map-wait-email-form"');
     expect(source).not.toContain("CAREER_MAP_NEEDS_MORE_DETAIL");
-    for (const event of ["career_map_started", "career_map_completed", "career_map_failed", "career_map_email_captured", "career_map_starter_chip_selected"]) expect(source).toContain(`"${event}"`);
+    // career_map_completed is captured by recordCareerMapCompleted (completion-tracking.ts).
+    expect(read("apps/web/components/career-map/completion-tracking.ts")).toContain('"career_map_completed"');
+    expect(source).toContain("recordCareerMapCompleted(");
+    for (const event of ["career_map_started", "career_map_failed", "career_map_email_captured", "career_map_starter_chip_selected"]) expect(source).toContain(`"${event}"`);
     const actions = read("apps/web/components/career-map/career-map-actions.tsx");
     for (const event of ["career_map_viewed", "career_map_email_captured", "career_map_signup_clicked"]) expect(actions).toContain(`"${event}"`);
     expect(actions).toContain("/api/career-map/${encodeURIComponent(token)}/email");
