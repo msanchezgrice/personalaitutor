@@ -2,7 +2,7 @@
 
 ## Shipped and live
 
-- **Job title catalog and role pages:** 137 families with dated counts (treg/Hirebase) and daily 08:30 UTC cron (`/api/scheduler/career-title-counts`). Live: `/roles`, `/roles/[id]`, `/roles.json`, `/roles.csv`, `/tools` (résumé lookup without rewrites, title translator, job search), `/careers-after/[origin]`, `/remapped` counts/redirects, field news feeds, dashboard speed fixes, Render worker redeploy, and DB cleanup.
+- **Job title catalog and role pages:** 137 families with dated counts (treg/Hirebase). A 08:30 UTC cron (`/api/scheduler/career-title-counts`) re-counts up to 100 of the 471 titles per run, so each title is re-counted about every five days, not daily; the first production run is not yet confirmed. Live: `/roles`, `/roles/[id]`, `/roles.json`, `/roles.csv`, `/tools` (résumé lookup without rewrites, title translator, job search), `/careers-after/[origin]`, `/remapped` counts/redirects, field news feeds, dashboard speed fixes, Render worker redeploy, and DB cleanup.
 - **MCP server and Claude/ChatGPT directory submissions:** Read-only server live at `/api/mcp` (`/mcp` docs; five tools verified), active on the MCP registry (`com.myaiskilltutor/job-titles` 1.0.0). Claude connector submitted; ChatGPT plugin v1.0.0 draft passed package, domain, MCP scan, and 75-second walkthrough video (`/video/job-titles-chatgpt-walkthrough.mp4`).
 - **Output quality, share images, and cover pictures:** GPT-6 live (`gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`; `gpt-4.1-mini` fallback). Share images return real PNGs matching page titles; project pages show named outputs/uploads; PDF/DOCX exports are structured. Website Builder generates WebP cover/case-study pictures (paid learners: 4/hr, 12/day, refunds, off switch).
 - **Privacy of the old title on public pages and shared career maps:** Previous role removed from public proof pages, examples, and editor. On shared `/map/[token]` pages and API, visitors without the creator's cookie see no old title, field, translation rows, or personal proof plan (general plan shown); gaps and résumé quotes stay visible.
@@ -38,7 +38,7 @@
 ## Watch next
 
 - **Scheduled:** `mast-title-count-first-run-check` (2026-12-11 08:00 CT) to confirm the first 08:30 UTC cron fills `career_title_counts` (now empty).
-- **3- and 7-day checks:** No 3- or 7-day metric targets appear in these files. Watch daily count refreshes, `[ai]` latency/fallbacks, flat `agent_jobs`/`daily_update_emails` counts, image-cap usage, and directory review status.
+- **3- and 7-day checks:** No 3- or 7-day metric targets appear in these files. Watch the count refresh runs, `[ai]` latency/fallbacks, flat `agent_jobs`/`daily_update_emails` counts, image-cap usage, and directory review status.
 
 ## Where things are
 
