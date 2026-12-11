@@ -62,9 +62,9 @@ export function RolePageBody({ view }: { view: RolePageView }) {
         {view.sourceBackgrounds.length ? (
           <section className="rm-container rm-catalog-section" aria-labelledby="backgrounds-heading">
             <h2 id="backgrounds-heading" className="rm-h2">
-              Who moves into it
+              Backgrounds this title draws on
             </h2>
-            <p className="rm-p">Titles people commonly hold before {withIndefiniteArticle(view.title)} job:</p>
+            <p className="rm-p">Titles our job-title catalog lists as backgrounds for {withIndefiniteArticle(view.title)} job:</p>
             <ul className="rm-catalog-chips" style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
               {view.sourceBackgrounds.map((background) => (
                 <li key={background} className="rm-chip">

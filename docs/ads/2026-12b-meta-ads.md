@@ -81,9 +81,10 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 
 ### 8. teacher-careers-after: ready (the page records its page view and CTA click as of 2026-12-10)
 - Files: `teacher-careers-after-feed.png`, `teacher-careers-after-story.png`
-- Primary text: Teachers: see the jobs that list teacher as a common background, each with its US posting count and job searches. Free.
+- Primary text: Teachers: see the jobs that list teacher as a background in our job-title catalog, each with its US posting count and job searches. Free.
 - Headline: Jobs that list teacher as a background
 - Changed 2026-12-11: the image headline was "Jobs teachers often move into", which reads as measured career moves; the catalog only lists teacher as a background (editorial). Re-exported; the CSR to CSM footnote also now names the listing instead of "a common route".
+- Changed 2026-12-11 (second pass): the card line now reads "Each title lists teacher as a background in our catalog." (was "as a common background"). Catalog backgrounds are an editorial list, so nothing says "common". Re-exported.
 - Description: Free. No account needed.
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/careers-after/teacher` (`utm_content=teacher-careers-after`). This is the public, indexable page, not an `/lp` page.
@@ -107,6 +108,12 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 - Placement: ads only. The film is not on any page of the site.
 - Sound: stock narrator and an instrumental bed, both generated through the owner's Higgsfield plan. Higgsfield's Terms of Use (section 4.4, read 2026-12-10) do not restrict commercial use of outputs and ask for no credit. Where a law or the ad platform requires it, the ad must be marked as AI-generated. The voice and music come from ElevenLabs models; ElevenLabs' own terms were not read.
 - The film says "137 job families" and "471 posted titles". If the catalog changes, re-render the captions and re-record those two lines (`thoughts/shared/video/2026-12-10-feature-tour/`).
+
+## Images re-exported 2026-12-11 (upload these, replacing any earlier copy)
+"Common background" is gone from every image: the backgrounds are an editorial catalog list, not measured from postings.
+- `map-route-store-ops-feed.png`, `map-route-store-ops-story.png`: footnote now "Operations Manager lists Store Manager as a background in our job-title catalog. Your map reads your own résumé."
+- `map-route-csr-csm-feed.png`, `map-route-csr-csm-story.png`: footnote now "Customer Success Manager lists Customer Service Representative as a background in our job-title catalog. Your map reads your own résumé."
+- `teacher-careers-after-feed.png`, `teacher-careers-after-story.png`: card line now "Each title lists teacher as a background in our catalog."
 
 ## Round 1 test (not live)
 

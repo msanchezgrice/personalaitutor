@@ -137,7 +137,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
       kind: "route",
       from: "Store Manager",
       to: "Operations Manager",
-      note: "Example route. Operations Manager lists Store Manager as a common background in our job-title catalog.",
+      note: "Example route. Operations Manager lists Store Manager as a background in our job-title catalog.",
     },
     ctaLabel: "Map my career, free",
     showExample: false,

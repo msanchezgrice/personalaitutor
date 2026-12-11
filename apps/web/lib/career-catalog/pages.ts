@@ -691,7 +691,7 @@ export type CareersAfterOrigin = {
   slug: string;
   /** "teacher" */
   label: string;
-  /** "teachers": used in headings ("Jobs teachers often move into"). */
+  /** "teachers": used in headings ("Jobs for former teachers"). */
   plural: string;
   /** Exact sourceBackgrounds strings that count as this origin (case-insensitive). */
   backgrounds: readonly string[];

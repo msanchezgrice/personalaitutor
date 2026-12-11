@@ -108,5 +108,7 @@ describe("/map names its results and its numbers correctly", () => {
     for (const landing of mapLandings) expect(landing.subhead, landing.id).toContain("Usually 10 to 30 seconds.");
     const { LANDING_HERO } = await import("@/components/landing/landing-content");
     expect(JSON.stringify(LANDING_HERO)).toContain("Usually 10 to 30 seconds.");
+    const { LANDING_FINAL } = await import("@/components/landing/landing-content");
+    expect(LANDING_FINAL.body).toContain("Usually 10 to 30 seconds, and it costs nothing.");
   });
 });

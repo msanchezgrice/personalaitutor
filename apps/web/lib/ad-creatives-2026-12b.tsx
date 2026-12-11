@@ -354,7 +354,7 @@ const mapRouteStoreOps = routeAd({
   to: "Operations Manager",
   dark: "Ran the store?",
   green: "See what employers call that work.",
-  footnote: "Operations Manager lists Store Manager as a common background in our job-title catalog. Your map reads your own résumé.",
+  footnote: "Operations Manager lists Store Manager as a background in our job-title catalog. Your map reads your own résumé.",
 });
 
 const mapRouteCsrCsm = routeAd({
@@ -362,7 +362,7 @@ const mapRouteCsrCsm = routeAd({
   to: "Customer Success Manager",
   dark: "Years on the phones?",
   green: "Your work has a posted title.",
-  footnote: "Customer Success Manager lists Customer Service Representative as a common background in our job-title catalog. Your map reads your own résumé.",
+  footnote: "Customer Success Manager lists Customer Service Representative as a background in our job-title catalog. Your map reads your own résumé.",
 });
 
 const countOpsManager: AdRender = (format) => {
@@ -619,7 +619,7 @@ const teacherCareersAfter: AdRender = (format) => {
             </div>
           ))}
           <div style={{ display: "flex", marginTop: 14, fontFamily: "Inter", fontSize: 23, fontWeight: 600, lineHeight: 1.4, color: MUTED }}>
-            {`Each title lists teacher as a common background. Last 30 days, checked ${formatIsoDate(checkedAt)}.`}
+            {`Each title lists teacher as a background in our catalog. Last 30 days, checked ${formatIsoDate(checkedAt)}.`}
           </div>
         </Card>
       }

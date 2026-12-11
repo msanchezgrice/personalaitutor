@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: OriginProps): Promise<Metadat
   if (!view) return { title: "Page not found", robots: { index: false, follow: false } };
   const titles = view.entries.slice(0, 3).map((entry) => entry.family.title);
   return catalogMetadata({
-    title: `Jobs ${view.origin.plural} often move into, with posting counts`,
-    description: `${view.entries.length} posted job titles that list ${withIndefiniteArticle(view.origin.label)} as a common background, including ${titles.join(", ")}. Each with its US posting count, what employers want first and how the work is described now.`,
+    title: `Jobs for former ${view.origin.plural}, with posting counts`,
+    description: `${view.entries.length} posted job titles that list ${withIndefiniteArticle(view.origin.label)} as a background in our job-title catalog, including ${titles.join(", ")}. Each with its US posting count, what employers want first and how the work is described now.`,
     path: `/careers-after/${view.origin.slug}`,
   });
 }
@@ -45,7 +45,7 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
   const listLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: `Jobs ${view.origin.plural} often move into`,
+    name: `Jobs for former ${view.origin.plural}`,
     url: `${siteUrl}${path}`,
     itemListElement: view.entries.map((entry, position) => ({ "@type": "ListItem", position: position + 1, name: entry.family.title, url: `${siteUrl}${entry.family.url}` })),
   };
@@ -58,10 +58,10 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
       <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/careers-after", label: "Careers after" }, { label: capitalize(view.origin.label) }]} />
-          <h1 className="rm-h1">Jobs {view.origin.plural} often move into</h1>
+          <h1 className="rm-h1">Jobs for former {view.origin.plural}</h1>
           <p className="rm-lede">
-            {view.entries.length} job titles employers post that list {withIndefiniteArticle(view.origin.label)} among the backgrounds people commonly come from.
-            Jobs you can move into directly come first, then the ones that usually need more first.
+            {view.entries.length} job titles employers post that list {withIndefiniteArticle(view.origin.label)} as a background in our job-title catalog.
+            Titles open to direct entry come first, then the ones that need more preparation.
           </p>
           <MethodLine />
         </header>

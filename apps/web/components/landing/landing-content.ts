@@ -149,7 +149,7 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
     items: [
       { name: "Career Map", href: "/map", body: "4 job titles US employers post for your work, with the résumé lines behind each, dated posting counts and job searches." },
       { name: "Job-title catalog (/roles)", href: "/roles", body: "{families} job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
-      { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a common background." },
+      { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a background in our catalog." },
       {
         name: "Job title translator, job search builder and résumé updater (/tools)",
         href: "/tools",
@@ -266,6 +266,6 @@ export const LANDING_GUIDES = {
 
 export const LANDING_FINAL = {
   heading: "Find your new title",
-  body: "Paste your résumé and see where your experience goes next. It costs nothing.",
+  body: `Paste your résumé and see where your experience goes next. ${CAREER_MAP_TYPICAL_TIME_SENTENCE.slice(0, -1)}, and it costs nothing.`,
   cta: "Remap my résumé — free",
 } as const;

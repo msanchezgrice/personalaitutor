@@ -10,8 +10,8 @@ export const revalidate = 3600;
 const PATH = "/careers-after";
 
 export const metadata: Metadata = catalogMetadata({
-  title: "Careers after your current job: posted titles people move into",
-  description: "For common starting jobs, the job titles employers post that list it as a usual background, with posting counts and what employers want first.",
+  title: "Careers after your current job: posted titles that list it as a background",
+  description: "For starting jobs such as teacher and cashier, the job titles employers post that list it as a background in our catalog, with posting counts and what employers want first.",
   path: PATH,
 });
 
@@ -28,7 +28,7 @@ export default async function CareersAfterIndexPage() {
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/roles", label: "Job titles" }, { label: "Careers after" }]} />
           <h1 className="rm-h1">Careers after your current job</h1>
-          <p className="rm-lede">Pick the job you have now. See the posted job titles that list it as a common background, with counts.</p>
+          <p className="rm-lede">Pick the job you have now. See the posted job titles that list it as a background in our catalog, with counts.</p>
         </header>
         <section className="rm-container rm-catalog-section" aria-label="Starting jobs">
           {origins.length ? (

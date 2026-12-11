@@ -75,7 +75,7 @@ describe("role page markup", () => {
     const html = renderToStaticMarkup(createElement(RolePageBody, { view: buildRolePageView(draft) }));
     expectClean(html, "draft");
     expectNoEmptySections(html, "draft");
-    for (const heading of ["Who moves into it", "The same work, then and now", "What to learn first", "What stays hard", "what employers usually want first"]) {
+    for (const heading of ["Backgrounds this title draws on", "The same work, then and now", "What to learn first", "What stays hard", "what employers usually want first"]) {
       expect(html, heading).not.toContain(heading);
     }
     expect(html).not.toContain('class="rm-lede"');

@@ -239,7 +239,7 @@ const getOutput = obj({
   coreCapabilities: arr(str("A capability postings ask for.")),
   typicalGaps: arr(str("Something to learn first.")),
   taskVocabulary: arr(vocabularySchema, "Then -> posted as -> expected tools -> what changed."),
-  sourceBackgrounds: arr(str("A title people commonly come from.")),
+  sourceBackgrounds: arr(str("A title the catalog lists as a background for this family (editorial, not measured from postings).")),
   honestObstacleNote: nullableStr("What makes the move hard."),
   relatedFamilies: arr(familyRefSchema),
   headlineSearch: searchSchema,
@@ -340,7 +340,7 @@ export const MCP_TOOLS: readonly ToolDefinition[] = [
     title: "Get one role family",
     description:
       "Everything public about one job family: every title it is posted under with dated counts, what the work is, core capabilities, typical gaps, " +
-      "how older résumé tasks are described in postings now (then, posted as, expected tools, what changed), related families, common backgrounds, " +
+      "how older résumé tasks are described in postings now (then, posted as, expected tools, what changed), related families, listed backgrounds, " +
       "the barrier for stretch roles, job search links and the page URL. Accepts a family id, an older id, or a posted title.",
     inputSchema: getInput,
     outputSchema: getOutput,
