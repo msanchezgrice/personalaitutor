@@ -1,4 +1,4 @@
-import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, toCareerMapView } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, toCareerMapView, toCareerMapVisitorView } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
 import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
@@ -40,8 +40,14 @@ async function resolveSignedInProfileId(): Promise<string | null> {
   }
 }
 
-/** GET -> `{ ok, view }`. The view never includes the input text, email or ip hash. */
-export async function GET(_req: Request, context: { params: Promise<{ token: string }> }) {
+/**
+ * GET -> `{ ok, view }`. The view never includes the input text, email or ip hash.
+ * The map's browser owner (same rule as the /map/[token] page:
+ * `isCareerMapBrowserOwner`) gets the whole map; anyone else holding the share
+ * token gets it without the previous title, previous field, translation rows
+ * and neighbouring old titles (`toCareerMapVisitorView`).
+ */
+export async function GET(req: Request, context: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await context.params;
     const record = await findCareerMapByToken(safeDecode(token ?? ""));
@@ -50,7 +56,11 @@ export async function GET(_req: Request, context: { params: Promise<{ token: str
         recoveryAction: "Check the link, or make a new map at /map.",
       });
     }
-    return jsonOk({ view: toCareerMapView(record) });
+    const isOwner = isCareerMapBrowserOwner(record, {
+      token: readCareerMapCookieFromRequest(req),
+      ownerKey: readCareerMapOwnerCookieFromRequest(req),
+    });
+    return jsonOk({ view: isOwner ? toCareerMapView(record) : toCareerMapVisitorView(record) });
   } catch (error) {
     return jsonError("CAREER_MAP_READ_FAILED", "We could not load that map", 500, {
       reason: error instanceof Error ? error.message.slice(0, 300) : "UNKNOWN",

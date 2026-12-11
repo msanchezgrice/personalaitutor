@@ -597,6 +597,27 @@ export function toCareerMapView(record: CareerMapRecord): CareerMapView {
 }
 
 /**
+ * The map as anyone but its owner may read it: the person's previous title,
+ * previous field, the "then → posted as" translation rows and the neighbouring
+ * old titles are private, so they come back empty. Everything else (status,
+ * token, roles, gaps, plan) is unchanged, and the shape keeps its types.
+ */
+export function toCareerMapVisitorMap(map: CareerMap): CareerMap {
+  return {
+    ...map,
+    person: { ...map.person, previousTitle: "", previousField: "" },
+    translations: [],
+    neighbors: [],
+  };
+}
+
+/** `toCareerMapView` for a visitor (not the map's owner): see `toCareerMapVisitorMap`. */
+export function toCareerMapVisitorView(record: CareerMapRecord): CareerMapView {
+  const view = toCareerMapView(record);
+  return { ...view, map: view.map ? toCareerMapVisitorMap(view.map) : null };
+}
+
+/**
  * Normalises text for the grounding check: lower case, straight quotes,
  * collapsed whitespace. A translation is grounded when its normalised
  * `evidence` is a substring of the normalised input.

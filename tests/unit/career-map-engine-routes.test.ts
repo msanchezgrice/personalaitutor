@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT } from "@aitutor/shared";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT, toCareerMapView } from "@aitutor/shared";
 // A model answer that passes the honesty checks (EXAMPLE_CAREER_MAP is the finished showcase).
 import { HONEST_EXAMPLE_MAP as EXAMPLE_CAREER_MAP } from "./career-map-fixtures";
 
@@ -21,7 +23,9 @@ import { POST as createPost } from "../../apps/web/app/api/career-map/route";
 import { GET as tokenGet } from "../../apps/web/app/api/career-map/[token]/route";
 import { POST as emailPost } from "../../apps/web/app/api/career-map/[token]/email/route";
 import {
-  findCareerMapByToken, linkCareerMapByToken,
+  completeCareerMapRecord,
+  createCareerMapRecord,
+  findCareerMapByToken, hashCareerMapOwnerKey, linkCareerMapByToken,
   getLatestCareerMapForProfile,
   resetCareerMapStateForTests,
 } from "../../apps/web/lib/career-map/store";
@@ -67,8 +71,10 @@ function postMap(body: unknown, ip = "203.0.113.10") {
   );
 }
 
-function getMap(token: string) {
-  return tokenGet(new Request(`http://localhost/api/career-map/${token}`), { params: Promise.resolve({ token }) });
+function getMap(token: string, cookieHeader: string | null = null) {
+  return tokenGet(new Request(`http://localhost/api/career-map/${token}`, cookieHeader ? { headers: { cookie: cookieHeader } } : undefined), {
+    params: Promise.resolve({ token }),
+  });
 }
 
 function extractCookieValue(res: Response, name: string): string | null {
@@ -414,10 +420,12 @@ describe("GET /api/career-map/[token]", () => {
     vi.unstubAllGlobals();
   });
 
-  test("returns the view, or 404 CAREER_MAP_NOT_FOUND", async () => {
+  test("returns the view to its owner, or 404 CAREER_MAP_NOT_FOUND", async () => {
     mockFetch([EXAMPLE_CAREER_MAP]);
-    const created = (await (await postMap(VALID_BODY)).json()) as Json;
-    const res = await getMap(created.token);
+    const createdRes = await postMap(VALID_BODY);
+    const created = (await createdRes.json()) as Json;
+    const ownerKey = extractCookieValue(createdRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+    const res = await getMap(created.token, `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(ownerKey)}`);
     expect(res.status).toBe(200);
     const json = (await res.json()) as Json;
     expect(json.view).toEqual(created.view);
@@ -428,6 +436,90 @@ describe("GET /api/career-map/[token]", () => {
     expect(missing.status).toBe(404);
     expect(((await missing.json()) as Json).error.code).toBe("CAREER_MAP_NOT_FOUND");
     expect((await getMap("%E0%A4%A")).status).toBe(404);
+  });
+
+  describe("owner vs visitor (same rule as the /map/[token] page)", () => {
+    // Distinctive private strings that appear nowhere else in the fixture or the catalog.
+    const SECRET_TITLE = "Zephyrine Ledger Wrangler";
+    const SECRET_FIELD = "Quillmoor Foundry";
+    const SECRET_ROW = {
+      before: "Grommelt crate ledger upkeep",
+      evidence: "Balanced the Grommelt crate ledger every Friday",
+      now: "Reconciling Pellucid stock counts",
+      explanation: "Postings now call the Grommelt ledger work Pellucid stock reconciliation.",
+      postedAs: "Pellucid cycle counting",
+      expectedTool: "Brindlewick ERP",
+    };
+    const SECRET_NEIGHBOR = "Vantorrel Yard Clerk";
+    const SECRETS = [SECRET_TITLE, SECRET_FIELD, "Quillmoor", "Grommelt", "Pellucid", "Brindlewick", SECRET_NEIGHBOR];
+    const privateMap = {
+      ...EXAMPLE_CAREER_MAP,
+      person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: SECRET_TITLE, previousField: SECRET_FIELD },
+      translations: [SECRET_ROW],
+      neighbors: [SECRET_NEIGHBOR],
+    };
+    const OWNER_KEY = "owner-key-for-get-tests";
+
+    async function seed(ownerKeyHash: string | null) {
+      const created = await createCareerMapRecord({ source: "paste", inputText: "Balanced the Grommelt crate ledger every Friday", ownerKeyHash });
+      return completeCareerMapRecord({ id: created.id, map: privateMap, model: "test-model" });
+    }
+
+    test("a visitor (no cookie, share token only, wrong owner key) gets the map without the private parts", async () => {
+      const record = await seed(hashCareerMapOwnerKey(OWNER_KEY));
+      for (const cookie of [
+        null,
+        `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(record.token)}`,
+        `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(record.token)}; ${CAREER_MAP_OWNER_COOKIE_NAME}=wrong-key`,
+      ]) {
+        const res = await getMap(record.token, cookie);
+        expect(res.status).toBe(200);
+        const text = await res.text();
+        for (const secret of SECRETS) expect(text).not.toContain(secret);
+        const view = (JSON.parse(text) as Json).view;
+        expect(view.token).toBe(record.token);
+        expect(view.status).toBe("completed");
+        expect(view.map.person.previousTitle).toBe("");
+        expect(view.map.person.previousField).toBe("");
+        expect(view.map.translations).toEqual([]);
+        expect(view.map.neighbors).toEqual([]);
+        // Roles, gaps and plan stay.
+        expect(view.map.primary).toEqual(privateMap.primary);
+        expect(view.map.alternates).toEqual(privateMap.alternates);
+        expect(view.map.gaps).toEqual(privateMap.gaps);
+        expect(view.map.proofPlan).toEqual(privateMap.proofPlan);
+        expect(view).not.toHaveProperty("inputText");
+        expect(view).not.toHaveProperty("ownerKeyHash");
+      }
+    });
+
+    test("the owner (valid mast_cm_owner) gets the whole map, unchanged", async () => {
+      const record = await seed(hashCareerMapOwnerKey(OWNER_KEY));
+      const res = await getMap(record.token, `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(OWNER_KEY)}`);
+      expect(res.status).toBe(200);
+      const view = ((await res.json()) as Json).view;
+      expect(view).toEqual(toCareerMapView(record));
+      expect(view.map.person.previousTitle).toBe(SECRET_TITLE);
+      expect(view.map.translations).toEqual([SECRET_ROW]);
+    });
+
+    test("a legacy map (no ownerKeyHash): the mast_cm cookie equal to the token is the owner; anyone else is a visitor", async () => {
+      const record = await seed(null);
+      const owner = ((await (await getMap(record.token, `${CAREER_MAP_COOKIE_NAME}=${encodeURIComponent(record.token)}`)).json()) as Json).view;
+      expect(owner).toEqual(toCareerMapView(record));
+
+      for (const cookie of [null, `${CAREER_MAP_COOKIE_NAME}=someone-elses-token-123`]) {
+        const text = await (await getMap(record.token, cookie)).text();
+        for (const secret of SECRETS) expect(text).not.toContain(secret);
+      }
+    });
+
+    test("the route and the page share one owner rule", () => {
+      const route = readFileSync(resolve(__dirname, "../../apps/web/app/api/career-map/[token]/route.ts"), "utf8");
+      const page = readFileSync(resolve(__dirname, "../../apps/web/app/map/[token]/page.tsx"), "utf8");
+      for (const source of [route, page]) expect(source).toContain("isCareerMapBrowserOwner(record, {");
+      expect(page).not.toContain("verifyCareerMapOwnerKey(");
+    });
   });
 });
 

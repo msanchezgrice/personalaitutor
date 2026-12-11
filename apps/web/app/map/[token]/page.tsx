@@ -13,7 +13,7 @@ import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import { getAuthSeed } from "@/lib/auth";
 import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import { MODEL_LAB_INTENT_COOKIE, MODEL_LAB_INTENT_VALUE } from "@/lib/model-lab/intent";
-import { findCareerMapByToken, verifyCareerMapOwnerKey } from "@/lib/career-map/store";
+import { findCareerMapByToken, isCareerMapBrowserOwner } from "@/lib/career-map/store";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -98,9 +98,8 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
     ensureLiveTitleCounts(),
   ]);
   const signedIn = Boolean(seed?.userId);
-  const isOwner = record.ownerKeyHash
-    ? verifyCareerMapOwnerKey(sessionCookies.ownerKey, record.ownerKeyHash)
-    : sessionCookies.ownerToken === record.token;
+  // Same rule as GET /api/career-map/[token], so the page and the API never disagree on who owns the map.
+  const isOwner = isCareerMapBrowserOwner(record, { token: sessionCookies.ownerToken, ownerKey: sessionCookies.ownerKey });
   const viewer = isOwner ? "owner" : "visitor";
 
   return (
