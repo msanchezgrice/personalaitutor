@@ -61,14 +61,15 @@ describe("landing page selectors", () => {
     expect(html).toContain('<label for="hero-background"');
   });
 
-  test("pricing pass CTA goes to sign-up when signed out and to Career Builder when signed in", () => {
+  test("pricing pass CTA goes to sign-up when signed out and to Proof Studio when signed in", () => {
     const signedOut = tagFor(render({ signedIn: false }), "cta-start-trial-pricing")!;
     expect(attr(signedOut, "href")).toBe(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
 
     const signedInHtml = render({ signedIn: true });
     const signedIn = tagFor(signedInHtml, "cta-start-trial-pricing")!;
     expect(attr(signedIn, "href")).toBe(CAREER_MAP_SIGNED_IN_HREF);
-    expect(signedInHtml).toContain("Open Career Builder");
+    expect(signedInHtml).toContain("Open Proof Studio");
+    expect(signedInHtml).not.toContain("Career Builder");
     expect(signedInHtml).toContain("nav-dashboard");
     const monthly = tagFor(render({ signedIn: false }), "cta-monthly-pricing")!;
     expect(attr(monthly, "href")).toContain("plan=month");

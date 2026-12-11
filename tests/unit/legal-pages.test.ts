@@ -174,10 +174,12 @@ describe("legal content", () => {
     expect(terms).toContain("7-day money-back guarantee");
     expect(terms).toContain("within 7 days of purchase");
     expect(terms).toContain("earned verified skill badges stay verifiable permanently");
-    expect(terms).toContain("Career Builder");
+    expect(terms).not.toContain("Career Builder");
     expect(terms).toContain("$49.99 per month");
-    expect(terms).toContain("$299 per year");
-    expect(terms).toContain("Recurring monthly and yearly subscriptions start with a 7-day free trial");
+    expect(terms).toContain("Monthly subscriptions start with a 7-day free trial");
+    // The annual plan is retired for new customers; the terms still cover existing annual subscribers.
+    expect(terms).toContain("We no longer offer the $299 per year plan to new customers.");
+    expect(terms).not.toMatch(/(monthly|recurring subscription) at \$49\.99 per month or \$299/);
     expect(terms).toContain('with the "Manage billing" button at the top of your dashboard');
     expect(terms).toContain("you keep access until the end of your trial or of the month or year you have paid for");
     expect(terms).not.toMatch(/again every month after that until you cancel\./);

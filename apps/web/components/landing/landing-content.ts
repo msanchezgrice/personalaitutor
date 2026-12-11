@@ -15,7 +15,7 @@ export const LANDING_HERO = {
   kicker: "For experienced professionals moving into AI-era work",
   titleLead: "You don't have an experience problem. You have a",
   titleAccent: "positioning problem.",
-  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title. Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
+  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title. Then build proof with the 90-Day Career Switch: guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
   formLabel: "What did you do before?",
   placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
   submitLabel: "Remap my résumé — free",
@@ -221,7 +221,7 @@ export const LANDING_PRICING = {
       "After 90 days, your earned badges stay verifiable and your site stays live, read-only",
     ],
     cta: `Get the ${PAID_OFFER_NAME} — $99`,
-    ctaSignedIn: "Open Career Builder",
+    ctaSignedIn: "Open Proof Studio",
     note: "$99 one-time for 90 days. No auto-renewal. 7-day money-back guarantee.",
     monthlyFallback: "Prefer monthly? $49.99/mo with a 7-day trial",
   },
@@ -242,7 +242,7 @@ export const LANDING_FAQS: readonly LandingFaq[] = [
   },
   {
     question: "Is the model really trained on my work?",
-    answer: "It can be. Your voice model works in context: we build a voice profile from your samples and run a base model with your examples, and its model card says so. Career Builder's hands-on AI tuning studio goes further: it trains a LoRA adapter on an open model from your samples, so the weights change, then tests it against the untuned base.",
+    answer: "It can be. Your voice model works in context: we build a voice profile from your samples and run a base model with your examples, and its model card says so. Model Lab, the hands-on AI tuning studio in the paid plan, goes further: it trains a LoRA adapter on an open model from your samples, so the weights change, then tests it against the untuned base.",
   },
   {
     question: "Do I need to know how to code?",

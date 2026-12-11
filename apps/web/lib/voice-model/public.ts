@@ -23,7 +23,7 @@ export async function findPublicVoiceModel(input: { handle: string; slug: string
 
 // --- owner billing ------------------------------------------------------------
 // Public runs spend the platform's model budget on the owner's behalf, so they
-// stop when the owner's Career Builder access ends. billing_subscriptions is
+// stop when the owner's paid access ends. billing_subscriptions is
 // keyed by learner_profile_id, so the owner's status can be read without the
 // owner's session (runtimeGetBillingAccessState does the same lookup for a
 // signed-in user). Answers are cached per owner for 10 minutes in-process, so

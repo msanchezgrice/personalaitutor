@@ -99,4 +99,5 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 ## Rules every ad follows
 - Only real posted titles: shown at 10+ US postings, used as a headline only at 25+. The wording is "US postings … last 30 days" with the check date. Never "open jobs" or "demand", no summed counts, no trends.
 - Every example is fictional and labelled ("Example route", "Example", "Illustrative example", "Maya is fictional").
-- Price: $99 one-time for 90 days. Monthly is $49.99/mo with a 7-day trial. No $299/yr, and no free trial paired with $99.
+- Price: $99 one-time for 90 days. Monthly is $49.99/mo with a 7-day trial. No annual plan (it is no longer sold), and no free trial paired with $99.
+- Product name: what people buy is the "90-Day Career Switch". Proof Studio and Model Lab are tools inside it. Never use the old tier name.

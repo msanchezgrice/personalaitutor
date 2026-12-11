@@ -1,7 +1,7 @@
 /**
  * Left panel of /sign-up when the visitor arrives from a career map
  * (`?from=map`, see CAREER_MAP_SIGNUP_HREF). Says the map is saved and what
- * Career Builder unlocks next. Without `from=map` the page keeps its default panel.
+ * the paid plan unlocks next. Without `from=map` the page keeps its default panel.
  */
 
 export function isSignUpFromMap(from: string | string[] | undefined | null) {

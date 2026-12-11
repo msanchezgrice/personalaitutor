@@ -123,7 +123,7 @@ export function WebsiteBuilder({
   const sections: SectionMeta[] = [
     { key: "tool", label: "Live proof workbench", hint: toolSection ? "Your saved tool" : "Save a tool in Proof Workbench first", available: Boolean(toolSection) },
     { key: "sandbox", label: "Published mini-app", hint: sandboxApp ? sandboxApp.title : "Publish one from the Mini-App Sandbox", available: Boolean(sandboxApp) },
-    { key: "badges", label: "Verified skill badges", hint: badgesSection ? "Checkable badge records" : "Earn badges in Career Builder", available: Boolean(badgesSection) },
+    { key: "badges", label: "Verified skill badges", hint: badgesSection ? "Checkable badge records" : "Earn badges in your skill modules", available: Boolean(badgesSection) },
   ];
 
   function update<K extends keyof ProofWebsiteConfig>(key: K, value: ProofWebsiteConfig[K]) {

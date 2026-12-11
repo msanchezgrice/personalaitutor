@@ -25,6 +25,6 @@ export function voiceModelRunErrorMessage(input: { status: number; code?: string
   if (code === "VOICE_MODEL_NOT_TUNED") return "Tune the model before testing it.";
   if (code === "OPENAI_CONFIG_MISSING") return "The model service is not set up right now. Try again later.";
   if (status === 401) return "Your session ended. Sign in again to continue.";
-  if (status === 402) return "Proof Studio needs an active Career Builder plan.";
+  if (status === 402) return "Proof Studio needs an active plan.";
   return "The model did not answer this time. Try again in a minute.";
 }

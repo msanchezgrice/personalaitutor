@@ -4,7 +4,7 @@ import { CAREER_MAP_FIELD_COUNT, CAREER_MAP_ROLE_COUNT } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
-import { CAREER_MAP_OFFER_CTA } from "@/lib/career-map/constants";
+import { CAREER_MAP_OFFER_CTA, MODEL_LAB_SIGNED_IN_LABEL } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF, isModelLabFrom } from "@/lib/model-lab/intent";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
@@ -68,9 +68,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
-                Ready to build hands-on AI proof? The map picks the workflows worth building for your new title, and your result links straight to Career Builder. Already know what to build?{" "}
+                Ready to build hands-on AI proof? The map picks the workflows worth building for your new title, and your result links straight to the fine-tuning studio. Already know what to build?{" "}
                 <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
-                  {signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA}
+                  {signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA}
                 </a>
                 .
               </p>

@@ -5,7 +5,7 @@ import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-ma
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
-import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME } from "@/lib/career-map/constants";
+import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME, MODEL_LAB_SIGNED_IN_LABEL } from "@/lib/career-map/constants";
 import { getAuthSeed } from "@/lib/auth";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
@@ -69,7 +69,7 @@ const FAQS = [
   {
     question: "Can I train a model today?",
     answer:
-      "Yes, in Career Builder. Get the 90-Day Career Switch pass ($99 one-time), open the fine-tuning studio, add at least five samples of your own writing, and train.",
+      "Yes. Get the 90-Day Career Switch ($99 one-time for 90 days), open the fine-tuning studio, add at least five samples of your own writing, and train.",
   },
   {
     question: "Do I need to know how to code?",
@@ -91,7 +91,7 @@ export default async function TrainYourOwnModelPage() {
   const signedIn = Boolean(seed?.userId);
   const paid = LANDING_PRICING.paid;
   const trialHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  const trialLabel = signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA;
+  const trialLabel = signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA;
 
   return (
     <div className="rm" data-testid="train-model-landing">

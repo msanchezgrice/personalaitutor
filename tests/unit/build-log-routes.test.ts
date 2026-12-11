@@ -96,7 +96,7 @@ describe("build log routes: gating", () => {
     expect(mockRequireBillingAccess).not.toHaveBeenCalled();
   });
 
-  test("no Career Builder access -> 402 on every route", async () => {
+  test("no paid plan access -> 402 on every route", async () => {
     signIn(ALICE, false);
     const responses = await Promise.all([
       listGet(req("/api/build-log")),

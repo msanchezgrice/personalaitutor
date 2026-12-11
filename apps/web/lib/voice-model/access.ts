@@ -10,7 +10,7 @@ import { getVoiceModelForOwner } from "@/lib/voice-model/store";
 
 /**
  * Access checks for the owner routes under /api/voice-models. Every route is
- * billing-gated (Career Builder plan), and every [id] route answers 404 for a
+ * billing-gated (any paid plan), and every [id] route answers 404 for a
  * model that belongs to someone else, so ids cannot be probed.
  */
 

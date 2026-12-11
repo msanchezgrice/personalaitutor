@@ -21,7 +21,9 @@ import {
   CAREER_MAP_OFFER_NAME,
   CAREER_MAP_OFFER_PRICE_SENTENCE,
   CAREER_MAP_SIGNED_IN_HREF,
+  CAREER_MAP_SIGNED_IN_LABEL,
   CAREER_MAP_SIGNUP_HREF,
+  MODEL_LAB_SIGNED_IN_LABEL,
 } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import {
@@ -235,6 +237,7 @@ export function CareerMapResult({
   const showTranslations = viewer === "owner";
   const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
   const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
+  const signedInCtaLabel = modelLabIntent ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_SIGNED_IN_LABEL;
   // The person's own plan names their old field and role: private to the owner. Visitors see the general plan.
   const plan = viewer === "owner" ? map.proofPlan : CAREER_MAP_VISITOR_PROOF_PLAN;
   const words = careerMapSourceWords(source);
@@ -257,7 +260,7 @@ export function CareerMapResult({
         cta={
           <CareerMapCtaLink
             href={ctaHref}
-            label={signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_NAME}
+            label={signedIn ? signedInCtaLabel : CAREER_MAP_OFFER_NAME}
             mapId={mapId}
             titleId={primary.titleId}
             placement="header"
@@ -314,13 +317,13 @@ export function CareerMapResult({
               </p>
               <p className="rm-small">
                 {signedIn
-                  ? "Open Career Builder for your portfolio site, live proof tool, verified LinkedIn badges, and AI coach."
+                  ? "Build your portfolio site, live proof tool and verified LinkedIn badges, with an AI coach that knows your map."
                   : `Portfolio site, live proof tool and verified LinkedIn badges. ${CAREER_MAP_OFFER_PRICE_SENTENCE}`}
               </p>
             </div>
             <CareerMapCtaLink
               href={ctaHref}
-              label={signedIn ? "Open Career Builder" : OFFER_CTA}
+              label={signedIn ? signedInCtaLabel : OFFER_CTA}
               mapId={mapId}
               titleId={primary.titleId}
               placement="verdict"
@@ -548,7 +551,7 @@ export function CareerMapResult({
           <div className={styles.ctaRow}>
             <CareerMapCtaLink
               href={ctaHref}
-              label={signedIn ? "Open Career Builder" : OFFER_CTA}
+              label={signedIn ? signedInCtaLabel : OFFER_CTA}
               mapId={mapId}
               titleId={primary.titleId}
               placement="proof_plan"
@@ -557,7 +560,7 @@ export function CareerMapResult({
             />
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
-                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and build logs are ready in Career Builder."
+                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and build logs are ready in your dashboard."
                 : CAREER_MAP_OFFER_PRICE_SENTENCE}
             </span>
           </div>
@@ -598,7 +601,7 @@ export function CareerMapResult({
         ) : null}
         <CareerMapCtaLink
           href={ctaHref}
-          label={signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_NAME}
+          label={signedIn ? signedInCtaLabel : CAREER_MAP_OFFER_NAME}
           mapId={mapId}
           titleId={primary.titleId}
           placement="mobile_bar"

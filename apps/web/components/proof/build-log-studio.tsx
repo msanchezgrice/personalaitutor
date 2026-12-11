@@ -64,7 +64,7 @@ async function callApi<T>(url: string, init?: { method?: string; body?: unknown 
 function errorSentence(error: ApiError): string {
   switch (error.code) {
     case "SUBSCRIPTION_REQUIRED":
-      return "Your Career Builder trial or plan has ended. Restart it to keep writing.";
+      return "Your plan or trial has ended. Restart it to keep writing.";
     case "UNAUTHENTICATED":
       return "You were signed out. Sign in again and retry.";
     case "OPENAI_CONFIG_MISSING":

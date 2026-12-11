@@ -35,6 +35,12 @@ export const PRICING_MONTHLY_SIGNED_IN_HREF = "/dashboard?return_to=%2Fdashboard
 /** Where the same call to action sends a signed-in visitor. */
 export const CAREER_MAP_SIGNED_IN_HREF = "/dashboard/proof";
 
+/** The signed-in label for CAREER_MAP_SIGNED_IN_HREF ("Open Proof Studio"). */
+export const CAREER_MAP_SIGNED_IN_LABEL = LANDING_PRICING.paid.ctaSignedIn;
+
+/** The signed-in label for links to Model Lab (/dashboard/proof/lab). Ad pages describe it as the fine-tuning studio. */
+export const MODEL_LAB_SIGNED_IN_LABEL = "Open the fine-tuning studio";
+
 /**
  * sessionStorage key for a draft handed from the landing page hero to /map.
  * Value: JSON `{ "text": string, "source": "paste" | "describe" }`.

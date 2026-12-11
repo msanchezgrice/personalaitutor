@@ -46,7 +46,8 @@ describe("home page", () => {
     expect(metadata.title).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
     expect(metadata.description).toBe(LANDING_META_DESCRIPTION);
     expect(metadata.description).toContain("free Career Map: 4 job titles employers post");
-    expect(metadata.description).toContain("build proof in Career Builder");
+    expect(metadata.description).toContain("build proof with the 90-Day Career Switch");
+    expect(metadata.description).not.toContain("Career Builder");
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);
   });

@@ -34,7 +34,7 @@
     "publishing_requires_confirmation": true,
     "payment_actions_require_confirmation": true,
     "destructive_actions_require_confirmation": true,
-    "notes": "The career map is free and needs no account; it is a starting hypothesis, not a hiring prediction. Primary paid offer: 90-Day Career Switch ($99 one-time for 90 days, no subscription, 7-day money-back guarantee; custom models tuned in context and earned badges stay verifiable forever). Optional secondary monthly subscription: Career Builder ($49.99/month with a 7-day free trial). Any step that submits a résumé, collects payment details or publishes content must be confirmed by the human user."
+    "notes": "The career map is free and needs no account; it is a starting hypothesis, not a hiring prediction. Primary paid offer: 90-Day Career Switch ($99 one-time for 90 days, no subscription, 7-day money-back guarantee; custom models tuned in context and earned badges stay verifiable forever). Optional secondary monthly plan: $49.99/month with a 7-day free trial. Any step that submits a résumé, collects payment details or publishes content must be confirmed by the human user."
   },
   "documentation": {
     "llms": "https://www.myaiskilltutor.com/llms.txt",

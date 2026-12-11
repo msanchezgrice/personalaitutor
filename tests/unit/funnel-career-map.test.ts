@@ -132,7 +132,7 @@ describe("sign-up page: from=map", () => {
     expect(isSignUpFromMap(null)).toBe(false);
   });
 
-  test("the map panel says the map is saved and what Career Builder includes, with honest pass & monthly pricing", () => {
+  test("the map panel says the map is saved and what the paid plan includes, with honest pass & monthly pricing", () => {
     const html = renderToStaticMarkup(createElement(SignUpMapPanel));
     expect(html).toContain("Your map is saved");
     expect(html).toContain("90-Day Career Switch");
@@ -180,7 +180,7 @@ describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () =
     expect(source).not.toContain("Satisfaction guaranteed");
   });
 
-  test("defaults to 90-Day Career Switch ($99) with Monthly second and quiet Annual option", () => {
+  test("defaults to 90-Day Career Switch ($99) with Monthly second and no annual option", () => {
     const html = renderToStaticMarkup(createElement(BillingGateOverlay, {}));
     const passIdx = html.indexOf("90-Day Career Switch");
     const monthlyIdx = html.indexOf("Monthly");
@@ -189,7 +189,7 @@ describe("billing gate overlay: 90-Day Career Switch and Monthly fallback", () =
     expect(html).toContain("Get the 90-Day Career Switch — $99");
     expect(html).not.toContain("90-Day Access");
     expect(html).toContain("Your dashboard is ready.");
-    expect(html).toContain("Prefer annual? $299/year with a 7-day trial");
+    expect(html).not.toMatch(/annual|\$299|\/yr\b/i);
   });
 
   test("renders renew pass copy when the 90-day pass has expired", () => {

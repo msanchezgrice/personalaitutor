@@ -44,7 +44,7 @@ describe("landing page copy", () => {
     expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
     expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
     expect(body).toContain("Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title.");
-    expect(body).toContain("Then build proof in Career Builder with guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.");
+    expect(body).toContain("Then build proof with the 90-Day Career Switch: guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.");
     expect(body).toContain("What did you do before?");
     expect(body).toContain("Remap my résumé — free");
     expect(body).toContain("Upload résumé (PDF or Word)");

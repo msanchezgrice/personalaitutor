@@ -296,7 +296,7 @@ export const learnArticles: LearnArticle[] = [
         title: "7. Add a model you trained on your own work",
         paragraphs: [
           "A small model fine-tuned on your own writing or decisions is one of the strongest portfolio pieces in 2026, because it shows the whole loop: choosing a job, preparing clean data, training, and testing honestly. Keep it narrow, such as launch emails in your voice or support replies in your team's format.",
-          "Show the before and after: the same held-out prompts answered by the untuned base model and by yours, side by side, plus a short model card. Model Lab in Career Builder trains a LoRA adapter from at least five of your samples and runs that comparison for you. The full method is in [How to train your own AI model](/learn/how-to-train-your-own-ai-model).",
+          "Show the before and after: the same held-out prompts answered by the untuned base model and by yours, side by side, plus a short model card. Model Lab, included in the paid plan, trains a LoRA adapter from at least five of your samples and runs that comparison for you. The full method is in [How to train your own AI model](/learn/how-to-train-your-own-ai-model).",
         ],
         bullets: [
           "The job the model does, in one sentence",

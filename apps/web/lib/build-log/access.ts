@@ -7,7 +7,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { getUserId } from "@/lib/api";
 import { billingSeedFromAuthSeed, requireBillingAccess } from "@/lib/billing-access";
 
-/** Shared gate for every owner route under /api/build-log: signed in + Career Builder access + a learner profile. */
+/** Shared gate for every owner route under /api/build-log: signed in + paid access + a learner profile. */
 export async function resolveBuildLogAccess(
   req: NextRequest,
 ): Promise<{ ok: true; profile: UserProfile } | { ok: false; response: Response }> {

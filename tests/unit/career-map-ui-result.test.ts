@@ -166,12 +166,14 @@ describe("career map result view", () => {
     expect(html).toContain('data-testid="career-map-cta-header"');
   });
 
-  test("signed-in viewers get the Career Builder href and no email form", () => {
+  test("signed-in viewers get the Proof Studio href and no email form", () => {
     const html = render({ signedIn: true });
     expect(html).not.toContain("Send my Career Map");
     expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
     expect(html).not.toContain(escapeHref(CAREER_MAP_SIGNUP_HREF));
-    expect(html).toContain("Open Career Builder");
+    expect(html).toContain("Open Proof Studio");
+    expect(html).toContain("ready in your dashboard");
+    expect(html).not.toContain("Career Builder");
   });
 
   test("only an uploaded file is called a résumé; pasted and typed text is what you wrote", () => {

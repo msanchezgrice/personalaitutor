@@ -58,11 +58,12 @@ describe("/pricing page", () => {
     expect(html).not.toMatch(/Miguel\s+Sanchez/i);
   });
 
-  test("signed-in visitors get Career Builder CTA on /pricing", async () => {
+  test("signed-in visitors get the Proof Studio CTA on /pricing", async () => {
     mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Alex" });
     const html = renderToStaticMarkup(await PricingPage());
     expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
-    expect(html).toContain("Open Career Builder");
+    expect(html).toContain("Open Proof Studio");
+    expect(html).not.toContain("Career Builder");
     expect(html).toContain('data-testid="nav-dashboard"');
   });
 
@@ -84,16 +85,15 @@ describe("/pricing page", () => {
 });
 
 describe("sign-up pricing plan continuity", () => {
-  test("highlights the selected monthly or annual plan when plan query param is set", () => {
+  test("highlights the monthly plan for plan=month, and an old plan=year link falls back to the default offer", () => {
     const monthlyHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel, { plan: "month" }));
     expect(monthlyHtml).toContain("Monthly · $49.99/mo · 7-day free trial");
     expect(monthlyHtml).toContain("Free for 7 days, then $49.99/mo");
     expect(monthlyHtml).toContain("Monthly: $49.99/mo with a 7-day trial");
 
     const annualHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel, { plan: "year" }));
-    expect(annualHtml).toContain("Annual · $299/yr · 7-day free trial");
-    expect(annualHtml).toContain("Free for 7 days, then $299/yr");
-    expect(annualHtml).toContain("Annual: $299/yr with a 7-day trial");
+    expect(annualHtml).toContain("90-Day Career Switch · $99 one-time");
+    expect(annualHtml).not.toMatch(/annual|\$299|\/yr\b/i);
 
     const defaultHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel));
     expect(defaultHtml).toContain("90-Day Career Switch · $99 one-time");

@@ -29,7 +29,7 @@ async function forgetRun(id: string) {
 /**
  * Public "Try my model": a visitor's task through the base model and the
  * tuned model. Only for published models on published profiles whose owner
- * still has Career Builder access. Limited per hashed IP, per model and per
+ * still has paid access. Limited per hashed IP, per model and per
  * owner.
  *
  * Check-then-insert race: the run row is recorded first and the limits are

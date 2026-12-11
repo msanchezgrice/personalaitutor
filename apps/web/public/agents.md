@@ -49,7 +49,7 @@ The site publishes a catalog of job families. Each family is headed by a title U
 
 1. Send the user to `/map` to get their free career map. They paste, upload or describe their own experience. Confirm with the user before you submit any résumé text or file for them.
 2. The result page shows their best-fit title, three alternates, skill translations with the résumé line behind each, gaps and a proof plan. It is a starting hypothesis, not a hiring prediction.
-3. To build proof (portfolio site, verified skill badges, custom AI workflow, build log), the user creates an account via `/sign-up` and purchases the 90-Day Career Switch ($99 one-time, no subscription, 7-day money-back guarantee) or starts the optional Career Builder monthly plan ($49.99/month with a 7-day free trial).
+3. To build proof (portfolio site, verified skill badges, custom AI workflow, build log), the user creates an account via `/sign-up` and purchases the 90-Day Career Switch ($99 one-time, no subscription, 7-day money-back guarantee) or starts the optional monthly plan ($49.99/month with a 7-day free trial).
 4. The workspace lives under `/dashboard/`. Proof Studio is at `/dashboard/proof`. Nothing becomes public until the user publishes it.
 
 ## Stable Selectors

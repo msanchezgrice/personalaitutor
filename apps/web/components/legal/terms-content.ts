@@ -13,16 +13,19 @@ import {
  * lib/stripe-server.ts:
  * - Primary offer: 90-Day Career Switch ($99 one-time for 90 days, mode=payment,
  *   no trial, no auto-renewal, 7-day money-back guarantee on request).
- * - Secondary recurring plans: Career Builder monthly ($49.99/month) and yearly
- *   ($299/year) subscriptions via Stripe Checkout in subscription mode with a
- *   7-day free trial and Stripe billing portal behind "Manage billing".
+ * - Secondary recurring plan: monthly ($49.99/month) subscription via Stripe
+ *   Checkout in subscription mode with a 7-day free trial and the Stripe
+ *   billing portal behind "Manage billing".
+ * - The yearly ($299/year) plan is no longer sold (the checkout route refuses
+ *   it), but existing annual subscriptions keep renewing, so the terms still
+ *   cover them in one line.
  */
 
 export const PASS_PLAN_NAME = "90-Day Career Switch";
 export const PASS_PRICE_LABEL = "$99 one-time";
 export const PASS_DURATION_DAYS = 90;
 export const PASS_REFUND_DAYS = 7;
-export const PLAN_NAME = "Career Builder";
+export const PLAN_NAME = "Monthly plan";
 export const PLAN_PRICE_LABEL = "$49.99 per month";
 export const PLAN_ANNUAL_PRICE_LABEL = "$299 per year";
 export const PLAN_TRIAL_DAYS = 7;
@@ -80,9 +83,10 @@ const sections: LegalSection[] = [
             contactLink,
             " from your account address, we will refund your $99 payment in full.",
           ],
-          `Optional recurring plans ("${PLAN_NAME}"): you may choose a recurring subscription at ${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL} (or the price shown at checkout). Payments are handled by Stripe.`,
-          `Recurring monthly and yearly subscriptions start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial, and we email you a reminder before it ends. If you cancel before the trial ends, you are not charged.`,
-          "If you do not cancel a recurring subscription before the trial ends, your card is charged $49.99 on the monthly option (then monthly) or $299 on the yearly option (then yearly) until you cancel.",
+          `Optional ${PLAN_NAME.toLowerCase()}: you may choose a recurring subscription at ${PLAN_PRICE_LABEL} (or the price shown at checkout) instead of the pass. It includes the same paid features. Payments are handled by Stripe.`,
+          `Monthly subscriptions start with a ${PLAN_TRIAL_DAYS}-day free trial. You need to add a card to start the trial, and we email you a reminder before it ends. If you cancel before the trial ends, you are not charged.`,
+          "If you do not cancel a monthly subscription before the trial ends, your card is charged $49.99, then again each month until you cancel.",
+          `We no longer offer the ${PLAN_ANNUAL_PRICE_LABEL} plan to new customers. If you already have it, it keeps renewing at $299 each year until you cancel, and the rules here for recurring subscriptions apply to it.`,
           [
             `You can cancel or change a recurring plan at any time with the "${MANAGE_BILLING_LABEL}" button at the top of your dashboard, which opens your billing page at Stripe. You can also email `,
             contactLink,
@@ -255,12 +259,12 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   path: "/terms",
   title: "Terms of Service",
   metaTitle: `Terms of Service | ${LEGAL_OPERATOR_NAME}`,
-  description: `The rules for using ${LEGAL_OPERATOR_NAME}: the free career map, the ${PASS_PLAN_NAME} (${PASS_PRICE_LABEL}), optional ${PLAN_NAME} subscriptions, your content, public pages, and what AI output is and is not.`,
+  description: `The rules for using ${LEGAL_OPERATOR_NAME}: the free career map, the ${PASS_PLAN_NAME} (${PASS_PRICE_LABEL}), the optional monthly plan, your content, public pages, and what AI output is and is not.`,
   lastUpdated: LEGAL_LAST_UPDATED,
   summary: [
     "You own what you submit. We use it only to run the service, and we show what you publish to the public.",
     `${PASS_PLAN_NAME} is ${PASS_PRICE_LABEL} for ${PASS_DURATION_DAYS} days, does not auto-renew, and includes a ${PASS_REFUND_DAYS}-day money-back guarantee on request. Earned verified badges remain verifiable forever and published portfolio sites remain live read-only after ${PASS_DURATION_DAYS} days.`,
-    `Optional ${PLAN_NAME} subscriptions (${PLAN_PRICE_LABEL} or ${PLAN_ANNUAL_PRICE_LABEL}) include a ${PLAN_TRIAL_DAYS}-day free trial and can be canceled any time under "${MANAGE_BILLING_LABEL}" in your dashboard.`,
+    `The optional monthly plan (${PLAN_PRICE_LABEL}) includes a ${PLAN_TRIAL_DAYS}-day free trial and can be canceled any time under "${MANAGE_BILLING_LABEL}" in your dashboard.`,
     "Career maps and other AI output are suggestions, not job offers or hiring predictions, and they can be wrong.",
     "Only upload your own information, and do not try to get at anyone else's.",
     `${LEGAL_OPERATING_STATE} law applies. Questions go to our support email.`,

@@ -9,7 +9,7 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals m
 - **Remapped** (public): a library of career routes (old job -> new title), one new route each week.
 - The existing product keeps working: role-based weekly plan and modules, a 24/7 AI tutor, daily AI news filtered to the user's field, and the anonymous AI-readiness assessment.
 
-There is one plan ("Career Builder", $49.99/month or $299/year) with a 7-day free trial; a card is required to start the trial. Subscribers manage or cancel it under "Manage billing" in the dashboard header.
+What people buy is the **90-Day Career Switch**: $99 one-time for 90 days (no subscription, no trial, 7-day money-back guarantee). The alternative is a monthly plan at $49.99/month with a 7-day trial (a card is required to start the trial). Proof Studio and Model Lab are tools inside the paid plan, not separate products. Monthly subscribers manage or cancel under "Manage billing" in the dashboard header. The old annual plan is no longer sold; the checkout API refuses new annual checkouts, while existing annual subscriptions keep renewing and keep access.
 
 ## Repository layout
 

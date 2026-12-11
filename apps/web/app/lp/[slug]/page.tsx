@@ -10,6 +10,7 @@ import { LANDING_PRICING } from "@/components/landing/landing-content";
 import {
   CAREER_MAP_OFFER_CTA,
   CAREER_MAP_OFFER_NAME,
+  MODEL_LAB_SIGNED_IN_LABEL,
   PRICING_MONTHLY_SIGNED_IN_HREF,
   PRICING_MONTHLY_SIGNUP_HREF,
 } from "@/lib/career-map/constants";
@@ -100,7 +101,7 @@ const FAQS = [
   {
     question: "Can I really train a model today?",
     answer:
-      "Yes, in Career Builder. Get the 90-Day Career Switch pass ($99 one-time), open the fine-tuning studio, add at least five samples of your own writing, and train.",
+      "Yes. Get the 90-Day Career Switch ($99 one-time for 90 days), open the fine-tuning studio, add at least five samples of your own writing, and train.",
   },
   {
     question: "Do I need to code?",
@@ -255,7 +256,7 @@ export default async function AdLandingPage({
   const trialHref = withCarriedQuery(signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF, query);
   const primary =
     landing.primaryCta === "trial"
-      ? { href: trialHref, label: signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA, agent: "start-pass-90d" }
+      ? { href: trialHref, label: signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA, agent: "start-pass-90d" }
       : { href: mapHref, label: "Map my career, free", agent: "start-career-map" };
   const secondary =
     landing.primaryCta === "trial"
@@ -332,7 +333,7 @@ export default async function AdLandingPage({
             <p className="rm-small">
               {landing.id === "three_steps"
                 ? "All three are included in your 90-Day Career Switch ($99 one-time, 7-day money-back guarantee)."
-                : "Step 1 is free and needs no account. Steps 2 to 4 are included in Career Builder ($99 one-time for 90 days)."}
+                : "Step 1 is free and needs no account. Steps 2 to 4 are included in the 90-Day Career Switch ($99 one-time for 90 days)."}
             </p>
           </div>
         </section>
