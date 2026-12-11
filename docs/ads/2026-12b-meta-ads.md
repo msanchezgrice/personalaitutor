@@ -43,7 +43,7 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/lp/count-operations-manager` (`utm_content=count-ops-manager`)
 
-### 4. privacy-title-stays-yours: hold until the public-title fix is live
+### 4. privacy-title-stays-yours: ready (the old-title fixes for public pages and the employer talent pages are live as of 2026-12-10)
 - Files: `privacy-title-stays-yours-feed.png`, `privacy-title-stays-yours-story.png`
 - Primary text: Your public page shows your new title. How you got there stays private. Map your résumé free, then build the proof.
 - Headline: Show the title. Keep the backstory.
