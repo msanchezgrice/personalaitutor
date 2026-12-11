@@ -283,7 +283,8 @@ describe("Wave 2 platform security & Ember UX fixes", () => {
       expect(body.ok).toBe(true);
       expect(body.profile.handle).toBe("jordan-ellis");
       expect(body.profile.name).toBe("Jordan Ellis");
-      expect(body.profile.headline).toBe("AI Workflow Operations Lead");
+      // headline can hold the person's old job title: never handed to other visitors.
+      expect(body.profile.headline).toBeUndefined();
       expect(body.profile.published).toBe(true);
 
       // Strictly stripped PII / billing / internal columns

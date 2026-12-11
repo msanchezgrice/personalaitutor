@@ -120,14 +120,15 @@ describe("profile share image", () => {
     expect(await publicProfileShareTitle(profile)).toBe("AI Support Operations Manager");
     latestMapMock.mockResolvedValue(null);
     mapTitleMock.mockReturnValue(null);
-    expect(await publicProfileShareTitle(profile)).toBe("Support Operations Specialist");
+    // No map: no title, never the onboarding headline (it can be the old job title).
+    expect(await publicProfileShareTitle(profile)).toBe("");
   });
 
-  test("a draft proof site never reaches the image: the profile headline is used", async () => {
+  test("a draft proof site never reaches the image, and neither does the profile headline", async () => {
     const { profile } = seed();
     getProofSiteMock.mockResolvedValue({ learnerProfileId: profile.id, newTitle: "Draft Title", previousRole: "Old", createdAt: new Date().toISOString() });
     isProofSiteLiveMock.mockResolvedValue(false);
-    expect(await publicProfileShareTitle(profile)).toBe("Support Operations Specialist");
+    expect(await publicProfileShareTitle(profile)).toBe("");
   });
 
   test("page metadata lists the PNG first in openGraph and twitter", async () => {

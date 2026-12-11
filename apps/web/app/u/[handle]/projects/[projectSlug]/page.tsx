@@ -213,7 +213,7 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
                   <div>
                     <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Builder</div>
                     <h2 className="font-[Outfit] text-2xl text-white">{profile.name}</h2>
-                    <p className="text-emerald-400">{builderRole}</p>
+                    {builderRole ? <p className="text-emerald-400">{builderRole}</p> : null}
                   </div>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-1">

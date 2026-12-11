@@ -1,6 +1,5 @@
 import "server-only";
 import {
-  resolveLearnerRoleLabel,
   type CareerMap,
   type Project,
   type ProofSite,
@@ -97,6 +96,22 @@ export function careerMapPostedTitle(map: CareerMap | null | undefined): string 
 }
 
 /**
+ * The title a learner's public pages may show: one they chose for public
+ * display (a website design's target title, then their proof site's new
+ * title), else the posted title on their Career Map. Never `profile.headline`:
+ * the legacy onboarding intake fills it with the person's current job title,
+ * which no public surface may print. With none of these, no title (""),
+ * rather than the old one.
+ */
+export function publicLearnerTitle(input: {
+  website?: { targetTitle?: string | null } | null;
+  site?: { newTitle?: string | null } | null;
+  map?: CareerMap | null;
+}): string {
+  return input.website?.targetTitle?.trim() || input.site?.newTitle?.trim() || careerMapPostedTitle(input.map)?.trim() || "";
+}
+
+/**
  * Page data for a learner. With a proof site the copy comes from it; without
  * one it comes from the profile, with the title from the Career Map. Website
  * overrides (target title, story) win when set. `proof` adds the checked
@@ -108,7 +123,10 @@ export function buildProofPageData(input: {
   site: ProofSite | null;
   projects: Project[];
   website?: ProofWebsiteConfig | null;
-  /** Fallback title when there is no proof site and no map (role label). */
+  /**
+   * Fallback title when there is no proof site and no map. Private surfaces
+   * only (the owner's dashboard preview): public pages never pass one.
+   */
   fallbackTitle?: string | null;
   proof?: PublicProfileProof | null;
   map?: CareerMap | null;
@@ -116,9 +134,8 @@ export function buildProofPageData(input: {
   moduleTitles?: ReadonlyMap<string, string>;
 }): ProofSitePageData {
   const { profile, site, projects, website, proof, map } = input;
-  const roleLabel = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId });
-  const baseTitle = site?.newTitle || careerMapPostedTitle(map) || input.fallbackTitle || roleLabel || "AI-era professional";
-  const newTitle = website?.targetTitle || baseTitle;
+  // Never profile.headline: it can hold the person's old job title (see publicLearnerTitle).
+  const newTitle = publicLearnerTitle({ website, site, map }) || input.fallbackTitle?.trim() || "";
 
   // Facts a stranger can check. No "before -> now" title pair: that mapping is the learner's private cheat sheet.
   const facts: ProofPageFact[] = [];

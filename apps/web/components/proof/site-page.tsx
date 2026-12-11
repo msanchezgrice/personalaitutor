@@ -399,9 +399,11 @@ export function ProofSitePage({
                 <h1 id="proof-site-name" className={styles.name}>
                   {data.name}
                 </h1>
-                <p className={styles.title} data-testid="proof-site-title">
-                  {data.newTitle}
-                </p>
+                {data.newTitle.trim() ? (
+                  <p className={styles.title} data-testid="proof-site-title">
+                    {data.newTitle}
+                  </p>
+                ) : null}
               </div>
             </div>
             {heroHeadline ? (

@@ -160,8 +160,8 @@ describe("content rules", () => {
     const data = buildProofPageData({ profile, site: null, projects: [], map });
     expect(data.newTitle).toBe(expected);
     expect(data.newTitle).not.toContain("lifecycle-automation-lead");
-    // No map: the page's existing fallback.
-    expect(buildProofPageData({ profile, site: null, projects: [] }).newTitle).toBeTruthy();
+    // No map and no chosen title: no title, never the onboarding headline.
+    expect(buildProofPageData({ profile, site: null, projects: [] }).newTitle).toBe("");
   });
 
   test("planned and empty projects are never portfolio, only 'working on next'", () => {

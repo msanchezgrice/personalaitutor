@@ -18,7 +18,7 @@ import { getPublishedSandboxApp } from "@/lib/proof/sandbox-store";
 import { DEMO_SANDBOX_APP } from "@/lib/proof/sandbox-templates";
 import { DEMO_PROOF_WEBSITE_CONFIG, type ProofWebsiteConfig } from "@/lib/proof/website-config";
 import { getProofWebsiteConfig } from "@/lib/proof/website-store";
-import { buildProofPageData, websiteRenderProps } from "@/lib/proof/website-page-data";
+import { buildProofPageData, publicLearnerTitle, websiteRenderProps } from "@/lib/proof/website-page-data";
 import { ProofTabs } from "@/components/proof/proof-tabs";
 import { VerifiedBadgesStrip } from "@/components/badges/verified-badges-strip";
 import { getDemoBadges } from "@/lib/badges/demo-badges";
@@ -120,7 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   if (proofSite) {
     const website = await findWebsiteConfig(view);
     return proofSiteMetadata(profile, {
-      newTitle: website?.targetTitle || proofSite.site.newTitle,
+      newTitle: publicLearnerTitle({ website, site: proofSite.site }),
       description: proofSite.site.tagline || website?.story || proofSite.site.bio,
     });
   }
@@ -264,7 +264,7 @@ function profileShareImages(profile: UserProfile) {
 }
 
 function proofSiteTitle(name: string, newTitle: string) {
-  return `${name}, ${newTitle} | ${BRAND_NAME}`;
+  return newTitle.trim() ? `${name}, ${newTitle} | ${BRAND_NAME}` : `${name} | ${BRAND_NAME}`;
 }
 
 function proofSiteMetadata(profile: UserProfile, copy: { newTitle: string; description: string }): Metadata {
@@ -427,7 +427,7 @@ async function renderProofSite(
         sections.sandbox ? getPublishedSandboxApp(profile.id).catch(() => null) : Promise.resolve(null),
         sections.badges
           ? listVerifiedBadgesForLearner(
-              options.legacy && proof ? { profile, projects, proof } : { profile, projects, targetRole: data.newTitle },
+              options.legacy && proof ? { profile, projects, proof, targetRole: data.newTitle || null } : { profile, projects, targetRole: data.newTitle },
             ).catch(() => [])
           : Promise.resolve([]),
       ]);
@@ -438,7 +438,8 @@ async function renderProofSite(
         "@context": "https://schema.org",
         "@type": "Person",
         name: profile.name,
-        description: profile.headline,
+        // Never profile.headline: it can hold the person's old job title.
+        ...(data.newTitle ? { description: data.newTitle } : {}),
         url: `${getSiteUrl()}/u/${profile.handle}`,
         sameAs: [
           safeHttpUrl(profile.socialLinks.linkedin),
@@ -452,7 +453,7 @@ async function renderProofSite(
         "@context": "https://schema.org",
         "@type": "Person",
         name: profile.name,
-        jobTitle: data.newTitle,
+        ...(data.newTitle ? { jobTitle: data.newTitle } : {}),
         description: data.tagline || data.bio,
         url: `${getSiteUrl()}/u/${profile.handle}`,
         sameAs: [data.linkedinUrl].filter(Boolean),

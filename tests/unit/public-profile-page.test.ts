@@ -192,9 +192,10 @@ describe("public profile page (memory mode, real data assembly)", () => {
 
     const html = await renderProfile(profile.handle);
 
-    // Name, title and the footer: still a complete page, with every empty section left out.
+    // Name and the footer: still a complete page, with every empty section left out.
+    // No chosen title and no map: no title line (never the onboarding headline).
     expect(html).toContain(">Bare Page User</h1>");
-    expect(html).toContain('data-testid="proof-site-title"');
+    expect(html).not.toContain('data-testid="proof-site-title"');
     expect(html).toContain('data-testid="proof-site-checking"');
     expect(html).not.toContain('data-testid="proof-site-facts"');
     expect(html).not.toContain('data-testid="proof-site-skills"');

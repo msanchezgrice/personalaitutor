@@ -1,4 +1,4 @@
-import { resolveLearnerRoleLabel, type UserProfile } from "@aitutor/shared";
+import type { UserProfile } from "@aitutor/shared";
 import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { getLatestCareerMapForProfile } from "@/lib/career-map/store";
 import { getProofSite } from "@/lib/proof/site-store";
@@ -11,23 +11,23 @@ import { getSiteUrl } from "@/lib/site";
  * The public title a published profile shows visitors, for its share image.
  * The same order as the page (buildProofPageData): a saved website design's
  * target title, else a live proof site's new title, else the posted title on
- * the learner's Career Map, else the profile role label. Drafts never reach
- * here, and neither does the learner's previous role: the "before -> now"
- * pair is their private cheat sheet. Any failed read falls through.
+ * the learner's Career Map, else no title (""). Drafts never reach here, and
+ * neither does the learner's previous role: the "before -> now" pair is their
+ * private cheat sheet, and `profile.headline` (which the legacy intake fills
+ * with the current job title) is never used. Any failed read falls through.
  */
 export async function publicProfileShareTitle(profile: UserProfile): Promise<string> {
-  const roleLabel = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId });
-  if (!profile.published) return roleLabel;
+  if (!profile.published) return "";
   const website = await getProofWebsiteConfig(profile.id).catch(() => null);
   const designed = website?.targetTitle?.trim();
   if (designed) return designed;
   const site = await getProofSite(profile.id).catch(() => null);
   if (site && (await isProofSiteLive({ site, profilePublished: true }).catch(() => false))) {
-    return site.newTitle?.trim() || roleLabel;
+    return site.newTitle?.trim() || "";
   }
   // No live site: the page shows the Career Map's posted title, so the image does too.
   const map = await getLatestCareerMapForProfile(profile.id).catch(() => null);
-  return careerMapPostedTitle(map?.map)?.trim() || roleLabel;
+  return careerMapPostedTitle(map?.map)?.trim() || "";
 }
 
 /** The address printed on a share image, without the scheme. */

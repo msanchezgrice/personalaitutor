@@ -165,10 +165,10 @@ export function buildVerifiedBadgesForLearner(input: {
   );
   if (!verifiedSkills.length) return [];
 
+  // Never profile.headline (it can hold the old job title): the career-path label is the fallback.
   const targetRole =
     input.targetRole?.trim() ||
     resolveLearnerRoleLabel({
-      headline: input.profile.headline,
       careerPathId: input.profile.careerPathId,
     });
 

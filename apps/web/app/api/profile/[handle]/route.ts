@@ -7,14 +7,15 @@ import { jsonError, jsonOk, runtimeFindUserByHandle, runtimeFindUserById } from 
 /**
  * Strict public-field allowlist for non-owner viewers of GET /api/profile/[handle].
  * Never exposes contactEmail, stripeCustomerId, acquisition attribution,
- * internal IDs, token counts, or private onboarding goals.
+ * internal IDs, token counts, or private onboarding goals, nor `headline`:
+ * the legacy intake fills it with the person's current job title, which no
+ * public surface may show.
  */
 function pickPublicProfile(profile: UserProfile) {
   return {
     handle: profile.handle,
     name: profile.name,
     avatarUrl: profile.avatarUrl ?? null,
-    headline: profile.headline,
     bio: profile.bio,
     careerPathId: profile.careerPathId,
     skills: profile.skills,
