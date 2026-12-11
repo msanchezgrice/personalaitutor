@@ -30,6 +30,7 @@ const REMAPPED_SLUG_REDIRECTS: ReadonlyArray<readonly [from: string, to: string]
   ["account-executive-to-ai-sales-engineer", "/remapped/account-executive-to-sales-engineer"],
   ["project-manager-to-ai-operations-lead", "/remapped/project-manager-to-ai-specialist"],
   ["hr-business-partner-to-ai-enablement-lead", "/remapped/hr-business-partner-to-ai-enablement-manager"],
+  ["marketing-manager-to-go-to-market-engineer", "/remapped/growth-marketing-manager-to-go-to-market-engineer"],
   ["game-designer-to-ai-environment-designer", "/remapped/qa-tester-to-ai-trainer"],
   ["community-manager-to-ai-community-lead", "/remapped/hr-business-partner-to-ai-enablement-manager"],
   ["brand-designer-to-generative-brand-designer", "/remapped/concept-artist-to-graphic-designer"],

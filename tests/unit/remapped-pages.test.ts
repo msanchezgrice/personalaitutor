@@ -123,9 +123,23 @@ describe("Remapped pages", () => {
     expect(params).toHaveLength(5);
     expect(params).not.toContain("copywriter-to-content-manager");
     expect(revalidate).toBe(86400);
-    const meta = await generateMetadata({ params: Promise.resolve({ slug: "marketing-manager-to-go-to-market-engineer" }) });
-    expect(meta.alternates?.canonical).toBe("/remapped/marketing-manager-to-go-to-market-engineer");
-    expect(String(meta.title)).toContain("Marketing Manager to Go-to-Market Engineer");
+    const meta = await generateMetadata({ params: Promise.resolve({ slug: "growth-marketing-manager-to-go-to-market-engineer" }) });
+    expect(meta.alternates?.canonical).toBe("/remapped/growth-marketing-manager-to-go-to-market-engineer");
+    expect(String(meta.title)).toContain("Growth Marketing Manager to Go-to-Market Engineer");
     expect(meta.openGraph).toMatchObject({ type: "article" });
+  });
+
+  test("the Go-to-Market Engineer route says Growth Marketing Manager in its text, metadata and JSON-LD", async () => {
+    const slug = "growth-marketing-manager-to-go-to-market-engineer";
+    const html = renderToStaticMarkup(await RemappedRoutePage({ params: Promise.resolve({ slug }) }));
+    const body = text(html);
+    expect(body).toContain("Growth Marketing Manager to Go-to-Market Engineer");
+    // Every "marketing manager" on the page is the growth one.
+    expect(body.match(/marketing manager/gi)?.length ?? 0).toBe(body.match(/growth marketing manager/gi)?.length ?? -1);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => match[1]).join(" ");
+    expect(ld).toContain("Growth Marketing Manager");
+    expect(ld.match(/marketing manager/gi)?.length ?? 0).toBe(ld.match(/growth marketing manager/gi)?.length ?? -1);
+    const meta = await generateMetadata({ params: Promise.resolve({ slug }) });
+    expect(`${String(meta.title)} ${meta.description}`).toContain("Growth Marketing Manager");
   });
 });

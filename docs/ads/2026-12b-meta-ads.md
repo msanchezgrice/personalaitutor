@@ -122,15 +122,15 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-c-corrected`)
 - Old data, Dec 1 to 11: $63.26, 1,365 impressions, 34 link clicks, 6 leads, $10.54 per lead.
 
-### R1-2. career-map-a-corrected (retest): needs a different example route
-- File: `apps/web/public/ads/2026-12/career-map-a.png` (already in the media library)
+### R1-2. career-map-a-corrected (retest): example route corrected 2026-12-11, re-upload the image
+- File: `apps/web/public/ads/2026-12/career-map-a.png`, re-rendered 2026-12-11 with the left label Growth Marketing Manager. The copy in the Meta media library is the old Marketing Manager version: replace it.
 - Primary text: Your experience isn't obsolete. It's unmapped. Paste your résumé and see the job titles employers post for the work you've done, with dated US posting counts. Free, no account.
 - Headline: Find your new title
 - Description: Free. No account needed.
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-a-corrected`)
 - Old data: 1 lead from 36 impressions and $1.27.
-- Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor. But its catalog source backgrounds do not include Marketing Manager (they include Growth Marketing Manager). Change the example route before upload.
+- Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor, and Growth Marketing Manager is one of its listed source backgrounds. The public route page moved to `/remapped/growth-marketing-manager-to-go-to-market-engineer` (the old URL redirects).
 
 ### R1-3. map-route-store-ops (challenger)
 - Exactly ad 1 above: files `map-route-store-ops-feed.png` and `map-route-store-ops-story.png`, same copy, CTA Learn more.

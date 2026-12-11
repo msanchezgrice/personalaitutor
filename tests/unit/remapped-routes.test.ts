@@ -42,7 +42,7 @@ describe("Remapped library content", () => {
     expect(REMAPPED_ROUTES).toHaveLength(11);
     const pairs = REMAPPED_ROUTES.map((route) => `${route.fromTitle} -> ${route.toTitleId}`);
     expect(pairs).toEqual([
-      "Marketing Manager -> gtm-engineer",
+      "Growth Marketing Manager -> gtm-engineer",
       "QA Tester -> ai-trainer",
       "Producer -> ai-product-manager",
       "Concept Artist -> graphic-designer",
@@ -55,7 +55,7 @@ describe("Remapped library content", () => {
       "HR Business Partner -> ai-enablement-manager",
     ]);
     const slugs = REMAPPED_ROUTES.map((route) => route.slug);
-    expect(slugs).toContain("marketing-manager-to-go-to-market-engineer");
+    expect(slugs).toContain("growth-marketing-manager-to-go-to-market-engineer");
     expect(slugs).toContain("qa-tester-to-ai-trainer");
     expect(slugs).toContain("account-executive-to-sales-engineer");
   });
@@ -96,7 +96,7 @@ describe("Remapped library content", () => {
     const later = REMAPPED_ROUTES.slice(5);
     for (const route of published) expect(route.publishAt <= "2026-11-25", route.slug).toBe(true);
     expect(new Set(published.map((route) => route.publishAt)).size).toBe(5);
-    expect(published[0].slug).toBe("marketing-manager-to-go-to-market-engineer");
+    expect(published[0].slug).toBe("growth-marketing-manager-to-go-to-market-engineer");
     for (let i = 1; i < published.length; i += 1) expect(published[i].publishAt < published[i - 1].publishAt).toBe(true);
     expect(later[0].slug).toBe("copywriter-to-content-manager");
     expect(later[0].publishAt).toBe("2026-11-30");
@@ -160,7 +160,7 @@ describe("publishing schedule", () => {
   test("listRemappedRoutes hides future routes and sorts newest first", () => {
     const live = listRemappedRoutes(LAUNCH);
     expect(live).toHaveLength(5);
-    expect(live[0].slug).toBe("marketing-manager-to-go-to-market-engineer");
+    expect(live[0].slug).toBe("growth-marketing-manager-to-go-to-market-engineer");
     for (let i = 1; i < live.length; i += 1) expect(live[i].publishAt <= live[i - 1].publishAt).toBe(true);
     expect(live.map((route) => route.slug)).not.toContain("copywriter-to-content-manager");
   });
@@ -234,6 +234,8 @@ describe("retired Remapped slugs", () => {
     "account-executive-to-ai-sales-engineer",
     "project-manager-to-ai-operations-lead",
     "hr-business-partner-to-ai-enablement-lead",
+    // 2026-12-11: renamed to match the catalog's listed background.
+    "marketing-manager-to-go-to-market-engineer",
   ];
 
   test("every old slug redirects permanently to a published route or to /remapped", async () => {

@@ -29,6 +29,35 @@
      "minLeft": 560
     }
    ]
+  },
+  {
+   "clear": [
+    120,
+    722,
+    500,
+    766
+   ],
+   "fill": "#ffffff",
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0F172A",
+     "orig": "Marketing Manager",
+     "box": [
+      181,
+      732,
+      415,
+      756
+     ],
+     "text": "Growth Marketing Manager",
+     "align": "center",
+     "center": 298,
+     "minLeft": 120,
+     "maxRight": 505
+    }
+   ]
   }
  ]
 }

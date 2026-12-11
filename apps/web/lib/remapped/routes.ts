@@ -19,13 +19,16 @@ import { describeCareerMapRole, getCareerMapTitle, type CareerMapRoleDescription
 
 export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
   {
-    slug: "marketing-manager-to-go-to-market-engineer",
+    // Was "Marketing Manager" (slug marketing-manager-to-go-to-market-engineer, now a
+    // redirect): the catalog lists Growth Marketing Manager, not Marketing Manager,
+    // as a background for Go-to-Market Engineer (2026-12-11).
+    slug: "growth-marketing-manager-to-go-to-market-engineer",
     publishAt: "2026-11-23",
-    fromTitle: "Marketing Manager",
+    fromTitle: "Growth Marketing Manager",
     fromField: "Marketing",
     toTitleId: "gtm-engineer",
     intro:
-      "A lot of what a marketing manager coordinated by hand, from launch checklists to weekly reports, is now run by automated workflows. Someone has to design those workflows and know when they are wrong. A good marketing manager already knows what they should do.",
+      "A lot of what a growth marketing manager coordinated by hand, from launch checklists to weekly reports, is now run by automated workflows. Someone has to design those workflows and know when they are wrong. A good growth marketing manager already knows what they should do.",
     translations: [
       {
         before: "Planned launches across channels with briefs, timelines and sign-offs",
@@ -737,7 +740,7 @@ export const REMAPPED_ROUTES: readonly RemappedRoute[] = [
  * as `toTitleId` (the creative line has only two families, so one stop there).
  */
 const NEARBY_STOPS: Readonly<Record<string, readonly string[]>> = {
-  "marketing-manager-to-go-to-market-engineer": ["marketing-operations-manager", "revenue-operations-manager"],
+  "growth-marketing-manager-to-go-to-market-engineer": ["marketing-operations-manager", "revenue-operations-manager"],
   "qa-tester-to-ai-trainer": ["qa-analyst", "ai-governance-manager"],
   "producer-to-ai-product-manager": ["product-manager", "ai-program-manager"],
   "concept-artist-to-graphic-designer": ["video-editor"],
@@ -769,6 +772,8 @@ export const REMAPPED_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   { from: "account-executive-to-ai-sales-engineer", to: "/remapped/account-executive-to-sales-engineer" },
   { from: "project-manager-to-ai-operations-lead", to: "/remapped/project-manager-to-ai-specialist" },
   { from: "hr-business-partner-to-ai-enablement-lead", to: "/remapped/hr-business-partner-to-ai-enablement-manager" },
+  // Renamed 2026-12-11: the old title now matches the catalog's listed background.
+  { from: "marketing-manager-to-go-to-market-engineer", to: "/remapped/growth-marketing-manager-to-go-to-market-engineer" },
   // Dropped routes (coined destinations, retired ids).
   // AI Environment Designer -> AI Trainer: the games QA route ends at AI Trainer.
   { from: "game-designer-to-ai-environment-designer", to: "/remapped/qa-tester-to-ai-trainer" },
