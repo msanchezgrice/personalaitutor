@@ -1,5 +1,6 @@
 import "server-only";
 
+import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
 import { adminEmailAllowlist } from "@/lib/admin-access";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { BRAND_NAME } from "@/lib/site";
@@ -77,7 +78,12 @@ async function emailOwner(input: { kind: ModelLabCapAlertKind; total: number; ca
   const to = [...adminEmailAllowlist()][0];
   if (!apiKey || !to) return;
   const { subject, text } = buildModelLabCapAlertEmail(input);
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || `${BRAND_NAME} <onboarding@resend.dev>`;
+  const sender = resolveResendSender();
+  if (!sender.ok) {
+    console.error(`[model-lab-cap] alert email not sent: ${sender.errorCode}. ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+    return;
+  }
+  const from = sender.from;
   const res = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },

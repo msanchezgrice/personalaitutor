@@ -1,5 +1,6 @@
 import "server-only";
 
+import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
 import { BRAND_NAME } from "@/lib/site";
 
 /**
@@ -8,12 +9,6 @@ import { BRAND_NAME } from "@/lib/site";
  * (`sendWelcomeEmail` in runtime.ts): missing RESEND_API_KEY skips gracefully
  * (returns false) — email delivery is best-effort, unlike report generation.
  */
-
-function fromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${BRAND_NAME} <onboarding@resend.dev>`;
-}
 
 function escapeHtml(input: string) {
   return input
@@ -33,6 +28,11 @@ export async function sendAssessmentReportEmail(input: {
 }): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return false;
+  const sender = resolveResendSender();
+  if (!sender.ok) {
+    console.error(`[assessment-report-email] not sent: ${sender.errorCode}. ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+    return false;
+  }
 
   const displayName = input.name?.trim() || "there";
   const safeHeadline = escapeHtml(input.headline);
@@ -76,7 +76,7 @@ export async function sendAssessmentReportEmail(input: {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      from: fromAddress(),
+      from: sender.from,
       to: [input.to],
       subject,
       html,

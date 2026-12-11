@@ -54,6 +54,7 @@ import {
 } from "@/lib/runtime";
 import { relayFirstPaidInvoiceConversion, relayPaidPassConversion } from "@/lib/billing-conversion-relay";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
+import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 const STRIPE_WEBHOOK_EVENTS = new Set([
@@ -863,10 +864,12 @@ async function withWebhookClaim<T>(input: {
   }
 }
 
-function reminderFromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${BRAND_NAME} <onboarding@resend.dev>`;
+/** The shared sender rule (RESEND_FROM_EMAIL, no fallback to Resend's test sender); null logs the named error. */
+function reminderFromAddress(): string | null {
+  const sender = resolveResendSender();
+  if (sender.ok) return sender.from;
+  console.error(`[stripe-webhook] trial reminder email not sent: ${sender.errorCode}. ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+  return null;
 }
 
 function escapeHtml(input: string): string {
@@ -1008,6 +1011,8 @@ export async function sendTrialEndingReminderEmail(input: {
       `Manage or cancel subscription: ${dashboardUrl}`,
     ].join("\n");
 
+    const from = reminderFromAddress();
+    if (!from) return false;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -1015,7 +1020,7 @@ export async function sendTrialEndingReminderEmail(input: {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from: reminderFromAddress(),
+        from,
         to: [recipientEmail],
         subject,
         html,

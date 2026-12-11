@@ -67,6 +67,7 @@ import {
   type TalentCard,
   type UserProfile,
 } from "@aitutor/shared";
+import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
 import { BRAND_NAME, getSiteUrl } from "./site";
 import { collectGamificationActivitySignalsSafe } from "./gamification-signals";
 import { fetchAllPagedRows } from "./supabase-paging";
@@ -291,15 +292,19 @@ function appBaseUrl() {
   return getSiteUrl();
 }
 
-function welcomeFromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${BRAND_NAME} <onboarding@resend.dev>`;
+/** The shared sender rule (RESEND_FROM_EMAIL, no fallback to Resend's test sender); null logs the named error. */
+function welcomeFromAddress(): string | null {
+  const sender = resolveResendSender();
+  if (sender.ok) return sender.from;
+  console.error(`[welcome-email] not sent: ${sender.errorCode}. ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+  return null;
 }
 
 async function sendWelcomeEmail(input: { to: string; name: string; handle: string }) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return false;
+  const from = welcomeFromAddress();
+  if (!from) return false;
 
   const dashboardUrl = `${appBaseUrl()}/dashboard/?welcome=1`;
   const profileUrl = `${appBaseUrl()}/u/${input.handle}/`;
@@ -337,7 +342,7 @@ async function sendWelcomeEmail(input: { to: string; name: string; handle: strin
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      from: welcomeFromAddress(),
+      from,
       to: [input.to],
       subject,
       html,

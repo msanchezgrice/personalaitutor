@@ -36,6 +36,10 @@ describe("worker email sender", () => {
       "apps/worker/src/resend-email.ts",
       "apps/web/lib/campaign-email.ts",
       "apps/web/lib/career-map/email.ts",
+      "apps/web/lib/runtime.ts",
+      "apps/web/lib/assessment-report-email.ts",
+      "apps/web/lib/stripe-server.ts",
+      "apps/web/lib/model-lab/cap-alert.ts",
     ]) {
       const src = readFileSync(path.resolve(process.cwd(), rel), "utf8");
       expect(src, rel).not.toContain("onboarding@resend.dev");

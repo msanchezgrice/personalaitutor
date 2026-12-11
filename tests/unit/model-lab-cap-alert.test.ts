@@ -32,6 +32,7 @@ describe("Model Lab global cap alert", () => {
   test("emails the first admin address through Resend and logs an error line", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("ADMIN_EMAIL_ALLOWLIST", "owner@example.com");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await sendModelLabCapAlert({ kind: "hit", total: 30, cap: 30, nowMs: 42, fetchImpl: fetchImpl as unknown as typeof fetch });
@@ -39,6 +40,19 @@ describe("Model Lab global cap alert", () => {
     expect(resendCall).toBeTruthy();
     expect(JSON.parse(String(((resendCall as unknown[])[1] as RequestInit).body)).to).toEqual(["owner@example.com"]);
     expect(errors.mock.calls.some((args) => String(args[0]).startsWith("[model-lab-cap] hit"))).toBe(true);
+    errors.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  test("no RESEND_FROM_EMAIL: no Resend call, a named error, no fallback to the test sender", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("ADMIN_EMAIL_ALLOWLIST", "owner@example.com");
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await sendModelLabCapAlert({ kind: "near", total: 24, cap: 30, nowMs: 43, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl.mock.calls.some((call) => String((call as unknown[])[0]).includes("api.resend.com"))).toBe(false);
+    expect(errors.mock.calls.some((args) => String(args[0]).includes("RESEND_FROM_EMAIL_MISSING"))).toBe(true);
     errors.mockRestore();
     vi.unstubAllEnvs();
   });
