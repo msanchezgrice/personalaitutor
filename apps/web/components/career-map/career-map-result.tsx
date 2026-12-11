@@ -54,9 +54,11 @@ export function primaryFitSentence(fit: CareerMapFit, role: { moveType: string |
  * The career map result: 4 matched roles (primary + 3 alternates), each card
  * led by the job title employers post, its dated posting count and exact-title
  * job searches built in code, with quoted lines ("What counted"); grounded
- * skill translations with optional résumé-updater lines; gaps; live proof &
- * badge plan; two-step save + transparent offer; and delete. Old maps with
- * retired title ids render through the catalog's legacy resolver.
+ * skill translations with optional résumé-updater lines (owner only); gaps;
+ * live proof & badge plan; two-step save + transparent offer; and delete. Old
+ * maps with retired title ids render through the catalog's legacy resolver.
+ * A visitor on a shared link sees neither the previous title nor the previous
+ * field, nor the translation rows.
  */
 
 export { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE };
@@ -145,6 +147,14 @@ export function careerMapFromTitle(map: CareerMap, viewer: CareerMapViewer): str
   return viewer === "owner" ? map.person.previousTitle : CAREER_MAP_VISITOR_FROM_LABEL;
 }
 
+/**
+ * The previous field label for the map's owner; null for everyone else, so the
+ * route drawing leaves the old line unlabelled. The field is private too.
+ */
+export function careerMapFromField(map: CareerMap, viewer: CareerMapViewer): string | null {
+  return viewer === "owner" ? formatCareerMapFieldLabel(map.person.previousField) : null;
+}
+
 function kicker(map: CareerMap, source: CareerMapSource) {
   const { drawn } = careerMapSourceWords(source);
   const name = map.person.displayName?.trim();
@@ -213,11 +223,14 @@ export function CareerMapResult({
   // Only the person who drew the map can save or delete it; a visitor on a shared link cannot.
   const showEmailForm = !hasEmail && !signedIn && viewer === "owner";
   const canDelete = viewer === "owner";
+  // The "then → posted as" rows show how the person's own work is worded now: private to the owner.
+  const showTranslations = viewer === "owner";
   const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
   const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
   const plan = map.proofPlan;
   const words = careerMapSourceWords(source);
   const mapTitleIds = [map.primary.titleId, ...(map.alternates ?? []).map((entry) => entry.titleId)];
+  // Falls back to the translation rows' quoted résumé lines only (never their before/now wording).
   const primaryWhatCounted = map.primary.whatCounted?.length
     ? map.primary.whatCounted
     : map.translations.map((row) => row.evidence);
@@ -312,7 +325,7 @@ export function CareerMapResult({
           <div className={styles.routeCard}>
             <RouteMap
               fromTitle={careerMapFromTitle(map, viewer)}
-              fromField={formatCareerMapFieldLabel(map.person.previousField)}
+              fromField={careerMapFromField(map, viewer)}
               toTitle={primary.postedTitle}
               toLineId={primary.line}
               alternates={alternates.map((entry) => entry.role.postedTitle)}
@@ -409,32 +422,34 @@ export function CareerMapResult({
           </div>
         </section>
 
-        <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-translations">
-          <h2 id="career-map-translations" className={styles.h2}>
-            What you did, translated
-          </h2>
-          <p className={styles.intro}>
-            Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the skill that work can grow
-            into, not something you already do; the gaps below say what you still have to show.
-          </p>
-          <ResumeUpdateIntro show={map.translations.some(hasResumeUpdate)} />
-          <ul className={styles.translations} data-testid="career-map-translations">
-            {map.translations.map((row, index) => (
-              <li className={styles.translation} key={`${row.now}-${index}`}>
-                <div className={styles.translationFrom}>
-                  <span className={styles.fieldLabel}>{words.fromLabel}</span>
-                  <p className={styles.quote}>{`“${row.evidence}”`}</p>
-                </div>
-                <div className={styles.translationNow}>
-                  <span className={styles.fieldLabelNew}>{CAREER_MAP_DESTINATION_LABEL}</span>
-                  <span className={styles.now}>{row.now}</span>
-                  <p className={styles.explanation}>{row.explanation}</p>
-                  <ResumeUpdateBlock row={row} index={index} titleIds={mapTitleIds} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {showTranslations ? (
+          <section className={`rm-container ${styles.wrap} ${styles.sectionStack}`} aria-labelledby="career-map-translations">
+            <h2 id="career-map-translations" className={styles.h2}>
+              What you did, translated
+            </h2>
+            <p className={styles.intro}>
+              Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the skill that work can grow
+              into, not something you already do; the gaps below say what you still have to show.
+            </p>
+            <ResumeUpdateIntro show={map.translations.some(hasResumeUpdate)} />
+            <ul className={styles.translations} data-testid="career-map-translations">
+              {map.translations.map((row, index) => (
+                <li className={styles.translation} key={`${row.now}-${index}`}>
+                  <div className={styles.translationFrom}>
+                    <span className={styles.fieldLabel}>{words.fromLabel}</span>
+                    <p className={styles.quote}>{`“${row.evidence}”`}</p>
+                  </div>
+                  <div className={styles.translationNow}>
+                    <span className={styles.fieldLabelNew}>{CAREER_MAP_DESTINATION_LABEL}</span>
+                    <span className={styles.now}>{row.now}</span>
+                    <p className={styles.explanation}>{row.explanation}</p>
+                    <ResumeUpdateBlock row={row} index={index} titleIds={mapTitleIds} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className={styles.band}>
           <div className={`rm-container ${styles.wrap} ${styles.bandInner}`}>

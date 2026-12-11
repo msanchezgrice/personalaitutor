@@ -12,8 +12,12 @@ import { getCareerMapLine, type CareerMapLineId } from "@aitutor/shared";
 
 export type RouteMapProps = {
   fromTitle: string;
-  /** Label for the old line, e.g. "Game Studio". */
-  fromField: string;
+  /**
+   * Label for the old line, e.g. "Game Studio". Leave it out (or pass null) to
+   * draw the old line unlabelled: no field badge, "You were here" on its own,
+   * and an accessible description that names no field.
+   */
+  fromField?: string | null;
   /** Neighbouring old titles. Only the first is drawn. */
   neighbors?: string[];
   toTitle: string;
@@ -101,9 +105,9 @@ function badgeWidth(label: string, size = 14) {
 const TALL_MAX = { from: 26, here: 34, to: 25, alt: 30 } as const;
 const LINE_HEIGHT = (size: number) => size * 1.18;
 
-function tallLayout({ fromTitle, fromField, toTitle, alts, hasNeighbor }: { fromTitle: string; fromField: string; toTitle: string; alts: string[]; hasNeighbor: boolean }) {
-  const here = `You were here · ${fromField}`;
-  const hereLines = here.length <= TALL_MAX.here ? [here] : ["You were here", ...wrapRouteLabel(fromField, TALL_MAX.here)];
+function tallLayout({ fromTitle, fromField, toTitle, alts, hasNeighbor }: { fromTitle: string; fromField: string | null; toTitle: string; alts: string[]; hasNeighbor: boolean }) {
+  const here = fromField === null ? "You were here" : `You were here · ${fromField}`;
+  const hereLines = fromField === null || here.length <= TALL_MAX.here ? [here] : ["You were here", ...wrapRouteLabel(fromField, TALL_MAX.here)];
   const fromLines = wrapRouteLabel(fromTitle, TALL_MAX.from);
   // The stop sits beside the last line of the old title; "You were here" and the title stack above it.
   const blockAboveStop = 12 + (hereLines.length - 1) * LINE_HEIGHT(14) + 22 + (fromLines.length - 1) * LINE_HEIGHT(17) - 5;
@@ -140,12 +144,15 @@ function tallLayout({ fromTitle, fromField, toTitle, alts, hasNeighbor }: { from
   };
 }
 
-export function RouteMap({ fromTitle, fromField, neighbors = [], toTitle, toLineId, alternates = [], personLabel = null, animate = false, className }: RouteMapProps) {
+export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors = [], toTitle, toLineId, alternates = [], personLabel = null, animate = false, className }: RouteMapProps) {
   const line = getCareerMapLine(toLineId);
+  // null only when the caller left the field out; an empty string still draws as before.
+  const fromField = fromFieldProp ?? null;
+  const fromPhrase = fromField === null ? `From ${fromTitle},` : `From ${fromTitle} on the grey ${fromField} line,`;
   const neighbor = neighbors[0] ?? null;
   const alts = alternates.slice(0, 2);
   const label = [
-    `Route map. From ${fromTitle} on the grey ${fromField} line, a green route crosses to ${toTitle} on the green ${line.label} line.`,
+    `Route map. ${fromPhrase} a green route crosses to ${toTitle} on the green ${line.label} line.`,
     alts.length ? `${alts.join(" and ")} ${alts.length > 1 ? "are" : "is"} further along the same line.` : "",
   ]
     .join(" ")
@@ -181,10 +188,14 @@ export function RouteMap({ fromTitle, fromField, neighbors = [], toTitle, toLine
         {alts[0] ? <Label x={790} y={152} lines={wrap(alts[0], 20)} size={16} /> : null}
         {alts[1] ? <Label x={950} y={78} lines={wrap(alts[1], 16)} size={16} up /> : null}
         <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} textAnchor="middle">
-          <rect x={30} y={236} width={badgeWidth(fromField)} height={32} rx={8} fill={OLD} />
-          <text x={30 + badgeWidth(fromField) / 2} y={257} fill="#FFFFFF">
-            {fromField}
-          </text>
+          {fromField !== null ? (
+            <>
+              <rect x={30} y={236} width={badgeWidth(fromField)} height={32} rx={8} fill={OLD} />
+              <text x={30 + badgeWidth(fromField) / 2} y={257} fill="#FFFFFF">
+                {fromField}
+              </text>
+            </>
+          ) : null}
           <rect x={1010 - badgeWidth(line.label)} y={236} width={badgeWidth(line.label)} height={32} rx={8} fill="#047857" />
           <text x={1010 - badgeWidth(line.label) / 2} y={257} fill="#FFFFFF">
             {line.label}

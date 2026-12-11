@@ -319,9 +319,9 @@ describe("career map catalog lookups", () => {
     expect(visitor).not.toContain(PREVIOUS_TITLE);
     expect(visitor).not.toContain("Zephyrine");
     expect(visitor).toContain(CAREER_MAP_VISITOR_FROM_LABEL);
-    // The field label stays, and the drawing's accessible description uses the neutral label.
-    expect(visitor).toContain("Game Studio");
-    expect(visitor).toContain(`aria-label="Route map. From ${CAREER_MAP_VISITOR_FROM_LABEL} on the grey Game Studio line`);
+    // The drawing's accessible description uses the neutral label and names no field.
+    expect(visitor).not.toContain("Game Studio");
+    expect(visitor).toContain(`aria-label="Route map. From ${CAREER_MAP_VISITOR_FROM_LABEL}, a green route crosses to ${posted} on the green `);
     expect(visitor).toContain(posted);
 
     const owner = render({ map, viewer: "owner" });
@@ -330,11 +330,98 @@ describe("career map catalog lookups", () => {
     expect(owner).not.toContain(CAREER_MAP_VISITOR_FROM_LABEL);
   });
 
-  test("a visitor still sees the quotes, translations, gaps and plan", () => {
+  test("a visitor still sees the quotes, gaps and plan, but not the translation rows", () => {
     const visitor = render({ viewer: "visitor" });
-    for (const row of EXAMPLE_CAREER_MAP.translations) expect(visitor).toContain(row.now);
+    for (const row of EXAMPLE_CAREER_MAP.translations) expect(visitor).not.toContain(row.now);
+    for (const quote of EXAMPLE_CAREER_MAP.primary.whatCounted ?? []) expect(visitor).toContain(quote);
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(visitor).toContain(gap.closeWith);
     expect(visitor).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.summary);
+  });
+
+  describe("private translation rows and previous field", () => {
+    // Every string below is distinctive and appears nowhere else in the fixture,
+    // so a substring check on the rendered page means something.
+    const PREVIOUS_FIELD = "Construction Supply Distribution";
+    const ROWS = [
+      {
+        before: "Quorvex pallet tally upkeep",
+        evidence: "Kept the Quorvex pallet tally current every week",
+        now: "Maintaining Brindlefax inventory records",
+        explanation: "Postings call the Quorvex tally a Brindlefax inventory record; the weekly upkeep carries over.",
+        postedAs: "Brindlefax stock reconciliation",
+        expectedTool: "Ostrimark WMS",
+      },
+      {
+        before: "Morning Thessaly dispatching",
+        evidence: "Took the Thessaly yard dispatch calls each morning",
+        now: "Coordinating Vandrel delivery schedules",
+        explanation: "Dispatch calls are what postings now file under Vandrel delivery scheduling.",
+      },
+    ];
+    const HEADING = "What you did, translated";
+    const secretMap = (whatCounted: string[]): CareerMap => ({
+      ...EXAMPLE_CAREER_MAP,
+      person: { ...EXAMPLE_CAREER_MAP.person, previousField: PREVIOUS_FIELD },
+      primary: { ...EXAMPLE_CAREER_MAP.primary, whatCounted },
+      translations: ROWS,
+    });
+    const rowTexts = (row: (typeof ROWS)[number]) =>
+      [row.before, row.now, row.explanation, row.postedAs, row.expectedTool].filter((text): text is string => Boolean(text));
+
+    test("the fixture strings appear nowhere else in the map", () => {
+      const rest = JSON.stringify({ ...secretMap([]), translations: [], person: { ...EXAMPLE_CAREER_MAP.person } });
+      for (const row of ROWS) for (const text of [...rowTexts(row), row.evidence]) expect(rest).not.toContain(text);
+      for (const word of ["Quorvex", "Brindlefax", "Thessaly", "Vandrel", "Ostrimark", "Construction"]) expect(rest).not.toContain(word);
+    });
+
+    test("a visitor sees no translation row, no translated-section heading and not the previous field", () => {
+      const visitor = render({ map: secretMap(["Ran paid campaigns on 6 ad networks"]), viewer: "visitor" });
+      for (const row of ROWS) {
+        for (const text of [...rowTexts(row), row.evidence]) expect(visitor).not.toContain(text);
+      }
+      for (const word of ["Quorvex", "Brindlefax", "Thessaly", "Vandrel", "Ostrimark"]) expect(visitor).not.toContain(word);
+      expect(visitor).not.toContain(HEADING);
+      expect(visitor).not.toContain("career-map-translations");
+      expect(visitor).not.toContain(">Becomes<");
+      expect(visitor).not.toContain("Some lines below show what that task is called");
+      expect(visitor).not.toContain("resume-update");
+      expect(visitor).not.toContain(PREVIOUS_FIELD);
+      expect(visitor).not.toContain("Construction");
+      expect(visitor).not.toContain("You were here ·");
+      expect(visitor).not.toContain(" · <");
+      // What stays: the quotes, gaps, plan and both drawings.
+      expect(visitor).toContain("Ran paid campaigns on 6 ad networks");
+      expect(visitor).toContain(EXAMPLE_CAREER_MAP.gaps[0].gap);
+      expect(visitor).toContain("Your live proof &amp; badge plan");
+      expect(visitor).toContain("rm-routemap--wide");
+      expect(visitor).toContain("rm-routemap--tall");
+      expect(visitor).toContain(">You were here<");
+    });
+
+    test("with no whatCounted, the visitor's fallback prints only the quoted résumé lines", () => {
+      const visitor = render({ map: secretMap([]), viewer: "visitor" });
+      for (const row of ROWS) {
+        expect(visitor).toContain(`<li>“${row.evidence}”</li>`);
+        for (const text of rowTexts(row)) expect(visitor).not.toContain(text);
+      }
+      expect(visitor).not.toContain(HEADING);
+    });
+
+    test("the owner still sees every translation row, the heading and the previous field", () => {
+      const owner = render({ map: secretMap(["Ran paid campaigns on 6 ad networks"]), viewer: "owner" });
+      expect(owner).toContain(HEADING);
+      expect(owner).toContain('data-testid="career-map-translations"');
+      for (const row of ROWS) {
+        expect(owner).toContain(row.evidence);
+        expect(owner).toContain(row.now);
+        expect(owner).toContain(row.explanation);
+      }
+      expect(owner).toContain("Brindlefax stock reconciliation");
+      expect(owner).toContain("Ostrimark WMS");
+      expect(owner).toContain(`You were here · ${PREVIOUS_FIELD}`.length <= 34 ? `You were here · ${PREVIOUS_FIELD}` : PREVIOUS_FIELD);
+      expect(owner).toContain(`on the grey ${PREVIOUS_FIELD} line`);
+      expect((owner.match(new RegExp(PREVIOUS_FIELD, "g")) ?? []).length).toBeGreaterThanOrEqual(4); // badge + phone label + two descriptions
+    });
   });
 });
 

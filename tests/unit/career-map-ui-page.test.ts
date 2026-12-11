@@ -149,6 +149,38 @@ describe("/map/[token] page", () => {
     expect(ownerHtml).not.toContain("Earlier experience");
   });
 
+  test("a visitor on a shared link sees no translation rows and not the previous field; the owner sees both", async () => {
+    // Distinctive strings that appear nowhere else in the fixture.
+    const translations = [
+      {
+        before: "Grommelt crate ledger upkeep",
+        evidence: "Balanced the Grommelt crate ledger every Friday",
+        now: "Reconciling Pellucid stock counts",
+        explanation: "Postings now call the Grommelt ledger work Pellucid stock reconciliation.",
+        postedAs: "Pellucid cycle counting",
+      },
+    ];
+    const map = {
+      ...EXAMPLE_CAREER_MAP,
+      person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: PREVIOUS_TITLE, previousField: PREVIOUS_FIELD },
+      translations,
+    };
+    mockFind.mockResolvedValue(record({ map }));
+    mockCookieMap.current = {};
+    const visitorHtml = await renderPage(TOKEN);
+    expect(visitorHtml).toContain("Marketing Manager");
+    for (const secret of [PREVIOUS_TITLE, PREVIOUS_FIELD, "Quillmoor", "Grommelt crate ledger upkeep", "Pellucid", "What you did, translated", "career-map-translations"]) {
+      expect(visitorHtml).not.toContain(secret);
+    }
+    expect(visitorHtml).toContain("Route map. From Earlier experience, a green route crosses to Marketing Manager on the green ");
+
+    mockCookieMap.current = { mast_cm: TOKEN };
+    const ownerHtml = await renderPage(TOKEN);
+    for (const shown of [PREVIOUS_TITLE, PREVIOUS_FIELD, "Reconciling Pellucid stock counts", "Pellucid cycle counting", "What you did, translated"]) {
+      expect(ownerHtml).toContain(shown);
+    }
+  });
+
   test("a visitor on a shared link sees the map but cannot save it by email", async () => {
     mockFind.mockResolvedValue(record());
     mockCookieMap.current = {};
