@@ -1,17 +1,18 @@
 # My AI Skill Tutor
 
-> My AI Skill Tutor (myaiskilltutor.com) helps working professionals find the AI-era job their experience fits and prove it in public. A free career map turns a résumé (or a description of a past job) into one new job title, two alternates, the skills that carry over (each tied to a line from the résumé), the gaps, and a three-piece proof plan. The paid plan adds Proof Studio (a public site, a voice model tuned in context on the person's own writing, and a build log), plus role-based learning modules, a 24/7 AI tutor and daily AI news filtered to the user's field.
+> My AI Skill Tutor (myaiskilltutor.com) helps working professionals find the AI-era job their experience fits and prove it in public. A free career map turns a résumé (or a description of a past job) into four job titles US employers post (a best fit and three alternates), each with the résumé lines behind it, a dated US posting count and ready-made job searches, plus the skills that carry over, the gaps and a proof plan. The titles come from a public catalog of 137 job families (/roles) with dated posting counts; free tools, /careers-after pages and a read-only MCP server use the same data. The paid offer, the 90-Day Career Switch ($99 one-time for 90 days), adds Proof Studio (a public site at the person's own address, a voice model tuned in context on their own writing, and a build log), guided skill modules, verified skill badges, a 24/7 AI tutor and daily AI news filtered to the user's field.
 
 ## Product
 
 - [Home](https://www.myaiskilltutor.com/): What the product does, how the career map works, Proof Studio, pricing and FAQ.
-- [Career Map](https://www.myaiskilltutor.com/map): Free, no account. Paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Returns a new title from a fixed catalog of AI-era roles, two alternates, skill translations backed by résumé quotes, gaps and a proof plan. A career map is a starting hypothesis, not a hiring prediction.
+- [Career Map](https://www.myaiskilltutor.com/map): Free, no account. Paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Returns four job titles US employers post (a best fit and three alternates) from the job-title catalog (/roles), each with the résumé lines behind it, a dated US posting count and job searches by exact title, plus skill translations backed by résumé quotes, gaps and a proof plan. Generation takes about 10 to 30 seconds. A career map is a starting hypothesis, not a hiring prediction.
 - Career map results live at /map/{token}. They are private links shared only by their owner; they are not indexed and should not be crawled or republished.
-- [Weekly career routes](https://www.myaiskilltutor.com/remapped): Public library of career routes, one new route every Monday. Each route (/remapped/{slug}) shows an old job, the AI-era title it maps to, four task-to-skill translations, the gaps, a first project with steps, and what stays hard.
+- [Weekly career routes](https://www.myaiskilltutor.com/remapped): Public library of career routes, one new route every Monday. Each route (/remapped/{slug}) shows an old job, the posted job title from the catalog it maps to, task-to-skill translations, the gaps, a first project with steps, and what stays hard.
 - [AI Assessment](https://www.myaiskilltutor.com/assessment/): Anonymous skills assessment that recommends which AI skills to build first. No sign-up required to start.
 - [Learning Guides](https://www.myaiskilltutor.com/learn): Editorial guides on AI upskilling, career changes, AI portfolios and proving skills to employers, plus plain-English guides to training your own model.
 - [Train your own model](https://www.myaiskilltutor.com/train-your-own-model): What Model Lab does. Model Lab (part of Career Builder) fine-tunes a LoRA adapter on an open-weight model from at least five of the person's own writing samples, runs a held-out test, and compares the tuned model with the base model side by side. Training runs are included up to a monthly limit. Lab models are not published to the public proof page.
-- [Free Career Tools](https://www.myaiskilltutor.com/tools/career-remapping): Browser exercises for experience mapping, résumé evidence, career reset plans, proof projects and gaming transitions. No account needed.
+- [Career remapping exercises](https://www.myaiskilltutor.com/tools/career-remapping): Browser exercises for experience mapping, résumé evidence, career reset plans, proof projects and gaming transitions. No account needed.
+- [Workplace AI vignettes](https://www.myaiskilltutor.com/vignettes): Eight interactive work scenarios. Find the flaws in an AI draft, write the rule that fixes it and get a rubric score. Free, no account.
 - [Career Remapping Workbook](https://www.myaiskilltutor.com/learn/career-remapping-workbook): Open worksheet with a free printable PDF.
 - [Employers](https://www.myaiskilltutor.com/employers): Information for employers evaluating proof-based AI skill profiles.
 - [Talent Directory](https://www.myaiskilltutor.com/employers/talent): Public roster of published profiles.
@@ -21,13 +22,14 @@
 
 ## Job titles employers post (public data)
 
-- [Job-title index](https://www.myaiskilltutor.com/roles): Every job family in the catalog, grouped by field, with the headline title employers post, the other titles the same job is posted under, a dated count for each, kind (new, reshaped, growth), reach and the method.
+- [Job-title index](https://www.myaiskilltutor.com/roles): Every job family in the catalog (137 families), grouped by field, with the headline title employers post, the other titles the same job is posted under, a dated count for each, kind (new, reshaped, growth), reach and the method. Each count shows the date it was checked.
 - Role pages (https://www.myaiskilltutor.com/roles/{id}): one job family: what the work is, posted titles with counts, how older résumé tasks are described in postings now, what to learn first, related jobs and exact-title job searches.
 - [roles.json](https://www.myaiskilltutor.com/roles.json) and [roles.csv](https://www.myaiskilltutor.com/roles.csv): the same data as downloads, free to reuse with a link to /roles.
-- [Free tools](https://www.myaiskilltutor.com/tools): résumé line lookup, job-title translator and job search by exact title. No account.
+- [Free tools](https://www.myaiskilltutor.com/tools): résumé line lookup, [job-title translator](https://www.myaiskilltutor.com/tools/job-title-translator) (what an older job title is posted as now) and [job search by exact title](https://www.myaiskilltutor.com/tools/job-search). No account.
+- [Careers after your current job](https://www.myaiskilltutor.com/careers-after): for common starting jobs (/careers-after/{origin}), the posted job titles in the catalog that list that job as a usual background, each with its US posting count and what employers want first.
 - [Résumé line lookup](https://www.myaiskilltutor.com/tools/resume-updater): paste up to 12 lines from an older résumé; for each, what the task is called in job postings now, the job title it belongs to with a dated US posting count, and what those postings ask for (shown as what employers ask for, not as something the person did). It does not rewrite the lines. No account; nothing stored.
-- [MCP server](https://www.myaiskilltutor.com/mcp): public, read-only MCP server at https://www.myaiskilltutor.com/api/mcp (Streamable HTTP, no account or key). Tools: list_role_families, get_role_family, translate_job_title, match_background, build_job_search_links.
-- Method: each count is the number of US job postings from the last 30 days whose title contains every word of the title, from one job index, on the date shown. It is not the number of open jobs and not a measure of demand. Cite the role page URL and the check date.
+- [MCP server](https://www.myaiskilltutor.com/mcp): "Job titles employers post", a public, read-only MCP server at https://www.myaiskilltutor.com/api/mcp (Streamable HTTP, no account or key). Five tools: list_role_families, get_role_family, translate_job_title, match_background, build_job_search_links.
+- Method: each count is the number of US job postings from the last 30 days whose title contains every word of the title, from one job index, on the date shown. It is not the number of open jobs and not a measure of demand. Do not add counts from different titles together (one posting can match several titles), and do not present a trend unless two dated counts are shown. Cite the role page URL (https://www.myaiskilltutor.com/roles/{id}) and the check date.
 
 ## Guides on training your own model
 
@@ -45,7 +47,7 @@
 
 ## Public proof pages
 
-- /u/{handle}: A person's public proof page. With Proof Studio it shows their new title, their skill translations, things they built, their voice model and their build log.
+- /u/{handle}: A person's public proof page. It shows the posted job title they are going for, things they built, skills checked in tutor sessions, verified skill badges, their voice model and their build log. It never shows their previous job title or their career map translations. A published learner's pages are canonical at their own address, https://{handle}.myaiskilltutor.app, which serves the same pages and has its own robots.txt and sitemap.xml.
 - Voice model: shown on the proof page as "Try my model". Visitors give it a task and compare the tuned output with the untuned base model. It is tuned in context (a voice profile plus examples from the person's own writing), not fine-tuned. The model card states the base model, the method and the number of samples.
 - /u/{handle}/log/{slug}: Build log posts, short public write-ups of what the person built and what broke.
 - /u/{handle}/projects/{slug}: Project pages.
@@ -59,7 +61,7 @@
 
 - The career map is free and needs no account.
 - Primary offer: "90-Day Career Switch" ($99 one-time for 90 days, no subscription, 7-day money-back guarantee). After 90 days, earned verified skill badges remain verifiable forever and published public portfolio sites remain live read-only.
-- Secondary monthly option: Career Builder at $49.99/month with a 7-day free trial (or annual at checkout). Proof Studio, verified badges, guided modules, and AI coach are included.
+- Secondary monthly option: Career Builder at $49.99/month with a 7-day free trial ($299/year with a 7-day trial is also offered at checkout). Proof Studio, verified badges, guided modules, and AI coach are included.
 
 ## Agent Notes
 

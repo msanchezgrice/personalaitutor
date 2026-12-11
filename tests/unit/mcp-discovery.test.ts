@@ -10,6 +10,8 @@ import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/serv
 import McpPage from "@/app/mcp/page";
 import { MCP_ENDPOINT_URL, MCP_SERVER_INFO } from "@/lib/mcp/constants";
 import { MCP_TOOL_NAMES } from "@/lib/mcp/tools";
+import { liveFamilies } from "@/lib/career-catalog/pages";
+import { LANDING_PRICING } from "@/components/landing/landing-content";
 
 const root = path.resolve(__dirname, "../..");
 const read = (relative: string) => readFileSync(path.join(root, relative), "utf8");
@@ -29,6 +31,26 @@ describe("discovery files", () => {
     expect(agents).toMatch(/not.*open jobs/);
     expect(agents).toContain("check date");
     expect(agents).not.toContain("No API keys or MCP server are exposed");
+  });
+
+  test("/llms.txt describes the live product, not the old fixed catalog", () => {
+    const llms = read("apps/web/public/llms.txt");
+    // Same counting and citation rules as agents.md.
+    expect(llms).toMatch(/not the number of open jobs and not a measure of demand/);
+    expect(llms).toContain("Do not add counts from different titles together");
+    expect(llms).toContain("do not present a trend unless two dated counts are shown");
+    expect(llms).toContain("Cite the role page URL (https://www.myaiskilltutor.com/roles/{id}) and the check date");
+    // The family count and the price follow the catalog and the landing page.
+    expect(llms).toContain(`${liveFamilies().length} job families`);
+    expect(llms).toContain(`${LANDING_PRICING.paid.title} (${LANDING_PRICING.paid.price} one-time for 90 days)`);
+    expect(llms).toContain("/careers-after");
+    expect(llms).toContain("/tools/job-title-translator");
+    expect(llms).toContain("about 10 to 30 seconds");
+    // Retired descriptions.
+    expect(llms).not.toContain("fixed catalog of AI-era roles");
+    expect(llms).not.toMatch(/one new job title, two alternates/);
+    expect(llms).not.toMatch(/shows their new title, their skill translations/);
+    expect(llms).toContain("never shows their previous job title");
   });
 
   test("no folklore discovery files and no new agent card for MCP", () => {
