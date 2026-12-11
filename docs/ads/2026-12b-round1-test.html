@@ -30,8 +30,8 @@ code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 .role{color:#047857;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .adid{font-size:13px}
 .warn{border:1px solid #D9A441;background:#FFF8EA;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}
-.row{display:flex;gap:14px;align-items:flex-start}
-.adcol{flex:0 0 auto;max-width:430px}
+.row{display:flex;flex-direction:column;gap:24px;align-items:stretch}
+.adcol{flex:0 0 auto;max-width:760px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
 .adpair{display:flex;gap:10px;align-items:flex-start}
 .post{width:272px;background:#fff;border:1px solid #DADFDC;border-radius:12px;overflow:hidden}
 .post-head{display:flex;gap:10px;align-items:center;padding:10px 12px 4px}
@@ -51,8 +51,8 @@ code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 .story .cap{margin-top:6px}
 .facts{margin-top:12px;font-size:12.5px;color:#3C4642;max-width:272px}
 .facts div{margin:3px 0;word-break:break-word}
-.arrow{flex:0 0 auto;color:#047857;font-size:28px;font-weight:700;padding-top:120px}
-.steps{flex:1;min-width:0;display:flex;gap:10px}
+.arrow{display:none}
+.steps{flex:1;min-width:0;display:flex;gap:18px}
 .ar-d{display:none}
 .step{flex:1 1 0;min-width:0}
 .step-n{color:#047857;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
@@ -123,7 +123,7 @@ ul.check li.todo::before{content:"";position:absolute;left:4px;top:10px;width:11
 <div class="params"><span class="k">URL parameters, all three ads</span><code>utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=career_map_2026_12&amp;utm_content=&lt;ad id&gt;&amp;utm_id={{campaign.id}}&amp;utm_term={{adset.id}}&amp;ad_id={{ad.id}}</code></div>
 
 <h2>The three ads and where each one leads</h2>
-<p class="sub">Left: the ad as a plain sponsored-post mock (not Facebook's or Instagram's own design). Right: each step of the funnel, with its URL and the events recorded there.</p>
+<p class="sub">First the ad as a plain sponsored-post mock (not Facebook's or Instagram's own design), then each step of the funnel it leads into, with its URL and the events recorded there.</p>
 
 <section class="ad" id="ad1">
   <div class="ad-h"><span class="ad-n">Ad 1</span><span class="role">Control</span><code class="adid">career-map-c-corrected</code></div>
