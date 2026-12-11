@@ -121,7 +121,7 @@ Preview page: `docs/ads/2026-12b-round1-test.html`. All campaigns are off and th
 
 Question: does the store-manager ad with its matched landing page beat the control on the home page? The picture and the page change together, so a win for the challenger does not say which of the two did it.
 
-Budget (set by the owner): $25 a day with a $100 maximum, about four days, to be applied when the test starts. At $10.54 per lead (an estimate from only 6 leads) that is roughly nine leads in total, a small sample.
+Budget (set by the owner): $25 a day in total, shared by every ad that is live (not $25 per ad), and $100 for the whole campaign over 4 days. In Ads Manager this is one campaign budget of $100 of new spend with a 4-day schedule; Meta spreads it across the live ads and may spend a little more or less than $25 on a given day. At $10.54 per lead (an estimate from only 6 leads) that is roughly nine leads in total, a small sample.
 
 Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_started` / `landing_page_viewed` and `career_map_created` / `landing_page_viewed`. Call a winner only if one ad has at least 5 leads and a clearly lower cost per lead. Otherwise treat the result as directional and decide whether to extend.
 
