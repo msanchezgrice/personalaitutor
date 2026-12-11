@@ -1,0 +1,22 @@
+// TEMPORARY capture harness for the feature tour video. Never committed.
+import { EXAMPLE_CAREER_MAP } from "@aitutor/shared";
+import { CareerMapResult } from "@/components/career-map/career-map-result";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
+
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  await ensureLiveTitleCounts();
+  return (
+    <CareerMapResult
+      mapId="example"
+      token="example-map-token"
+      map={EXAMPLE_CAREER_MAP}
+      source="paste"
+      hasEmail={true}
+      signedIn={false}
+      viewer="owner"
+      shareUrl="https://www.myaiskilltutor.com/map/example"
+    />
+  );
+}

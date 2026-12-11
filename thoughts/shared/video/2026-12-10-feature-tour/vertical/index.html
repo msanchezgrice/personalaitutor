@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face{font-family:"TourOutfit";src:url("assets/fonts/outfit-latin-700-normal.woff2") format("woff2");font-weight:700}
+      @font-face{font-family:"TourOutfit";src:url("assets/fonts/outfit-latin-600-normal.woff2") format("woff2");font-weight:600}
+      @font-face{font-family:"TourInter";src:url("assets/fonts/inter-latin-500-normal.woff2") format("woff2");font-weight:500}
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #fbfbf8; }
+      #root { position: relative; width: 1080px; height: 1920px; background: #fbfbf8; }
+      #lock { position: absolute; left: 0; right: 0; top: 320px; display: flex; justify-content: center; align-items: center; gap: 24px; }
+      #lock img { width: 104px; height: 104px; }
+      #lock div { font: 700 64px/1 "TourOutfit", sans-serif; letter-spacing: -0.02em; color: #14201b; }
+      #film { position: absolute; left: 0; top: 540px; width: 1080px; height: 676px; }
+      #cta { position: absolute; left: 140px; top: 1330px; width: 800px; height: 112px; border-radius: 18px; background: #047857; color: #fff;
+        font: 600 48px/112px "TourOutfit", sans-serif; text-align: center; }
+      #url { position: absolute; left: 0; right: 0; top: 1474px; text-align: center; font: 500 44px "TourInter", sans-serif; color: #44524b; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="31.4" data-width="1080" data-height="1920">
+      <div id="lock" class="clip" data-start="0" data-duration="31.4" data-track-index="1"><img src="assets/logo-mark.svg" alt=""><div>My AI Skill Tutor</div></div>
+      <video id="film" class="clip" src="assets/vcut.mp4" data-start="0" data-duration="31.4" data-track-index="2" muted playsinline></video>
+      <div id="cta" class="clip" data-start="0" data-duration="31.4" data-track-index="3">Get your free Career Map</div>
+      <div id="url" class="clip" data-start="0" data-duration="31.4" data-track-index="4">myaiskilltutor.com/map</div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#lock img", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.6)" }, 0.1);
+      tl.fromTo("#cta", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.4);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,136 @@
+<template>
+  <style>
+@font-face{font-family:"TourOutfit";src:url("assets/fonts/outfit-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"TourOutfit";src:url("assets/fonts/outfit-latin-600-normal.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"TourOutfit";src:url("assets/fonts/outfit-latin-700-normal.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"TourInter";src:url("assets/fonts/inter-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"TourInter";src:url("assets/fonts/inter-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"TourInter";src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2");font-weight:600}
+
+#connector{position:absolute;inset:0;background:#fbfbf8;overflow:hidden;font-family:"TourInter",sans-serif;color:#14201b}
+#connector .win{position:absolute;left:192px;top:28px;width:1536px;height:908px;border-radius:18px;background:#fff;
+  box-shadow:0 0 0 1px #e3e7e2,0 28px 70px rgba(20,32,27,.13);overflow:hidden}
+#connector .bar{position:absolute;left:0;top:0;width:1536px;height:44px;display:flex;align-items:center;gap:16px;padding:0 20px;
+  border-bottom:1px solid #e3e7e2;background:#f4f6f3;box-sizing:border-box}
+#connector .lights{display:flex;gap:8px}
+#connector .lights i{display:block;width:12px;height:12px;border-radius:50%;background:#d5dadf}
+#connector .url{width:620px;height:30px;border-radius:8px;background:#fff;border:1px solid #e3e7e2;box-sizing:border-box;
+  font:500 17px/28px "TourInter",sans-serif;color:#44524b;padding:0 14px;white-space:nowrap;overflow:hidden}
+#connector .tag{margin-left:auto;font:500 17px "TourInter",sans-serif;color:#44524b;white-space:nowrap}
+#connector .vp{position:absolute;left:0;top:44px;width:1536px;height:864px;overflow:hidden;background:#fff}
+#connector .cam{position:absolute;left:0;top:0;width:1536px;height:864px;transform-origin:0 0}
+#connector .shot{position:absolute;left:0;top:0;width:1536px;height:864px;opacity:0}
+#connector .shot.on{opacity:1}
+#connector .hl{position:absolute;border:3px solid #047857;border-radius:12px;background:rgba(16,185,129,.07);opacity:0;box-sizing:border-box}
+#connector .cur{position:absolute;left:0;top:0;width:46px;height:60px;transform-origin:4px 4px;z-index:20}
+#connector .ring{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:3px solid #047857;opacity:0;z-index:19}
+#connector .caps{position:absolute;left:192px;top:960px;width:1536px;height:90px}
+#connector .cap{position:absolute;left:0;top:8px;font:600 50px/1.1 "TourOutfit",sans-serif;letter-spacing:-0.01em;color:#14201b;
+  white-space:nowrap;clip-path:inset(0 100% 0 0)}
+#connector .cap b{color:#047857;font-weight:600}
+
+#connector .chat{position:absolute;left:192px;top:28px;width:1536px;height:908px;border-radius:18px;background:#fff;overflow:hidden;
+  box-shadow:0 0 0 1px #e3e7e2,0 28px 70px rgba(20,32,27,.16);z-index:5}
+#connector .cbody{position:absolute;left:0;top:44px;width:1536px;height:864px;background:#fff}
+#connector .crop{position:relative;margin:34px 0 0 88px;width:1360px}
+#connector .crop img{display:block;width:1360px}
+</style>
+  <div id="connector" data-composition-id="connector" data-width="1920" data-height="1080">
+
+  <div id="connector-win" class="win">
+    <div class="bar"><div class="lights"><i></i><i></i><i></i></div>
+      <div id="connector-url" class="url">myaiskilltutor.com/mcp</div><div id="connector-tag" class="tag">Live capture</div></div>
+    <div class="vp">
+      <div id="connector-cam" class="cam" data-layout-allow-overflow style="height:864.0px"><img id="connector-mcp" class="shot on" src="assets/shots/mcp_add.jpg" style="top:0.0px" alt=""><div id="connector-hClaude" class="hl" style="left:345.6px;top:83.2px;width:855.5px;height:89.6px"></div><div id="connector-hGpt" class="hl" style="left:345.6px;top:202.7px;width:855.5px;height:59.7px"></div></div>
+      <div id="connector-ring" class="ring"></div>
+      <div id="connector-cur" class="cur" style="opacity:0"><svg viewBox="0 0 23 30" width="46" height="60"><path d="M2 2 L2 24 L8 18.5 L12 27.5 L15.6 26 L11.7 17 L19.5 17 Z" fill="#14201b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
+  <div id="connector-chat" class="chat" data-layout-allow-overflow>
+    <div class="bar"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="url">chatgpt.com</div><div class="tag">Real ChatGPT session with the free connector</div></div>
+    <div class="cbody">
+      <div class="crop"><img id="connector-a" src="assets/shots/chatgpt_a.jpg" alt=""></div>
+      <div class="crop"><img id="connector-b" src="assets/shots/chatgpt_b.jpg" alt=""></div>
+      <div id="connector-hSrc" class="hl" style="left:94px;top:636px;width:880px;height:60px"></div>
+    </div>
+  </div><div class="caps"><div id="connector-c1" class="cap">Works inside Claude and ChatGPT.</div><div id="connector-c2" class="cap">The free connector: Job Titles Employers Post.</div></div>
+  </div>
+  <script>
+  (function () {
+  const P = "connector";
+
+const K = 1536 / 1440;
+const q = (s) => document.getElementById(P + "-" + s);
+const tl = gsap.timeline({ paused: true });
+let C = { scale: 1, x: 0, y: 0 };
+let CUR = null;
+function camState(s, cx, cy, h) {
+  h = h || 810;
+  let x = 768 - s * K * cx, y = 432 - s * K * cy;
+  x = Math.min(0, Math.max(1536 - s * 1536, x));
+  y = Math.min(0, Math.max(864 - s * K * h, y));
+  return { scale: s, x: x, y: y };
+}
+function pt(c, cx, cy) { return { x: c.x + c.scale * K * cx, y: c.y + c.scale * K * cy }; }
+function camSet(s, cx, cy, h) { C = camState(s, cx, cy, h); tl.set(q("cam"), C, 0); }
+function camTo(t, s, cx, cy, d, h) {
+  const c = camState(s, cx, cy, h);
+  tl.to(q("cam"), { scale: c.scale, x: c.x, y: c.y, duration: d || 0.55, ease: "power3.inOut" }, t);
+  if (CUR) { const p = pt(c, CUR[0], CUR[1]); tl.to(q("cur"), { x: p.x, y: p.y, duration: d || 0.55, ease: "power3.inOut" }, t); }
+  C = c;
+}
+function curIn(t, fromX, fromY) { tl.set(q("cur"), { x: fromX, y: fromY, opacity: 1 }, t); }
+function curTo(t, cx, cy, d) {
+  CUR = [cx, cy];
+  const p = pt(C, cx, cy);
+  tl.to(q("cur"), { x: p.x, y: p.y, duration: d || 0.5, ease: "power2.inOut" }, t);
+}
+function click(t) {
+  const p = pt(C, CUR[0], CUR[1]);
+  tl.to(q("cur"), { scale: 0.86, duration: 0.07, ease: "power1.out" }, t)
+    .to(q("cur"), { scale: 1, duration: 0.12, ease: "power1.out" }, t + 0.07)
+    .fromTo(q("ring"), { x: p.x, y: p.y, scale: 0.4, opacity: 0.9 }, { x: p.x, y: p.y, scale: 1.5, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, t);
+}
+function show(t, id) { tl.set(q(id), { opacity: 1 }, t); }
+function hide(t, id) { tl.set(q(id), { opacity: 0 }, t); }
+function cap(t0, t1, id) {
+  tl.fromTo(q(id), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power2.out" }, t0)
+    .to(q(id), { opacity: 0, duration: 0.2, ease: "power1.in" }, t1 - 0.2);
+}
+function hl(t, id, t1) {
+  tl.fromTo(q(id), { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, t);
+  if (t1) tl.to(q(id), { opacity: 0, duration: 0.2 }, t1);
+}
+function winIn(kind, t) {
+  t = t || 0;
+  const w = q("win");
+  if (kind === "up") tl.fromTo(w, { y: 1100 }, { y: 0, duration: 0.65, ease: "power3.out" }, t);
+  else if (kind === "right") tl.fromTo(w, { x: 1950 }, { x: 0, duration: 0.6, ease: "power3.out" }, t);
+  else if (kind === "zoom") tl.fromTo(w, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "power2.out" }, t);
+  else tl.set(w, { x: 0, y: 0 }, t);
+}
+function winOut(kind, t) {
+  const w = q("win");
+  if (kind === "left") tl.to(w, { x: -1950, duration: 0.5, ease: "power3.in" }, t);
+  else if (kind === "up") tl.to(w, { y: -1100, duration: 0.5, ease: "power3.in" }, t);
+  else if (kind === "zoom") tl.to(w, { scale: 1.12, opacity: 0, duration: 0.4, ease: "power2.in" }, t);
+}
+
+
+winIn("zoom", 0);
+camSet(1, 720, 405);
+camTo(0.5, 1.45, 720, 150, 0.6);
+hl(1.2, "hClaude", 3.6); hl(1.9, "hGpt", 3.6);
+cap(0.5, 3.9, "c1");
+tl.fromTo(q("chat"), { x: 1950 }, { x: 0, duration: 0.6, ease: "power3.inOut" }, 3.7);
+tl.set(q("win"), { opacity: 0 }, 4.32);
+tl.fromTo(q("a"), { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.9, ease: "power1.inOut" }, 4.05);
+tl.fromTo(q("b"), { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "power1.inOut" }, 5.3);
+hl(6.3, "hSrc");
+cap(4.1, 8.95, "c2");
+
+  window.__timelines["connector"] = tl;
+  })();
+  </script>
+</template>

@@ -1,0 +1,67 @@
+[
+ {
+  "id": "hook",
+  "start": 0,
+  "duration": 5.0
+ },
+ {
+  "id": "map",
+  "start": 5.0,
+  "duration": 19.0
+ },
+ {
+  "id": "catalog",
+  "start": 24.0,
+  "duration": 11.0
+ },
+ {
+  "id": "connector",
+  "start": 35.0,
+  "duration": 9.0
+ },
+ {
+  "id": "offer",
+  "start": 44.0,
+  "duration": 6.0
+ },
+ {
+  "id": "site",
+  "start": 50.0,
+  "duration": 8.0
+ },
+ {
+  "id": "tool",
+  "start": 58.0,
+  "duration": 4.5
+ },
+ {
+  "id": "cover",
+  "start": 62.5,
+  "duration": 4.0
+ },
+ {
+  "id": "badge",
+  "start": 66.5,
+  "duration": 4.0
+ },
+ {
+  "id": "voice",
+  "start": 70.5,
+  "duration": 7.0
+ },
+ {
+  "id": "learn",
+  "start": 77.5,
+  "duration": 6.5
+ },
+ {
+  "id": "secret",
+  "start": 84.0,
+  "duration": 7.5
+ },
+ {
+  "id": "close",
+  "start": 91.5,
+  "duration": 5.5
+ }
+]

@@ -1,0 +1,213 @@
+// TEMPORARY capture harness for the feature tour video (never committed).
+// Renders the real signed-in components with the site's own fictional example (Maya Ortiz).
+import { notFound } from "next/navigation";
+import { CAREER_PATHS, COURSE_LEVELS, getCurriculumModuleById } from "@aitutor/shared";
+import { DashboardShell } from "@/components/dashboard-runtime-shell";
+import { CourseModuleLesson, CourseOverview } from "@/components/dashboard/route-course";
+import { buildCourseView } from "@/lib/course-model";
+import { WebsiteBuilder } from "@/components/proof/website-builder";
+import { ModelLab } from "@/components/proof/model-lab";
+import { BuildLogStudio } from "@/components/proof/build-log-studio";
+import { exampleProofSiteData } from "@/components/proof/example-profile";
+import { normalizeProofWebsiteConfig } from "@/lib/proof/website-config";
+import { getModelLabConfig } from "@/lib/model-lab/config";
+import type { ModelLabRunView } from "@/lib/model-lab/types";
+import { ProofSitePage } from "@/components/proof/site-page";
+import { VoiceModelTry } from "@/components/proof/voice-model-try";
+import vstyles from "@/components/proof/voice-model.module.css";
+import { modelDisplayLabel } from "@/lib/model-display";
+import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
+import { exampleFooterFor } from "@/components/proof/example-profile";
+
+export const dynamic = "force-dynamic";
+
+const USER = {
+  name: "Maya Ortiz",
+  headline: "Marketing Manager",
+  avatarUrl: null,
+  publicProfileUrl: "/u/maya-ortiz",
+  levelLabel: "Level 2",
+  levelSubtitle: "Your field, with AI",
+  levelProgressPct: 40,
+  levelProgressText: "2 of 5 modules done",
+  levelSource: "course" as const,
+};
+
+function Shell({ tab, title, subtitle, children }: { tab: string; title: string; subtitle: string; children: React.ReactNode }) {
+  return (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    <DashboardShell activeTab={tab as any} headerTitle={title} headerSubtitle={subtitle} initialUser={USER}>
+      <div className="rm" style={{ minHeight: 0, background: "transparent" }}>{children}</div>
+    </DashboardShell>
+  );
+}
+
+const NOW = "2026-12-09T15:00:00.000Z";
+
+function labRun(): ModelLabRunView {
+  const cfg = getModelLabConfig();
+  return {
+    id: "run-example",
+    voiceModelId: "vm-example",
+    status: "ready",
+    baseModel: cfg.baseModel,
+    loraRank: cfg.loraRank,
+    learningRate: cfg.learningRate,
+    maxSteps: cfg.maxSteps,
+    steps: cfg.maxSteps,
+    exampleCount: 23,
+    systemPrompt: null,
+    trainingPairs: [],
+    holdout: null,
+    losses: [2.41, 2.02, 1.71, 1.49, 1.33, 1.24, 1.18, 1.14].slice(0, cfg.maxSteps),
+    tokensTrained: 18400,
+    estCostUsd: null,
+    eval: {
+      task: "Write the launch announcement email subject line for Season 4.",
+      real: "",
+      base: "Exciting update coming soon!",
+      tuned: "Squad up. Season 4 drops Friday.",
+    },
+    errorCode: null,
+    errorMessage: null,
+    startedAt: NOW,
+    finishedAt: NOW,
+    createdAt: NOW,
+    updatedAt: NOW,
+    publicAt: null,
+    publicShowEval: false,
+    hasCheckpoint: true,
+  } as unknown as ModelLabRunView;
+}
+
+export default async function Page({ params, searchParams }: { params: Promise<{ scene: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { scene } = await params;
+  const q = await searchParams;
+  if (scene === "course") {
+    const course = buildCourseView("marketing-seo", {
+      completedTutorTitles: [],
+      startedModuleIds: [],
+      proof: { site: false, model: false, log: false },
+      lab: null,
+    });
+    return (
+      <Shell tab="course" title="Course" subtitle="Four levels, from the foundations to a model you train yourself.">
+        <CourseOverview course={course} trackOptions={CAREER_PATHS.map((p) => ({ id: p.id, name: p.name }))} suggestion={null} />
+      </Shell>
+    );
+  }
+  if (scene === "lesson") {
+    const ref = getCurriculumModuleById(q.id || "mkt-content-briefs-voice");
+    if (!ref) notFound();
+    const level = COURSE_LEVELS.find((entry) => entry.id === ref.level);
+    const levelLabel = level ? `Level ${level.number}: ${level.title}` : "Course";
+    return (
+      <Shell tab="course" title="Course" subtitle={levelLabel}>
+        <CourseModuleLesson module={ref.module} levelLabel={levelLabel} status="started" trackNote={null} nextHref={null} />
+      </Shell>
+    );
+  }
+  if (scene === "site") {
+    const pageData = exampleProofSiteData();
+    const config = normalizeProofWebsiteConfig({
+      theme: "warm-editorial",
+      style: q.style || "plain",
+      accent: q.accent || "green",
+      heroHeadline: "I plan game launches, write the emails players open and run the paid campaigns.",
+      targetTitle: "Marketing Manager",
+      sections: { tool: false, sandbox: false, badges: false, translations: false },
+    });
+    return (
+      <Shell tab="proof" title="Proof Studio" subtitle="Your website, live mini-apps, proof tools and badges, in one place.">
+        <div style={{ maxWidth: 1320, margin: "0 auto", padding: "24px clamp(12px, 3vw, 40px) 48px" }}>
+          <WebsiteBuilder
+            initialConfig={config}
+            saved={true}
+            pageData={pageData}
+            publicPath="/u/maya-ortiz"
+            publicDomainUrl="https://maya-ortiz.myaiskilltutor.app"
+            pageLive={false}
+            imageUrlPrefix={null}
+            imagesEnabled={true}
+          />
+        </div>
+      </Shell>
+    );
+  }
+  if (scene === "lab") {
+    const cfg = getModelLabConfig();
+    return (
+      <Shell tab="proof" title="Model lab" subtitle="Proof Studio · fine-tune a model on your own writing">
+        <ModelLab
+          enabled={true}
+          voiceModels={[{ id: "vm-example", name: "maya-voice-v1", sampleCount: 24, sampleType: "launch emails", sensitive: [] }]}
+          initialRuns={[labRun()]}
+          initialRunsLeft={cfg.runsPerMonth - 1}
+          plan={{ baseModel: cfg.baseModel, loraRank: cfg.loraRank, learningRate: cfg.learningRate, maxSteps: cfg.maxSteps, runsPerMonth: cfg.runsPerMonth }}
+          publicPage={null}
+        />
+      </Shell>
+    );
+  }
+  if (scene === "log") {
+    const posts = [
+      {
+        id: "p3", learnerProfileId: "x", slug: "launch-checklist-agent-workflow", title: "I turned our launch checklist into one agent workflow",
+        summary: "One brief in, store copy and three email drafts out, with my review before anything is sent.",
+        bodyMarkdown: "## What I built\n\nOne launch brief goes in. Store copy, patch notes and three email drafts come out for me to review.\n\n## The setup\n\nAn n8n flow with an approval step before anything is sent.\n\n## What broke\n\nThe first version skipped the review step when the brief was short. I made the step required.",
+        status: "draft", publishedAt: null, createdAt: NOW, updatedAt: NOW, path: "/u/maya-ortiz/log/launch-checklist-agent-workflow",
+      },
+      {
+        id: "p2", learnerProfileId: "x", slug: "24-emails-later", title: "24 emails later, the model stopped saying “exciting”",
+        summary: "What changed when I gave the model my own launch emails.", bodyMarkdown: "Notes.", status: "draft", publishedAt: null,
+        createdAt: NOW, updatedAt: NOW, path: "/u/maya-ortiz/log/24-emails-later",
+      },
+    ];
+    return (
+      <Shell tab="proof" title="Build log" subtitle="Proof Studio · short posts about what you built">
+        <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px clamp(16px, 3vw, 32px) 48px" }}>
+          <BuildLogStudio
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            initialPosts={posts as any}
+            profile={{ handle: "maya-ortiz", name: "Maya Ortiz", published: false }}
+            suggestion={null}
+            siteUrl="https://www.myaiskilltutor.com"
+            initialView={q.edit ? { kind: "edit", id: "p3" } : { kind: "list" }}
+          />
+        </div>
+      </Shell>
+    );
+  }
+  if (scene === "public") {
+    const data = exampleProofSiteData();
+    // Same markup as ProfileVoiceModelSection's VoiceModelBlock, with the site's illustrative Maya example.
+    const voice = (
+      <section className={`rm-band ${vstyles.section}`} aria-labelledby="voice-model-heading" data-testid="profile-voice-model">
+        <div className={`rm-container rm-container--narrow ${vstyles.inner}`}>
+          <h2 id="voice-model-heading" className={vstyles.title}>Try my model</h2>
+          <div className={`${vstyles.model} rm-stack`} style={{ gap: 24 }}>
+            <p className={vstyles.introText}>maya-voice-v1 writes launch emails the way I do. Give it a task and compare it with the untuned model.</p>
+            <div className={vstyles.layout}>
+              <VoiceModelTry handle="maya-ortiz" slug="maya-voice-v1" modelName="maya-voice-v1"
+                demoPrompt="Write a subject line for the Season 4 launch email."
+                demoBaseOutput="Exciting update coming soon!"
+                demoTunedOutput="Squad up. Season 4 drops Friday." />
+              <div className={vstyles.cardWrap}>
+                <dl className={vstyles.cardList} aria-label="Model card for maya-voice-v1 by Maya Ortiz">
+                  <div className={vstyles.cardRow}><dt className={vstyles.cardTerm}>Base model</dt><dd className={vstyles.cardValue}>{modelDisplayLabel("gpt-4.1-mini")}</dd></div>
+                  <div className={vstyles.cardRow}><dt className={vstyles.cardTerm}>How it was tuned</dt><dd className={vstyles.cardValue}>{VOICE_MODEL_METHOD_LABEL}</dd></div>
+                  <div className={vstyles.cardRow}><dt className={vstyles.cardTerm}>Samples</dt><dd className={vstyles.cardValue}>24 launch emails</dd></div>
+                </dl>
+                <p className={vstyles.cardNote}>Not fine-tuned: each run gives the base model a profile of how I write and examples of my writing. Visitors never see the samples.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+    return (
+      <ProofSitePage data={data} variant="example" style={(q.style as never) || "studio"} accent={(q.accent as never) || "violet"} fontClassName="" footerNote={exampleFooterFor(data.name)} voiceSection={voice} />
+    );
+  }
+  notFound();
+}
