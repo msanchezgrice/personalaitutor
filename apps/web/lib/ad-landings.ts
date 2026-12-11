@@ -104,7 +104,7 @@ const CAREER_MAP_BULLETS = [
 ] as const;
 
 const CAREER_MAP_SUBHEAD =
-  "Paste your résumé. In under a minute you get 4 job titles employers post for what you actually did, with dated US posting counts and ready-made LinkedIn, Indeed and Google searches.";
+  "Paste your résumé. You get 4 job titles employers post for what you actually did, with dated US posting counts and ready-made LinkedIn, Indeed and Google searches.";
 
 const BOTH_FORMATS = ["feed", "story"] as const;
 

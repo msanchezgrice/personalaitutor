@@ -116,7 +116,7 @@ export type CareerMapProgressStep = { afterSeconds: number; label: string };
 
 export const CAREER_MAP_PROGRESS_STEPS: ReadonlyArray<CareerMapProgressStep> = [
   { afterSeconds: 0, label: "Reading what you did, line by line…" },
-  { afterSeconds: 4, label: "Mapping AI-era titles…" },
+  { afterSeconds: 4, label: "Matching posted job titles…" },
   { afterSeconds: 10, label: "Drafting your proof plan…" },
 ];
 
@@ -141,7 +141,7 @@ export function careerMapProgressStepStates(
 
 export const CAREER_MAP_PROGRESS_STAGES: ReadonlyArray<{ afterSeconds: number; message: string }> = [
   { afterSeconds: 0, message: "Reading what you did, line by line…" },
-  { afterSeconds: 4, message: `Mapping ${CAREER_MAP_ROLE_COUNT} posted job titles…` },
+  { afterSeconds: 4, message: `Checking ${CAREER_MAP_ROLE_COUNT} job families…` },
   { afterSeconds: 10, message: "Drafting your proof plan…" },
   { afterSeconds: 18, message: "Checking every translation against your own words…" },
   { afterSeconds: 30, message: "Still working. A translation that did not match your text gets redone, which adds time." },
@@ -317,7 +317,7 @@ export function describeCareerMapError(input: ApiErrorInput): CareerMapErrorCopy
       return {
         code,
         title: "We could not find that map",
-        message: "The link may be incomplete. You can draw a new map in 10 to 30 seconds.",
+        message: "The link may be incomplete. You can draw a new map for free.",
         action: "start-over",
         actionLabel: "Draw a new map",
       };

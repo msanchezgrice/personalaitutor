@@ -39,7 +39,7 @@ const STEPS: Record<"career_map" | "offer" | "connector", Array<{ title: string;
 
 const FAQS: Record<"career_map" | "offer" | "connector", Array<{ question: string; answer: string }>> = {
   career_map: [
-    { question: "Is the Career Map really free?", answer: "Yes. No account and no card. Paste your résumé and you get your map in about 10 to 30 seconds." },
+    { question: "Is the Career Map really free?", answer: "Yes. No account and no card. Paste your résumé and your map is drawn while you wait." },
     {
       question: "Where do the counts come from?",
       answer: `${COUNT_METHOD_LINE} Each count carries the date it was checked. It counts postings that used the title, nothing more.`,

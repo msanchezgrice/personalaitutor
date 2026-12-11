@@ -93,7 +93,7 @@ describe("career map progress copy", () => {
   test("messages advance with elapsed time and never show a percentage", () => {
     expect(careerMapProgressMessage(0)).toBe(CAREER_MAP_PROGRESS_STAGES[0].message);
     // One number, read from the catalog (live offerable role families).
-    expect(careerMapProgressMessage(6)).toContain(`${CAREER_MAP_TITLES.length} posted job titles`);
+    expect(careerMapProgressMessage(6)).toContain(`Checking ${CAREER_MAP_TITLES.length} job families`);
     expect(careerMapProgressMessage(12)).toContain("proof plan");
     expect(careerMapProgressMessage(20)).toContain("your own words");
     expect(careerMapProgressMessage(500)).toBe(CAREER_MAP_PROGRESS_STAGES[CAREER_MAP_PROGRESS_STAGES.length - 1].message);
@@ -105,7 +105,7 @@ describe("career map progress copy", () => {
   test("three-step progress narrative transitions cleanly through the wait", () => {
     expect(CAREER_MAP_PROGRESS_STEPS.map((s) => s.label)).toEqual([
       "Reading what you did, line by line…",
-      "Mapping AI-era titles…",
+      "Matching posted job titles…",
       "Drafting your proof plan…",
     ]);
     expect(careerMapProgressStepStates(2).map((s) => s.state)).toEqual(["active", "pending", "pending"]);

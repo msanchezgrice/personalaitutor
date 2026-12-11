@@ -208,6 +208,27 @@ export function isOfferable(family: CareerRoleFamily): boolean {
   return displayHeadline(family) !== null;
 }
 
+export type CareerCatalogTotals = {
+  /** Offerable job families (each headed by one posted title). */
+  families: number;
+  /** Distinct posted titles across those families that meet the posted-as floor. */
+  postedTitles: number;
+  /** Fields those families are grouped into. */
+  fields: number;
+};
+
+/**
+ * The catalog's totals as they stand now (snapshot plus any fresher counts
+ * loaded with applyTitleCountOverlay). Call it when the page renders: copy
+ * must name each number for what it counts (families, posted titles, fields).
+ */
+export function careerCatalogTotals(families: readonly CareerRoleFamily[] = CAREER_ROLE_FAMILIES): CareerCatalogTotals {
+  const offerable = families.filter(isOfferable);
+  const titles = new Set<string>();
+  for (const family of offerable) for (const { title } of postedTitles(family)) titles.add(countKey(title));
+  return { families: offerable.length, postedTitles: titles.size, fields: new Set(offerable.map((family) => family.field)).size };
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 /** "2026-12-10" -> "Dec 10, 2026" (the date format every count label uses). */

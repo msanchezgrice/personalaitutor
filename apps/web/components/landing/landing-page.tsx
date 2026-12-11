@@ -2,7 +2,7 @@ import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { TranslationList } from "@/components/remap/translation-list";
 import { HeroForm } from "./hero-form";
-import { landingCatalogStat } from "./landing-catalog-stat";
+import { landingCatalogFacts, landingCatalogStat } from "./landing-catalog-stat";
 import { HeroNetworkMap } from "./hero-network-map";
 import { PricingPlans } from "./pricing-plans";
 import {
@@ -45,6 +45,7 @@ function ExampleChip() {
 export function LandingPage({ signedIn }: LandingPageProps) {
   // The catalog line is computed from the job-title catalog on every render.
   const stats = [LANDING_STATS[0], landingCatalogStat(), ...LANDING_STATS.slice(1)];
+  const catalogFamilies = String(landingCatalogFacts().families);
   return (
     <div className={`rm ${styles.page}`} data-testid="landing-page" data-landing="remap">
       <RemapSiteHeader signedIn={signedIn} />
@@ -254,7 +255,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   <ul>
                     {group.items.map((item) => (
                       <li key={item.name} className="rm-p">
-                        <strong>{item.href ? <a href={item.href}>{item.name}</a> : item.name}</strong>: {item.body}
+                        <strong>{item.href ? <a href={item.href}>{item.name}</a> : item.name}</strong>: {item.body.replace("{families}", catalogFamilies)}
                       </li>
                     ))}
                   </ul>

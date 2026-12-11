@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { CAREER_MAP_FIELD_COUNT, CAREER_MAP_ROLE_COUNT } from "@aitutor/shared";
+import { careerCatalogTotals } from "@aitutor/shared";
 import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { adLandingMapPlaceholder, getAdLandingById } from "@/lib/ad-landings";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const TITLE = `Map your career: find your new job title for the AI era | ${BRAND_NAME}`;
 const DESCRIPTION =
-  "Paste your résumé, upload it, or describe your last job. We map what you did to 4 AI-era roles with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.";
+  "Paste your résumé, upload it, or describe your last job. We match what you did to 4 job titles employers post, with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -36,13 +36,14 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
   const startWithUpload = first(params.upload) === "1";
   const fromModelLab = isModelLabFrom(from);
   const signedIn = Boolean(seed?.userId);
+  const totals = careerCatalogTotals();
 
   const appLd = buildWebApplicationLd({
     name: `${BRAND_NAME} Career Map`,
     description: DESCRIPTION,
     path: "/map",
     featureList: [
-      "Resume and experience mapping to 4 AI-era job titles",
+      "Résumé and experience matching to 4 job titles employers post",
       "Quoted résumé lines on every role card and suggested LinkedIn and Indeed search strings",
       "Skill gaps, live interactive proof tool plan, and shareable career map link",
     ],
@@ -65,7 +66,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
               What did you do before?
             </h1>
             <p className={`rm-lede ${styles.inputLede}`}>
-              We map what you actually did to 4 AI-era roles with quoted lines and job search strings.
+              We match what you actually did to 4 job titles employers post, with quoted lines and job search strings.
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
@@ -93,8 +94,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   1
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>4 matched AI-era roles</span>
-                  One strongest match from {CAREER_MAP_ROLE_COUNT} job titles employers post, across {CAREER_MAP_FIELD_COUNT} fields, and three alternate paths, each with LinkedIn and Indeed searches for the exact title.
+                  <span className={styles.stepTitle}>4 matched job titles</span>
+                  One strongest match and three alternates, chosen from {totals.families} job families ({totals.postedTitles} posted job titles) across {totals.fields} fields, each with LinkedIn and Indeed searches for the exact title.
                 </span>
               </li>
               <li className={styles.step}>

@@ -22,14 +22,14 @@
     {
       "id": "career-map",
       "name": "Career Map",
-      "description": "Free, no account. Turns a pasted or uploaded résumé (PDF, DOCX or TXT), or a description of a past job, into a new AI-era job title, two alternates, skill translations each tied to a résumé line, the gaps and a three-piece proof plan. A starting hypothesis, not a hiring prediction. Results are private links at /map/{token}.",
+      "description": "Free, no account. Turns a pasted or uploaded résumé (PDF, DOCX or TXT), or a description of a past job, into four job titles US employers post (a best fit and three alternates), skill translations each tied to a résumé line, the gaps and a three-piece proof plan. A starting hypothesis, not a hiring prediction. Results are private links at /map/{token}.",
       "url": "https://www.myaiskilltutor.com/map",
       "requires_user_confirmation": true
     },
     {
       "id": "remapped",
       "name": "Weekly career routes",
-      "description": "Public library of career routes, one new route every Monday. Each route shows an old job, the AI-era title it maps to, skill translations, gaps, a first project and what stays hard.",
+      "description": "Public library of career routes, one new route every Monday. Each route shows an old job, the posted job title it maps to, skill translations, gaps, a first project and what stays hard.",
       "url": "https://www.myaiskilltutor.com/remapped"
     },
     {

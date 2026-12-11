@@ -642,7 +642,7 @@ export function CareerMapGeneratingState() {
     <StatusShell testId="career-map-generating">
       <p className={styles.kicker}>Career map</p>
       <h1 className={`rm-h1 ${styles.inputH1}`}>Your map is still being drawn</h1>
-      <p className={styles.lede}>It usually takes 10 to 30 seconds. This page will show the map as soon as it is ready.</p>
+      <p className={styles.lede}>This page will show the map as soon as it is ready.</p>
       <div className={styles.progressTrack} aria-hidden="true">
         <span className={styles.progressDot} />
         <span className={styles.progressLine} />
@@ -674,7 +674,7 @@ export function CareerMapNotFoundState() {
     <StatusShell testId="career-map-not-found">
       <p className={styles.kicker}>Career map</p>
       <h1 className={`rm-h1 ${styles.inputH1}`}>We couldn&apos;t find that map</h1>
-      <p className={styles.lede}>The link may be incomplete. You can draw a new map in 10 to 30 seconds.</p>
+      <p className={styles.lede}>The link may be incomplete. You can draw a new map for free.</p>
       <div className={styles.statusActions}>
         <a href="/map" className="rm-btn rm-btn--primary">
           Draw a new map

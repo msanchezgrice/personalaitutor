@@ -53,7 +53,7 @@ describe("/map input", () => {
     const element = await Page({ searchParams: Promise.resolve({ from: "home", upload: "1" }) });
     const html = renderToStaticMarkup(createElement(() => element));
     expect(html).toContain("What did you do before?");
-    expect(html).toContain("4 matched AI-era roles");
+    expect(html).toContain("4 matched job titles");
     expect(html).toContain('href="/u/demo"');
     expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
     expect(html).toMatch(/id="career-map-mode-upload"[^>]*checked/);

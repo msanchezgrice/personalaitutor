@@ -525,10 +525,10 @@ describe("career map status states", () => {
   test("generating state explains the wait and shows staged steps while refreshing", () => {
     const html = renderToStaticMarkup(createElement(CareerMapGeneratingState));
     expect(html).toContain("Your map is still being drawn");
-    expect(html).toContain("10 to 30 seconds");
+    expect(html).not.toContain("10 to 30 seconds");
     expect(html).toContain("checks again every few seconds");
     expect(html).toContain("Reading what you did, line by line…");
-    expect(html).toContain("Mapping AI-era titles…");
+    expect(html).toContain("Matching posted job titles…");
     expect(html).toContain("Drafting your proof plan…");
   });
 

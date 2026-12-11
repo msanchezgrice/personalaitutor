@@ -13,9 +13,9 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals f
 ## Key Routes
 
 - `/` — landing page: how the career map works, Proof Studio, pricing ($99 one-time 90-Day Career Switch, optional $49.99/month with a 7-day free trial), FAQ.
-- `/map` — free career map, no account. Three ways in: paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Generation takes about 10 to 30 seconds.
+- `/map` — free career map, no account. Three ways in: paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job.
 - `/map/{token}` — one person's career map result. A private link; disallowed in robots.txt. Do not share, index or republish it.
-- `/remapped` and `/remapped/{slug}` — public library of career routes (old job to AI-era title), one new route every Monday.
+- `/remapped` and `/remapped/{slug}` — public library of career routes (old job to a job title employers post), one new route every Monday.
 - `/u/{handle}` — public proof pages: new title, things built, verified badges, a "Try my model" voice model comparison, and build log posts (never the person's previous title or their map's translations).
 - `/u/{handle}/log/{slug}` and `/u/{handle}/projects/{slug}` — build log posts and project pages.
 - `/assessment/` — anonymous AI skills assessment; startable without an account.

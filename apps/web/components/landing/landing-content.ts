@@ -21,7 +21,7 @@ export const LANDING_HERO = {
   submitLabel: "Remap my résumé — free",
   uploadLabel: "Upload résumé (PDF or Word)",
   sampleLabel: "See a sample Career Map →",
-  note: "PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.",
+  note: "PDF or Word. No account needed to see your map.",
   trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
   mapCaption: "Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager, a posted title that lists marketing managers as a background.",
 } as const;
@@ -146,7 +146,7 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
     heading: "Free, no account",
     items: [
       { name: "Career Map", href: "/map", body: "4 job titles US employers post for your work, with the résumé lines behind each, dated posting counts and job searches." },
-      { name: "Job-title catalog (/roles)", href: "/roles", body: "137 job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
+      { name: "Job-title catalog (/roles)", href: "/roles", body: "{families} job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
       { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a common background." },
       {
         name: "Job title translator, job search builder and résumé updater (/tools)",
@@ -264,6 +264,6 @@ export const LANDING_GUIDES = {
 
 export const LANDING_FINAL = {
   heading: "Find your new title",
-  body: "Paste your résumé and see where your experience goes next. Takes 10 to 30 seconds and costs nothing.",
+  body: "Paste your résumé and see where your experience goes next. It costs nothing.",
   cta: "Remap my résumé — free",
 } as const;
