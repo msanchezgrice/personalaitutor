@@ -1,6 +1,12 @@
 import "server-only";
 
-import { CAREER_MAP_FIT_LABELS, describeCareerMapRole, describeCareerMapRoles, type CareerMap } from "@aitutor/shared";
+import {
+  CAREER_MAP_FIT_LABELS,
+  describeCareerMapRole,
+  describeCareerMapRoles,
+  resolveResendSender,
+  type CareerMap,
+} from "@aitutor/shared";
 import { claimCareerMapEmailSend, releaseCareerMapEmailSend } from "@/lib/career-map/store";
 import { BRAND_NAME } from "@/lib/site";
 
@@ -13,11 +19,6 @@ import { BRAND_NAME } from "@/lib/site";
  * breaking map saving.
  */
 
-function fromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${BRAND_NAME} <onboarding@resend.dev>`;
-}
 
 function escapeHtml(input: string) {
   return input
@@ -126,31 +127,55 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   return { subject, html, text };
 }
 
-async function sendResendEmail(input: { to: string; subject: string; html: string; text: string }): Promise<boolean> {
+/** Why an email did not go out: a missing setting or the provider's answer. Never contains the address. */
+export type CareerMapEmailOutcome = { sent: true; reason: null } | { sent: false; reason: string };
+
+async function sendResendEmail(input: { to: string; subject: string; html: string; text: string }): Promise<CareerMapEmailOutcome> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) return false;
+  if (!apiKey) return { sent: false, reason: "RESEND_API_KEY_MISSING" };
+  const sender = resolveResendSender();
+  if (!sender.ok) return { sent: false, reason: sender.errorCode };
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from: fromAddress(),
-      to: [input.to],
-      subject: input.subject,
-      html: input.html,
-      text: input.text,
-    }),
-  });
-
-  return res.ok;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from: sender.from,
+        to: [input.to],
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
+      }),
+    });
+    return res.ok ? { sent: true, reason: null } : { sent: false, reason: `RESEND_RESPONSE_${res.status}` };
+  } catch {
+    return { sent: false, reason: "RESEND_REQUEST_FAILED" };
+  }
 }
 
-export async function sendCareerMapEmail(input: { to: string; map: CareerMap; mapUrl: string }): Promise<boolean> {
+function logNotSent(kind: string, mapId: string | null | undefined, reason: string) {
+  console.warn(`[career-map-email] not_sent${kind ? ` kind=${kind}` : ""} map=${mapId ?? "unknown"} reason=${reason}`);
+}
+
+/** Sends the Career Map email and logs one structured line (map id and reason, no address) when it does not go out. */
+export async function sendCareerMapEmailWithReason(input: {
+  to: string;
+  map: CareerMap;
+  mapUrl: string;
+  mapId?: string | null;
+}): Promise<CareerMapEmailOutcome> {
   const { subject, html, text } = buildCareerMapEmail(input);
-  return sendResendEmail({ to: input.to, subject, html, text });
+  const outcome = await sendResendEmail({ to: input.to, subject, html, text });
+  if (!outcome.sent) logNotSent("", input.mapId, outcome.reason);
+  return outcome;
+}
+
+export async function sendCareerMapEmail(input: { to: string; map: CareerMap; mapUrl: string; mapId?: string | null }): Promise<boolean> {
+  return (await sendCareerMapEmailWithReason(input)).sent;
 }
 
 /**
@@ -163,13 +188,13 @@ export async function deliverCareerMapEmailOnce(input: {
   map: CareerMap;
   mapUrl: string;
   resendWindowMs?: number;
-}): Promise<{ claimed: boolean; emailed: boolean }> {
+}): Promise<{ claimed: boolean; emailed: boolean; reason: string | null }> {
   const claimed = await claimCareerMapEmailSend(input.id, input.resendWindowMs ?? 10 * 60 * 1000);
-  if (!claimed) return { claimed: false, emailed: false };
+  if (!claimed) return { claimed: false, emailed: false, reason: "ALREADY_CLAIMED" };
   try {
-    const emailed = await sendCareerMapEmail({ to: input.to, map: input.map, mapUrl: input.mapUrl });
-    if (!emailed) await releaseCareerMapEmailSend(input.id).catch(() => undefined);
-    return { claimed: true, emailed };
+    const outcome = await sendCareerMapEmailWithReason({ to: input.to, map: input.map, mapUrl: input.mapUrl, mapId: input.id });
+    if (!outcome.sent) await releaseCareerMapEmailSend(input.id).catch(() => undefined);
+    return { claimed: true, emailed: outcome.sent, reason: outcome.reason };
   } catch (error) {
     await releaseCareerMapEmailSend(input.id).catch(() => undefined);
     throw error;
@@ -196,5 +221,7 @@ export async function sendCareerMapFailedEmail(input: { to: string; mapPageUrl: 
     "Try adding a quick line about what you owned week-to-week and draw it again for free:",
     input.mapPageUrl,
   ].join("\n");
-  return sendResendEmail({ to: input.to, subject, html, text });
+  const outcome = await sendResendEmail({ to: input.to, subject, html, text });
+  if (!outcome.sent) logNotSent("failed_map", null, outcome.reason);
+  return outcome.sent;
 }

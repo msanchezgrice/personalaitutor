@@ -82,6 +82,8 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
     const intent = parsed.data.intent ?? "trial";
     const mapPath = `/map/${encodeURIComponent(captured.token)}`;
     let emailed = false;
+    // Why no email went out (missing setting, provider status, map not ready). Never the address.
+    let emailNotSentReason: string | null = null;
 
     if (captured.status === "completed" && captured.map) {
       const sentAt = existing.mapEmailSentAt ? Date.parse(existing.mapEmailSentAt) : Number.NaN;
@@ -100,15 +102,20 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
           });
           if (outcome.claimed) {
             emailed = outcome.emailed;
+            emailNotSentReason = outcome.emailed ? null : outcome.reason;
           } else {
             const refreshed = await findCareerMapByToken(captured.token).catch(() => null);
             emailed = Boolean(refreshed?.mapEmailSentAt && refreshed.email === captured.email);
           }
         } catch (error) {
           emailed = false;
+          emailNotSentReason = "SEND_THREW";
           console.warn("[career-map-email] send failed", error instanceof Error ? error.message : "unknown");
         }
       }
+    } else {
+      // Captured while the map was still being drawn: completion sends it (POST /api/career-map).
+      emailNotSentReason = captured.status === "failed" ? "MAP_FAILED" : "MAP_NOT_READY";
     }
 
     await captureServerPosthogEvent({
@@ -121,6 +128,7 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
         source: captured.source,
         intent,
         emailed,
+        ...(emailed ? {} : { email_not_sent_reason: emailNotSentReason }),
       },
     });
 

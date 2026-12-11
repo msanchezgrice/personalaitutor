@@ -232,6 +232,7 @@ describe("POST /api/career-map", () => {
 
   test("two-phase prepare + email capture during wait auto-sends email once generation completes", async () => {
     vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     const { openAiCalls, resendCalls } = mockFetch([EXAMPLE_CAREER_MAP]);
 
     const prepRes = await postMap({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", mode: "prepare" });
@@ -687,6 +688,7 @@ describe("POST /api/career-map/[token]/email", () => {
 
   test("sends the map through Resend once and does not resend within the window", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     vi.stubEnv("APP_BASE_URL", "https://www.myaiskilltutor.com");
     const { resendCalls } = mockFetch([]);
     const first = (await (await postEmail(token, "maya@example.com", ownerCookieHeader)).json()) as Json;
@@ -709,6 +711,7 @@ describe("POST /api/career-map/[token]/email", () => {
 
   test("C2 security: only the browser holding mast_cm_owner can save an email; share token alone gets 403", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     const { resendCalls } = mockFetch([]);
     const noCookie = await postEmail(token, "attacker@example.com", null);
     expect(noCookie.status).toBe(403);
@@ -739,6 +742,7 @@ describe("POST /api/career-map/[token]/email", () => {
 
   test("a Resend failure still counts as captured", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     mockFetch([], false);
     const json = (await (await postEmail(token, "maya@example.com", ownerCookieHeader)).json()) as Json;
     expect(json).toMatchObject({ ok: true, captured: true, emailed: false });
