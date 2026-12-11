@@ -117,9 +117,13 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 
 ## Round 1 test (not live)
 
-Preview page: `docs/ads/2026-12b-round1-test.html`. All campaigns are off. Cold audience, one ad set, three ads, all optimising for the pixel Lead event (a finished free Career Map). URL parameters for all three: the block above, with `utm_content` set to the ad id below.
+Preview page: `docs/ads/2026-12b-round1-test.html`. All campaigns are off and the test stays paused for now. Cold audience, one ad set, two ads, both optimising for the pixel Lead event (a finished free Career Map). URL parameters for both: the block above, with `utm_content` set to the ad id below.
 
-Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_started` / `landing_page_viewed` and `career_map_created` / `landing_page_viewed`. Run about 7 days at about $25/day (roughly 17 leads at $10.54 per lead, an estimate from 6 leads). Keep the ad with the lowest cost per lead if it has at least 5 leads; otherwise extend and declare no winner.
+Question: does the store-manager ad with its matched landing page beat the control on the home page? The picture and the page change together, so a win for the challenger does not say which of the two did it.
+
+Budget (set by the owner): $25 a day with a $100 maximum, about four days, to be applied when the test starts. At $10.54 per lead (an estimate from only 6 leads) that is roughly nine leads in total, a small sample.
+
+Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_started` / `landing_page_viewed` and `career_map_created` / `landing_page_viewed`. Call a winner only if one ad has at least 5 leads and a clearly lower cost per lead. Otherwise treat the result as directional and decide whether to extend.
 
 ### R1-1. career-map-c-corrected (control): already created in Meta, ad id 120250457236140543 (paused campaign)
 - File: `apps/web/public/ads/2026-12/career-map-c.png`
@@ -131,7 +135,15 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - Example rows (checked 2026-12-11 against the catalog, not against postings): QA Tester to Product Analyst (392 US postings; QA Tester is a listed background), Recruiter to AI Trainer (1,356; Recruiter is not listed), Copywriter to Content Manager (322; Copywriter is a posted-as title of Content Manager, not a listed background), Concept Artist to Graphic Designer (443; Concept Artist is not listed). No posting sample was checked, so the rows are neither confirmed nor ruled out; the image is unchanged and stays a like-for-like control. See `tests/unit/ad-route-catalog-backing.test.ts`.
 - Old data, Dec 1 to 11: $63.26, 1,365 impressions, 34 link clicks, 6 leads, $10.54 per lead.
 
-### R1-2. career-map-a-corrected (retest): example route corrected 2026-12-11, re-upload the image
+### R1-2. map-route-store-ops (challenger)
+- Exactly ad 1 above (re-exported 2026-12-11; upload these): files `map-route-store-ops-feed.png` and `map-route-store-ops-story.png`, same copy, CTA Learn more.
+- Destination: `https://www.myaiskilltutor.com/lp/map-store-ops` (`utm_content=map-route-store-ops`). The page's button opens `/map?from=lp&lp=map-route-store-ops&chip=ops-logistics` plus the UTM keys.
+
+## Next round (after round 1)
+
+Retest against the round 1 winner.
+
+### N-1. career-map-a-corrected (retest against the winner): example route corrected 2026-12-11, re-upload the image before that round
 - File: `apps/web/public/ads/2026-12/career-map-a.png`, re-rendered 2026-12-11 with the left label Growth Marketing Manager. The copy in the Meta media library is the old Marketing Manager version: replace it.
 - Primary text: Your experience isn't obsolete. It's unmapped. Paste your résumé and see the job titles employers post for the work you've done, with dated US posting counts. Free, no account.
 - Headline: Find your new title
@@ -141,10 +153,6 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - The image's "Free, 10 to 30 seconds." is supported: 70 completed non-QA maps, Nov 26 to Dec 11 2026, median 15 s, 10th to 90th percentile 9 to 24 s, 93% in 30 s or less (completed maps only; measured 2026-12-11). The pages say "usually 10 to 30 seconds" (`CAREER_MAP_TYPICAL_TIME`).
 - Old data: 1 lead from 36 impressions and $1.27.
 - Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor, and Growth Marketing Manager is one of its listed source backgrounds. Listed backgrounds are editorial (written when the catalog was built), not posting data; no posting sample has been checked for this route. The public route page moved to `/remapped/growth-marketing-manager-to-go-to-market-engineer` (the old URL redirects).
-
-### R1-3. map-route-store-ops (challenger)
-- Exactly ad 1 above: files `map-route-store-ops-feed.png` and `map-route-store-ops-story.png`, same copy, CTA Learn more.
-- Destination: `https://www.myaiskilltutor.com/lp/map-store-ops` (`utm_content=map-route-store-ops`). The page's button opens `/map?from=lp&lp=map-route-store-ops&chip=ops-logistics` plus the UTM keys.
 
 ## Rules every ad follows
 - Only real posted titles: shown at 10+ US postings, used as a headline only at 25+. The wording is "US postings … last 30 days" with the check date. Never "open jobs" or "demand", no summed counts, no trends.
