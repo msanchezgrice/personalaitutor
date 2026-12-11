@@ -7,6 +7,7 @@ export * from "./email-campaigns";
 export * from "./email-tracking";
 export * from "./billing-checkout-reminders";
 export * from "./email-sender";
+export * from "./email-unsubscribe";
 export * from "./posthog";
 export * from "./store";
 export * from "./http";
