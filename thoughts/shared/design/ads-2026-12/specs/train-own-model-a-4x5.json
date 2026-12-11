@@ -1,0 +1,88 @@
+{
+ "base": "train-own-model-a-4x5.png",
+ "width": 1080,
+ "height": 1350,
+ "patches": [
+  {
+   "clear": [
+    90,
+    848,
+    360,
+    880
+   ],
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "center",
+     "orig": "1. Free Career Map (60s)",
+     "box": [
+      113,
+      854,
+      334,
+      872
+     ],
+     "text": "1. Free Career Map (10–30s)",
+     "center": 223.5,
+     "minLeft": 90,
+     "maxRight": 357
+    }
+   ]
+  },
+  {
+   "clear": [
+    722,
+    848,
+    992,
+    880
+   ],
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "center",
+     "orig": "3. Public Proof ($299/yr)",
+     "box": [
+      745,
+      853,
+      968,
+      872
+     ],
+     "text": "3. Public Proof ($99)",
+     "center": 856.5
+    }
+   ]
+  },
+  {
+   "clear": [
+    500,
+    1250,
+    1012,
+    1278
+   ],
+   "fill": "interp",
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "align": "left",
+     "orig": "samples. 7-day free trial, then $299/yr or $49.99/mo.",
+     "box": [
+      507,
+      1254,
+      910,
+      1271
+     ],
+     "text": "samples. Included in 90-Day Career Switch · $99 one-time.",
+     "maxRight": 1008
+    }
+   ]
+  }
+ ]
+}

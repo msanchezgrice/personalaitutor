@@ -1,0 +1,85 @@
+{
+ "base": "career-map-c.png",
+ "width": 1080,
+ "height": 1350,
+ "patches": [
+  {
+   "clear": [
+    515,
+    478,
+    918,
+    532
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 700,
+     "letterSpacingEm": -0.025,
+     "color": "#0f172a",
+     "orig": "Model Evaluator",
+     "box": [
+      640,
+      486,
+      910,
+      514
+     ],
+     "text": "AI Trainer",
+     "align": "right",
+     "minLeft": 520
+    }
+   ]
+  },
+  {
+   "clear": [
+    515,
+    680,
+    918,
+    732
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 700,
+     "letterSpacingEm": -0.025,
+     "color": "#0f172a",
+     "orig": "AI Content Strategist",
+     "box": [
+      560,
+      689,
+      910,
+      723
+     ],
+     "text": "Content Manager",
+     "align": "right",
+     "minLeft": 520
+    }
+   ]
+  },
+  {
+   "clear": [
+    515,
+    782,
+    918,
+    830
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 700,
+     "letterSpacingEm": -0.025,
+     "color": "#0f172a",
+     "orig": "AI Art Director",
+     "box": [
+      666,
+      790,
+      910,
+      817
+     ],
+     "text": "Graphic Designer",
+     "align": "right",
+     "minLeft": 520
+    }
+   ]
+  }
+ ]
+}

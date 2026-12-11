@@ -1,0 +1,50 @@
+{
+ "base": "train-own-model-b-4x5.png",
+ "width": 1080,
+ "height": 1350,
+ "patches": [
+  {
+   "clear": [
+    490,
+    1224,
+    1014,
+    1280
+   ],
+   "fill": "interp",
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "align": "left",
+     "orig": "Free Career Map: ~60 sec, no account. Proof Studio: 7-day free",
+     "box": [
+      498,
+      1230,
+      1006,
+      1248
+     ],
+     "text": "Free Career Map: 10 to 30 sec, no account. Proof Studio:",
+     "maxRight": 1008
+    },
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "align": "left",
+     "orig": "trial, then $299/yr ($24.92/mo) or $49.99/mo.",
+     "box": [
+      497,
+      1255,
+      863,
+      1274
+     ],
+     "text": "included in 90-Day Career Switch · $99 one-time.",
+     "maxRight": 1008
+    }
+   ]
+  }
+ ]
+}

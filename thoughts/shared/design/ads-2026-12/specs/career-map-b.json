@@ -1,0 +1,159 @@
+{
+ "base": "career-map-b.png",
+ "width": 1080,
+ "height": 1350,
+ "patches": [
+  {
+   "clear": [
+    578,
+    632,
+    962,
+    718
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "Building AI launch",
+     "box": [
+      582,
+      640,
+      865,
+      674
+     ],
+     "text": "Planning go-to-market"
+    },
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "workflows",
+     "box": [
+      580,
+      680,
+      745,
+      708
+     ],
+     "text": "launches"
+    }
+   ]
+  },
+  {
+   "clear": [
+    578,
+    776,
+    962,
+    868
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "Writing brand-voice",
+     "box": [
+      581,
+      784,
+      906,
+      818
+     ],
+     "text": "Writing lifecycle"
+    },
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "prompts",
+     "box": [
+      582,
+      827,
+      717,
+      860
+     ],
+     "text": "email programs"
+    }
+   ]
+  },
+  {
+   "clear": [
+    578,
+    921,
+    962,
+    1012
+   ],
+   "lines": [
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "Designing community",
+     "box": [
+      582,
+      929,
+      931,
+      963
+     ],
+     "text": "Growing community"
+    },
+    {
+     "family": "Outfit",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "maxRight": 958,
+     "orig": "agents",
+     "box": [
+      581,
+      971,
+      691,
+      1004
+     ],
+     "text": "and social channels"
+    }
+   ]
+  },
+  {
+   "clear": [
+    120,
+    962,
+    505,
+    1002
+   ],
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#64748b",
+     "align": "left",
+     "maxRight": 490,
+     "orig": "Discord",
+     "box": [
+      124,
+      969,
+      236,
+      994
+     ],
+     "text": "Discord community"
+    }
+   ]
+  }
+ ]
+}

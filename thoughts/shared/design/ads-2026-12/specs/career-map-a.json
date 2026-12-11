@@ -1,0 +1,34 @@
+{
+ "base": "career-map-a.png",
+ "width": 1080,
+ "height": 1350,
+ "patches": [
+  {
+   "clear": [
+    620,
+    1229,
+    1006,
+    1270
+   ],
+   "fill": "interp",
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "orig": "Free, about a minute.",
+     "box": [
+      700,
+      1233,
+      998,
+      1262
+     ],
+     "text": "Free, 10 to 30 seconds.",
+     "align": "right",
+     "minLeft": 560
+    }
+   ]
+  }
+ ]
+}

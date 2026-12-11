@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ad patch renderer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=block" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#fff}canvas{display:block}</style>
+</head><body><canvas id="ad"></canvas>
+<script>
+/*
+ * Re-renders an ad from its base image (base/*.png, the creative as first
+ * published) and a patch spec (specs/*.json). Each patch clears a rectangle
+ * (solid colour, or "interp": each pixel column interpolated between the clean
+ * rows just above and below it, for gradient backgrounds) and draws new text.
+ *
+ * Fonts are matched to the original text: for every line the spec gives the
+ * text it replaces ("orig") and that text's ink box in the base image; the
+ * font size is solved so "orig" renders at exactly that ink width, and the
+ * baseline is placed where the original's was. The new text then uses the
+ * same size, weight, colour, letter spacing and alignment.
+ */
+function inkOf(ctx, text) {
+  const m = ctx.measureText(text);
+  return { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, ascent: m.actualBoundingBoxAscent, descent: m.actualBoundingBoxDescent };
+}
+function setFont(ctx, line, size) {
+  ctx.font = `${line.weight} ${size}px ${line.family}`;
+  ctx.letterSpacing = `${(line.letterSpacingEm || 0) * size}px`;
+}
+function solveSize(ctx, line) {
+  const target = line.box[2] - line.box[0];
+  let lo = 6, hi = 200;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    setFont(ctx, line, mid);
+    const ink = inkOf(ctx, line.orig);
+    if (ink.left + ink.right < target) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function clearRect(ctx, rect, fill) {
+  const [x0, y0, x1, y1] = rect;
+  if (fill !== "interp") { ctx.fillStyle = fill; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  const w = x1 - x0, h = y1 - y0;
+  const top = ctx.getImageData(x0, y0 - 1, w, 1).data;
+  const bottom = ctx.getImageData(x0, y1, w, 1).data;
+  const out = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const t = (y + 1) / (h + 1);
+    for (let x = 0; x < w; x++) {
+      for (let c = 0; c < 4; c++) out.data[(y * w + x) * 4 + c] = Math.round(top[x * 4 + c] * (1 - t) + bottom[x * 4 + c] * t);
+    }
+  }
+  ctx.putImageData(out, x0, y0);
+}
+window.renderAd = async function (spec, dataUrl) {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const canvas = document.getElementById("ad");
+  canvas.width = spec.width; canvas.height = spec.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  for (const family of ["Inter", "Outfit"]) for (const weight of [400, 500, 600, 700, 800]) await document.fonts.load(`${weight} 20px ${family}`);
+  const report = [];
+  for (const patch of spec.patches) {
+    clearRect(ctx, patch.clear, patch.fill || "#ffffff");
+    for (const line of patch.lines) {
+      const size = solveSize(ctx, line);
+      setFont(ctx, line, size);
+      const baseline = line.box[1] + inkOf(ctx, line.orig).ascent;
+      const ink = inkOf(ctx, line.text);
+      let x;
+      if (line.align === "right") x = line.box[2] - ink.right;
+      else if (line.align === "center") x = line.center - (ink.right - ink.left) / 2;
+      else x = line.box[0] + ink.left;
+      ctx.fillStyle = line.color;
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(line.text, x, baseline);
+      report.push({ text: line.text, size: +size.toFixed(2), inkLeft: Math.round(x - ink.left), inkRight: Math.round(x + ink.right), inkTop: Math.round(baseline - ink.ascent), inkBottom: Math.round(baseline + ink.descent), maxRight: line.maxRight ?? null, minLeft: line.minLeft ?? null });
+    }
+  }
+  return report;
+};
+window.ready = true;
+</script></body></html>

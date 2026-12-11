@@ -1,0 +1,77 @@
+{
+ "base": "train-own-model-c-9x16.png",
+ "width": 1080,
+ "height": 1920,
+ "patches": [
+  {
+   "clear": [
+    120,
+    578,
+    965,
+    618
+   ],
+   "fill": "#f8fafc",
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 600,
+     "letterSpacingEm": 0,
+     "color": "#0f172a",
+     "align": "left",
+     "orig": "1 · Free Career Map: paste your résumé, ~60 sec, no account",
+     "box": [
+      131,
+      585,
+      824,
+      609
+     ],
+     "text": "1 · Free Career Map: paste your résumé, 10 to 30 sec, no account",
+     "maxRight": 950
+    }
+   ]
+  },
+  {
+   "clear": [
+    70,
+    1544,
+    1012,
+    1602
+   ],
+   "fill": "interp",
+   "lines": [
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "align": "center",
+     "orig": "Illustrative example outputs. Tuned in context on your own writing. 7-day free trial, then $299/yr ($24.92/mo)",
+     "box": [
+      84,
+      1550,
+      995,
+      1569
+     ],
+     "text": "Illustrative example outputs. Tuned in context on your own writing.",
+     "center": 540
+    },
+    {
+     "family": "Inter",
+     "weight": 400,
+     "letterSpacingEm": 0,
+     "color": "#475569",
+     "align": "center",
+     "orig": "or $49.99/mo.",
+     "box": [
+      480,
+      1577,
+      599,
+      1596
+     ],
+     "text": "Included in 90-Day Career Switch · $99 one-time.",
+     "center": 540
+    }
+   ]
+  }
+ ]
+}
