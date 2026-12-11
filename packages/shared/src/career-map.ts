@@ -597,16 +597,48 @@ export function toCareerMapView(record: CareerMapRecord): CareerMapView {
 }
 
 /**
+ * The general proof plan shown to anyone but the map's owner, in place of the
+ * person's own plan (whose headline, model name, sample type and first post
+ * name their old field and role). It describes the three tools, not the
+ * person. The /map/[token] page and GET /api/career-map/[token] both use it,
+ * so they agree; the shape matches `CareerMap["proofPlan"]`.
+ */
+export const CAREER_MAP_VISITOR_PROOF_PLAN: CareerMap["proofPlan"] = {
+  site: {
+    headline: "A site of your own, with a working live proof tool",
+    summary:
+      "A public site with your new title, what you built, the skills you have had checked and your build log, at yourname.myaiskilltutor.app.",
+  },
+  model: {
+    name: "A voice model",
+    sampleType: "own writing",
+    summary:
+      "Paste 10 or more samples of writing from your work. It learns your voice, and visitors can try it on your site next to the untuned model.",
+  },
+  buildLog: {
+    firstPostTitle: "A build log that shows the work",
+    summary:
+      "Short posts about what you built each week: the prompt, the setup, what broke. Your tutor drafts from your notes; you publish and share.",
+  },
+};
+
+/**
  * The map as anyone but its owner may read it: the person's previous title,
  * previous field, the "then → posted as" translation rows and the neighbouring
- * old titles are private, so they come back empty. Everything else (status,
- * token, roles, gaps, plan) is unchanged, and the shape keeps its types.
+ * old titles are private, so they come back empty, and the proof plan is the
+ * general `CAREER_MAP_VISITOR_PROOF_PLAN`. Everything else (status, token,
+ * roles, gaps) is unchanged, and the shape keeps its types.
  */
 export function toCareerMapVisitorMap(map: CareerMap): CareerMap {
   return {
     ...map,
     person: { ...map.person, previousTitle: "", previousField: "" },
     translations: [],
+    proofPlan: {
+      site: { ...CAREER_MAP_VISITOR_PROOF_PLAN.site },
+      model: { ...CAREER_MAP_VISITOR_PROOF_PLAN.model },
+      buildLog: { ...CAREER_MAP_VISITOR_PROOF_PLAN.buildLog },
+    },
     neighbors: [],
   };
 }

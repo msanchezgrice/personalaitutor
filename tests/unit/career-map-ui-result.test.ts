@@ -5,7 +5,13 @@ import React, { createElement } from "react";
 // vitest compiles JSX with the classic runtime, so React has to be global here.
 (globalThis as { React?: typeof React }).React = React;
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { EXAMPLE_CAREER_MAP, getCareerMapTitle, VOICE_MODEL_METHOD_LABEL, type CareerMap } from "@aitutor/shared";
+import {
+  CAREER_MAP_VISITOR_PROOF_PLAN,
+  EXAMPLE_CAREER_MAP,
+  getCareerMapTitle,
+  VOICE_MODEL_METHOD_LABEL,
+  type CareerMap,
+} from "@aitutor/shared";
 
 vi.mock("@/lib/analytics", () => ({
   captureAnalyticsEvent: vi.fn(),
@@ -28,6 +34,7 @@ import {
   CAREER_MAP_OFFER_NAME,
   CAREER_MAP_OFFER_PRICE_SENTENCE,
   CAREER_MAP_VISITOR_FROM_LABEL,
+  CAREER_MAP_VISITOR_PROOF_HEADING,
   CareerMapResult,
   resolveCareerMap,
 } from "../../apps/web/components/career-map/career-map-result";
@@ -330,12 +337,13 @@ describe("career map catalog lookups", () => {
     expect(owner).not.toContain(CAREER_MAP_VISITOR_FROM_LABEL);
   });
 
-  test("a visitor still sees the quotes, gaps and plan, but not the translation rows", () => {
+  test("a visitor still sees the quotes, gaps and the general plan, but not the translation rows", () => {
     const visitor = render({ viewer: "visitor" });
     for (const row of EXAMPLE_CAREER_MAP.translations) expect(visitor).not.toContain(row.now);
     for (const quote of EXAMPLE_CAREER_MAP.primary.whatCounted ?? []) expect(visitor).toContain(quote);
     for (const gap of EXAMPLE_CAREER_MAP.gaps) expect(visitor).toContain(gap.closeWith);
-    expect(visitor).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.summary);
+    expect(visitor).not.toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.summary);
+    expect(visitor).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.buildLog.summary);
   });
 
   describe("private translation rows and previous field", () => {
@@ -392,7 +400,7 @@ describe("career map catalog lookups", () => {
       // What stays: the quotes, gaps, plan and both drawings.
       expect(visitor).toContain("Ran paid campaigns on 6 ad networks");
       expect(visitor).toContain(EXAMPLE_CAREER_MAP.gaps[0].gap);
-      expect(visitor).toContain("Your live proof &amp; badge plan");
+      expect(visitor).toContain(CAREER_MAP_VISITOR_PROOF_HEADING);
       expect(visitor).toContain("rm-routemap--wide");
       expect(visitor).toContain("rm-routemap--tall");
       expect(visitor).toContain(">You were here<");
@@ -422,6 +430,82 @@ describe("career map catalog lookups", () => {
       expect(owner).toContain(`on the grey ${PREVIOUS_FIELD} line`);
       expect((owner.match(new RegExp(PREVIOUS_FIELD, "g")) ?? []).length).toBeGreaterThanOrEqual(4); // badge + phone label + two descriptions
     });
+  });
+});
+
+describe("private proof plan", () => {
+  // Distinctive strings in every proofPlan field, found nowhere else in the fixture.
+  const PLAN: CareerMap["proofPlan"] = {
+    site: {
+      headline: "Zelphor freight desk lead for Quintavo shippers",
+      summary: "Your page will show the Zelphor-to-Quintavo route and the Marbleck work behind it.",
+    },
+    model: {
+      name: "zelphor-dispatch-voice",
+      sampleType: "Grevillon manifest notes",
+      summary: "Paste 10 or more Grevillon manifest notes from the Zelphor desk.",
+    },
+    buildLog: {
+      firstPostTitle: "I rebuilt the Quintavo bill-of-lading check as one Torrisk workflow",
+      summary: "Your first post: the Torrisk flow, what broke and the Marbleck gap it closes.",
+    },
+  };
+  const VALUES = [
+    PLAN.site.headline,
+    PLAN.site.summary,
+    PLAN.model.name,
+    PLAN.model.sampleType,
+    PLAN.model.summary,
+    PLAN.buildLog.firstPostTitle,
+    PLAN.buildLog.summary,
+  ];
+  const WORDS = ["Zelphor", "Quintavo", "Marbleck", "Grevillon", "Torrisk"];
+  const planMap: CareerMap = { ...EXAMPLE_CAREER_MAP, proofPlan: PLAN };
+  const proofSection = (html: string) => {
+    const start = html.indexOf('aria-labelledby="career-map-proof"');
+    const end = html.indexOf("</section>", start);
+    expect(start).toBeGreaterThan(-1);
+    return html.slice(start, end);
+  };
+
+  test("the fixture strings appear nowhere else in the map", () => {
+    const rest = JSON.stringify({ ...planMap, proofPlan: null });
+    for (const word of WORDS) expect(rest).not.toContain(word);
+  });
+
+  test("a visitor sees the general plan with three tool cards and none of the person's plan", () => {
+    for (const modelLabIntent of [false, true]) {
+      const visitor = render({ map: planMap, viewer: "visitor", modelLabIntent });
+      for (const value of VALUES) expect(visitor).not.toContain(value.replace(/'/g, "&#x27;"));
+      for (const word of WORDS) expect(visitor).not.toContain(word);
+      const section = proofSection(visitor);
+      expect(section).toContain(CAREER_MAP_VISITOR_PROOF_HEADING);
+      expect(section).not.toContain("Your live proof");
+      expect(section).toContain("1. Public portfolio site &amp; interactive live tool");
+      expect(section).toContain("2. Custom AI writing &amp; workflow style");
+      expect(section).toContain("3. Build log");
+      expect(section).toContain("4. Verified skill badge");
+      expect(section).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.site.headline);
+      expect(section).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.site.summary);
+      expect(section).toContain("A voice model, tuned on your own writing");
+      expect(section).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.model.summary);
+      expect(section).toContain(`>${CAREER_MAP_VISITOR_PROOF_PLAN.buildLog.firstPostTitle}</h3>`);
+      expect(section).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.buildLog.summary);
+      if (modelLabIntent) expect(section).toContain("Fine-tune a real open model on your own writing");
+    }
+  });
+
+  test("the owner still sees every value of their own plan", () => {
+    for (const modelLabIntent of [false, true]) {
+      const owner = render({ map: planMap, viewer: "owner", modelLabIntent });
+      for (const value of VALUES) expect(owner).toContain(value);
+      expect(owner).toContain("Your live proof &amp; badge plan");
+      expect(owner).toContain(`${PLAN.model.name}, tuned on your ${PLAN.model.sampleType}`);
+      expect(owner).toContain(`“${PLAN.buildLog.firstPostTitle}”`);
+      expect(owner).not.toContain(CAREER_MAP_VISITOR_PROOF_HEADING);
+      expect(owner).not.toContain(CAREER_MAP_VISITOR_PROOF_PLAN.site.summary);
+      if (modelLabIntent) expect(owner).toContain(`Fine-tune a real open model on your ${PLAN.model.sampleType}`);
+    }
   });
 });
 

@@ -2,6 +2,7 @@ import React from "react";
 import {
   CAREER_MAP_FIT_DESCRIPTIONS,
   CAREER_MAP_FIT_LABELS,
+  CAREER_MAP_VISITOR_PROOF_PLAN,
   describeCareerMapRole,
   describeCareerMapRoles,
   getCareerMapLine,
@@ -58,7 +59,8 @@ export function primaryFitSentence(fit: CareerMapFit, role: { moveType: string |
  * live proof & badge plan; two-step save + transparent offer; and delete. Old
  * maps with retired title ids render through the catalog's legacy resolver.
  * A visitor on a shared link sees neither the previous title nor the previous
- * field, nor the translation rows.
+ * field, nor the translation rows, and sees a general proof plan in place of
+ * the person's own.
  */
 
 export { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE };
@@ -141,6 +143,12 @@ export function formatCareerMapFieldLabel(raw: string): string {
  * the person who drew the map: their previous title is private.
  */
 export const CAREER_MAP_VISITOR_FROM_LABEL = "Earlier experience";
+
+/**
+ * Heading of the proof plan section for anyone but the map's owner: they see
+ * the general plan (CAREER_MAP_VISITOR_PROOF_PLAN), not this person's own.
+ */
+export const CAREER_MAP_VISITOR_PROOF_HEADING = "How a career map becomes live proof";
 
 /** The previous job title for the map's owner; a neutral label for everyone else. */
 export function careerMapFromTitle(map: CareerMap, viewer: CareerMapViewer): string {
@@ -227,7 +235,8 @@ export function CareerMapResult({
   const showTranslations = viewer === "owner";
   const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
   const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
-  const plan = map.proofPlan;
+  // The person's own plan names their old field and role: private to the owner. Visitors see the general plan.
+  const plan = viewer === "owner" ? map.proofPlan : CAREER_MAP_VISITOR_PROOF_PLAN;
   const words = careerMapSourceWords(source);
   const mapTitleIds = [map.primary.titleId, ...(map.alternates ?? []).map((entry) => entry.titleId)];
   // Falls back to the translation rows' quoted résumé lines only (never their before/now wording).
@@ -473,7 +482,7 @@ export function CareerMapResult({
         <section className={`rm-container ${styles.wrap} ${styles.proofSection}`} aria-labelledby="career-map-proof">
           <div className={styles.proofHead}>
             <h2 id="career-map-proof" className={styles.h2}>
-              Your live proof &amp; badge plan
+              {viewer === "owner" ? <>Your live proof &amp; badge plan</> : CAREER_MAP_VISITOR_PROOF_HEADING}
             </h2>
             <p className="rm-p">
               Don&apos;t just claim you fit the title — work through guided skill modules with an AI coach, publish your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, earn verified skill badges anyone can check, and keep a public build log.
@@ -510,7 +519,7 @@ export function CareerMapResult({
             </li>
             <li className={styles.proofCard}>
               <span className={styles.fieldLabelNew}>3. Build log</span>
-              <h3 className={styles.h3}>{`“${plan.buildLog.firstPostTitle}”`}</h3>
+              <h3 className={styles.h3}>{viewer === "owner" ? `“${plan.buildLog.firstPostTitle}”` : plan.buildLog.firstPostTitle}</h3>
               <p className="rm-p">{plan.buildLog.summary}</p>
             </li>
             <li className={styles.proofCard} data-testid="career-map-verified-badge-card">

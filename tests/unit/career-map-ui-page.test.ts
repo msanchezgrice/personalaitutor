@@ -5,7 +5,9 @@ import React, { createElement } from "react";
 // vitest compiles JSX with the classic runtime, so React has to be global here.
 (globalThis as { React?: typeof React }).React = React;
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { EXAMPLE_CAREER_MAP, EXAMPLE_CAREER_MAP_INPUT, type CareerMapRecord } from "@aitutor/shared";
+import { CAREER_MAP_VISITOR_PROOF_PLAN, EXAMPLE_CAREER_MAP, EXAMPLE_CAREER_MAP_INPUT, type CareerMapRecord } from "@aitutor/shared";
+import { CAREER_MAP_VISITOR_PROOF_HEADING } from "../../apps/web/components/career-map/career-map-result";
+import { MODEL_LAB_INTENT_COOKIE, MODEL_LAB_INTENT_VALUE } from "../../apps/web/lib/model-lab/intent";
 
 const { mockFind, mockGetAuthSeed, mockCookieMap } = vi.hoisted(() => ({
   mockFind: vi.fn(),
@@ -180,6 +182,44 @@ describe("/map/[token] page", () => {
     for (const shown of [PREVIOUS_TITLE, PREVIOUS_FIELD, "Reconciling Pellucid stock counts", "Pellucid cycle counting", "What you did, translated"]) {
       expect(ownerHtml).toContain(shown);
     }
+  });
+
+  test("a visitor on a shared link sees the general proof plan, not the person's; the owner sees their own", async () => {
+    // Distinctive strings in every proofPlan field; none appears elsewhere in the fixture.
+    const proofPlan = {
+      site: { headline: "Vintrell claims desk lead for Ospary carriers", summary: "Your page will show the Vintrell desk and the Ospary carrier work." },
+      model: { name: "vintrell-claims-voice", sampleType: "Hollicrest denial letters", summary: "Paste 10 or more Hollicrest denial letters from the Vintrell desk." },
+      buildLog: { firstPostTitle: "I turned the Ospary appeal checklist into one Draybourne workflow", summary: "Your first post: the Draybourne flow and the Ospary gap it closes." },
+    };
+    const values = [
+      proofPlan.site.headline,
+      proofPlan.site.summary,
+      proofPlan.model.name,
+      proofPlan.model.sampleType,
+      proofPlan.model.summary,
+      proofPlan.buildLog.firstPostTitle,
+      proofPlan.buildLog.summary,
+    ];
+    mockFind.mockResolvedValue(record({ map: { ...EXAMPLE_CAREER_MAP, proofPlan } }));
+
+    for (const modelLabIntent of [false, true]) {
+      mockCookieMap.current = modelLabIntent ? { [MODEL_LAB_INTENT_COOKIE]: MODEL_LAB_INTENT_VALUE } : {};
+      const visitorHtml = await renderPage(TOKEN);
+      for (const secret of [...values, "Vintrell", "Ospary", "Hollicrest", "Draybourne"]) expect(visitorHtml).not.toContain(secret);
+      expect(visitorHtml).toContain('id="career-map-proof"');
+      expect(visitorHtml).toContain(CAREER_MAP_VISITOR_PROOF_HEADING);
+      expect(visitorHtml).not.toContain("Your live proof &amp; badge plan");
+      for (const card of ["1. Public portfolio site", "2. Custom AI writing", "3. Build log"]) expect(visitorHtml).toContain(card);
+      expect(visitorHtml).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.site.headline);
+      expect(visitorHtml).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.model.summary);
+      expect(visitorHtml).toContain(CAREER_MAP_VISITOR_PROOF_PLAN.buildLog.firstPostTitle);
+    }
+
+    mockCookieMap.current = { mast_cm: TOKEN };
+    const ownerHtml = await renderPage(TOKEN);
+    for (const shown of values) expect(ownerHtml).toContain(shown);
+    expect(ownerHtml).toContain("Your live proof &amp; badge plan");
+    expect(ownerHtml).not.toContain(CAREER_MAP_VISITOR_PROOF_HEADING);
   });
 
   test("a visitor on a shared link sees the map but cannot save it by email", async () => {

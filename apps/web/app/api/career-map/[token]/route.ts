@@ -45,7 +45,8 @@ async function resolveSignedInProfileId(): Promise<string | null> {
  * The map's browser owner (same rule as the /map/[token] page:
  * `isCareerMapBrowserOwner`) gets the whole map; anyone else holding the share
  * token gets it without the previous title, previous field, translation rows
- * and neighbouring old titles (`toCareerMapVisitorView`).
+ * and neighbouring old titles, and with the general proof plan in place of the
+ * person's own (`toCareerMapVisitorView`).
  */
 export async function GET(req: Request, context: { params: Promise<{ token: string }> }) {
   try {

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME, EXAMPLE_CAREER_MAP_INPUT, toCareerMapView } from "@aitutor/shared";
+import {
+  CAREER_MAP_COOKIE_NAME,
+  CAREER_MAP_OWNER_COOKIE_NAME,
+  CAREER_MAP_VISITOR_PROOF_PLAN,
+  EXAMPLE_CAREER_MAP_INPUT,
+  toCareerMapView,
+} from "@aitutor/shared";
 // A model answer that passes the honesty checks (EXAMPLE_CAREER_MAP is the finished showcase).
 import { HONEST_EXAMPLE_MAP as EXAMPLE_CAREER_MAP } from "./career-map-fixtures";
 
@@ -451,11 +457,40 @@ describe("GET /api/career-map/[token]", () => {
       expectedTool: "Brindlewick ERP",
     };
     const SECRET_NEIGHBOR = "Vantorrel Yard Clerk";
-    const SECRETS = [SECRET_TITLE, SECRET_FIELD, "Quillmoor", "Grommelt", "Pellucid", "Brindlewick", SECRET_NEIGHBOR];
+    // The person's own proof plan names their old field and role: a distinctive value in every field.
+    const SECRET_PLAN = {
+      site: { headline: "Morvetta freight desk lead for Calquist shippers", summary: "Your page will show the Morvetta desk and the Calquist shipper work." },
+      model: { name: "morvetta-voice", sampleType: "Tessirane manifest notes", summary: "Paste 10 or more Tessirane manifest notes from the Morvetta desk." },
+      buildLog: { firstPostTitle: "I rebuilt the Calquist manifest check as one Orvanel workflow", summary: "Your first post: the Orvanel flow and the Calquist gap it closes." },
+    };
+    const SECRET_PLAN_VALUES = [
+      SECRET_PLAN.site.headline,
+      SECRET_PLAN.site.summary,
+      SECRET_PLAN.model.name,
+      SECRET_PLAN.model.sampleType,
+      SECRET_PLAN.model.summary,
+      SECRET_PLAN.buildLog.firstPostTitle,
+      SECRET_PLAN.buildLog.summary,
+    ];
+    const SECRETS = [
+      SECRET_TITLE,
+      SECRET_FIELD,
+      "Quillmoor",
+      "Grommelt",
+      "Pellucid",
+      "Brindlewick",
+      SECRET_NEIGHBOR,
+      ...SECRET_PLAN_VALUES,
+      "Morvetta",
+      "Calquist",
+      "Tessirane",
+      "Orvanel",
+    ];
     const privateMap = {
       ...EXAMPLE_CAREER_MAP,
       person: { ...EXAMPLE_CAREER_MAP.person, previousTitle: SECRET_TITLE, previousField: SECRET_FIELD },
       translations: [SECRET_ROW],
+      proofPlan: SECRET_PLAN,
       neighbors: [SECRET_NEIGHBOR],
     };
     const OWNER_KEY = "owner-key-for-get-tests";
@@ -483,11 +518,12 @@ describe("GET /api/career-map/[token]", () => {
         expect(view.map.person.previousField).toBe("");
         expect(view.map.translations).toEqual([]);
         expect(view.map.neighbors).toEqual([]);
-        // Roles, gaps and plan stay.
+        // The plan keeps its shape but is the general one the page shows visitors.
+        expect(view.map.proofPlan).toEqual(CAREER_MAP_VISITOR_PROOF_PLAN);
+        // Roles and gaps stay.
         expect(view.map.primary).toEqual(privateMap.primary);
         expect(view.map.alternates).toEqual(privateMap.alternates);
         expect(view.map.gaps).toEqual(privateMap.gaps);
-        expect(view.map.proofPlan).toEqual(privateMap.proofPlan);
         expect(view).not.toHaveProperty("inputText");
         expect(view).not.toHaveProperty("ownerKeyHash");
       }
@@ -501,6 +537,9 @@ describe("GET /api/career-map/[token]", () => {
       expect(view).toEqual(toCareerMapView(record));
       expect(view.map.person.previousTitle).toBe(SECRET_TITLE);
       expect(view.map.translations).toEqual([SECRET_ROW]);
+      expect(view.map.proofPlan).toEqual(SECRET_PLAN);
+      const text = JSON.stringify(view);
+      for (const value of SECRET_PLAN_VALUES) expect(text).toContain(value);
     });
 
     test("a legacy map (no ownerKeyHash): the mast_cm cookie equal to the token is the owner; anyone else is a visitor", async () => {
