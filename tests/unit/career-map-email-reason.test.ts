@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EXAMPLE_CAREER_MAP } from "@aitutor/shared";
 import { sendCareerMapEmailWithReason } from "../../apps/web/lib/career-map/email";
+import { getUnsubscribeStore, resetMemoryUnsubscribeStore } from "../../apps/web/lib/email-unsubscribe";
 
 const TO = "person-under-test@example.com";
 const MAP_URL = "https://www.myaiskilltutor.com/map/abc";
@@ -61,5 +62,48 @@ describe("Career Map email records why it was not sent", () => {
     const result = await sendCareerMapEmailWithReason({ to: TO, map: EXAMPLE_CAREER_MAP, mapUrl: MAP_URL, mapId: "map_4" });
     expect(result).toEqual({ sent: true, reason: null });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toBe("My AI Skill Tutor <hello@brand.test>");
+  });
+});
+
+describe("Career Map email carries an unsubscribe link and is sent even to an opted-out address", () => {
+  it("adds the footer link for the address (no List-Unsubscribe headers: it is the email the person just asked for)", async () => {
+    resetMemoryUnsubscribeStore();
+    vi.stubEnv("RESEND_API_KEY", "fake-local-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "" });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await sendCareerMapEmailWithReason({ to: TO, map: EXAMPLE_CAREER_MAP, mapUrl: MAP_URL, mapId: "map_5" });
+    expect(result.sent).toBe(true);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.text).toMatch(/Unsubscribe: https?:\/\/[^\s]+\/unsubscribe\?t=[A-Za-z0-9_-]{32,}/);
+    expect(body.html).toContain("/unsubscribe?t=");
+    expect(body.headers).toBeUndefined();
+  });
+
+  it("still sends to an address that unsubscribed from marketing email", async () => {
+    resetMemoryUnsubscribeStore();
+    const store = getUnsubscribeStore();
+    await store.markUnsubscribedByEmail({ email: TO, source: "link", reason: null, nowIso: new Date().toISOString(), token: "t".repeat(43) });
+    vi.stubEnv("RESEND_API_KEY", "fake-local-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "" });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await sendCareerMapEmailWithReason({ to: TO, map: EXAMPLE_CAREER_MAP, mapUrl: MAP_URL, mapId: "map_6" });
+    expect(result.sent).toBe(true);
+  });
+
+  it("sends without the link, and says why, when no token can be had", async () => {
+    resetMemoryUnsubscribeStore({ failWith: "db down" });
+    vi.stubEnv("RESEND_API_KEY", "fake-local-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "" });
+    vi.stubGlobal("fetch", fetchMock);
+    const lines = capturedLogs();
+    const result = await sendCareerMapEmailWithReason({ to: TO, map: EXAMPLE_CAREER_MAP, mapUrl: MAP_URL, mapId: "map_7" });
+    expect(result.sent).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).not.toContain("/unsubscribe");
+    expect(lines.join("\n")).toContain("[career-map-email] unsubscribe_link_missing map=map_7 reason=UNSUBSCRIBE_TOKEN_UNAVAILABLE");
+    expect(lines.join("\n")).not.toContain(TO);
+    resetMemoryUnsubscribeStore();
   });
 });

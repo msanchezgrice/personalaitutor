@@ -2,13 +2,19 @@ import "server-only";
 
 import {
   CAREER_MAP_FIT_LABELS,
+  UNSUBSCRIBE_TOKEN_UNAVAILABLE,
+  appendUnsubscribeFooter,
+  buildUnsubscribeUrl,
   describeCareerMapRole,
   describeCareerMapRoles,
+  getOrCreateUnsubscribeToken,
   resolveResendSender,
   type CareerMap,
+  type UnsubscribeTokenResult,
 } from "@aitutor/shared";
 import { claimCareerMapEmailSend, releaseCareerMapEmailSend } from "@/lib/career-map/store";
-import { BRAND_NAME } from "@/lib/site";
+import { getUnsubscribeStore } from "@/lib/email-unsubscribe";
+import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 /**
  * Sends the "keep this map" email: the visitor's 4 matched job titles (primary
@@ -157,6 +163,27 @@ async function sendResendEmail(input: { to: string; subject: string; html: strin
   }
 }
 
+/**
+ * The Career Map email is the one the person asked for a moment ago, so it is
+ * sent even when the address opted out of marketing email, and it carries no
+ * List-Unsubscribe headers. It does carry the footer link, so anyone can stop
+ * the follow-ups from the first email. If no token can be had, the email still
+ * goes out without the link and one line names the reason.
+ */
+async function withUnsubscribeFooter(body: { html: string; text: string }, to: string, mapId: string | null | undefined) {
+  let token: UnsubscribeTokenResult;
+  try {
+    token = await getOrCreateUnsubscribeToken(getUnsubscribeStore(), to);
+  } catch {
+    token = { ok: false, errorCode: UNSUBSCRIBE_TOKEN_UNAVAILABLE };
+  }
+  if (!token.ok) {
+    console.warn(`[career-map-email] unsubscribe_link_missing map=${mapId ?? "unknown"} reason=${token.errorCode}`);
+    return body;
+  }
+  return appendUnsubscribeFooter(body, buildUnsubscribeUrl(getSiteUrl(), token.token));
+}
+
 function logNotSent(kind: string, mapId: string | null | undefined, reason: string) {
   console.warn(`[career-map-email] not_sent${kind ? ` kind=${kind}` : ""} map=${mapId ?? "unknown"} reason=${reason}`);
 }
@@ -168,8 +195,9 @@ export async function sendCareerMapEmailWithReason(input: {
   mapUrl: string;
   mapId?: string | null;
 }): Promise<CareerMapEmailOutcome> {
-  const { subject, html, text } = buildCareerMapEmail(input);
-  const outcome = await sendResendEmail({ to: input.to, subject, html, text });
+  const built = buildCareerMapEmail(input);
+  const { html, text } = await withUnsubscribeFooter(built, input.to, input.mapId);
+  const outcome = await sendResendEmail({ to: input.to, subject: built.subject, html, text });
   if (!outcome.sent) logNotSent("", input.mapId, outcome.reason);
   return outcome;
 }

@@ -376,7 +376,7 @@ export async function assertUnsubscribeSchemaReady(db: SupabaseLikeClient): Prom
 }
 
 /** In-memory store for tests and local runs without a database. */
-export function memoryUnsubscribeStore(options: { suppressedByProvider?: Iterable<string> } = {}): UnsubscribeStore & {
+export function memoryUnsubscribeStore(options: { suppressedByProvider?: Iterable<string>; failWith?: string } = {}): UnsubscribeStore & {
   rows: Map<string, UnsubscribeRow & { source: string | null; reason: string | null }>;
 } {
   const rows = new Map<string, UnsubscribeRow & { source: string | null; reason: string | null }>();
@@ -385,6 +385,7 @@ export function memoryUnsubscribeStore(options: { suppressedByProvider?: Iterabl
   return {
     rows,
     async findByEmail(email) {
+      if (options.failWith) throw new Error(options.failWith);
       const row = rows.get(email);
       return row ? { email: row.email, token: row.token, unsubscribedAt: row.unsubscribedAt } : null;
     },
