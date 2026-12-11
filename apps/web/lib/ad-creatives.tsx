@@ -6,7 +6,9 @@ import type { AdLanding } from "./ad-landings";
  * with next/og so Meta can fetch them by URL. Feed ads are 1080x1350 (4:5),
  * story ads 1080x1920 (9:16). Copy matches lib/ad-landings.ts and makes no
  * claim the product can't back: lab models are tested against the base
- * model; they are not published to the public proof page.
+ * model; Model Lab models are not published, and a results card (stored
+ * side-by-sides) is shown only if the learner opts in. The separate voice
+ * model, tuned in context, is shown publicly as "Try my model".
  */
 
 export const AD_CREATIVE_SIZE = {
@@ -148,7 +150,7 @@ function Steps({ items, highlight }: { items: string[]; highlight?: number }) {
   );
 }
 
-const PRICE_LINE = "Model Lab is part of Career Builder: 7-day free trial, then $49.99/mo or $299/yr.";
+const PRICE_LINE = "Included in the 90-Day Career Switch: $99 once for 90 days. No subscription.";
 
 function Frame({ children, story }: { children: React.ReactNode; story?: boolean }) {
   return (
@@ -204,7 +206,7 @@ function BaseVsYours() {
         />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <Button label="Start 7-day free trial" />
+        <Button label="Get the 90-Day Career Switch" />
         <Fine text={`Illustrative example. ${PRICE_LINE}`} />
       </div>
     </Frame>
@@ -239,7 +241,7 @@ function NotObsolete() {
         <Eyebrow text="Unmapped, not obsolete" />
         <Headline dark="Your experience isn't obsolete." green="Train it into a model." size={96} />
         <div style={{ display: "flex", fontSize: 38, lineHeight: 1.4, color: MUTED }}>
-          Fine-tune a small open model on your own past work. No code. Start with a free Career Map: it names the AI-era title your experience already fits.
+          Fine-tune a small open model on your own past work. No code. Start with a free Career Map: it shows the job titles employers post for your work.
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
@@ -260,7 +262,7 @@ function ThreeSteps() {
         <Steps items={["Upload samples of your past work", "Train an open model on them", "Compare it with the base model"]} highlight={1} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-        <Button label="Start 7-day free trial" wide />
+        <Button label="Get the 90-Day Career Switch" wide />
         <Fine text={PRICE_LINE} center />
       </div>
     </Frame>

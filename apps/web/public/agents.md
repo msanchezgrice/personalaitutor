@@ -16,7 +16,7 @@ My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals f
 - `/map` — free career map, no account. Three ways in: paste a résumé, upload one (PDF, DOCX or TXT), or describe a past job. Generation takes about 10 to 30 seconds.
 - `/map/{token}` — one person's career map result. A private link; disallowed in robots.txt. Do not share, index or republish it.
 - `/remapped` and `/remapped/{slug}` — public library of career routes (old job to AI-era title), one new route every Monday.
-- `/u/{handle}` — public proof pages: new title, skill translations, things built, a "Try my model" voice model comparison, and build log posts.
+- `/u/{handle}` — public proof pages: new title, things built, verified badges, a "Try my model" voice model comparison, and build log posts (never the person's previous title or their map's translations).
 - `/u/{handle}/log/{slug}` and `/u/{handle}/projects/{slug}` — build log posts and project pages.
 - `/assessment/` — anonymous AI skills assessment; startable without an account.
 - `/learn` and `/learn/{slug}` — public editorial guides on AI upskilling, career changes and portfolios.
@@ -48,7 +48,7 @@ The site publishes a catalog of job families. Each family is headed by a title U
 ## Onboarding Steps (for a human user you assist)
 
 1. Send the user to `/map` to get their free career map. They paste, upload or describe their own experience. Confirm with the user before you submit any résumé text or file for them.
-2. The result page shows their new title, two alternates, skill translations with the résumé line behind each, gaps and a proof plan. It is a starting hypothesis, not a hiring prediction.
+2. The result page shows their best-fit title, three alternates, skill translations with the résumé line behind each, gaps and a proof plan. It is a starting hypothesis, not a hiring prediction.
 3. To build proof (portfolio site, verified skill badges, custom AI workflow, build log), the user creates an account via `/sign-up` and purchases the 90-Day Career Switch ($99 one-time, no subscription, 7-day money-back guarantee) or starts the optional Career Builder monthly plan ($49.99/month with a 7-day free trial).
 4. The workspace lives under `/dashboard/`. Proof Studio is at `/dashboard/proof`. Nothing becomes public until the user publishes it.
 

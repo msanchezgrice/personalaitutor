@@ -47,8 +47,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const STEPS = [
   {
-    title: "Pick what to train (optional, free)",
-    body: "Not sure which model to build? Paste your résumé and the free Career Map names the AI-era title your work fits, and the model worth building for it.",
+    title: "Start with your map (optional, free)",
+    body: "Not sure where to start? Paste your résumé and the free Career Map shows the job titles employers post for your work and the gaps to close first.",
   },
   {
     title: "Bring your samples",

@@ -9,7 +9,10 @@
  * by page (admin analytics: landing path breakdown) or by ad (utm_content).
  *
  * Honesty rules (AGENTS.md): Model Lab trains a LoRA adapter on River; it does
- * not publish to the proof site, so no ad page says it does. The base-vs-tuned
+ * not publish the model to the proof site, so no ad page says it does (a
+ * results card of stored side-by-sides is shown only if the learner opts in).
+ * The separate in-context voice model *is* shown publicly as "Try my model";
+ * keep the two apart in copy. The base-vs-tuned
  * example is an illustration and is labelled as one. No job outcomes or
  * timelines are promised.
  */
@@ -56,7 +59,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
       primaryText:
         "\"Have you ever fine-tuned a model?\" Next time, say yes. Train a small AI model on your own past work and keep the before-and-after test to show. No code.",
       headline: "Train your first AI model",
-      description: "Included in 90-Day Career Switch. $99 one-time.",
+      description: "In the $99 pass",
       metaCta: "LEARN_MORE",
     },
     metaTitle: "Have you ever fine-tuned a model? Train one on your own work",
@@ -65,7 +68,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "For the interview question you keep getting",
     h1: "\"Have you ever fine-tuned a model?\" Next time, say yes.",
     lede:
-      "Train a small open model on your own past work, test it against the untuned base, and keep the results to walk an interviewer through. Not sure what to train? A free Career Map picks the model worth building for the job you want.",
+      "Train a small open model on your own past work, test it against the untuned base, and keep the results to walk an interviewer through. Not sure where to start? A free Career Map shows the job titles employers post for your work, the gaps to close first and a proof plan.",
     primaryCta: "trial",
     showExample: false,
   },
@@ -76,7 +79,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     adFormat: "feed",
     ad: {
       primaryText:
-        "Same prompt, two models. One learned from your old emails. Fine-tune an open model on your own work, then show hiring managers the side-by-side.",
+        "Same prompt, two models. One learned from your old emails. Fine-tune one on your work and run the side-by-side in interviews.",
       headline: "Proof beats \"familiar with AI\"",
       description: "Real fine-tuning. No code.",
       metaCta: "SIGN_UP",
@@ -87,7 +90,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "Real fine-tuning · no code",
     h1: "Same prompt. One model learned from your work.",
     lede:
-      "Fine-tune an open model on your old emails, briefs or specs, then run the same prompt through it and the untuned base. The side-by-side is proof a hiring manager can read in ten seconds.",
+      "Fine-tune an open model on your old emails, briefs or specs, then run the same prompt through it and the untuned base. Run the side-by-side in your interview; it is your choice whether to show the results on your public page.",
     primaryCta: "trial",
     showExample: true,
   },
@@ -100,7 +103,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
       primaryText:
         "Marketers: your old campaign briefs can train an AI model. Turn them into a brief writer that sounds like you, plus a résumé line you can explain in any interview.",
       headline: "Your briefs, your model",
-      description: "Free career map. Full AI studio in 90-Day Career Switch.",
+      description: "Free career map to start",
       metaCta: "LEARN_MORE",
     },
     metaTitle: "Marketers: train an AI model on your own campaign briefs",
@@ -109,7 +112,7 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     chip: "For marketers",
     h1: "Your old campaign briefs can train an AI model.",
     lede:
-      "Turn them into a brief writer that sounds like you, and a résumé line you can explain in any interview. Want a second opinion first? A free Career Map reads your résumé and names the AI-era marketing title your work fits.",
+      "Turn them into a brief writer that sounds like you, and a résumé line you can explain in any interview. Want a second opinion first? A free Career Map reads your résumé and names the marketing titles employers post for your work, with US posting counts.",
     primaryCta: "trial",
     showExample: true,
     role: "marketing",
@@ -127,11 +130,11 @@ export const AD_LANDINGS: readonly AdLanding[] = [
     },
     metaTitle: "Your experience isn't obsolete. Train it into a model.",
     metaDescription:
-      "Map your experience to an AI-era job title for free, then fine-tune a small open model on your own past work. No code.",
+      "See the job titles employers post for your experience, free, then fine-tune a small open model on your own past work. No code.",
     chip: "Unmapped, not obsolete",
     h1: "Your experience isn't obsolete. Train it into a model.",
     lede:
-      "Fine-tune a small open model on your own past work. No code. A free Career Map can show which AI-era title your experience already fits, and which model is worth building for it.",
+      "Fine-tune a small open model on your own past work. No code. Not sure where to start? A free Career Map shows the job titles employers post for your work, the gaps to close first and a proof plan.",
     primaryCta: "trial",
     showExample: false,
   },
