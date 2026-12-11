@@ -16,7 +16,7 @@ import { getSiteUrl } from "@/lib/site";
  * private cheat sheet, and `profile.headline` (which the legacy intake fills
  * with the current job title) is never used. Any failed read falls through.
  */
-export async function publicProfileShareTitle(profile: UserProfile): Promise<string> {
+export async function publicProfileShareTitle(profile: Pick<UserProfile, "id" | "published">): Promise<string> {
   if (!profile.published) return "";
   const website = await getProofWebsiteConfig(profile.id).catch(() => null);
   const designed = website?.targetTitle?.trim();

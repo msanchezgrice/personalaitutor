@@ -5316,6 +5316,18 @@ export async function runtimeCreateDailyUpdate(input: { userId: string; forceFai
 
 type RuntimeTalentFilters = Parameters<typeof listTalent>[0] & { realOnly?: boolean };
 
+/**
+ * The role an employer sees for a published learner: the same public title as
+ * the learner's page (website target title, live proof site title, Career Map
+ * posted title), else the learning path's name. Never profile.headline, which
+ * the legacy intake fills with the person's old job title.
+ */
+async function publicTalentRole(profile: { id: string; published: boolean; careerPathId?: string | null }): Promise<string> {
+  const { publicProfileShareTitle } = await import("@/lib/og/public-share");
+  const title = await publicProfileShareTitle(profile).catch(() => "");
+  return title || resolveLearnerRoleLabel({ headline: null, careerPathId: profile.careerPathId ?? null });
+}
+
 export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
   const { realOnly = false, ...queryFilters } = filters ?? {};
 
@@ -5327,7 +5339,7 @@ export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
 
   const { data: profiles, error } = await supabase
     .from("learner_profiles")
-    .select("id,handle,full_name,headline,career_path_id,published,tools,goals,social_links,updated_at")
+    .select("id,handle,full_name,career_path_id,published,tools,goals,social_links,updated_at")
     .order("updated_at", { ascending: false })
     .limit(200);
 
@@ -5370,9 +5382,15 @@ export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
     career_switcher: "Career Switcher",
   };
 
-  const real: TalentCard[] = profiles
+  const listed = profiles.filter((profile) => profile.published && !isSyntheticOrQaHandle(profile.handle));
+  // The public title, as on the learner's page: never profile.headline (it can hold the old job title).
+  const roleById = new Map(
+    await Promise.all(
+      listed.map(async (profile) => [profile.id, await publicTalentRole({ id: profile.id, published: true, careerPathId: profile.career_path_id })] as const),
+    ),
+  );
+  const real: TalentCard[] = listed
     // Internal test / audit accounts never appear in the employer directory.
-    .filter((profile) => profile.published && !isSyntheticOrQaHandle(profile.handle))
     .map((profile) => {
       const candidateSkills = skillMap.get(profile.id) ?? [];
       const sortedSkills = [...candidateSkills].sort(
@@ -5390,7 +5408,7 @@ export async function runtimeListTalent(filters?: RuntimeTalentFilters) {
         ? sortedSkills.reduce((sum, entry) => sum + Number(entry.score ?? 0), 0) / sortedSkills.length
         : 0;
 
-      const role = resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.career_path_id });
+      const role = roleById.get(profile.id) ?? resolveLearnerRoleLabel({ headline: null, careerPathId: profile.career_path_id });
       const situation = situationMap.get(profile.id);
 
       return {
@@ -5458,7 +5476,7 @@ export async function runtimeGetTalentByHandle(handle: string) {
       name: profile.name,
       avatarUrl: profile.avatarUrl ?? null,
       careerType: profile.goals.includes("showcase_for_job") || profile.goals.includes("find_new_role") ? "Job Seeker" : "Employed",
-      role: resolveLearnerRoleLabel({ headline: profile.headline, careerPathId: profile.careerPathId }),
+      role: await publicTalentRole({ id: profile.id, published: true, careerPathId: profile.careerPathId }),
       status,
       topSkills: topSkills.length ? topSkills : ["AI Foundations"],
       topTools: profile.tools.length ? profile.tools.slice(0, 3) : [BRAND_NAME],
