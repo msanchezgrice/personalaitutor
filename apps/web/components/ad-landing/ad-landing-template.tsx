@@ -253,7 +253,7 @@ export function AdLandingTemplateBody({
             <h1 className="rm-h1">{h1}</h1>
             {subhead ? <p className="rm-lede">{subhead}</p> : null}
             {landing.bullets?.length ? (
-              <ul className="rm-stack" style={{ gap: 8, paddingLeft: 20, margin: 0 }}>
+              <ul className="rm-bullets" data-testid="lp-bullets">
                 {landing.bullets.map((bullet) => (
                   <li key={bullet} className="rm-p">{fillAdLandingCopy(bullet, landing)}</li>
                 ))}

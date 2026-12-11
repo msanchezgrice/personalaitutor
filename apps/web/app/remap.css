@@ -153,6 +153,23 @@
   flex-direction: column;
   gap: var(--rm-space-4);
 }
+/* A plain bulleted list. A flex column (rm-stack) plus the reset's
+   list-style: none dropped the markers on the /lp checklists. */
+.rm-bullets {
+  display: block;
+  list-style: disc outside;
+  margin: 0;
+  padding-left: 1.25em;
+}
+.rm-bullets > li {
+  display: list-item;
+}
+.rm-bullets > li + li {
+  margin-top: 8px;
+}
+.rm-bullets > li::marker {
+  color: var(--rm-green-deep);
+}
 .rm-row {
   display: flex;
   flex-wrap: wrap;

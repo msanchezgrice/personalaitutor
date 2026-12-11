@@ -213,7 +213,9 @@ function templateActions(landing: AdLanding, signedIn: boolean, query: SearchPar
   }
   return {
     primary: { href: carry(adLandingCareerMapHref(landing)), label: landing.ctaLabel ?? "Map my career, free", agent: "start-career-map" },
-    secondary: { href: "/#example", label: "See a sample Career Map" },
+    // No secondary button: "See a sample Career Map" went to /#example, which
+    // took ad visitors off their matched page onto the home page (2026-12-11).
+    secondary: null,
     monthly: null,
   };
 }
