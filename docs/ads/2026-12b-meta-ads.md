@@ -1,0 +1,102 @@
+# Meta ads 2026-12b: upload sheet
+
+Campaign `career_map_2026_12`. Nine ads, each with a feed image (1080x1350) and a story image (1080x1920).
+
+The images are drawn from code (`apps/web/lib/ad-creatives-2026-12b.tsx`). They are served at `/api/og/ad/<id>?format=feed|story` and exported to `apps/web/public/ads/2026-12b/<id>-feed.png` / `<id>-story.png` with `pnpm ads:export-2026-12b` (needs network for Google Fonts).
+
+Counts and their check dates are read from `packages/shared/src/career-catalog/counts-snapshot.json` (or the newer live overlay) when an image renders. If a title falls under its floor, the route returns 404 and the export stops. When the counts change, re-export the images and re-upload them, because Meta keeps a copy of each image.
+
+## URL parameters (same for every ad)
+
+Put these in the ad's **URL parameters** field, not in the link:
+
+```
+utm_source=facebook&utm_medium=paid_social&utm_campaign=career_map_2026_12&utm_content=<ad id>&utm_id={{campaign.id}}&utm_term={{adset.id}}&ad_id={{ad.id}}
+```
+
+The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id` are stored with the rest of the attribution.
+
+## Ads
+
+### 1. map-route-store-ops: ready
+- Files: `map-route-store-ops-feed.png`, `map-route-store-ops-story.png`
+- Primary text: Ran a store? See the job titles your experience fits, as employers post them, with dated US posting counts. Free.
+- Headline: See the titles employers post
+- Description: Free Career Map. No account.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/map-store-ops` (+ URL parameters, `utm_content=map-route-store-ops`)
+
+### 2. map-route-csr-csm: ready
+- Files: `map-route-csr-csm-feed.png`, `map-route-csr-csm-story.png`
+- Primary text: Years on the phones with customers? See the job titles employers post for that work, with dated US posting counts. Free.
+- Headline: Your work has a posted title
+- Description: Free. No account needed.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/map-customer-success` (`utm_content=map-route-csr-csm`)
+
+### 3. count-ops-manager: ready
+- Files: `count-ops-manager-feed.png`, `count-ops-manager-story.png`
+- Primary text: Operations Manager: about 8,290 US postings in the last 30 days (Dec 10). Does your résumé fit it? Find out free.
+  (The count and date must match the image. Take both from `fillAdLandingCopy` / the snapshot on the day you upload.)
+- Headline: Is this your next job title?
+- Description: Free Career Map
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/count-operations-manager` (`utm_content=count-ops-manager`)
+
+### 4. privacy-title-stays-yours: hold until the public-title fix is live
+- Files: `privacy-title-stays-yours-feed.png`, `privacy-title-stays-yours-story.png`
+- Primary text: Your public page shows your new title. How you got there stays private. Map your résumé free, then build the proof.
+- Headline: Show the title. Keep the backstory.
+- Description: Free Career Map to start
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/title-stays-yours` (`utm_content=privacy-title-stays-yours`)
+- Why hold: the claim is true only once commit "Never show profile.headline…" is deployed. Before that, some legacy public pages show the person's current job title.
+
+### 5. offer-career-switch-99: ready
+- Files: `offer-career-switch-99-feed.png`, `offer-career-switch-99-story.png`
+- Primary text: $99 once for 90 days: your own site, a live proof tool, checkable skill badges and an AI tutor. No subscription.
+- Headline: 90-Day Career Switch: $99 once
+- Description: 7-day money-back guarantee
+- CTA button: Sign up
+- Destination: `https://www.myaiskilltutor.com/lp/career-switch-99` (`utm_content=offer-career-switch-99`)
+- Audience: warm audiences (map completers, site visitors in the last 30 days).
+
+### 6. voice-model-try-my-model: ready
+- Files: `voice-model-try-my-model-feed.png`, `voice-model-try-my-model-story.png`
+- Primary text: Give a model 5 to 40 samples of your writing. It learns your voice, and visitors to your page can compare it with the base.
+- Headline: A model that writes like you
+- Description: In the $99 pass
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/voice-model` (`utm_content=voice-model-try-my-model`)
+- The voice model is tuned in context, not fine-tuned. Never say "fine-tuned" or "trained" in this ad.
+
+### 7. model-lab-side-by-side: ready
+- Files: `model-lab-side-by-side-feed.png`, `model-lab-side-by-side-story.png`
+- Primary text: Train a small AI model on your own writing, test it against the base, and walk an interviewer through it. No code.
+- Headline: Train a model on your own writing
+- Description: Included in the $99 pass
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/base-vs-your-model` (`utm_content=model-lab-side-by-side`)
+- Model Lab models stay in the learner's account. Never say that visitors can try this model.
+
+### 8. teacher-careers-after: ready once the page-view event ships
+- Files: `teacher-careers-after-feed.png`, `teacher-careers-after-story.png`
+- Primary text: Teachers: see the jobs that list teacher as a common background, each with its US posting count and job searches. Free.
+- Headline: Jobs teachers often move into
+- Description: Free. No account needed.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/careers-after/teacher` (`utm_content=teacher-careers-after`). This is the public, indexable page, not an `/lp` page.
+
+### 9. ask-your-ai-connector: hold until a directory listing is approved
+- Files: `ask-your-ai-connector-feed.png`, `ask-your-ai-connector-story.png`
+- Primary text (draft): Ask Claude or ChatGPT what your job is called now. Our free connector answers with titles employers post and dated counts.
+  Name only the directory that approves the listing. Until then, nothing in this ad names one.
+- Headline: Ask your AI what your job is called
+- Description: Free, read-only connector
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/lp/ask-your-ai` (`utm_content=ask-your-ai-connector`). The page's CTA goes to `/mcp`.
+
+## Rules every ad follows
+- Only real posted titles: shown at 10+ US postings, used as a headline only at 25+. The wording is "US postings … last 30 days" with the check date. Never "open jobs" or "demand", no summed counts, no trends.
+- Every example is fictional and labelled ("Example route", "Example", "Illustrative example", "Maya is fictional").
+- Price: $99 one-time for 90 days. Monthly is $49.99/mo with a 7-day trial. No $299/yr, and no free trial paired with $99.
