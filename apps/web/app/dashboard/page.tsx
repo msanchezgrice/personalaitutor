@@ -18,6 +18,7 @@ import {
   billingGateBackAction,
   buildOnboardingReportReturnUrl,
   resolveBillingGatePlanParam,
+  shouldAutoStartBillingResume,
   sanitizeDashboardReturnTo,
 } from "@/lib/billing";
 import { getDailyActionWithStreak } from "@/lib/daily-action";
@@ -116,7 +117,10 @@ export default async function DashboardPage({
   const onboardingSessionId = readQueryParam(params.onboardingSessionId);
   const returnTo = sanitizeDashboardReturnTo(readQueryParam(params.return_to));
   const returnToReport = buildOnboardingReportReturnUrl(onboardingSessionId);
-  const autoStartBillingCheckout = readQueryParam(params.billing_resume) === "1";
+  const autoStartBillingCheckout = shouldAutoStartBillingResume({
+    billingResume: readQueryParam(params.billing_resume),
+    plan: readQueryParam(params.plan),
+  });
   // Old `?plan=year` links fall back to the default offer: the annual plan is retired.
   const defaultBillingPlan = resolveBillingGatePlanParam(readQueryParam(params.plan));
   const resumeEmailDeliveryId = readQueryParam(params.email_delivery_id) || null;

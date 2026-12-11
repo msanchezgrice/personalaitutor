@@ -20,6 +20,7 @@ describe("billing checkout reminders", () => {
       returnTo: "/dashboard/projects",
       deliveryId: "delivery_123",
       campaignKey: "billing_checkout_reminder_24h",
+      plan: "month",
     });
 
     const signInUrl = new URL(reminderUrl);
@@ -34,6 +35,7 @@ describe("billing checkout reminders", () => {
     expect(checkoutResumeUrl.pathname).toBe("/dashboard");
     expect(checkoutResumeUrl.searchParams.get("billing")).toBe("required");
     expect(checkoutResumeUrl.searchParams.get("billing_resume")).toBe("1");
+    expect(checkoutResumeUrl.searchParams.get("plan")).toBe("month");
     expect(checkoutResumeUrl.searchParams.get("return_to")).toBe("/dashboard/projects");
     expect(checkoutResumeUrl.searchParams.get("email_delivery_id")).toBe("delivery_123");
     expect(checkoutResumeUrl.searchParams.get("email_campaign_key")).toBe("billing_checkout_reminder_24h");

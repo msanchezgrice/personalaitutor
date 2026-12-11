@@ -21,6 +21,9 @@ import {
   artifactGenerationFailureCode,
   buildBillingCheckoutReminderEmail,
   buildBillingCheckoutReminderResumeUrl,
+  decideBillingCheckoutReminderSend,
+  resolveResendSender,
+  RESEND_FROM_EMAIL_MISSING_MESSAGE,
   buildLifecycleEmail,
   buildRecommendedModuleGuide,
   capturePosthogServerEvent,
@@ -1803,34 +1806,31 @@ async function sendDueLifecycleEmails() {
   console.log(`[worker] lifecycle emails sent: ${sentCount} (max ${maxSends})`);
 }
 
-function billingReminderAccessAllowed(status: string | null | undefined) {
-  const normalized = String(status || "").trim().toLowerCase();
-  return normalized === "trialing" || normalized === "active";
-}
-
 async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) {
   const claimedDelivery = await claimQueuedBillingReminderDelivery(delivery.id);
   if (!claimedDelivery) return false;
-  if (!isBillingCheckoutReminderCampaign(claimedDelivery.campaign_key)) {
+  const skip = async (reason: string) => {
     await updateEmailDeliveryRecord({
       deliveryId: claimedDelivery.id,
-      patch: { status: "skipped" },
+      patch: { status: "skipped", payload: { ...(claimedDelivery.payload ?? {}), skipReason: reason } },
     });
+    console.log(`[worker] billing reminder skipped key=${claimedDelivery.campaign_key} reason=${reason}`);
     return false;
+  };
+  if (!isBillingCheckoutReminderCampaign(claimedDelivery.campaign_key)) {
+    return skip("not_a_reminder");
   }
 
   const userId = claimedDelivery.learner_profile_id?.trim();
   if (!userId) {
-    await updateEmailDeliveryRecord({
-      deliveryId: claimedDelivery.id,
-      patch: { status: "skipped" },
-    });
-    return false;
+    return skip("no_learner");
   }
 
   const supabase = supabaseAdmin();
   const currentIso = new Date().toISOString();
-  const [{ data: profile }, { data: billing }, { data: activePass }] = await Promise.all([
+  // Any row in billing_subscriptions counts, so several rows for one learner
+  // cannot hide a trialing or active one (maybeSingle would error and read as unpaid).
+  const [profileResult, billingResult, passResult, optOutResult] = await Promise.all([
     supabase
       .from("learner_profiles")
       .select("id,external_user_id,full_name,contact_email")
@@ -1840,32 +1840,41 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
       .from("billing_subscriptions")
       .select("status")
       .eq("learner_profile_id", userId)
-      .maybeSingle(),
+      .in("status", ["trialing", "active"])
+      .limit(1),
     supabase
       .from("billing_passes")
       .select("id")
       .eq("learner_profile_id", userId)
       .eq("status", "active")
       .gt("pass_expires_at", currentIso)
-      .limit(1)
-      .maybeSingle(),
+      .limit(1),
+    supabase
+      .from("learner_email_events")
+      .select("id")
+      .eq("learner_profile_id", userId)
+      .in("event_type", ["unsubscribed", "complained", "bounced"])
+      .limit(1),
   ]);
+  const profile = profileResult.data;
+  const paidSubscription = ((billingResult.data ?? []) as Array<{ status?: string | null }>)[0] ?? null;
 
   const recipientEmail =
     (typeof profile?.contact_email === "string" && profile.contact_email.trim())
     || claimedDelivery.recipient_email
     || "";
 
-  if (
-    !recipientEmail ||
-    Boolean(activePass?.id) ||
-    billingReminderAccessAllowed(typeof billing?.status === "string" ? billing.status : null)
-  ) {
-    await updateEmailDeliveryRecord({
-      deliveryId: claimedDelivery.id,
-      patch: { status: "skipped" },
-    });
-    return false;
+  const decision = decideBillingCheckoutReminderSend({
+    recipientEmail,
+    payload: claimedDelivery.payload,
+    hasActivePass: Boolean(((passResult.data ?? []) as unknown[]).length),
+    subscriptionStatus: paidSubscription?.status ?? null,
+    billingLookupFailed: Boolean(profileResult.error || billingResult.error || passResult.error || optOutResult.error),
+    hasOptedOut: Boolean(((optOutResult.data ?? []) as unknown[]).length),
+    createdAt: claimedDelivery.created_at ?? null,
+  });
+  if (!decision.send) {
+    return skip(decision.reason);
   }
 
   const returnTo =
@@ -1885,11 +1894,14 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
     returnTo,
     deliveryId: claimedDelivery.id,
     campaignKey: claimedDelivery.campaign_key,
+    plan: decision.plan,
   });
   const template = buildBillingCheckoutReminderEmail({
     campaignKey: claimedDelivery.campaign_key,
     learnerName: typeof profile?.full_name === "string" ? profile.full_name : null,
     resumeUrl,
+    plan: decision.plan,
+    trialDays: decision.trialDays,
   });
 
   const delivered = await sendResendEmail({
@@ -2004,6 +2016,21 @@ async function sendDueBillingCheckoutReminderEmails() {
   }
 
   const dueDeliveries = await dueBillingReminderDeliveries(billingReminderMaxSendsPerRun());
+  const sender = resolveResendSender();
+  if (!sender.ok) {
+    // Do not burn the queue on a configuration error: rows stay queued and
+    // carry the reason, and go out once the sender is set (stale rows are
+    // dropped at send time).
+    console.error(`[worker] billing reminders NOT sent (${dueDeliveries.length} due): ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+    for (const delivery of dueDeliveries) {
+      if (delivery.payload?.lastErrorCode === sender.errorCode) continue;
+      await updateEmailDeliveryRecord({
+        deliveryId: delivery.id,
+        patch: { payload: { ...(delivery.payload ?? {}), lastErrorCode: sender.errorCode } },
+      }).catch((error) => logError("billing reminder note", error));
+    }
+    return;
+  }
   let sentCount = 0;
   for (const delivery of dueDeliveries) {
     const sent = await maybeSendBillingCheckoutReminder(delivery);
@@ -2713,8 +2740,11 @@ async function start() {
   }
 
   console.log(attestationMessage(process.version, process.env.RESEND_API_KEY));
+  if (!resolveResendSender().ok) {
+    console.error(`[worker] EMAIL SENDER MISSING: ${RESEND_FROM_EMAIL_MISSING_MESSAGE}`);
+  }
   console.log(`[worker] cutover active id=${workerId} pollMs=${pollMs} schedulerMs=${schedulerMs}`);
-  void createOwnedMailCheck()(process.env.TUTOR_OWNED_MAIL_CHECK, Date.now(), lifecycleFromAddress(), sendResendEmail)
+  void createOwnedMailCheck()(process.env.TUTOR_OWNED_MAIL_CHECK, Date.now(), lifecycleFromAddress() ?? "", sendResendEmail)
     .then((result) => logOwnedMailResult(result, console.log))
     .catch(() => console.log("[worker] owned-mail-check result=failed"));
   const loops = createWorkerLoops({

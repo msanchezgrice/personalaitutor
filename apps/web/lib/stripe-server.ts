@@ -9,6 +9,7 @@ import {
   LIFECYCLE_EMAIL_UTM_SOURCE,
   buildBillingCheckoutReminderEmail,
   buildBillingCheckoutReminderResumeUrl,
+  resolveBillingReminderPlan,
   type AcquisitionAttribution,
   type BillingCheckoutReminderKey,
   type BillingSubscription,
@@ -183,50 +184,60 @@ async function cancelQueuedBillingReminderDeliveries(userId: string) {
     .in("status", ["queued", "processing"]);
 }
 
-async function replaceQueuedBillingReminderDeliveries(input: {
+type BillingReminderAcquisition = {
+  first?: {
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    gclid?: string;
+    msclkid?: string;
+  };
+  last?: {
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    gclid?: string;
+    msclkid?: string;
+  };
+};
+
+/**
+ * The two queued reminder rows for one checkout start. The payload keeps the
+ * plan, the trial length the checkout offered and the traffic type, so the
+ * worker writes copy for the checkout the person actually left, links back to
+ * it, and skips test traffic.
+ */
+export function buildQueuedBillingReminderRows(input: {
   userId: string;
   learnerName?: string | null;
   recipientEmail: string;
   returnTo?: string | null;
   baseUrl: string;
-  plan?: CheckoutPlan;
-  acquisition?: {
-    first?: {
-      utmSource?: string;
-      utmMedium?: string;
-      utmCampaign?: string;
-      gclid?: string;
-      msclkid?: string;
-    };
-    last?: {
-      utmSource?: string;
-      utmMedium?: string;
-      utmCampaign?: string;
-      gclid?: string;
-      msclkid?: string;
-    };
-  };
+  plan: CheckoutPlan;
+  trialDays: number;
+  trafficType?: string | null;
+  acquisition?: BillingReminderAcquisition;
+  now?: string;
 }) {
-  const supabase = getSupabaseAdminOrNull();
-  if (!supabase) return;
-
-  await cancelQueuedBillingReminderDeliveries(input.userId);
-
-  const now = new Date().toISOString();
+  const now = input.now ?? new Date().toISOString();
   const cohort = cohortFields({ acquisition: input.acquisition });
-  const rows = BILLING_CHECKOUT_REMINDER_KEYS.map((campaignKey) => {
+  const plan = resolveBillingReminderPlan(input.plan);
+  const trafficType = input.trafficType === "qa" ? "qa" : null;
+  return BILLING_CHECKOUT_REMINDER_KEYS.map((campaignKey) => {
     const deliveryId = randomUUID();
     const ctaUrl = buildBillingCheckoutReminderResumeUrl({
       baseUrl: input.baseUrl,
       returnTo: input.returnTo,
       deliveryId,
       campaignKey,
+      plan,
     });
     const template = buildBillingCheckoutReminderEmail({
       campaignKey,
       learnerName: input.learnerName ?? null,
       resumeUrl: ctaUrl,
-      plan: input.plan,
+      plan,
+      trialDays: input.trialDays,
     });
 
     return {
@@ -250,12 +261,23 @@ async function replaceQueuedBillingReminderDeliveries(input: {
         returnTo: sanitizeDashboardReturnTo(input.returnTo),
         previewText: template.previewText,
         ctaUrl,
+        plan,
+        trialDays: input.trialDays,
+        trafficType,
       },
       sent_at: null,
       updated_at: now,
     };
   });
+}
 
+async function replaceQueuedBillingReminderDeliveries(input: Parameters<typeof buildQueuedBillingReminderRows>[0]) {
+  const supabase = getSupabaseAdminOrNull();
+  if (!supabase) return;
+
+  await cancelQueuedBillingReminderDeliveries(input.userId);
+
+  const rows = buildQueuedBillingReminderRows(input);
   const { error } = await supabase.from("learner_email_deliveries").insert(rows);
   if (error) {
     throw new Error(`BILLING_REMINDER_QUEUE_FAILED:${error.message}`);
@@ -363,6 +385,7 @@ export async function createStripeCheckoutSession(input: {
   }
 
   const isOneTimePass = plan === CAREER_SWITCH_90D_PLAN;
+  const trialDays = isOneTimePass || hasPriorSubscription ? 0 : 7;
   const metadataPlan = isOneTimePass ? CAREER_SWITCH_90D_PLAN : plan === "year" ? "annual_subscription" : "monthly_subscription";
 
   // Deduplicate / reuse in-flight checkout sessions per user so two tabs cannot double-charge.
@@ -482,7 +505,7 @@ export async function createStripeCheckoutSession(input: {
         customerId,
         customerEmail: profile.contactEmail ?? input.email ?? null,
         userId: profile.id,
-        trialDays: isOneTimePass || hasPriorSubscription ? 0 : 7,
+        trialDays,
         metadata: {
           ...extractCheckoutUtmMetadata(profile),
           client_user_agent: input.clientUserAgent ?? undefined,
@@ -523,6 +546,8 @@ export async function createStripeCheckoutSession(input: {
       returnTo: input.returnTo,
       baseUrl: getStripeReturnBaseUrl(),
       plan,
+      trialDays,
+      trafficType: input.trafficType ?? null,
       acquisition: profile.acquisition,
     });
   }

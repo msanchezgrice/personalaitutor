@@ -48,6 +48,21 @@ export function resolveBillingGatePlanParam(value: string | null | undefined): B
   return normalized === "month" || normalized === "monthly" ? "month" : CAREER_SWITCH_90D_PLAN;
 }
 
+const RETIRED_PLAN_PARAMS = new Set(["year", "yearly", "annual"]);
+
+/**
+ * `billing_resume=1` starts a checkout on arrival (reminder emails, offer
+ * links). A link that asks for the retired annual plan starts nothing: the
+ * person sees the plan choice instead.
+ */
+export function shouldAutoStartBillingResume(input: {
+  billingResume: string | null | undefined;
+  plan: string | null | undefined;
+}): boolean {
+  if (input.billingResume !== "1") return false;
+  return !RETIRED_PLAN_PARAMS.has(String(input.plan ?? "").trim().toLowerCase());
+}
+
 const allowedStatuses = new Set<NormalizedBillingStatus>(["trialing", "active"]);
 const knownStatuses = new Set<NormalizedBillingStatus>([
   "none",
