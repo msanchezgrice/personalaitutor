@@ -196,6 +196,11 @@ export default clerkMiddleware(async (auth, req) => {
   requestHeaders.delete("x-user-id");
   // Likewise the learner-site marker: only set on requests rewritten above.
   requestHeaders.delete(LEARNER_SITE_HEADER);
+  // The QA flag from the landing URL, so the first flagged page already renders without ad tags
+  // (the cookie only exists from the next request). Set by this proxy only.
+  requestHeaders.delete(QA_REQUEST_HEADER);
+  const qaFlag = qaRequestHeaderValue(req.nextUrl.searchParams);
+  if (qaFlag) requestHeaders.set(QA_REQUEST_HEADER, qaFlag);
 
   if (isPrivateRoute(req) && !isPublicRoute(req) && !userId) {
     if (isApiRoute(req)) {
