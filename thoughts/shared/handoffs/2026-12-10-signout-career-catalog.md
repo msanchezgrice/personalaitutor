@@ -32,7 +32,8 @@
 - **`apps/web/public/llms.txt` is stale** (says one title and two alternates from a fixed AI-era catalog, and that public profiles show skill translations).
 - **Best organic bets (Ahrefs, US):** "ai trainer jobs" 8,500/mo, "jobs for former teachers" 3,900/mo, "transferable skills examples" 1,300/mo, "gtm engineer" 900/mo; pages for all four already exist and need retitling or added sections.
 - **Videos proposed:** 60 to 75 s product walkthrough, 30 s plugin demo, five Model Lab lesson clips, three Foundations lesson clips, ad cut-downs.
-- **Search engines:** sitemap check, IndexNow submission and Search Console resubmission were started 2026-12-10; result not in this sheet.
+- **Search engines (2026-12-10):** sitemap has 317 URLs, all returning 200, no personal `/map/` links. Resubmitted in Google Search Console (now 317 discovered pages, was 150) and all 317 sent to Bing and others through IndexNow (accepted). Google's per-page indexing requests hit the daily quota, so none went through; `/mcp`, `/u/demo` and the two biggest role pages are not indexed yet. Google's Pages report (Dec 6): 119 indexed, 137 not.
+- **Sitemap problems found, not fixed:** `/u/demo` is missing from the sitemap; 103 learner profile and project URLs in the sitemap point their canonical at `<handle>.myaiskilltutor.app`, so Google will not index the www copies.
 
 ## Watch next
 
