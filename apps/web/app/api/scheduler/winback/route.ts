@@ -15,6 +15,7 @@ async function runSweep() {
   return jsonOk({
     sent: result.sent,
     skipped: result.skipped,
+    skippedReasons: result.skippedReasons,
     failed: result.failed,
     sentKeysByUser: result.sentKeysByUser,
   });

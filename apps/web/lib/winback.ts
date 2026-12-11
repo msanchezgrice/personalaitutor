@@ -1,9 +1,12 @@
 import "server-only";
 
 import {
+  appendUnsubscribeFooter,
   buildWinbackEmail,
   getCareerPath,
+  isTestEmailAddress,
   resolveWinbackKey,
+  type MarketingEmailPreparation,
   type WinbackKey,
 } from "@aitutor/shared";
 import { getLatestAssessmentReportForProfile } from "@/lib/anonymous-assessment";
@@ -13,6 +16,7 @@ import {
   sentCampaignKeysForUser,
   type SendEmailResult,
 } from "@/lib/campaign-email";
+import { prepareWebMarketingEmail } from "@/lib/email-unsubscribe";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getSiteUrl } from "@/lib/site";
 
@@ -35,6 +39,8 @@ export type WinbackCandidate = {
   email: string;
   careerPathName: string | null;
   lastActiveAt: string | null;
+  /** A funnel event for this learner carries traffic_type "qa" (a QA browser). */
+  qaTraffic?: boolean;
 };
 
 export type WinbackAnchor = {
@@ -47,7 +53,15 @@ export type WinbackSweepDeps = {
   listCandidates: (limit: number) => Promise<WinbackCandidate[]>;
   sentCampaignKeys: (learnerProfileId: string) => Promise<string[]>;
   loadAnchor: (learnerProfileId: string) => Promise<WinbackAnchor>;
-  sendEmail: (input: { to: string; subject: string; html: string; text: string }) => Promise<SendEmailResult>;
+  sendEmail: (input: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    headers?: Record<string, string>;
+  }) => Promise<SendEmailResult>;
+  /** Shared suppression check + unsubscribe link (packages/shared/src/email-unsubscribe.ts). */
+  prepareEmail: (input: { email: string; learnerProfileId: string }) => Promise<MarketingEmailPreparation>;
   recordDelivery: (input: {
     learnerProfileId: string;
     externalUserId?: string | null;
@@ -90,7 +104,7 @@ async function listCandidatesFromDb(limit: number): Promise<WinbackCandidate[]> 
   if (!rows.length) return [];
 
   const profileIds = rows.map((row) => row.id);
-  const [{ data: actionRows }, { data: sessionRows }] = await Promise.all([
+  const [{ data: actionRows }, { data: sessionRows }, qaResult] = await Promise.all([
     supabase
       .from("daily_actions")
       .select("learner_profile_id,completed_at")
@@ -102,7 +116,19 @@ async function listCandidatesFromDb(limit: number): Promise<WinbackCandidate[]> 
       .select("learner_profile_id,updated_at")
       .in("learner_profile_id", profileIds)
       .order("updated_at", { ascending: false }),
+    // QA browsers (?pb_traffic_type=qa) stamp their funnel events; their learners are test traffic.
+    supabase
+      .from("learner_funnel_events")
+      .select("learner_profile_id")
+      .in("learner_profile_id", profileIds)
+      .eq("properties->>traffic_type", "qa"),
   ]);
+  if (qaResult.error) throw new Error(`WINBACK_QA_LOOKUP_FAILED:${qaResult.error.message}`);
+  const qaProfiles = new Set(
+    ((qaResult.data ?? []) as Array<{ learner_profile_id: string | null }>)
+      .map((row) => row.learner_profile_id)
+      .filter((id): id is string => Boolean(id)),
+  );
 
   const lastActionByProfile = new Map<string, string>();
   for (const row of (actionRows ?? []) as Array<{ learner_profile_id: string; completed_at: string | null }>) {
@@ -133,6 +159,7 @@ async function listCandidatesFromDb(limit: number): Promise<WinbackCandidate[]> 
         email: row.contact_email!.trim(),
         careerPathName: careerPathDisplayName(row.career_path_id),
         lastActiveAt,
+        qaTraffic: qaProfiles.has(row.id),
       };
     });
 }
@@ -167,12 +194,15 @@ const DEFAULT_DEPS: WinbackSweepDeps = {
   sentCampaignKeys: sentCampaignKeysForUser,
   loadAnchor: loadAnchorFromDb,
   sendEmail: sendCampaignEmail,
+  prepareEmail: prepareWebMarketingEmail,
   recordDelivery: recordCampaignDelivery,
 };
 
 export type WinbackSweepResult = {
   sent: number;
   skipped: number;
+  /** Not sent and why (test traffic, opted out, or a named lookup error). Counts only, no addresses. */
+  skippedReasons: Record<string, number>;
   failed: Array<{ learnerProfileId: string; error: string }>;
   sentKeysByUser: Array<{ learnerProfileId: string; key: WinbackKey }>;
 };
@@ -189,11 +219,21 @@ export async function sendWinbacksDue(options: {
   const candidates = await deps.listCandidates(limit);
   let sent = 0;
   let skipped = 0;
+  const skippedReasons: Record<string, number> = {};
+  const skipFor = (reason: string) => {
+    skipped += 1;
+    skippedReasons[reason] = (skippedReasons[reason] ?? 0) + 1;
+  };
   const failed: WinbackSweepResult["failed"] = [];
   const sentKeysByUser: WinbackSweepResult["sentKeysByUser"] = [];
 
   for (const candidate of candidates) {
     try {
+      // Test traffic never gets winbacks: QA browsers and test-pattern addresses.
+      if (candidate.qaTraffic || isTestEmailAddress(candidate.email)) {
+        skipFor("test_traffic");
+        continue;
+      }
       const sentKeys = await deps.sentCampaignKeys(candidate.learnerProfileId);
       const key = resolveWinbackKey({
         lastActiveAt: candidate.lastActiveAt,
@@ -201,12 +241,21 @@ export async function sendWinbacksDue(options: {
         nowIso: now.toISOString(),
       });
       if (!key) {
-        skipped += 1;
+        skipFor("not_due");
+        continue;
+      }
+
+      const prepared = await deps.prepareEmail({ email: candidate.email, learnerProfileId: candidate.learnerProfileId });
+      if (!prepared.send) {
+        skipFor(prepared.reason);
+        if (prepared.reason !== "unsubscribed" && prepared.reason !== "provider_event") {
+          console.error(`[winback] not sent learner=${candidate.learnerProfileId} reason=${prepared.reason}`);
+        }
         continue;
       }
 
       const anchor = await deps.loadAnchor(candidate.learnerProfileId);
-      const email = buildWinbackEmail({
+      const built = buildWinbackEmail({
         key,
         baseUrl: getSiteUrl(),
         learnerName: candidate.name,
@@ -215,12 +264,14 @@ export async function sendWinbacksDue(options: {
         unfinishedGapCount: anchor.unfinishedGapCount,
         topGapTitle: anchor.topGapTitle,
       });
+      const email = { ...built, ...appendUnsubscribeFooter(built, prepared.unsubscribeUrl) };
 
       const delivered = await deps.sendEmail({
         to: candidate.email,
         subject: email.subject,
         html: email.html,
         text: email.text,
+        headers: prepared.headers,
       });
 
       await deps.recordDelivery({
@@ -250,5 +301,5 @@ export async function sendWinbacksDue(options: {
     }
   }
 
-  return { sent, skipped, failed, sentKeysByUser };
+  return { sent, skipped, skippedReasons, failed, sentKeysByUser };
 }

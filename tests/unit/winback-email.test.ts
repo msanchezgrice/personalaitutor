@@ -112,7 +112,7 @@ describe("winback sweep idempotency", () => {
       learnerProfileId: "learner-1",
       externalUserId: "user_1",
       name: "Miguel",
-      email: "miguel@example.com",
+      email: "miguel@mail.com",
       careerPathName: "Marketing & SEO",
       lastActiveAt: daysAgo(lastActiveDaysAgo),
     };

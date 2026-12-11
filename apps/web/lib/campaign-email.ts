@@ -28,6 +28,8 @@ export async function sendCampaignEmail(input: {
   subject: string;
   html: string;
   text: string;
+  /** e.g. List-Unsubscribe headers from prepareWebMarketingEmail. */
+  headers?: Record<string, string>;
 }): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
@@ -52,6 +54,7 @@ export async function sendCampaignEmail(input: {
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.headers && Object.keys(input.headers).length ? { headers: input.headers } : {}),
       }),
     });
 

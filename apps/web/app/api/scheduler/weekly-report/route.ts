@@ -16,6 +16,7 @@ async function runSweep() {
     campaignKey: result.campaignKey,
     sent: result.sent,
     skipped: result.skipped,
+    skippedReasons: result.skippedReasons,
     failed: result.failed,
   });
 }

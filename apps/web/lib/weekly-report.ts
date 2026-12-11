@@ -1,12 +1,15 @@
 import "server-only";
 
 import {
+  appendUnsubscribeFooter,
   buildWeeklyReportEmail,
   deriveScoreTrend,
   effectiveCurrentStreak,
   weeklyReportCampaignKey,
+  type MarketingEmailPreparation,
   type WeeklyReportContext,
 } from "@aitutor/shared";
+import { prepareWebMarketingEmail } from "@/lib/email-unsubscribe";
 import { listAssessmentReportsForProfile, getLatestAssessmentReportForProfile } from "@/lib/anonymous-assessment";
 import {
   listActiveSubscribers,
@@ -39,7 +42,15 @@ export type WeeklySweepDeps = {
   listActiveSubscribers: (limit: number) => Promise<WeeklyReportCandidate[]>;
   sentCampaignKeys: (learnerProfileId: string) => Promise<string[]>;
   computeContext: (candidate: WeeklyReportCandidate, now: Date) => Promise<WeeklyReportContext>;
-  sendEmail: (input: { to: string; subject: string; html: string; text: string }) => Promise<SendEmailResult>;
+  sendEmail: (input: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    headers?: Record<string, string>;
+  }) => Promise<SendEmailResult>;
+  /** Shared suppression check + unsubscribe link (packages/shared/src/email-unsubscribe.ts). */
+  prepareEmail: (input: { email: string; learnerProfileId: string }) => Promise<MarketingEmailPreparation>;
   recordDelivery: (input: {
     learnerProfileId: string;
     externalUserId?: string | null;
@@ -174,6 +185,7 @@ const DEFAULT_DEPS: WeeklySweepDeps = {
   sentCampaignKeys: sentCampaignKeysForUser,
   computeContext: computeWeeklyReportContext,
   sendEmail: sendCampaignEmail,
+  prepareEmail: prepareWebMarketingEmail,
   recordDelivery: recordCampaignDelivery,
 };
 
@@ -181,6 +193,8 @@ export type WeeklySweepResult = {
   campaignKey: string;
   sent: number;
   skipped: number;
+  /** Not sent and why (opted out, or a named lookup error). Counts only, no addresses. */
+  skippedReasons: Record<string, number>;
   failed: Array<{ learnerProfileId: string; error: string }>;
 };
 
@@ -197,6 +211,7 @@ export async function sendWeeklyReportsDue(options: {
   const candidates = await deps.listActiveSubscribers(limit);
   let sent = 0;
   let skipped = 0;
+  const skippedReasons: Record<string, number> = {};
   const failed: WeeklySweepResult["failed"] = [];
 
   for (const candidate of candidates) {
@@ -207,15 +222,27 @@ export async function sendWeeklyReportsDue(options: {
         continue;
       }
 
+      const prepared = await deps.prepareEmail({ email: candidate.email, learnerProfileId: candidate.learnerProfileId });
+      if (!prepared.send) {
+        skipped += 1;
+        skippedReasons[prepared.reason] = (skippedReasons[prepared.reason] ?? 0) + 1;
+        if (prepared.reason !== "unsubscribed" && prepared.reason !== "provider_event") {
+          console.error(`[weekly-report] not sent learner=${candidate.learnerProfileId} reason=${prepared.reason}`);
+        }
+        continue;
+      }
+
       // Computed AT SEND TIME — never frozen at trigger creation.
       const context = await deps.computeContext(candidate, now);
-      const email = buildWeeklyReportEmail(context, now);
+      const built = buildWeeklyReportEmail(context, now);
+      const email = { ...built, ...appendUnsubscribeFooter(built, prepared.unsubscribeUrl) };
 
       const delivered = await deps.sendEmail({
         to: candidate.email,
         subject: email.subject,
         html: email.html,
         text: email.text,
+        headers: prepared.headers,
       });
 
       await deps.recordDelivery({
@@ -246,5 +273,5 @@ export async function sendWeeklyReportsDue(options: {
     }
   }
 
-  return { campaignKey, sent, skipped, failed };
+  return { campaignKey, sent, skipped, skippedReasons, failed };
 }
