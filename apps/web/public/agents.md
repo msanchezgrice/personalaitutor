@@ -60,7 +60,7 @@ Home page calls to action carry `data-testid` attributes, and primary CTAs also 
 - `cta-map-career-hero` — hero "map my career" action.
 - `cta-upload-resume-hero` — hero link to upload a résumé.
 - `cta-map-career-pricing` — free plan card, to the career map.
-- `cta-start-trial-pricing` — paid plan card, starts sign-up for the 7-day free trial.
+- `cta-start-trial-pricing` — paid plan card, starts sign-up for the 90-Day Career Switch ($99 one-time).
 - `cta-map-career-bottom` — final call to action, to the career map.
 
 Weekly career route pages (`/remapped`) also carry `cta-map-career-remapped` (index) and `cta-map-career-route` (route pages), both linking to `/map`.
