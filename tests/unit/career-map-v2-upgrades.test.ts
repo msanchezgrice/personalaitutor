@@ -370,6 +370,7 @@ describe("C2 owner key security (DELETE & email) and C6 trial_will_end reminder 
 
   test("C6: sendTrialEndingReminderEmail escapes HTML name, reads real trial length & price, and skips when cancel_at_period_end is true", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "My AI Skill Tutor <hello@brand.test>");
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
     const sentEmails: Array<{ to: string[]; subject: string; html: string; text: string }> = [];
 
