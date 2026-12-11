@@ -17,6 +17,10 @@ import {
   LIFECYCLE_EMAIL_UTM_SOURCE,
   PROJECT_ARTIFACT_CONTENTS_TABLE,
   appendLifecycleEmailTracking,
+  appendUnsubscribeFooter,
+  assertUnsubscribeSchemaReady,
+  prepareMarketingEmail,
+  supabaseUnsubscribeStore,
   artifactContentRowFrom,
   artifactGenerationFailureCode,
   buildBillingCheckoutReminderEmail,
@@ -119,6 +123,32 @@ function appBaseUrl() {
   if (explicit?.trim()) return normalizeSiteUrl(explicit);
   if (process.env.VERCEL_URL?.trim()) return normalizeSiteUrl(process.env.VERCEL_URL);
   return defaultBaseUrl;
+}
+
+/**
+ * Shared suppression check + unsubscribe link (packages/shared/src/email-unsubscribe.ts),
+ * the same helper the web app uses: anything but `send: true` means do not send.
+ */
+function prepareWorkerMarketingEmail(input: { email: string; learnerProfileId: string | null }) {
+  return prepareMarketingEmail(supabaseUnsubscribeStore(supabaseAdmin()), {
+    email: input.email,
+    learnerProfileId: input.learnerProfileId,
+    baseUrl: appBaseUrl(),
+  });
+}
+
+/** False (and one named log line) when the unsubscribe migration is not applied yet: emails stay queued. */
+async function unsubscribeSchemaReady(scope: string) {
+  try {
+    await assertUnsubscribeSchemaReady(supabaseAdmin());
+    return true;
+  } catch (error) {
+    console.error(
+      `[worker] ${scope} NOT sent: UNSUBSCRIBE_SCHEMA_NOT_READY (apply supabase/migrations/20261211120000_email_unsubscribe_tokens.sql)`,
+      error instanceof Error ? error.message.slice(0, 160) : "",
+    );
+    return false;
+  }
 }
 
 function posthogCaptureHost() {
@@ -1654,11 +1684,19 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
     newsItems: trackedNewsItems,
   });
 
+  const prepared = await prepareWorkerMarketingEmail({ email: recipientEmail, learnerProfileId: profile.id });
+  if (!prepared.send) {
+    console.log(`[worker] lifecycle email not sent key=${nextKey} user=${profile.id} reason=${prepared.reason}`);
+    return false;
+  }
+  const withFooter = appendUnsubscribeFooter(template, prepared.unsubscribeUrl);
+
   const delivered = await sendResendEmail({
     to: recipientEmail,
     subject: template.subject,
-    html: template.html,
-    text: template.text,
+    html: withFooter.html,
+    text: withFooter.text,
+    headers: prepared.headers,
   });
 
   if (!delivered.ok) {
@@ -1786,6 +1824,7 @@ async function sendDueLifecycleEmails() {
     console.log("[worker] lifecycle email skipped: RESEND_API_KEY missing");
     return;
   }
+  if (!(await unsubscribeSchemaReady("lifecycle emails"))) return;
 
   const supabase = supabaseAdmin();
   const { data: profiles } = await supabase
@@ -1830,7 +1869,7 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
   const currentIso = new Date().toISOString();
   // Any row in billing_subscriptions counts, so several rows for one learner
   // cannot hide a trialing or active one (maybeSingle would error and read as unpaid).
-  const [profileResult, billingResult, passResult, optOutResult] = await Promise.all([
+  const [profileResult, billingResult, passResult] = await Promise.all([
     supabase
       .from("learner_profiles")
       .select("id,external_user_id,full_name,contact_email")
@@ -1849,12 +1888,6 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
       .eq("status", "active")
       .gt("pass_expires_at", currentIso)
       .limit(1),
-    supabase
-      .from("learner_email_events")
-      .select("id")
-      .eq("learner_profile_id", userId)
-      .in("event_type", ["unsubscribed", "complained", "bounced"])
-      .limit(1),
   ]);
   const profile = profileResult.data;
   const paidSubscription = ((billingResult.data ?? []) as Array<{ status?: string | null }>)[0] ?? null;
@@ -1869,12 +1902,18 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
     payload: claimedDelivery.payload,
     hasActivePass: Boolean(((passResult.data ?? []) as unknown[]).length),
     subscriptionStatus: paidSubscription?.status ?? null,
-    billingLookupFailed: Boolean(profileResult.error || billingResult.error || passResult.error || optOutResult.error),
-    hasOptedOut: Boolean(((optOutResult.data ?? []) as unknown[]).length),
+    billingLookupFailed: Boolean(profileResult.error || billingResult.error || passResult.error),
     createdAt: claimedDelivery.created_at ?? null,
   });
   if (!decision.send) {
     return skip(decision.reason);
+  }
+
+  // The shared opt-out rule: unsubscribe link used, or an unsubscribed/complained/bounced
+  // event from the Resend webhook for this learner or this address.
+  const prepared = await prepareWorkerMarketingEmail({ email: recipientEmail, learnerProfileId: userId });
+  if (!prepared.send) {
+    return skip(prepared.reason === "unsubscribed" || prepared.reason === "provider_event" ? "opted_out" : prepared.reason);
   }
 
   const returnTo =
@@ -1903,12 +1942,14 @@ async function maybeSendBillingCheckoutReminder(delivery: LifecycleDeliveryRow) 
     plan: decision.plan,
     trialDays: decision.trialDays,
   });
+  const withFooter = appendUnsubscribeFooter(template, prepared.unsubscribeUrl);
 
   const delivered = await sendResendEmail({
     to: recipientEmail,
     subject: template.subject,
-    html: template.html,
-    text: template.text,
+    html: withFooter.html,
+    text: withFooter.text,
+    headers: prepared.headers,
   });
 
   if (!delivered.ok) {
@@ -2029,6 +2070,10 @@ async function sendDueBillingCheckoutReminderEmails() {
         patch: { payload: { ...(delivery.payload ?? {}), lastErrorCode: sender.errorCode } },
       }).catch((error) => logError("billing reminder note", error));
     }
+    return;
+  }
+  if (dueDeliveries.length && !(await unsubscribeSchemaReady("billing reminders"))) {
+    // Rows stay queued (not claimed, not skipped) until the migration is applied.
     return;
   }
   let sentCount = 0;

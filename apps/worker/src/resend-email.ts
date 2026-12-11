@@ -6,7 +6,15 @@ export function lifecycleFromAddress(): string | null {
   return sender.ok ? sender.from : null;
 }
 
-export async function sendResendEmail(input: { to: string; subject: string; html: string; text: string; idempotencyKey?: string }) {
+export async function sendResendEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  idempotencyKey?: string;
+  /** e.g. List-Unsubscribe headers from the shared unsubscribe helper. */
+  headers?: Record<string, string>;
+}) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     return {
@@ -37,6 +45,7 @@ export async function sendResendEmail(input: { to: string; subject: string; html
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.headers && Object.keys(input.headers).length ? { headers: input.headers } : {}),
       }),
     });
 
