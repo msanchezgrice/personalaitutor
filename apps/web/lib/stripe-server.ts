@@ -677,6 +677,8 @@ export async function syncBillingFromCheckoutSession(input: {
     try {
       const first = profile.acquisition?.first;
       const last = profile.acquisition?.last;
+      // "qa" for test purchases (checkout metadata, lib/traffic-type.ts).
+      const passTrafficType = session.metadata?.traffic_type?.trim() === "qa" ? "qa" : null;
       const completedWon = await claimUniqueBillingFunnelEvent({
         eventKey: "billing_checkout_completed",
         eventId: session.id,
@@ -702,6 +704,9 @@ export async function syncBillingFromCheckoutSession(input: {
           plan_type: savedPass.planType,
           stripe_checkout_session_id: savedPass.stripeCheckoutSessionId,
           stripe_customer_id: savedPass.stripeCustomerId,
+          utm_id: last?.utmId ?? first?.utmId ?? null,
+          ad_id: last?.adId ?? first?.adId ?? null,
+          ...(passTrafficType ? { traffic_type: passTrafficType } : {}),
         },
       });
       if (completedWon.won) {
@@ -720,6 +725,10 @@ export async function syncBillingFromCheckoutSession(input: {
             utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
             utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
             utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+            utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+            utm_id: last?.utmId ?? first?.utmId ?? undefined,
+            ad_id: last?.adId ?? first?.adId ?? undefined,
+            traffic_type: passTrafficType ?? undefined,
             landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
           },
         });

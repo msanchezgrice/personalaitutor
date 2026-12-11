@@ -370,4 +370,37 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
     expect(fetchMock).not.toHaveBeenCalled();
     expect(res).toMatchObject({ funnelRecorded: true });
   });
+
+  test("a QA subscription (subscription metadata traffic_type=qa) records a stamped first-paid row and sends nothing to Meta, Google Ads or GA4", async () => {
+    process.env.META_PIXEL_ID = "1245045833736130";
+    process.env.META_CONVERSIONS_ACCESS_TOKEN = "meta_capi_secret";
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-537WWFYHRQ";
+    process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = "ga4_mp_secret";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const store = await import("@/lib/billing-store");
+    const claim = vi.spyOn(store, "claimUniqueBillingFunnelEvent");
+
+    const res = await relayFirstPaidInvoiceConversion({
+      userId: "user_qa_sub",
+      profile: { id: "prof_qa_sub", acquisition: { last: { utmSource: "qa", adId: "120200003", utmId: "120200001", gclid: "gclid_qa" } } },
+      invoice: {
+        id: "in_qa_1",
+        status: "paid",
+        amount_paid: 4999,
+        currency: "usd",
+        billing_reason: "subscription_cycle",
+        status_transitions: { paid_at: 1_765_200_000 },
+        parent: { subscription_details: { subscription: "sub_qa" } },
+      } as unknown as Stripe.Invoice,
+      subscription: { id: "sub_qa", metadata: { traffic_type: "qa" }, items: { data: [{ price: { id: "price_monthly_4999" } }] } } as unknown as Stripe.Subscription,
+    });
+
+    expect(res).toMatchObject({ skipped: true, reason: "QA_TRAFFIC" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockCapturePosthog).not.toHaveBeenCalled();
+    expect(claim).toHaveBeenCalledWith(
+      expect.objectContaining({ properties: expect.objectContaining({ traffic_type: "qa", ad_id: "120200003", utm_id: "120200001" }) }),
+    );
+  });
 });

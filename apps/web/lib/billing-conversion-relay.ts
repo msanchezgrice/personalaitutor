@@ -574,6 +574,10 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
   const amountPaid = invoiceAmountPaid(input.invoice);
   const currency = uppercaseCurrency(input.invoice.currency);
   const subscriptionId = invoiceSubscriptionId(input.invoice, input.subscription);
+  // Subscription metadata `traffic_type` (set at checkout, lib/traffic-type.ts): "qa" records the row, relays nothing.
+  const isQa = cleanText(input.subscription?.metadata?.traffic_type) === "qa";
+  const adId = last?.adId ?? first?.adId ?? null;
+  const utmId = last?.utmId ?? first?.utmId ?? null;
 
   if (await hasRecordedFirstPaidInvoice(input.profile.id)) {
     return {
@@ -609,8 +613,20 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
       amount_paid: amountPaid,
       currency,
       billing_reason: cleanText(input.invoice.billing_reason),
+      utm_id: utmId,
+      ad_id: adId,
+      ...(isQa ? { traffic_type: "qa" } : {}),
     },
   });
+
+  if (isQa) {
+    // QA subscription: keep the row (stamped), send nothing to Meta, Google Ads or GA4.
+    return {
+      skipped: true as const,
+      reason: "QA_TRAFFIC",
+      funnelRecorded: won,
+    };
+  }
 
   const [meta, google, ga4] = await Promise.all([
     runTrackedProviderDelivery({
@@ -646,6 +662,9 @@ export async function relayFirstPaidInvoiceConversion(input: RelayInput) {
             utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
             utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
             utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+            utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+            utm_id: utmId ?? undefined,
+            ad_id: adId ?? undefined,
             landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
           },
         })

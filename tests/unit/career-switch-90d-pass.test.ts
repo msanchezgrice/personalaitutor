@@ -61,6 +61,9 @@ vi.mock("@/lib/runtime", async (importOriginal) => {
   };
 });
 
+const { mockCaptureServerPosthog } = vi.hoisted(() => ({ mockCaptureServerPosthog: vi.fn() }));
+vi.mock("@/lib/posthog-server", () => ({ captureServerPosthogEvent: mockCaptureServerPosthog }));
+
 vi.mock("@/lib/billing-conversion-relay", () => ({
   relayFirstPaidInvoiceConversion: mockRelayFirstPaidInvoiceConversion,
   relayPaidPassConversion: mockRelayPaidPassConversion,
@@ -439,6 +442,39 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
         sessionId: "cs_unpaid_90d_1",
       }),
     ).rejects.toThrow("STRIPE_PAYMENT_NOT_PAID");
+  });
+
+  test("billing_checkout_completed carries traffic_type, utm_id and ad_id, and the purchase relay gets the QA flag", async () => {
+    mockCaptureServerPosthog.mockReset().mockResolvedValue(undefined);
+    mockRuntimeGetOrCreateProfile.mockReset().mockResolvedValue(
+      makeProfile({ acquisition: { last: { utmSource: "facebook", utmContent: "offer-career-switch-99", utmId: "120200001", adId: "120200003" } } } as Partial<UserProfile>),
+    );
+    const paidAtUnix = 1_765_330_000;
+    mockStripeCheckoutRetrieve.mockResolvedValue({
+      id: "cs_paid_qa_1",
+      mode: "payment",
+      payment_status: "paid",
+      amount_total: 9900,
+      currency: "usd",
+      customer: "cus_pass_qa",
+      created: paidAtUnix - 10,
+      payment_intent: { id: "pi_qa_1", created: paidAtUnix, latest_charge: { id: "ch_qa_1", created: paidAtUnix } },
+      line_items: { data: [{ price: { id: "price_pass_90d_test" } }] },
+      metadata: { userId: "profile_pass_1", plan: "career_switch_90d", traffic_type: "qa" },
+    });
+    await handleStripeWebhookEvent({
+      id: "evt_pass_qa_1",
+      type: "checkout.session.completed",
+      created: paidAtUnix,
+      data: { object: { id: "cs_paid_qa_1", mode: "payment", payment_status: "paid", metadata: { userId: "profile_pass_1", plan: "career_switch_90d" } } },
+    } as never);
+    expect(mockCaptureServerPosthog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "billing_checkout_completed",
+        properties: expect.objectContaining({ traffic_type: "qa", utm_id: "120200001", ad_id: "120200003" }),
+      }),
+    );
+    expect(mockRelayPaidPassConversion).toHaveBeenCalledWith(expect.objectContaining({ session: expect.objectContaining({ trafficType: "qa" }) }));
   });
 
   test("treats expired 90-day passes as inactive while leaving existing recurring subscriptions untouched", () => {
