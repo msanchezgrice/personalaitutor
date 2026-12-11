@@ -79,7 +79,7 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 - Destination: `https://www.myaiskilltutor.com/lp/base-vs-your-model` (`utm_content=model-lab-side-by-side`)
 - Model Lab models stay in the learner's account. Never say that visitors can try this model.
 
-### 8. teacher-careers-after: ready once the page-view event ships
+### 8. teacher-careers-after: ready (the page records its page view and CTA click as of 2026-12-10)
 - Files: `teacher-careers-after-feed.png`, `teacher-careers-after-story.png`
 - Primary text: Teachers: see the jobs that list teacher as a common background, each with its US posting count and job searches. Free.
 - Headline: Jobs teachers often move into
@@ -95,6 +95,17 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 - Description: Free, read-only connector
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/lp/ask-your-ai` (`utm_content=ask-your-ai-connector`). The page's CTA goes to `/mcp`.
+
+### 10. feature-tour-video: ready once the owner has listened to it
+- Files: `https://www.myaiskilltutor.com/video/feature-tour-9x16.mp4` (31 s, vertical) for Stories and Reels placements; `https://www.myaiskilltutor.com/video/feature-tour-16x9.mp4` (97 s, wide) for Facebook feed, video feeds and in-stream. Thumbnail: `https://www.myaiskilltutor.com/video/feature-tour-poster.jpg`. Both have burned-in captions, a voiceover and music, so they work with sound off.
+- Primary text: What do employers call your job now? Paste your résumé and see the job titles employers post for your kind of work, with dated US posting counts. Free, no account.
+- Headline: See the titles employers post
+- Description: Free Career Map. No account.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/map` (`utm_content=feature-tour-video`). The film's closing line sends people to `/map`, so the ad lands there. A direct `/map` landing records the same ad values as an `/lp` page.
+- Placement: ads only. The film is not on any page of the site.
+- Sound: stock narrator and an instrumental bed, both generated through the owner's Higgsfield plan. Higgsfield's Terms of Use (section 4.4, read 2026-12-10) do not restrict commercial use of outputs and ask for no credit. Where a law or the ad platform requires it, the ad must be marked as AI-generated. The voice and music come from ElevenLabs models; ElevenLabs' own terms were not read.
+- The film says "137 job families" and "471 posted titles". If the catalog changes, re-render the captions and re-record those two lines (`thoughts/shared/video/2026-12-10-feature-tour/`).
 
 ## Rules every ad follows
 - Only real posted titles: shown at 10+ US postings, used as a headline only at 25+. The wording is "US postings … last 30 days" with the check date. Never "open jobs" or "demand", no summed counts, no trends.
