@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { FBCLID_MAX_LENGTH, META_FBC_MAX_LENGTH, validClickId, validMetaFbc } from "@/lib/traffic-type";
 
 export const ATTRIBUTION_STORAGE_KEY = "ai_tutor_attribution_v1";
 export const ATTRIBUTION_COOKIE_KEY = "ai_tutor_attribution_v1";
@@ -108,7 +109,7 @@ export function sanitizeAttribution(input: Partial<AcquisitionAttribution> | nul
     utmTerm: cleanString(input.utmTerm),
     utmId: cleanString(input.utmId, 120),
     adId: cleanString(input.adId, 120),
-    fbclid: cleanString(input.fbclid, 200),
+    fbclid: cleanClickId(input.fbclid),
     twclid: cleanString(input.twclid, 200),
     liFatId: cleanString(input.liFatId, 200),
     gclid: cleanString(input.gclid, 200),
@@ -123,7 +124,17 @@ export function sanitizeAttribution(input: Partial<AcquisitionAttribution> | nul
 }
 
 function normalizeSearchValue(params: URLSearchParams, key: AttributionQueryKey) {
+  // A click id is kept whole or dropped, never cut (a cut id no longer matches the click).
+  if (key === "fbclid") return cleanClickId(params.get(key));
   return cleanString(params.get(key), 300);
+}
+
+/** A Meta click id kept whole (raw id or fbc shape), else undefined: never truncated. */
+function cleanClickId(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return (trimmed.startsWith("fb.") ? validMetaFbc(trimmed) : validClickId(trimmed)) ?? undefined;
 }
 
 function fromSearchParams(params: URLSearchParams, fallbackPath?: string | null): AcquisitionAttribution | null {
@@ -252,6 +263,15 @@ export const attributionCaptureScript = `
   var COOKIE_KEY = ${JSON.stringify(ATTRIBUTION_COOKIE_KEY)};
   var COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30;
 
+  // Mirrors cleanClickId: a click id is kept whole or dropped, never cut.
+  function cleanClickId(value) {
+    if (typeof value !== "string") return undefined;
+    var trimmed = value.trim();
+    if (!trimmed) return undefined;
+    if (/^fb\\.\\d{1,2}\\.\\d{10,13}\\.[A-Za-z0-9_-]+$/.test(trimmed) && trimmed.length <= ${META_FBC_MAX_LENGTH}) return trimmed;
+    return new RegExp("^[A-Za-z0-9_-]{1,${FBCLID_MAX_LENGTH}}$").test(trimmed) ? trimmed : undefined;
+  }
+
   function clean(value, maxLen) {
     if (typeof value !== "string") return undefined;
     var trimmed = value.trim();
@@ -318,7 +338,7 @@ export const attributionCaptureScript = `
     utmTerm: clean(params.get("utm_term")),
     utmId: clean(params.get("utm_id"), 120),
     adId: clean(params.get("ad_id"), 120),
-    fbclid: clean(params.get("fbclid"), 200),
+    fbclid: cleanClickId(params.get("fbclid")),
     twclid: clean(params.get("twclid"), 200),
     liFatId: clean(params.get("li_fat_id"), 200),
     gclid: clean(params.get("gclid"), 200),

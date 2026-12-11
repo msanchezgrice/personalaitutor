@@ -403,4 +403,26 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
       expect.objectContaining({ properties: expect.objectContaining({ traffic_type: "qa", ad_id: "120200003", utm_id: "120200001" }) }),
     );
   });
+
+  test("a malformed session fbc or an oversized stored click id never reaches Meta", async () => {
+    process.env.META_PIXEL_ID = "1245045833736130";
+    process.env.META_CONVERSIONS_ACCESS_TOKEN = "meta_capi_secret";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const send = (fbclid: string, fbc: string | null, id: string) =>
+      relayPaidPassConversion({
+        userId: `user_${id}`,
+        profile: { id: `prof_${id}`, acquisition: { last: { utmSource: "facebook", fbclid, capturedAt: "2026-12-10T12:00:00.000Z" } } },
+        session: { id: `cs_${id}`, amountTotal: 9900, currency: "usd", paymentStatus: "paid", created: 1_765_300_000, fbc },
+        plan: "career_switch_90d",
+      });
+    await send("A".repeat(600), `fb.1.1765300000.${"B".repeat(600)}`, "long");
+    await send("IwGood_1", "fb.1.not-a-time.x", "bad");
+    const bodies = fetchMock.mock.calls
+      .filter(([url]) => String(url).includes("graph.facebook.com"))
+      .map(([, init]) => JSON.parse(String(init?.body)).data[0].user_data);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].fbc).toBeUndefined();
+    expect(bodies[1].fbc).toBe(`fb.1.${Date.parse("2026-12-10T12:00:00.000Z")}.IwGood_1`);
+  });
 });

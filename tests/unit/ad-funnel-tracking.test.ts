@@ -118,8 +118,8 @@ describe("CAPI relay", () => {
   });
 
   test("prefers the pixel's _fbc cookie", async () => {
-    const { metaBody } = await relay({ fbclid: "IwAbc" }, { _fbc: "fb.1.1.fromcookie" });
-    expect(metaBody.data[0].user_data.fbc).toBe("fb.1.1.fromcookie");
+    const { metaBody } = await relay({ fbclid: "IwAbc" }, { _fbc: "fb.1.1765368000000.fromcookie" });
+    expect(metaBody.data[0].user_data.fbc).toBe("fb.1.1765368000000.fromcookie");
   });
 
   test("QA traffic is never relayed", async () => {
@@ -161,7 +161,8 @@ describe("QA flag and landing cookies", () => {
   });
 
   test("metaFbcFromFbclid passes an existing fbc through", () => {
-    expect(metaFbcFromFbclid("fb.1.5.abc", 1)).toBe("fb.1.5.abc");
+    expect(metaFbcFromFbclid("fb.1.1765368000000.abc", 1)).toBe("fb.1.1765368000000.abc");
+    expect(metaFbcFromFbclid("fb.1.5.abc", 1)).toBeNull();
     expect(metaFbcFromFbclid("", 1)).toBeNull();
   });
 });

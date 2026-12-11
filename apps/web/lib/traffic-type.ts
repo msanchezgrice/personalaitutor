@@ -45,14 +45,43 @@ export function trafficTypeFromRequest(req: {
   return trafficTypeFromCookieHeader(req.headers?.get?.("cookie"));
 }
 
-/** Meta's documented `_fbc` format, from a raw fbclid; null for anything that is not a plain click id. */
+/**
+ * An fbc goes into Stripe checkout metadata (meta_fbc), whose values are
+ * capped at 500 characters, so a rebuilt fbc must fit in 500.
+ */
+export const META_FBC_MAX_LENGTH = 500;
+/** "fb.1." + a 13-digit millisecond timestamp + "." is 19 characters; the click id gets the rest. */
+export const FBCLID_MAX_LENGTH = META_FBC_MAX_LENGTH - 19;
+
+const CLICK_ID_RE = new RegExp(`^[A-Za-z0-9_-]{1,${FBCLID_MAX_LENGTH}}$`);
+const META_FBC_RE = /^fb\.\d{1,2}\.\d{10,13}\.[A-Za-z0-9_-]+$/;
+
+/** A raw click id that can be stored and sent whole, else null (too long or odd characters: never truncated). */
+export function validClickId(value: string | null | undefined): string | null {
+  const clean = typeof value === "string" ? value.trim() : "";
+  return clean && CLICK_ID_RE.test(clean) ? clean : null;
+}
+
+/** A value already in Meta's fbc shape (fb.<n>.<ms timestamp>.<click id>) within 500 characters, else null. */
+export function validMetaFbc(value: string | null | undefined): string | null {
+  const clean = typeof value === "string" ? value.trim() : "";
+  if (!clean || clean.length > META_FBC_MAX_LENGTH) return null;
+  return META_FBC_RE.test(clean) ? clean : null;
+}
+
+/**
+ * Meta's documented `_fbc` format from a stored click id: an fbc-shaped value
+ * is validated as it is; a raw click id is wrapped. Null for anything
+ * malformed or too long, so it never becomes a cookie or reaches a relay.
+ */
 export function metaFbcFromFbclid(fbclid: string | null | undefined, capturedAtMs: number): string | null {
   const clean = typeof fbclid === "string" ? fbclid.trim() : "";
   if (!clean) return null;
-  if (clean.startsWith("fb.")) return clean;
-  if (!/^[A-Za-z0-9_-]{1,500}$/.test(clean)) return null;
+  if (clean.startsWith("fb.")) return validMetaFbc(clean);
+  const id = validClickId(clean);
+  if (!id) return null;
   const ts = Number.isFinite(capturedAtMs) && capturedAtMs > 0 ? Math.trunc(capturedAtMs) : Date.now();
-  return `fb.1.${ts}.${clean}`;
+  return validMetaFbc(`fb.1.${ts}.${id}`);
 }
 
 /** Cookies the proxy should set on this response (none for most requests). */

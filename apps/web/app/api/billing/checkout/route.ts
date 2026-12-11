@@ -9,7 +9,7 @@ import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { resolveCheckoutPlan } from "@/lib/billing";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createStripeCheckoutSession } from "@/lib/stripe-server";
-import { trafficTypeFromRequest } from "@/lib/traffic-type";
+import { trafficTypeFromRequest, validMetaFbc } from "@/lib/traffic-type";
 
 const bodySchema = z
   .object({
@@ -80,7 +80,8 @@ export async function POST(req: NextRequest) {
       clientUserAgent: req.headers?.get?.("user-agent")?.trim() || null,
       clientIpAddress: firstClientIp(req),
       fbp: readRequestCookie(req, "_fbp"),
-      fbc: readRequestCookie(req, "_fbc"),
+      // Stripe metadata values are capped at 500 characters: only a well-formed fbc goes in.
+      fbc: validMetaFbc(readRequestCookie(req, "_fbc")),
       trafficType,
     });
 

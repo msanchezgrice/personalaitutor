@@ -3,7 +3,7 @@ import { z } from "zod";
 import { redactPrivatePath } from "@/lib/attribution";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { hasGpcSignal } from "@/lib/privacy-signals";
-import { QA_TRAFFIC_TYPE, metaFbcFromFbclid, trafficTypeFromRequest } from "@/lib/traffic-type";
+import { QA_TRAFFIC_TYPE, metaFbcFromFbclid, trafficTypeFromRequest, validMetaFbc } from "@/lib/traffic-type";
 
 const conversionEventSchema = z.enum([
   "landing_view",
@@ -42,7 +42,8 @@ const schema = z.object({
   utmTerm: z.string().max(240).nullable().optional(),
   utmId: z.string().max(120).nullable().optional(),
   adId: z.string().max(120).nullable().optional(),
-  fbclid: z.string().max(500).nullable().optional(),
+  // Long values are accepted here and dropped by metaFbcFromFbclid, never truncated.
+  fbclid: z.string().max(2000).nullable().optional(),
   fbclidCapturedAt: z.string().max(40).nullable().optional(),
   firstUtmSource: z.string().max(240).nullable().optional(),
   firstUtmMedium: z.string().max(240).nullable().optional(),
@@ -162,7 +163,7 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
           client_user_agent: req.headers.get("user-agent") ?? undefined,
           // The pixel's _fbc cookie first; else rebuild it from the stored click id.
           fbc:
-            req.cookies.get("_fbc")?.value ??
+            validMetaFbc(req.cookies.get("_fbc")?.value) ??
             metaFbcFromFbclid(payload.fbclid, payload.fbclidCapturedAt ? Date.parse(payload.fbclidCapturedAt) : Date.now()) ??
             undefined,
           fbp: req.cookies.get("_fbp")?.value ?? undefined,

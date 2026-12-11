@@ -11,6 +11,7 @@ import {
 } from "@/lib/billing-store";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
+import { metaFbcFromFbclid, validMetaFbc } from "@/lib/traffic-type";
 
 export type RelayResult = {
   provider: "meta" | "google" | "ga4";
@@ -162,10 +163,9 @@ function buildMetaFbc(acquisition: RelayInput["profile"]["acquisition"]): string
   const point = acquisition?.last?.fbclid ? acquisition.last : acquisition?.first?.fbclid ? acquisition.first : null;
   const fbclid = cleanText(point?.fbclid);
   if (!fbclid) return undefined;
-  if (fbclid.startsWith("fb.")) return fbclid;
   const parsedMs = point?.capturedAt ? Date.parse(point.capturedAt) : Number.NaN;
-  const ts = Number.isFinite(parsedMs) && parsedMs > 0 ? Math.trunc(parsedMs) : Date.now();
-  return `fb.1.${ts}.${fbclid}`;
+  // Validated: a malformed or oversized value is dropped, never sent.
+  return metaFbcFromFbclid(fbclid, parsedMs) ?? undefined;
 }
 
 function buildMetaUserData(input: {
@@ -173,7 +173,7 @@ function buildMetaUserData(input: {
   clientContext?: MetaClientContext;
 }) {
   const email = cleanText(input.profile.contactEmail ?? input.clientContext?.customerEmail ?? null);
-  const fbc = cleanText(input.clientContext?.fbc ?? null) ?? buildMetaFbc(input.profile.acquisition);
+  const fbc = validMetaFbc(input.clientContext?.fbc ?? null) ?? buildMetaFbc(input.profile.acquisition);
   return {
     em: sha256(email) ?? undefined,
     external_id: sha256(input.profile.id) ?? undefined,
