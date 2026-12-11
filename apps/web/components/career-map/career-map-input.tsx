@@ -18,6 +18,7 @@ import {
   describeCareerMapEmailError,
   describeCareerMapError,
   formatCharacterCount,
+  shortCareerMapInputHint,
   formatCount,
   isLikelyEmail,
   parseCareerMapDraft,
@@ -133,6 +134,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
       ? "What you write is used to build your map. It isn't shared or sold, and you can delete it any time."
       : "Your résumé is used to build your map. It isn't shared or sold, and you can delete it any time.";
   const check = checkCareerMapInput(text);
+  const shortHint = shortCareerMapInputHint(check);
   const showTextarea = mode !== "upload" || upload !== null;
 
   const setText = useCallback((value: string, target: CareerMapSource = mode) => {
@@ -272,6 +274,16 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
               } | null;
               const status = checkData?.view?.status;
               if (status === "completed" || status === "generating") {
+                // If that map page then fails, its "Try again" link returns to
+                // /map; keep the text so the person does not retype it.
+                try {
+                  window.sessionStorage.setItem(
+                    CAREER_MAP_DRAFT_STORAGE_KEY,
+                    JSON.stringify({ text: trimmedInput, source: source === "describe" ? "describe" : "paste" }),
+                  );
+                } catch {
+                  // Storage can be unavailable (private mode); recovery still works.
+                }
                 suppressPixelAutoPageViews();
                 deferPixelPageView();
                 setPhase("redirecting");
@@ -677,7 +689,11 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
             data-testid="career-map-text"
           />
           <div className={styles.counterRow} id={hintId}>
-            <span>{touched && !check.ok ? check.message : mode === "describe" ? "1–2 lines or bullet points work. Specific beats polished." : "Even 1–2 lines about what you did works."}</span>
+            <span data-testid="career-map-input-hint">
+              {touched && !check.ok
+                ? check.message
+                : (shortHint ?? (mode === "describe" ? "1–2 lines or bullet points work. Specific beats polished." : "Even 1–2 lines about what you did works."))}
+            </span>
             <span className={counterClass} aria-live="polite">
               {formatCharacterCount(check.chars)}
             </span>

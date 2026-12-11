@@ -327,11 +327,100 @@ describe("POST /api/career-map", () => {
     expect((await postMap(VALID_BODY, "198.51.100.20")).status).toBe(200);
   });
 
-  test("failed generations count toward the limit", async () => {
+  test("failed generations do not use up the billable limit, so a visitor can try again", async () => {
     vi.stubEnv("CAREER_MAP_LIMIT_HOUR", "1");
-    mockFetch(["nope", "nope"]);
+    mockFetch(["nope", "nope", EXAMPLE_CAREER_MAP]);
     expect((await postMap(VALID_BODY)).status).toBe(502);
+    expect((await postMap(VALID_BODY)).status).toBe(200);
+    // That success used the one billable map this hour.
+    mockFetch([]);
     expect((await postMap(VALID_BODY)).status).toBe(429);
+  });
+
+  test("failed generations still count toward the per-IP attempt cap", async () => {
+    vi.stubEnv("CAREER_MAP_LIMIT_ATTEMPTS_HOUR", "2");
+    mockFetch(["nope", "nope", "nope", "nope"]);
+    expect((await postMap(VALID_BODY)).status).toBe(502);
+    expect((await postMap(VALID_BODY)).status).toBe(502);
+    const limited = await postMap(VALID_BODY);
+    expect(limited.status).toBe(429);
+    const json = (await limited.json()) as Json;
+    expect(json.error).toMatchObject({ code: "CAREER_MAP_RATE_LIMITED", scope: "attempts_hour" });
+  });
+
+  test("prepared drafts are checked again when claimed, so preparing many cannot bypass the limit", async () => {
+    vi.stubEnv("CAREER_MAP_LIMIT_HOUR", "1");
+    const prepare = async (cookie: string | null) => {
+      const res = await createPost(
+        new MockNextRequest("http://localhost/api/career-map", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10", ...(cookie ? { cookie } : {}) },
+          body: JSON.stringify({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", mode: "prepare" }),
+        }) as never,
+      );
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as Json;
+      return { token: json.token as string, owner: extractCookieValue(res, CAREER_MAP_OWNER_COOKIE_NAME)! };
+    };
+    const generate = (token: string, owner: string) =>
+      createPost(
+        new MockNextRequest("http://localhost/api/career-map", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": "203.0.113.10",
+            cookie: `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(owner)}`,
+          },
+          body: JSON.stringify({ text: EXAMPLE_CAREER_MAP_INPUT, source: "paste", preparedToken: token }),
+        }) as never,
+      );
+
+    // Both prepares pass: an unclaimed draft is not billable.
+    const first = await prepare(null);
+    const second = await prepare(`${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(first.owner)}`);
+    // The second prepare kept the first map's key in the owner cookie.
+    expect(second.owner.split(".")).toHaveLength(2);
+
+    const { openAiCalls } = mockFetch([EXAMPLE_CAREER_MAP]);
+    expect((await generate(first.token, second.owner)).status).toBe(200);
+    const limited = await generate(second.token, second.owner);
+    expect(limited.status).toBe(429);
+    expect(((await limited.json()) as Json).error).toMatchObject({ code: "CAREER_MAP_RATE_LIMITED", scope: "hour" });
+    expect(openAiCalls).toHaveLength(1);
+    // The refused draft is closed, not left waiting.
+    expect((await findCareerMapByToken(second.token))?.status).toBe("failed");
+  });
+
+  test("a later attempt adds its owner key without orphaning an earlier completed map", async () => {
+    mockFetch([EXAMPLE_CAREER_MAP, "nope", "nope"]);
+    const firstRes = await postMap(VALID_BODY);
+    expect(firstRes.status).toBe(200);
+    const firstJson = (await firstRes.json()) as Json;
+    const firstToken = firstJson.token as string;
+    const firstOwner = extractCookieValue(firstRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+
+    const failedRes = await createPost(
+      new MockNextRequest("http://localhost/api/career-map", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.10",
+          cookie: `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(firstOwner)}`,
+        },
+        body: JSON.stringify({ ...VALID_BODY, mode: "prepare" }),
+      }) as never,
+    );
+    expect(failedRes.status).toBe(200);
+    const merged = extractCookieValue(failedRes, CAREER_MAP_OWNER_COOKIE_NAME)!;
+    expect(merged.split(".")).toHaveLength(2);
+    expect(merged.endsWith(firstOwner)).toBe(true);
+
+    // The earlier map still opens as the owner's with the merged cookie.
+    const view = await getMap(firstToken, `${CAREER_MAP_COOKIE_NAME}=${firstToken}; ${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(merged)}`);
+    expect(((await view.json()) as Json).view).toEqual(firstJson.view);
+    // Without the cookie the same map is a visitor's view.
+    const visitor = await getMap(firstToken);
+    expect(((await visitor.json()) as Json).view).not.toEqual(firstJson.view);
   });
 
   test("502 OPENAI_CONFIG_MISSING when no key is configured; the record is marked failed", async () => {

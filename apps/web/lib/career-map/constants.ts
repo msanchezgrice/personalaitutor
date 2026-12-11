@@ -17,15 +17,30 @@ export const CAREER_MAP_OFFER_RENEW_CTA = `Buy another ${CAREER_MAP_OFFER_NAME} 
 /** Both prices in one sentence. Prices and terms match /pricing; change them there and here together. */
 export const CAREER_MAP_OFFER_PRICE_SENTENCE = `The ${CAREER_MAP_OFFER_NAME} is ${LANDING_PRICING.paid.price} once, with no subscription and a 7-day money-back guarantee, or you can pay $49.99 a month instead, starting with a 7-day free trial.`;
 
-/** Where "start building" sends a signed-out visitor. The sign-up page reads `from=map` to adjust its copy. */
-export const CAREER_MAP_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=map";
+/** The claim route a map owner returns to after sign-up (app/api/career-map/claim/route.ts). */
+export const CAREER_MAP_CLAIM_PATH = "/api/career-map/claim";
+
+/**
+ * Where "start building" sends a signed-out visitor. The sign-up page reads
+ * `from=map` to adjust its copy. With a signed `claim` (minted only for the
+ * map's owner), sign-up returns through the claim route, which links the map
+ * to the new account before going on to /dashboard/proof.
+ */
+export function careerMapSignupHref(claim?: string | null): string {
+  const redirect = claim ? `${CAREER_MAP_CLAIM_PATH}?claim=${encodeURIComponent(claim)}` : "/dashboard/proof";
+  return `/sign-up?redirect_url=${encodeURIComponent(redirect)}&from=map`;
+}
 
 /**
  * Where the home page pricing button sends a signed-out visitor. `from=pricing`
  * gives sign-up a plan panel; `from=map` would claim a map was saved when the
  * visitor may never have drawn one.
  */
-export const PRICING_SIGNUP_HREF = "/sign-up?redirect_url=%2Fdashboard%2Fproof&from=pricing";
+// Mirrors the monthly link: after sign-up the billing gate opens with the
+// 90-day plan picked, then returns to Proof Studio. A bare /dashboard/proof
+// would lose `plan=` (the dashboard layout redirects unpaid visitors first).
+export const PRICING_SIGNUP_HREF =
+  "/sign-up?redirect_url=%2Fdashboard%3Freturn_to%3D%252Fdashboard%252Fproof%26plan%3Dcareer_switch_90d&from=pricing&plan=career_switch_90d";
 
 /** Where the monthly fallback pricing link sends a visitor. */
 export const PRICING_MONTHLY_SIGNUP_HREF =

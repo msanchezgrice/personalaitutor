@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { CAREER_SWITCH_90D_PLAN, resolveBillingGatePlanParam } from "@/lib/billing";
 
 const billingGateOverlayPath = path.resolve(process.cwd(), "apps/web/components/billing-gate-overlay.tsx");
 
@@ -55,5 +56,13 @@ describe("billing gate overlay", () => {
     expect(styles).toContain('[data-billing-gate="1"] [data-billing-gate-card="1"]');
     expect(styles).toContain('[data-billing-gate="1"] [data-billing-interval-picker="1"]');
     expect(styles).toContain('[data-billing-gate="1"] [data-billing-gate-price="1"]');
+  });
+  test("the gate's preselected plan accepts the aliases links use (pass_90d, monthly)", () => {
+    expect(resolveBillingGatePlanParam("pass_90d")).toBe(CAREER_SWITCH_90D_PLAN);
+    expect(resolveBillingGatePlanParam("career_switch_90d")).toBe(CAREER_SWITCH_90D_PLAN);
+    expect(resolveBillingGatePlanParam("monthly")).toBe("month");
+    expect(resolveBillingGatePlanParam(" Month ")).toBe("month");
+    const dashboardPage = readFileSync(path.resolve(process.cwd(), "apps/web/app/dashboard/page.tsx"), "utf8");
+    expect(dashboardPage).toContain("resolveBillingGatePlanParam(readQueryParam(params.plan))");
   });
 });

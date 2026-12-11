@@ -97,5 +97,11 @@ describe("sign-up pricing plan continuity", () => {
 
     const defaultHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel));
     expect(defaultHtml).toContain("90-Day Career Switch · $99 one-time");
+
+    // The pass button's own link names its plan, so sign-up and the billing gate both lead with it.
+    const passPlan = new URL(`http://x${PRICING_SIGNUP_HREF}`).searchParams.get("plan");
+    expect(passPlan).toBe("career_switch_90d");
+    const passHtml = renderToStaticMarkup(React.createElement(SignUpPricingPanel, { plan: passPlan }));
+    expect(passHtml).toContain("90-Day Career Switch · $99 one-time");
   });
 });

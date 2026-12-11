@@ -61,11 +61,16 @@ const config: NextConfig = {
   // XML deps; both are required from node_modules at runtime instead of bundled.
   serverExternalPackages: ["unpdf", "mammoth"],
   async redirects() {
-    return REMAPPED_SLUG_REDIRECTS.map(([from, destination]) => ({
-      source: `/remapped/${from}`,
-      destination,
-      permanent: true,
-    }));
+    return [
+      ...REMAPPED_SLUG_REDIRECTS.map(([from, destination]) => ({
+        source: `/remapped/${from}`,
+        destination,
+        permanent: true,
+      })),
+      // People type /app expecting the product; there is no page there.
+      // Temporary (307) so the path stays free for later use.
+      { source: "/app", destination: "/dashboard", permanent: false },
+    ];
   },
   async headers() {
     const csp = [

@@ -7,7 +7,10 @@ import {
   careerMapProgressMessage,
   careerMapProgressPercent,
   careerMapProgressStepStates,
+  CAREER_MAP_SHORT_INPUT_HINT,
+  CAREER_MAP_SHORT_INPUT_HINT_CHARS,
   checkCareerMapInput,
+  shortCareerMapInputHint,
   checkUploadFile,
   describeCareerMapEmailError,
   describeCareerMapError,
@@ -189,5 +192,17 @@ describe("career map error copy", () => {
     for (const reason of ["CAREER_MAP_INVALID_OUTPUT:UNGROUNDED", "OPENAI_RESPONSE_FAILED:500:boom", null]) {
       expect(describeStoredFailure(reason)).not.toMatch(/[A-Z]{3,}_[A-Z]/);
     }
+  });
+});
+
+describe("short input hint", () => {
+  test("nudges for one more detail only when valid text is under the hint length", () => {
+    expect(CAREER_MAP_SHORT_INPUT_HINT_CHARS).toBe(150);
+    const short = "x".repeat(Math.max(CAREER_MAP_INPUT_MIN_CHARS, 60));
+    expect(shortCareerMapInputHint(checkCareerMapInput(short))).toBe(CAREER_MAP_SHORT_INPUT_HINT);
+    expect(shortCareerMapInputHint(checkCareerMapInput("x".repeat(CAREER_MAP_SHORT_INPUT_HINT_CHARS)))).toBeNull();
+    // Too short or empty: the validation message shows instead.
+    expect(shortCareerMapInputHint(checkCareerMapInput(""))).toBeNull();
+    expect(shortCareerMapInputHint(checkCareerMapInput("x"))).toBeNull();
   });
 });

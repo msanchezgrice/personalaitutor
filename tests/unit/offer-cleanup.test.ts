@@ -40,6 +40,9 @@ describe("offer cleanup: the $299/year plan is retired", () => {
     expect(resolveBillingGatePlanParam("month")).toBe("month");
     expect(resolveBillingGatePlanParam("career_switch_90d")).toBe(CAREER_SWITCH_90D_PLAN);
     expect(resolveBillingGatePlanParam(null)).toBe(CAREER_SWITCH_90D_PLAN);
+    // Aliases used in links and ads.
+    expect(resolveBillingGatePlanParam("monthly")).toBe("month");
+    expect(resolveBillingGatePlanParam("pass_90d")).toBe(CAREER_SWITCH_90D_PLAN);
     expect(read("apps/web/app/dashboard/page.tsx")).not.toContain('"year"');
   });
 

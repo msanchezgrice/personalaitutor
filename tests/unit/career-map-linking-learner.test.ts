@@ -22,9 +22,10 @@ import {
   linkCareerMapsForLearner,
   readCareerMapCookieFromRequest,
   readCareerMapCookieToken,
+  readCareerMapOwnerCookieFromRequest,
   resetCareerMapLinkMemoForTests,
 } from "@/lib/career-map-linking";
-import { CAREER_MAP_COOKIE_NAME } from "@aitutor/shared";
+import { CAREER_MAP_COOKIE_NAME, CAREER_MAP_OWNER_COOKIE_NAME } from "@aitutor/shared";
 
 function linkedRecord(token: string, learnerProfileId: string) {
   return { token, learnerProfileId, status: "completed" };
@@ -170,6 +171,15 @@ describe("career map cookie readers", () => {
       headers: { cookie: `other=1; ${CAREER_MAP_COOKIE_NAME}=tok%5Fabc; theme=light` },
     });
     expect(readCareerMapCookieFromRequest(req)).toBe("tok_abc");
+  });
+
+  test("an owner cookie holding several keys is read whole and passed to the store as-is", async () => {
+    const keys = ["a".repeat(43), "b".repeat(43), "c".repeat(43), "d".repeat(43)].join(".");
+    const req = new Request("http://localhost/", { headers: { cookie: `${CAREER_MAP_OWNER_COOKIE_NAME}=${encodeURIComponent(keys)}` } });
+    expect(readCareerMapOwnerCookieFromRequest(req)).toBe(keys);
+    mockLinkByToken.mockResolvedValue(linkedRecord("tok_multi", "profile-multi"));
+    await linkCareerMapsForLearner({ learnerProfileId: "profile-multi", cookieToken: "tok_multi", ownerKey: keys });
+    expect(mockLinkByToken).toHaveBeenCalledWith({ token: "tok_multi", learnerProfileId: "profile-multi", ownerKey: keys });
   });
 
   test("readCareerMapCookieFromRequest returns null without the cookie", () => {

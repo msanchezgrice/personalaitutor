@@ -9,7 +9,7 @@ import {
   trackAdPrivatePageView,
 } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
-import { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE, CAREER_MAP_SIGNUP_HREF } from "@/lib/career-map/constants";
+import { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE, careerMapSignupHref } from "@/lib/career-map/constants";
 import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
 import {
   careerMapProgressMessage,
@@ -215,7 +215,7 @@ export function CareerMapEmailForm({
   topRoleId = "",
   topRoleTitle = "your target role",
   totalRolesCount = 4,
-  signupHref = CAREER_MAP_SIGNUP_HREF,
+  signupHref = careerMapSignupHref(),
   placement = "top",
   inputId = "save-email",
   testId = "career-map-email-form",

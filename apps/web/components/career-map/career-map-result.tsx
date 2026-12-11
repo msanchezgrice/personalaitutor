@@ -22,8 +22,8 @@ import {
   CAREER_MAP_OFFER_PRICE_SENTENCE,
   CAREER_MAP_SIGNED_IN_HREF,
   CAREER_MAP_SIGNED_IN_LABEL,
-  CAREER_MAP_SIGNUP_HREF,
   MODEL_LAB_SIGNED_IN_LABEL,
+  careerMapSignupHref,
 } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import {
@@ -171,8 +171,9 @@ function kicker(map: CareerMap, source: CareerMapSource) {
   return name ? `Career map for ${name} · ${drawn}` : `Your career map · ${drawn}`;
 }
 
-export function signupHref(signedIn: boolean) {
-  return signedIn ? CAREER_MAP_SIGNED_IN_HREF : CAREER_MAP_SIGNUP_HREF;
+/** `claim`: the owner's signed claim (app/map/[token]/page.tsx), so sign-up links this map to the new account. */
+export function signupHref(signedIn: boolean, claim?: string | null) {
+  return signedIn ? CAREER_MAP_SIGNED_IN_HREF : careerMapSignupHref(claim);
 }
 
 function MapHeader({ shareUrl, showSave, cta }: { shareUrl: string; showSave: boolean; cta?: React.ReactNode }) {
@@ -211,6 +212,8 @@ export type CareerMapResultProps = {
   shareUrl: string;
   /** The visitor came in through a fine-tuning ad page: lead with hands-on AI studio. */
   modelLabIntent?: boolean;
+  /** Signed claim for the owner's sign-up link (signed-out owner of an unlinked map only). */
+  claim?: string | null;
 };
 
 export function CareerMapResult({
@@ -224,6 +227,7 @@ export function CareerMapResult({
   isShortInput = false,
   shareUrl,
   modelLabIntent = false,
+  claim = null,
 }: CareerMapResultProps) {
   const resolved = resolveCareerMap(map);
   if (!resolved) {
@@ -236,7 +240,8 @@ export function CareerMapResult({
   // The "then → posted as" rows show how the person's own work is worded now: private to the owner.
   const showTranslations = viewer === "owner";
   const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  const ctaHref = modelLabIntent ? labHref : signupHref(signedIn);
+  // A claim is only honoured for the owner; never put one in a visitor's links.
+  const ctaHref = modelLabIntent ? labHref : signupHref(signedIn, viewer === "owner" ? claim : null);
   const signedInCtaLabel = modelLabIntent ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_SIGNED_IN_LABEL;
   // The person's own plan names their old field and role: private to the owner. Visitors see the general plan.
   const plan = viewer === "owner" ? map.proofPlan : CAREER_MAP_VISITOR_PROOF_PLAN;

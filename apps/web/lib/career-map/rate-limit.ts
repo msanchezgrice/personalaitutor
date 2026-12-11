@@ -1,22 +1,30 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { countRecentCareerMaps, findOldestRecentCareerMapAt } from "@/lib/career-map/store";
+import { countRecentCareerMaps, findOldestRecentCareerMapAt, type CareerMapCountScope } from "@/lib/career-map/store";
 
 /**
  * Abuse protection for the anonymous career map endpoint. Every map costs one
  * or two LLM calls, so we cap attempts per hashed IP and globally. Raw IPs are
  * never stored: only sha256(secret + ip).
  *
- * Defaults: 5 per hour and 15 per day per IP hash, 1500 per day overall.
- * Override with CAREER_MAP_LIMIT_HOUR, CAREER_MAP_LIMIT_DAY and
+ * Two kinds of per-IP cap:
+ * - billable (5 per hour, 15 per day): maps that reached the model and did not
+ *   fail. A failed map or a prepared draft that never started does not use up
+ *   a visitor's allowance, so a person whose first tries fail can try again.
+ * - attempts (20 per hour, 60 per day): every attempt, failed or not, so
+ *   failures cannot be used to call the model without limit.
+ * The global cap (1500 per day) counts every attempt.
+ *
+ * Override with CAREER_MAP_LIMIT_HOUR, CAREER_MAP_LIMIT_DAY,
+ * CAREER_MAP_LIMIT_ATTEMPTS_HOUR, CAREER_MAP_LIMIT_ATTEMPTS_DAY and
  * CAREER_MAP_LIMIT_GLOBAL_DAY.
  */
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-export const CAREER_MAP_DEFAULT_LIMITS = { hour: 5, day: 15, globalDay: 1500 } as const;
+export const CAREER_MAP_DEFAULT_LIMITS = { hour: 5, day: 15, attemptsHour: 20, attemptsDay: 60, globalDay: 1500 } as const;
 
 let warnedMissingSecret = false;
 
@@ -61,16 +69,20 @@ export function resolveCareerMapLimits() {
   return {
     hour: envLimit("CAREER_MAP_LIMIT_HOUR", CAREER_MAP_DEFAULT_LIMITS.hour),
     day: envLimit("CAREER_MAP_LIMIT_DAY", CAREER_MAP_DEFAULT_LIMITS.day),
+    attemptsHour: envLimit("CAREER_MAP_LIMIT_ATTEMPTS_HOUR", CAREER_MAP_DEFAULT_LIMITS.attemptsHour),
+    attemptsDay: envLimit("CAREER_MAP_LIMIT_ATTEMPTS_DAY", CAREER_MAP_DEFAULT_LIMITS.attemptsDay),
     globalDay: envLimit("CAREER_MAP_LIMIT_GLOBAL_DAY", CAREER_MAP_DEFAULT_LIMITS.globalDay),
   };
 }
 
+export type CareerMapRateLimitScope = "hour" | "day" | "attempts_hour" | "attempts_day" | "global";
+
 export type CareerMapRateLimitResult =
   | { ok: true }
-  | { ok: false; scope: "hour" | "day" | "global"; limit: number; retryAfterSeconds: number };
+  | { ok: false; scope: CareerMapRateLimitScope; limit: number; retryAfterSeconds: number };
 
-async function retryAfter(input: { ipHash?: string; sinceIso: string; windowMs: number; now: number }) {
-  const oldest = await findOldestRecentCareerMapAt({ ipHash: input.ipHash, sinceIso: input.sinceIso });
+async function retryAfter(input: { ipHash?: string; sinceIso: string; windowMs: number; now: number; scope: CareerMapCountScope }) {
+  const oldest = await findOldestRecentCareerMapAt({ ipHash: input.ipHash, sinceIso: input.sinceIso, scope: input.scope });
   if (!oldest) return 60;
   const freesAt = Date.parse(oldest) + input.windowMs;
   return Math.max(1, Math.ceil((freesAt - input.now) / 1000));
@@ -81,46 +93,62 @@ async function retryAfter(input: { ipHash?: string; sinceIso: string; windowMs: 
  * counts include it and an attempt is refused when a count goes OVER its limit
  * (the Nth of N allowed attempts still passes). Recording first is what makes
  * the limit hold under parallel requests.
+ *
+ * `currentIsBillable` (defaults to `includesCurrent`): whether that recorded
+ * attempt is in the billable counts too. A freshly prepared draft is not (it
+ * becomes billable when it is claimed), so the billable counts must not
+ * subtract it.
  */
 export async function checkCareerMapRateLimit(
   ipHash: string,
   now: Date = new Date(),
-  options: { includesCurrent?: boolean } = {},
+  options: { includesCurrent?: boolean; currentIsBillable?: boolean } = {},
 ): Promise<CareerMapRateLimitResult> {
   const limits = resolveCareerMapLimits();
-  const own = options.includesCurrent ? 1 : 0;
+  const ownAll = options.includesCurrent ? 1 : 0;
+  const ownBillable = options.includesCurrent && (options.currentIsBillable ?? true) ? 1 : 0;
   const nowMs = now.getTime();
   const hourAgo = new Date(nowMs - HOUR_MS).toISOString();
   const dayAgo = new Date(nowMs - DAY_MS).toISOString();
 
-  const [hourCount, dayCount, globalCount] = await Promise.all([
-    countRecentCareerMaps({ ipHash, sinceIso: hourAgo }),
-    countRecentCareerMaps({ ipHash, sinceIso: dayAgo }),
-    countRecentCareerMaps({ sinceIso: dayAgo }),
+  const [hourCount, dayCount, attemptsHourCount, attemptsDayCount, globalCount] = await Promise.all([
+    countRecentCareerMaps({ ipHash, sinceIso: hourAgo, scope: "billable" }),
+    countRecentCareerMaps({ ipHash, sinceIso: dayAgo, scope: "billable" }),
+    countRecentCareerMaps({ ipHash, sinceIso: hourAgo, scope: "all" }),
+    countRecentCareerMaps({ ipHash, sinceIso: dayAgo, scope: "all" }),
+    countRecentCareerMaps({ sinceIso: dayAgo, scope: "all" }),
   ]);
 
-  if (globalCount - own >= limits.globalDay) {
+  const checks: Array<{
+    scope: CareerMapRateLimitScope;
+    count: number;
+    own: number;
+    limit: number;
+    ipHash?: string;
+    sinceIso: string;
+    windowMs: number;
+    countScope: CareerMapCountScope;
+  }> = [
+    { scope: "global", count: globalCount, own: ownAll, limit: limits.globalDay, sinceIso: dayAgo, windowMs: DAY_MS, countScope: "all" },
+    { scope: "attempts_day", count: attemptsDayCount, own: ownAll, limit: limits.attemptsDay, ipHash, sinceIso: dayAgo, windowMs: DAY_MS, countScope: "all" },
+    { scope: "attempts_hour", count: attemptsHourCount, own: ownAll, limit: limits.attemptsHour, ipHash, sinceIso: hourAgo, windowMs: HOUR_MS, countScope: "all" },
+    { scope: "day", count: dayCount, own: ownBillable, limit: limits.day, ipHash, sinceIso: dayAgo, windowMs: DAY_MS, countScope: "billable" },
+    { scope: "hour", count: hourCount, own: ownBillable, limit: limits.hour, ipHash, sinceIso: hourAgo, windowMs: HOUR_MS, countScope: "billable" },
+  ];
+
+  for (const check of checks) {
+    if (check.count - check.own < check.limit) continue;
     return {
       ok: false,
-      scope: "global",
-      limit: limits.globalDay,
-      retryAfterSeconds: await retryAfter({ sinceIso: dayAgo, windowMs: DAY_MS, now: nowMs }),
-    };
-  }
-  if (dayCount - own >= limits.day) {
-    return {
-      ok: false,
-      scope: "day",
-      limit: limits.day,
-      retryAfterSeconds: await retryAfter({ ipHash, sinceIso: dayAgo, windowMs: DAY_MS, now: nowMs }),
-    };
-  }
-  if (hourCount - own >= limits.hour) {
-    return {
-      ok: false,
-      scope: "hour",
-      limit: limits.hour,
-      retryAfterSeconds: await retryAfter({ ipHash, sinceIso: hourAgo, windowMs: HOUR_MS, now: nowMs }),
+      scope: check.scope,
+      limit: check.limit,
+      retryAfterSeconds: await retryAfter({
+        ipHash: check.ipHash,
+        sinceIso: check.sinceIso,
+        windowMs: check.windowMs,
+        now: nowMs,
+        scope: check.countScope,
+      }),
     };
   }
   return { ok: true };

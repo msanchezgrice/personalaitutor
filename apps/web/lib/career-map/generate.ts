@@ -166,7 +166,7 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     : "";
 
   const conciseNote = isShortOneLineCareerMapInput(resume)
-    ? "\nCONCISE INPUT RULE: The person gave a brief 1-line summary. Still build a complete 4-role Career Map (primary + 3 distinct alternates), 2 to 4 grounded translations quoting distinct contiguous 3 to 12 word spans from the text (overlapping spans from the same line are fine), and at least 1 verbatim 3+ word quote in every role card's whatCounted.\n"
+    ? "\nCONCISE INPUT RULE: The person gave a brief 1-line summary. Still build a complete 4-role Career Map (primary + 3 distinct alternates), 1 to 4 grounded translations quoting distinct contiguous 3 to 12 word spans from the text (overlapping spans from the same line are fine), and at least 1 verbatim 3+ word quote in every role card's whatCounted.\n"
     : "";
 
   return [
@@ -587,7 +587,7 @@ export type CareerMapEvaluation =
 export function evaluateCareerMapOutput(raw: string, inputText: string): CareerMapEvaluation {
   const groundingText = prepareCareerMapInput(inputText);
   const inputNumbers = numberSet(groundingText);
-  const minTranslations = isShortOneLineCareerMapInput(groundingText) ? 2 : CAREER_MAP_MIN_GROUNDED_TRANSLATIONS;
+  const minTranslations = isShortOneLineCareerMapInput(groundingText) ? 1 : CAREER_MAP_MIN_GROUNDED_TRANSLATIONS;
 
   const parsed = unwrap(parseJsonLoose(raw));
   if (!isRecord(parsed)) {

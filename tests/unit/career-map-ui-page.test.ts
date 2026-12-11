@@ -114,8 +114,44 @@ describe("/map/[token] page", () => {
     const html = await renderPage(TOKEN);
     expect(html).toContain("Marketing Manager");
     expect(html).toContain("Send my Career Map");
-    expect(html).toContain("/sign-up?redirect_url=%2Fdashboard%2Fproof&amp;from=map");
+    // The owner's sign-up link returns through the claim route with a signed claim for this map.
+    const claimHref = /href="(\/sign-up\?redirect_url=%2Fapi%2Fcareer-map%2Fclaim%3Fclaim%3D[^"]+)"/.exec(html);
+    expect(claimHref, "owner sign-up link carries a claim").not.toBeNull();
+    expect(claimHref![1]).toContain("&amp;from=map");
+    // The claim names the map id, never the share token that opens the map.
+    expect(claimHref![1]).not.toContain(TOKEN);
+    const redirect = new URL(`http://x${claimHref![1]!.replace(/&amp;/g, "&")}`).searchParams.get("redirect_url")!;
+    const claim = new URL(`http://x${redirect}`).searchParams.get("claim");
+    const { verifyCareerMapClaim } = await import("../../apps/web/lib/career-map/claim-token");
+    expect(verifyCareerMapClaim(claim)).toBe("map-1");
     expect(html).not.toContain(EXAMPLE_CAREER_MAP_INPUT.split("\n")[2]); // never leaks raw input beyond quotes
+  });
+
+  test("no claim for a visitor, a signed-in owner or an already linked map", async () => {
+    mockFind.mockResolvedValue(record());
+    mockCookieMap.current = {};
+    const visitorHtml = await renderPage(TOKEN);
+    expect(visitorHtml).not.toContain("career-map%2Fclaim");
+    expect(visitorHtml).toContain("/sign-up?redirect_url=%2Fdashboard%2Fproof&amp;from=map");
+
+    mockCookieMap.current = { mast_cm: TOKEN };
+    mockFind.mockResolvedValue(record({ learnerProfileId: "profile-9" }));
+    expect(await renderPage(TOKEN)).not.toContain("career-map%2Fclaim");
+
+    mockFind.mockResolvedValue(record());
+    mockGetAuthSeed.mockResolvedValue({ userId: "user_1", name: "Signed In" });
+    const signedInHtml = await renderPage(TOKEN);
+    expect(signedInHtml).not.toContain("career-map%2Fclaim");
+    expect(signedInHtml).not.toContain("/sign-up?");
+  });
+
+  test("an owner cookie holding several keys still proves ownership", async () => {
+    const { addCareerMapOwnerKey, generateCareerMapOwnerKey, hashCareerMapOwnerKey } = await import("../../apps/web/lib/career-map/store");
+    const olderKey = generateCareerMapOwnerKey();
+    const cookieValue = addCareerMapOwnerKey(addCareerMapOwnerKey(null, olderKey), generateCareerMapOwnerKey());
+    mockFind.mockResolvedValue(record({ ownerKeyHash: hashCareerMapOwnerKey(olderKey) }));
+    mockCookieMap.current = { mast_cm_owner: cookieValue };
+    expect(await renderPage(TOKEN)).toContain("Send my Career Map");
   });
 
   test("when ownerKeyHash is present, token-only cookie is treated as visitor and valid mast_cm_owner is owner", async () => {

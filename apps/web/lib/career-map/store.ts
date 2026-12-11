@@ -47,16 +47,59 @@ export function hashCareerMapOwnerKey(ownerKey: string): string {
   return createHash("sha256").update(ownerKey.trim()).digest("hex");
 }
 
-/** Constant-time verification of a `mast_cm_owner` cookie value against a stored `ownerKeyHash`. */
-export function verifyCareerMapOwnerKey(ownerKey: string | null | undefined, expectedHash: string | null | undefined): boolean {
-  if (typeof ownerKey !== "string" || typeof expectedHash !== "string") return false;
-  const trimmedKey = ownerKey.trim();
-  const trimmedHash = expectedHash.trim();
-  if (!trimmedKey || !/^[a-f0-9]{64}$/i.test(trimmedHash)) return false;
-  const actual = Buffer.from(hashCareerMapOwnerKey(trimmedKey), "hex");
-  const expected = Buffer.from(trimmedHash.toLowerCase(), "hex");
+/**
+ * How many owner keys the `mast_cm_owner` cookie keeps. Every new map adds
+ * its key at the front; keeping a few older ones means a later failed attempt
+ * does not orphan an earlier completed map. Four 43-character keys joined by
+ * "." stay under the 200-character cookie cap that readers enforce.
+ */
+export const CAREER_MAP_OWNER_KEYS_MAX = 4;
+const OWNER_KEY_SEPARATOR = ".";
+const OWNER_KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** The owner keys held in a `mast_cm_owner` cookie value, newest first. */
+export function parseCareerMapOwnerKeys(cookieValue: string | null | undefined): string[] {
+  if (typeof cookieValue !== "string") return [];
+  const keys: string[] = [];
+  for (const part of cookieValue.split(OWNER_KEY_SEPARATOR)) {
+    const key = part.trim();
+    if (!key || keys.includes(key)) continue;
+    // A single legacy value is kept as-is (it was one raw key).
+    if (!OWNER_KEY_PATTERN.test(key) && cookieValue.includes(OWNER_KEY_SEPARATOR)) continue;
+    keys.push(key);
+    if (keys.length >= CAREER_MAP_OWNER_KEYS_MAX) break;
+  }
+  return keys;
+}
+
+/** The cookie value after adding a new owner key: newest first, at most CAREER_MAP_OWNER_KEYS_MAX keys. */
+export function addCareerMapOwnerKey(cookieValue: string | null | undefined, ownerKey: string): string {
+  const existing = parseCareerMapOwnerKeys(cookieValue).filter((key) => key !== ownerKey && OWNER_KEY_PATTERN.test(key));
+  return [ownerKey, ...existing].slice(0, CAREER_MAP_OWNER_KEYS_MAX).join(OWNER_KEY_SEPARATOR);
+}
+
+function verifySingleOwnerKey(ownerKey: string, expectedHash: string): boolean {
+  const actual = Buffer.from(hashCareerMapOwnerKey(ownerKey), "hex");
+  const expected = Buffer.from(expectedHash.toLowerCase(), "hex");
   if (actual.length !== expected.length) return false;
   return timingSafeEqual(actual, expected);
+}
+
+/**
+ * Constant-time verification of a `mast_cm_owner` cookie value against a
+ * stored `ownerKeyHash`. The cookie may hold several keys (see
+ * CAREER_MAP_OWNER_KEYS_MAX); any one of them proves ownership.
+ */
+export function verifyCareerMapOwnerKey(ownerKey: string | null | undefined, expectedHash: string | null | undefined): boolean {
+  if (typeof ownerKey !== "string" || typeof expectedHash !== "string") return false;
+  const trimmedHash = expectedHash.trim();
+  if (!/^[a-f0-9]{64}$/i.test(trimmedHash)) return false;
+  let match = false;
+  for (const key of parseCareerMapOwnerKeys(ownerKey)) {
+    // No early exit: every key is checked so timing does not reveal which matched.
+    if (verifySingleOwnerKey(key, trimmedHash)) match = true;
+  }
+  return match;
 }
 
 /**
@@ -332,6 +375,24 @@ export async function failCareerMapRecord(input: { id: string; reason: string })
   }
 }
 
+/** One map by its id, or null. */
+export async function findCareerMapById(id: string): Promise<CareerMapRecord | null> {
+  const normalized = cleanText(id, 80);
+  if (!normalized) return null;
+
+  if (mode() === "memory") {
+    const record = memoryMaps.get(normalized);
+    return record ? copy(record) : null;
+  }
+
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase.from(TABLE).select(SELECT_FIELDS).eq("id", normalized).maybeSingle();
+  if (error) {
+    throw new Error(`CAREER_MAP_READ_FAILED:${error.message}`);
+  }
+  return data ? fromRow(data as CareerMapRow) : null;
+}
+
 export async function findCareerMapByToken(token: string): Promise<CareerMapRecord | null> {
   const normalized = cleanText(token, 200);
   if (!normalized) return null;
@@ -535,6 +596,49 @@ export async function linkCareerMapByToken(input: {
   return reread && reread.learnerProfileId === learnerProfileId ? reread : null;
 }
 
+/**
+ * Links one map by id after the caller has verified a signed claim
+ * (lib/career-map/claim-token.ts). Only a completed, unlinked map can be
+ * linked this way; a map already linked to this profile is returned as-is and
+ * a map linked to anyone else returns null.
+ */
+export async function linkCareerMapByClaim(input: { id: string; learnerProfileId: string }): Promise<CareerMapRecord | null> {
+  const learnerProfileId = cleanText(input.learnerProfileId, 80);
+  if (!learnerProfileId) return null;
+  const existing = await findCareerMapById(input.id);
+  if (!existing || existing.status !== "completed" || !existing.map) return null;
+  if (existing.learnerProfileId) {
+    return existing.learnerProfileId === learnerProfileId ? existing : null;
+  }
+
+  const now = new Date().toISOString();
+
+  if (mode() === "memory") {
+    const record = memoryMaps.get(existing.id);
+    if (!record || record.learnerProfileId) {
+      return record?.learnerProfileId === learnerProfileId ? copy(record) : null;
+    }
+    const next: CareerMapRecord = { ...record, learnerProfileId, linkedAt: now, updatedAt: now };
+    memoryMaps.set(record.id, next);
+    return copy(next);
+  }
+
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({ learner_profile_id: learnerProfileId, linked_at: now, updated_at: now })
+    .eq("id", existing.id)
+    .is("learner_profile_id", null)
+    .select(SELECT_FIELDS)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`CAREER_MAP_LINK_FAILED:${error.message}`);
+  }
+  if (data) return fromRow(data as CareerMapRow);
+  const reread = await findCareerMapById(existing.id);
+  return reread && reread.learnerProfileId === learnerProfileId ? reread : null;
+}
+
 /** Links every unlinked map captured with this email. Returns how many were linked. */
 export async function linkCareerMapsByEmail(input: { email: string; learnerProfileId: string }): Promise<number> {
   const learnerProfileId = cleanText(input.learnerProfileId, 80);
@@ -597,19 +701,49 @@ export async function getLatestCareerMapForProfile(learnerProfileId: string): Pr
   return getLatestCareerMapForProfileCached(normalized);
 }
 
-function inWindow(record: CareerMapRecord, ipHash: string | null, sinceIso: string) {
-  if (record.createdAt < sinceIso) return false;
-  return ipHash ? record.ipHash === ipHash : true;
+/**
+ * Which maps a rate-limit count covers:
+ * - `billable`: attempts that cost (or are costing) a model call. Leaves out
+ *   failed maps and prepared drafts nobody has started generating yet.
+ * - `all`: every attempt, whatever happened to it.
+ */
+export type CareerMapCountScope = "billable" | "all";
+
+function isBillableCareerMap(record: Pick<CareerMapRecord, "status" | "model">): boolean {
+  if (record.status === "failed") return false;
+  if (record.status === "generating" && record.model === PREPARED_CAREER_MAP_MODEL) return false;
+  return true;
 }
 
-/** Count of maps created since `sinceIso`, for one ip hash or (when ipHash is omitted) for everyone. */
-export async function countRecentCareerMaps(input: { ipHash?: string | null; sinceIso: string }): Promise<number> {
+function inWindow(record: CareerMapRecord, ipHash: string | null, sinceIso: string, scope: CareerMapCountScope) {
+  if (record.createdAt < sinceIso) return false;
+  if (ipHash && record.ipHash !== ipHash) return false;
+  return scope === "all" || isBillableCareerMap(record);
+}
+
+/**
+ * Supabase form of the `billable` filter. A prepared draft is the only row
+ * with model `__prepared__`; `.neq("model", …)` alone would also drop rows
+ * whose model is NULL (maps still generating), so NULL is kept explicitly.
+ */
+const BILLABLE_MODEL_FILTER = `model.is.null,model.neq.${PREPARED_CAREER_MAP_MODEL}`;
+
+/**
+ * Count of maps created since `sinceIso`, for one ip hash or (when ipHash is
+ * omitted) for everyone. `scope` defaults to `all`.
+ */
+export async function countRecentCareerMaps(input: {
+  ipHash?: string | null;
+  sinceIso: string;
+  scope?: CareerMapCountScope;
+}): Promise<number> {
   const ipHash = cleanText(input.ipHash, 128);
+  const scope = input.scope ?? "all";
 
   if (mode() === "memory") {
     let count = 0;
     for (const record of memoryMaps.values()) {
-      if (inWindow(record, ipHash, input.sinceIso)) count += 1;
+      if (inWindow(record, ipHash, input.sinceIso, scope)) count += 1;
     }
     return count;
   }
@@ -617,6 +751,7 @@ export async function countRecentCareerMaps(input: { ipHash?: string | null; sin
   const supabase = getSupabaseAdminClient();
   let query = supabase.from(TABLE).select("id", { count: "exact", head: true }).gte("created_at", input.sinceIso);
   if (ipHash) query = query.eq("ip_hash", ipHash);
+  if (scope === "billable") query = query.neq("status", "failed").or(BILLABLE_MODEL_FILTER);
   const { count, error } = await query;
   if (error) {
     throw new Error(`CAREER_MAP_COUNT_FAILED:${error.message}`);
@@ -629,13 +764,18 @@ export async function countRecentCareerMaps(input: { ipHash?: string | null; sin
  * `countRecentCareerMaps`), or null when the window is empty. Used to tell a
  * rate-limited visitor when the window frees up.
  */
-export async function findOldestRecentCareerMapAt(input: { ipHash?: string | null; sinceIso: string }): Promise<string | null> {
+export async function findOldestRecentCareerMapAt(input: {
+  ipHash?: string | null;
+  sinceIso: string;
+  scope?: CareerMapCountScope;
+}): Promise<string | null> {
   const ipHash = cleanText(input.ipHash, 128);
+  const scope = input.scope ?? "all";
 
   if (mode() === "memory") {
     let oldest: string | null = null;
     for (const record of memoryMaps.values()) {
-      if (!inWindow(record, ipHash, input.sinceIso)) continue;
+      if (!inWindow(record, ipHash, input.sinceIso, scope)) continue;
       if (!oldest || record.createdAt < oldest) oldest = record.createdAt;
     }
     return oldest;
@@ -644,6 +784,7 @@ export async function findOldestRecentCareerMapAt(input: { ipHash?: string | nul
   const supabase = getSupabaseAdminClient();
   let query = supabase.from(TABLE).select("created_at").gte("created_at", input.sinceIso);
   if (ipHash) query = query.eq("ip_hash", ipHash);
+  if (scope === "billable") query = query.neq("status", "failed").or(BILLABLE_MODEL_FILTER);
   const { data, error } = await query.order("created_at", { ascending: true }).limit(1).maybeSingle();
   if (error) {
     throw new Error(`CAREER_MAP_COUNT_FAILED:${error.message}`);

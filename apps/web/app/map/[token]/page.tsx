@@ -13,6 +13,7 @@ import { careerMapPrimaryTitle } from "@/components/career-map/role-titles";
 import { getAuthSeed } from "@/lib/auth";
 import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import { MODEL_LAB_INTENT_COOKIE, MODEL_LAB_INTENT_VALUE } from "@/lib/model-lab/intent";
+import { issueCareerMapClaim } from "@/lib/career-map/claim-token";
 import { findCareerMapByToken, isCareerMapBrowserOwner } from "@/lib/career-map/store";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
@@ -83,6 +84,16 @@ async function readSessionCookies(): Promise<{
   }
 }
 
+function safeIssueClaim(mapId: string): string | null {
+  try {
+    return issueCareerMapClaim({ mapId });
+  } catch (error) {
+    // No secret configured: the owner cookie path still links the map.
+    console.warn("[career-map] could not mint a claim", error instanceof Error ? error.message : "unknown");
+    return null;
+  }
+}
+
 export default async function CareerMapPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const record = await loadCareerMap(token);
@@ -101,6 +112,10 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
   // Same rule as GET /api/career-map/[token], so the page and the API never disagree on who owns the map.
   const isOwner = isCareerMapBrowserOwner(record, { token: sessionCookies.ownerToken, ownerKey: sessionCookies.ownerKey });
   const viewer = isOwner ? "owner" : "visitor";
+  // Signed-out owner of an unlinked map: sign-up returns through the claim
+  // route with this 30-minute claim, so the map links even if the owner
+  // cookie is lost on the way (lib/career-map/claim-token.ts).
+  const claim = isOwner && !signedIn && !record.learnerProfileId ? safeIssueClaim(record.id) : null;
 
   return (
     <CareerMapResult
@@ -114,6 +129,7 @@ export default async function CareerMapPage({ params }: { params: Promise<{ toke
       isShortInput={isShortOneLineCareerMapInput(record.inputText)}
       shareUrl={`${getSiteUrl()}/map/${encodeURIComponent(record.token)}`}
       modelLabIntent={sessionCookies.modelLabIntent}
+      claim={claim}
     />
   );
 }

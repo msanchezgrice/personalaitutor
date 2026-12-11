@@ -1,6 +1,6 @@
 /**
  * Left panel of /sign-up when the visitor arrives from a career map
- * (`?from=map`, see CAREER_MAP_SIGNUP_HREF). Says the map is saved and what
+ * (`?from=map`, see careerMapSignupHref). Says the map is saved and what
  * the paid plan unlocks next. Without `from=map` the page keeps its default panel.
  */
 

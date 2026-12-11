@@ -17,9 +17,10 @@ import { jsonError, jsonOk, runtimeGetBillingAccessState } from "@/lib/runtime";
 import { getSiteUrl } from "@/lib/site";
 import { CAREER_MAP_NOT_WORK_ERROR, CAREER_MAP_UNGROUNDED_ERROR, generateCareerMap } from "@/lib/career-map/generate";
 import { aiDeadlineFor } from "@/lib/openai-responses";
-import { checkCareerMapRateLimit, hashRequestIp } from "@/lib/career-map/rate-limit";
+import { checkCareerMapRateLimit, hashRequestIp, type CareerMapRateLimitResult } from "@/lib/career-map/rate-limit";
 import {
   PREPARED_CAREER_MAP_MODEL,
+  addCareerMapOwnerKey,
   claimPreparedCareerMapRecord,
   completeCareerMapRecord,
   createCareerMapRecord,
@@ -57,12 +58,26 @@ function buildHttpOnlyCookie(name: string, value: string) {
   return parts.join("; ");
 }
 
+function rateLimitedResponse(limit: Exclude<CareerMapRateLimitResult, { ok: true }>) {
+  const response = jsonError(
+    "CAREER_MAP_RATE_LIMITED",
+    limit.scope === "global"
+      ? "We have made a lot of maps today. Try again later."
+      : "You have made several maps in a short time. Try again later.",
+    429,
+    { retryAfterSeconds: limit.retryAfterSeconds, scope: limit.scope },
+  );
+  response.headers.set("retry-after", String(limit.retryAfterSeconds));
+  return response;
+}
+
 function careerMapCookie(token: string) {
   return buildHttpOnlyCookie(CAREER_MAP_COOKIE_NAME, token);
 }
 
-function careerMapOwnerCookie(ownerKey: string) {
-  return buildHttpOnlyCookie(CAREER_MAP_OWNER_COOKIE_NAME, ownerKey);
+/** `ownerKeys`: the full cookie value, one or more owner keys (see addCareerMapOwnerKey). */
+function careerMapOwnerCookie(ownerKeys: string) {
+  return buildHttpOnlyCookie(CAREER_MAP_OWNER_COOKIE_NAME, ownerKeys);
 }
 
 /**
@@ -193,11 +208,24 @@ export async function POST(req: NextRequest) {
           recoveryAction: "Wait a few seconds for this draft to finish.",
         });
       }
+      // A prepared draft is not billable until it is claimed, so the creation
+      // check did not count it. Check again now that it is, or a client could
+      // prepare many drafts under the limit and then claim them all.
+      const claimLimit = await checkCareerMapRateLimit(ipHash, new Date(), { includesCurrent: true });
+      if (!claimLimit.ok) {
+        // Keep the attempt on record (it still counts toward the attempt caps).
+        await failCareerMapRecord({ id: claimed.id, reason: "RATE_LIMITED" }).catch((error) => {
+          console.warn("[career-map] could not close a rate-limited draft", error instanceof Error ? error.message : "unknown");
+        });
+        return rateLimitedResponse(claimLimit);
+      }
       record = claimed;
     } else {
       const ownerKey = generateCareerMapOwnerKey();
       const ownerKeyHash = hashCareerMapOwnerKey(ownerKey);
-      ownerKeyToSet = ownerKey;
+      // Keep the keys of this browser's earlier maps too: overwriting them
+      // would orphan an earlier completed map whenever a later attempt fails.
+      ownerKeyToSet = addCareerMapOwnerKey(readCareerMapOwnerCookieFromRequest(req), ownerKey);
 
       // Record first, then count including this record. Counting first would let
       // a burst of parallel requests all pass before any of them is recorded.
@@ -211,21 +239,14 @@ export async function POST(req: NextRequest) {
         learnerProfileId,
       });
 
-      const limit = await checkCareerMapRateLimit(ipHash, new Date(), { includesCurrent: true });
+      // A prepared draft is not billable yet, so the billable counts must not
+      // subtract it; a single-mode map is.
+      const limit = await checkCareerMapRateLimit(ipHash, new Date(), { includesCurrent: true, currentIsBillable: !isPrepare });
       if (!limit.ok) {
         await deleteCareerMapRecord(record.id).catch((error) => {
           console.warn("[career-map] could not remove a rate-limited record", error instanceof Error ? error.message : "unknown");
         });
-        const response = jsonError(
-          "CAREER_MAP_RATE_LIMITED",
-          limit.scope === "global"
-            ? "We have made a lot of maps today. Try again later."
-            : "You have made several maps in a short time. Try again later.",
-          429,
-          { retryAfterSeconds: limit.retryAfterSeconds, scope: limit.scope },
-        );
-        response.headers.set("retry-after", String(limit.retryAfterSeconds));
-        return response;
+        return rateLimitedResponse(limit);
       }
     }
 

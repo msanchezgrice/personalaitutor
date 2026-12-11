@@ -102,6 +102,30 @@ describe("4-role Career Map engine, short-input pass-through, and C4 grounding h
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  test("a one-line input needs only 1 grounded translation (the prompt asks for 1 to 4)", () => {
+    const shortInput = "Detection & Investigative Analyst Sr., currently Security Professional";
+    expect(buildCareerMapPrompt({ inputText: shortInput })).toContain("1 to 4 grounded translations");
+    const oneTranslation = {
+      ...HONEST_EXAMPLE_MAP,
+      primary: { ...HONEST_EXAMPLE_MAP.primary, whatCounted: ["Detection & Investigative Analyst Sr."] },
+      alternates: HONEST_EXAMPLE_MAP.alternates.map((alt) => ({ ...alt, whatCounted: ["currently Security Professional"] })),
+      translations: [
+        {
+          before: "Worked as Detection & Investigative Analyst Sr.",
+          evidence: "Detection & Investigative Analyst Sr.",
+          now: "Reviewing alerts for policy risks",
+          explanation: "Investigative review work is direct groundwork for structured AI risk evaluation.",
+        },
+      ],
+    };
+    const result = evaluateCareerMapOutput(JSON.stringify(oneTranslation), shortInput);
+    expect(result.ok ? null : result.problems).toBeNull();
+    // A full résumé still needs 3.
+    const longResult = evaluateCareerMapOutput(JSON.stringify(oneTranslation), EXAMPLE_CAREER_MAP_INPUT);
+    expect(longResult.ok).toBe(false);
+    if (!longResult.ok) expect(longResult.problems.join(" ")).toMatch(/at least 3 are needed/);
+  });
+
   test("C4 & 4-role engine: prompt asks for 4 distinct roles, groundQuoteList skips >240 chars & <3 words", () => {
     const prompt = buildCareerMapPrompt({ inputText: EXAMPLE_CAREER_MAP_INPUT });
     // 2026-12-10: four role families employers post, the same-title rule, and no model-written search queries.

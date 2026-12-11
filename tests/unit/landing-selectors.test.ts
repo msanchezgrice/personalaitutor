@@ -64,6 +64,9 @@ describe("landing page selectors", () => {
   test("pricing pass CTA goes to sign-up when signed out and to Proof Studio when signed in", () => {
     const signedOut = tagFor(render({ signedIn: false }), "cta-start-trial-pricing")!;
     expect(attr(signedOut, "href")).toBe(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
+    // Sign-up returns to the billing gate with the 90-day plan picked, then on to Proof Studio.
+    const redirect = new URL(`http://x${PRICING_SIGNUP_HREF}`).searchParams.get("redirect_url")!;
+    expect(redirect).toBe("/dashboard?return_to=%2Fdashboard%2Fproof&plan=career_switch_90d");
 
     const signedInHtml = render({ signedIn: true });
     const signedIn = tagFor(signedInHtml, "cta-start-trial-pricing")!;

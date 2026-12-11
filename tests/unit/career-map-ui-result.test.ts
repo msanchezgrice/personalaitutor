@@ -40,7 +40,9 @@ import {
 } from "../../apps/web/components/career-map/career-map-result";
 import { careerMapEvidenceLabel } from "../../apps/web/components/career-map/input-helpers";
 import { LANDING_PRICING } from "../../apps/web/components/landing/landing-content";
-import { CAREER_MAP_SIGNED_IN_HREF, CAREER_MAP_SIGNUP_HREF } from "../../apps/web/lib/career-map/constants";
+import { CAREER_MAP_SIGNED_IN_HREF, careerMapSignupHref } from "../../apps/web/lib/career-map/constants";
+
+const CAREER_MAP_SIGNUP_HREF = careerMapSignupHref();
 
 const escapeHref = (href: string) => href.replace(/&/g, "&amp;");
 
@@ -164,6 +166,14 @@ describe("career map result view", () => {
     expect(html).not.toContain('href="#save"');
     expect(html).toContain(CAREER_MAP_DISCLAIMER);
     expect(html).toContain('data-testid="career-map-cta-header"');
+  });
+
+  test("an owner's claim goes into the sign-up link; a visitor's links never carry one", () => {
+    const ownerHtml = render({ claim: "payload.sig" });
+    expect(ownerHtml).toContain(`href="${escapeHref(careerMapSignupHref("payload.sig"))}"`);
+    expect(careerMapSignupHref("payload.sig")).toBe("/sign-up?redirect_url=%2Fapi%2Fcareer-map%2Fclaim%3Fclaim%3Dpayload.sig&from=map");
+    const visitorHtml = render({ claim: "payload.sig", viewer: "visitor" });
+    expect(visitorHtml).not.toContain("payload.sig");
   });
 
   test("signed-in viewers get the Proof Studio href and no email form", () => {

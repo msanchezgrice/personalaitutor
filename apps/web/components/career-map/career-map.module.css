@@ -1142,6 +1142,8 @@
 
 .saveTopSection {
   padding-bottom: 16px;
+  /* "Save my map" jumps to #save; keep it clear of the sticky header (64px). */
+  scroll-margin-top: 80px;
 }
 .verdictPassSection {
   padding-bottom: 24px;

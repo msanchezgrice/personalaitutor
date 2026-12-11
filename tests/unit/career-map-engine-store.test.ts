@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EXAMPLE_CAREER_MAP, EXAMPLE_CAREER_MAP_INPUT, toCareerMapView } from "@aitutor/shared";
 import {
+  CAREER_MAP_OWNER_KEYS_MAX,
+  PREPARED_CAREER_MAP_MODEL,
+  addCareerMapOwnerKey,
   captureCareerMapEmail,
+  claimPreparedCareerMapRecord,
+  findCareerMapById,
+  generateCareerMapOwnerKey,
+  hashCareerMapOwnerKey,
+  linkCareerMapByClaim,
+  parseCareerMapOwnerKeys,
+  verifyCareerMapOwnerKey,
   completeCareerMapRecord,
   countRecentCareerMaps,
   createCareerMapRecord,
@@ -18,6 +28,7 @@ import {
 } from "../../apps/web/lib/career-map/store";
 import { buildCareerMapEmail } from "../../apps/web/lib/career-map/email";
 import { checkCareerMapRateLimit, getRequestIp, hashRequestIp } from "../../apps/web/lib/career-map/rate-limit";
+import { issueCareerMapClaim, readCareerMapClaimMapId, verifyCareerMapClaim } from "../../apps/web/lib/career-map/claim-token";
 
 async function completedMap(overrides: { ipHash?: string; learnerProfileId?: string | null } = {}) {
   const record = await createCareerMapRecord({
@@ -194,6 +205,135 @@ describe("career map rate limit", () => {
     await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h2" });
     await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h3" });
     expect(await checkCareerMapRateLimit("h4", now)).toMatchObject({ ok: false, scope: "global", limit: 5 });
+  });
+});
+
+describe("career map rate limit scopes", () => {
+  beforeEach(() => {
+    resetCareerMapStateForTests();
+    vi.unstubAllEnvs();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test("billable counts leave out failed maps and unclaimed drafts; all counts every attempt", async () => {
+    const since = new Date(Date.now() - 60_000).toISOString();
+    await completedMap({ ipHash: "h" });
+    const failed = await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h" });
+    await failCareerMapRecord({ id: failed.id, reason: "TEST" });
+    const prepared = await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h", model: PREPARED_CAREER_MAP_MODEL });
+    // Generating without the prepared marker (a single-mode map in flight) is billable.
+    await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h" });
+
+    expect(await countRecentCareerMaps({ ipHash: "h", sinceIso: since, scope: "billable" })).toBe(2);
+    expect(await countRecentCareerMaps({ ipHash: "h", sinceIso: since, scope: "all" })).toBe(4);
+    expect(await countRecentCareerMaps({ ipHash: "h", sinceIso: since })).toBe(4);
+
+    // Claiming the draft makes it billable.
+    await claimPreparedCareerMapRecord(prepared.id);
+    expect(await countRecentCareerMaps({ ipHash: "h", sinceIso: since, scope: "billable" })).toBe(3);
+  });
+
+  test("the retry time follows the scope that refused", async () => {
+    const now = new Date();
+    const failed = await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h" });
+    await failCareerMapRecord({ id: failed.id, reason: "TEST" });
+    setCareerMapCreatedAtForTests(failed.id, new Date(now.getTime() - 50 * 60_000).toISOString());
+    const ok = await completedMap({ ipHash: "h" });
+    setCareerMapCreatedAtForTests(ok.id, new Date(now.getTime() - 20 * 60_000).toISOString());
+    const sinceHour = new Date(now.getTime() - 3_600_000).toISOString();
+    expect(await findOldestRecentCareerMapAt({ ipHash: "h", sinceIso: sinceHour, scope: "all" })).toBe(new Date(now.getTime() - 50 * 60_000).toISOString());
+    expect(await findOldestRecentCareerMapAt({ ipHash: "h", sinceIso: sinceHour, scope: "billable" })).toBe(new Date(now.getTime() - 20 * 60_000).toISOString());
+
+    vi.stubEnv("CAREER_MAP_LIMIT_HOUR", "1");
+    const result = await checkCareerMapRateLimit("h", now);
+    expect(result).toMatchObject({ ok: false, scope: "hour", limit: 1 });
+    if (result.ok) return;
+    // The billable map was 20 minutes ago, so about 40 minutes remain (not the failed one's 10).
+    expect(result.retryAfterSeconds).toBeGreaterThan(39 * 60);
+    expect(result.retryAfterSeconds).toBeLessThanOrEqual(40 * 60);
+  });
+
+  test("per-IP attempt caps count failures; defaults 20 per hour and 60 per day, overridable", async () => {
+    for (let i = 0; i < 20; i += 1) {
+      const record = await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h" });
+      await failCareerMapRecord({ id: record.id, reason: "TEST" });
+    }
+    expect(await checkCareerMapRateLimit("h")).toMatchObject({ ok: false, scope: "attempts_hour", limit: 20 });
+    vi.stubEnv("CAREER_MAP_LIMIT_ATTEMPTS_HOUR", "100");
+    vi.stubEnv("CAREER_MAP_LIMIT_ATTEMPTS_DAY", "10");
+    expect(await checkCareerMapRateLimit("h")).toMatchObject({ ok: false, scope: "attempts_day", limit: 10 });
+    expect(await checkCareerMapRateLimit("other")).toEqual({ ok: true });
+  });
+
+  test("a just-prepared draft is not subtracted from the billable counts", async () => {
+    vi.stubEnv("CAREER_MAP_LIMIT_HOUR", "1");
+    await completedMap({ ipHash: "h" });
+    await createCareerMapRecord({ source: "paste", inputText: "x", ipHash: "h", model: PREPARED_CAREER_MAP_MODEL });
+    // Subtracting the draft from the billable count would wrongly let it through.
+    expect(await checkCareerMapRateLimit("h", new Date(), { includesCurrent: true, currentIsBillable: false })).toMatchObject({
+      ok: false,
+      scope: "hour",
+    });
+  });
+});
+
+describe("career map owner keys", () => {
+  test("the cookie keeps the newest keys first, capped, and any of them verifies", () => {
+    const keys = Array.from({ length: CAREER_MAP_OWNER_KEYS_MAX + 2 }, () => generateCareerMapOwnerKey());
+    let cookie: string | null = null;
+    for (const key of keys) cookie = addCareerMapOwnerKey(cookie, key);
+    const held = parseCareerMapOwnerKeys(cookie);
+    expect(held).toEqual(keys.slice().reverse().slice(0, CAREER_MAP_OWNER_KEYS_MAX));
+    // Fits the 200-character cap the cookie readers apply.
+    expect(cookie!.length).toBeLessThanOrEqual(200);
+    expect(verifyCareerMapOwnerKey(cookie, hashCareerMapOwnerKey(keys[keys.length - 1]!))).toBe(true);
+    expect(verifyCareerMapOwnerKey(cookie, hashCareerMapOwnerKey(keys[2]!))).toBe(true);
+    // Dropped off the end: no longer proves ownership.
+    expect(verifyCareerMapOwnerKey(cookie, hashCareerMapOwnerKey(keys[0]!))).toBe(false);
+    expect(verifyCareerMapOwnerKey(cookie, hashCareerMapOwnerKey("someone-else"))).toBe(false);
+  });
+
+  test("a single legacy key still verifies, and adding the same key twice keeps one copy", () => {
+    expect(verifyCareerMapOwnerKey("secret-owner-key", hashCareerMapOwnerKey("secret-owner-key"))).toBe(true);
+    const key = generateCareerMapOwnerKey();
+    expect(parseCareerMapOwnerKeys(addCareerMapOwnerKey(addCareerMapOwnerKey(null, key), key))).toEqual([key]);
+    expect(parseCareerMapOwnerKeys(null)).toEqual([]);
+  });
+});
+
+describe("career map signed claim", () => {
+  beforeEach(() => {
+    resetCareerMapStateForTests();
+  });
+
+  test("names the map id, expires after 30 minutes and rejects tampering", () => {
+    const now = Date.now();
+    const claim = issueCareerMapClaim({ mapId: "map-123", now });
+    expect(verifyCareerMapClaim(claim, now + 60_000)).toBe("map-123");
+    expect(verifyCareerMapClaim(claim, now + 29 * 60_000)).toBe("map-123");
+    expect(verifyCareerMapClaim(claim, now + 31 * 60_000)).toBeNull();
+    const [payload, sig] = claim.split(".");
+    const forged = Buffer.from(JSON.stringify({ v: "v1", mapId: "map-999", exp: now + 60_000 })).toString("base64url");
+    expect(verifyCareerMapClaim(`${forged}.${sig}`, now)).toBeNull();
+    expect(verifyCareerMapClaim(`${payload}.x${sig!.slice(1)}`, now)).toBeNull();
+    expect(verifyCareerMapClaim(null)).toBeNull();
+    // The unsigned reader is for the owner-cookie path only.
+    expect(readCareerMapClaimMapId(`${forged}.${sig}`)).toBe("map-999");
+  });
+
+  test("linkCareerMapByClaim links only a completed, unlinked map and never steals one", async () => {
+    const map = await completedMap();
+    expect((await linkCareerMapByClaim({ id: map.id, learnerProfileId: "profile-1" }))?.learnerProfileId).toBe("profile-1");
+    // Idempotent for the same account; refused for anyone else.
+    expect((await linkCareerMapByClaim({ id: map.id, learnerProfileId: "profile-1" }))?.learnerProfileId).toBe("profile-1");
+    expect(await linkCareerMapByClaim({ id: map.id, learnerProfileId: "profile-2" })).toBeNull();
+    expect((await findCareerMapById(map.id))?.learnerProfileId).toBe("profile-1");
+
+    const generating = await createCareerMapRecord({ source: "paste", inputText: "x" });
+    expect(await linkCareerMapByClaim({ id: generating.id, learnerProfileId: "profile-3" })).toBeNull();
+    expect(await linkCareerMapByClaim({ id: "missing", learnerProfileId: "profile-3" })).toBeNull();
   });
 });
 

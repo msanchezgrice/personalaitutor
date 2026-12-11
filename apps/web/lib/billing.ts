@@ -38,9 +38,14 @@ export function isOfferedCheckoutPlan(plan: CheckoutPlan): boolean {
 /** The plans the billing gate can offer. */
 export type BillingGatePlan = typeof CAREER_SWITCH_90D_PLAN | "month";
 
-/** Reads `?plan=` for the billing gate: "month" picks the monthly plan; anything else (old `plan=year` links included) is the default offer. */
+/**
+ * Reads `?plan=` for the billing gate. `month` (or its alias `monthly`) picks
+ * the monthly plan; `career_switch_90d`, its alias `pass_90d` and anything
+ * else (old `plan=year` links included) is the 90-day plan.
+ */
 export function resolveBillingGatePlanParam(value: string | null | undefined): BillingGatePlan {
-  return value === "month" ? "month" : CAREER_SWITCH_90D_PLAN;
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized === "month" || normalized === "monthly" ? "month" : CAREER_SWITCH_90D_PLAN;
 }
 
 const allowedStatuses = new Set<NormalizedBillingStatus>(["trialing", "active"]);

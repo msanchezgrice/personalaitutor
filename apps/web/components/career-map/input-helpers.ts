@@ -55,6 +55,20 @@ export function checkCareerMapInput(text: string): InputCheck {
   return { ok: true, chars };
 }
 
+/**
+ * Below this many characters a valid input still maps, but the map has little
+ * to quote. The input page nudges for one more concrete detail.
+ */
+export const CAREER_MAP_SHORT_INPUT_HINT_CHARS = 150;
+
+export const CAREER_MAP_SHORT_INPUT_HINT =
+  "That works. One more line with a tool you used or a result you got makes the map sharper.";
+
+/** The nudge for a valid but short input, or null when none is needed. */
+export function shortCareerMapInputHint(check: InputCheck): string | null {
+  return check.ok && check.chars < CAREER_MAP_SHORT_INPUT_HINT_CHARS ? CAREER_MAP_SHORT_INPUT_HINT : null;
+}
+
 /** "1,204 / 20,000 characters" */
 export function formatCharacterCount(chars: number): string {
   return `${formatCount(chars)} / ${formatCount(CAREER_MAP_INPUT_MAX_CHARS)} characters`;
