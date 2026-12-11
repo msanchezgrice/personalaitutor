@@ -16,7 +16,7 @@ describe("owned mail approval gate", () => {
     expect(send).not.toHaveBeenCalled();
   });
   it("uses the real worker send function exactly once with stable idempotency and fixed content", async () => {
-    vi.stubEnv("RESEND_API_KEY", "fake-local-secret"); vi.stubEnv("RESEND_FROM_EMAIL", "");
+    vi.stubEnv("RESEND_API_KEY", "fake-local-secret"); vi.stubEnv("RESEND_FROM_EMAIL", FROM);
     const fetchMock = vi.fn().mockResolvedValue({ok:true,json:async()=>({id:"6ba7b810-9dad-11d1-80b4-00c04fd430c8"})}); vi.stubGlobal("fetch",fetchMock);
     const run = createOwnedMailCheck();
     expect(await run(RUN, NOW, lifecycleFromAddress(), sendResendEmail)).toEqual({acceptedId:"6ba7b810-9dad-11d1-80b4-00c04fd430c8"});
@@ -28,7 +28,7 @@ describe("owned mail approval gate", () => {
     expect(JSON.parse(request.body)).toEqual({from:FROM,to:["msanchezgrice@gmail.com"],subject:"AI Tutor security verification 2026-10-28p",html:"<p>This is a one-time test of the AI Tutor worker email configuration.</p>",text:"This is a one-time test of the AI Tutor worker email configuration."});
   });
   it("does not automatically retry a 503 or ambiguous request, and masks provider details", async () => {
-    vi.stubEnv("RESEND_API_KEY", "fake-local-secret");
+    vi.stubEnv("RESEND_API_KEY", "fake-local-secret"); vi.stubEnv("RESEND_FROM_EMAIL", FROM);
     const fetchMock = vi.fn().mockResolvedValue({ok:false,status:503,text:async()=>"fake-local-secret"}); vi.stubGlobal("fetch",fetchMock);
     const run = createOwnedMailCheck();
     expect(await run(RUN, NOW, FROM, sendResendEmail)).toBe("failed");
@@ -36,7 +36,7 @@ describe("owned mail approval gate", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("uses the same key and payload across a new process within the bounded window", async () => {
-    vi.stubEnv("RESEND_API_KEY", "fake-local-secret");
+    vi.stubEnv("RESEND_API_KEY", "fake-local-secret"); vi.stubEnv("RESEND_FROM_EMAIL", FROM);
     const fetchMock = vi.fn().mockResolvedValue({ok:true,json:async()=>({id:"6ba7b810-9dad-11d1-80b4-00c04fd430c8"})}); vi.stubGlobal("fetch",fetchMock);
     await createOwnedMailCheck()(RUN,NOW,FROM,sendResendEmail);
     await createOwnedMailCheck()(RUN,NOW,FROM,sendResendEmail);
@@ -55,7 +55,7 @@ describe("owned mail approval gate", () => {
     expect(logs.join(" ")).not.toContain("msanchezgrice@gmail.com");
   });
   it("preserves ordinary sends without an idempotency header", async () => {
-    vi.stubEnv("RESEND_API_KEY", "fake-local-secret");
+    vi.stubEnv("RESEND_API_KEY", "fake-local-secret"); vi.stubEnv("RESEND_FROM_EMAIL", FROM);
     const f = vi.fn().mockResolvedValue({ok:true,json:async()=>({id:"local"})}); vi.stubGlobal("fetch",f);
     await sendResendEmail({to:"fixture@example.invalid", subject:"fixture", html:"fixture", text:"fixture"});
     expect(f.mock.calls[0][1].headers).not.toHaveProperty("Idempotency-Key");

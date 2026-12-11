@@ -1,9 +1,9 @@
-import { EMAIL_PRODUCT_NAME } from "@aitutor/shared";
+import { resolveResendSender } from "@aitutor/shared";
 
-export function lifecycleFromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${EMAIL_PRODUCT_NAME} <onboarding@resend.dev>`;
+/** The configured sender, or null when RESEND_FROM_EMAIL is unset (no fallback to Resend's test sender). */
+export function lifecycleFromAddress(): string | null {
+  const sender = resolveResendSender();
+  return sender.ok ? sender.from : null;
 }
 
 export async function sendResendEmail(input: { to: string; subject: string; html: string; text: string; idempotencyKey?: string }) {
@@ -12,6 +12,14 @@ export async function sendResendEmail(input: { to: string; subject: string; html
     return {
       ok: false as const,
       errorCode: "RESEND_API_KEY_MISSING",
+    };
+  }
+  const sender = resolveResendSender();
+  if (!sender.ok) {
+    return {
+      ok: false as const,
+      errorCode: sender.errorCode,
+      detail: "RESEND_FROM_EMAIL is not set on this service",
     };
   }
 
@@ -24,7 +32,7 @@ export async function sendResendEmail(input: { to: string; subject: string; html
         ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       },
       body: JSON.stringify({
-        from: lifecycleFromAddress(),
+        from: sender.from,
         to: [input.to],
         subject: input.subject,
         html: input.html,

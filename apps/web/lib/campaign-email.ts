@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { EMAIL_PRODUCT_NAME } from "@aitutor/shared";
+import { resolveResendSender } from "@aitutor/shared";
 import { billingAccessAllowed } from "@/lib/billing";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -13,10 +13,10 @@ import { getSupabaseAdminClient } from "@/lib/supabase-admin";
  * and enforced by a partial unique index in the Phase 3 migration.
  */
 
-export function campaignFromAddress() {
-  const configured = process.env.RESEND_FROM_EMAIL?.trim();
-  if (configured) return configured;
-  return `${EMAIL_PRODUCT_NAME} <onboarding@resend.dev>`;
+/** The configured sender, or null when RESEND_FROM_EMAIL is unset (shared rule with the worker). */
+export function campaignFromAddress(): string | null {
+  const sender = resolveResendSender();
+  return sender.ok ? sender.from : null;
 }
 
 export type SendEmailResult =
@@ -33,6 +33,11 @@ export async function sendCampaignEmail(input: {
   if (!apiKey) {
     return { ok: false, errorCode: "RESEND_API_KEY_MISSING" };
   }
+  const sender = resolveResendSender();
+  if (!sender.ok) {
+    console.error("[campaign-email] not sent: RESEND_FROM_EMAIL is not set");
+    return { ok: false, errorCode: sender.errorCode };
+  }
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -42,7 +47,7 @@ export async function sendCampaignEmail(input: {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from: campaignFromAddress(),
+        from: sender.from,
         to: [input.to],
         subject: input.subject,
         html: input.html,
