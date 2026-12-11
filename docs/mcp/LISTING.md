@@ -47,10 +47,9 @@ Package: `docs/mcp/job-titles-chatgpt-plugin.zip` (source in `docs/mcp/chatgpt-p
 
 Status on 2026-12-10: the draft exists in the portal (version 1.0.0). The ZIP was accepted, metadata and the skill passed their checks, the domain is verified, and the MCP scan found all five tools with no findings. Test cases, negative test cases, country and release notes are read from the ZIP.
 
-Still needed from the owner:
+The video walkthrough (five test prompts in ChatGPT, 75 s) is at `https://www.myaiskilltutor.com/video/job-titles-chatgpt-walkthrough.mp4` and is saved in the portal.
 
-1. A short screen recording of the five test prompts running in ChatGPT, at a link reviewers can open. Paste it under Add review information > Supporting content > Video walkthrough URL, then Save details.
-2. Press Submit for review and tick the policy attestations.
+Still needed from the owner: press Submit for review and tick the policy attestations.
 
 Learned from the upload check: `tools_triggered` in each test case is one string, not a list. To change anything read-only in the portal, edit `docs/mcp/chatgpt-plugin/`, rebuild the ZIP and use Upload new version.
 
