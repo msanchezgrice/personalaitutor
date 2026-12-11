@@ -28,3 +28,17 @@ export function setModelLabIntentCookie(): void {
     // Cookies blocked: the map simply keeps its default copy.
   }
 }
+
+/**
+ * Drops the Model Lab intent. Career-map and offer ad pages call it on mount,
+ * so an earlier Model Lab visit does not switch a later map result's buttons
+ * to Model Lab.
+ */
+export function clearModelLabIntentCookie(): void {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = `${MODEL_LAB_INTENT_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax; Secure`;
+  } catch {
+    // Cookies blocked: nothing was set either.
+  }
+}

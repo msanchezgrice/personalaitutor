@@ -210,7 +210,8 @@ export function isOfferable(family: CareerRoleFamily): boolean {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
-function formatIsoDate(iso: string): string {
+/** "2026-12-10" -> "Dec 10, 2026" (the date format every count label uses). */
+export function formatIsoDate(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return iso;
   const month = MONTHS[Number(match[2]) - 1];

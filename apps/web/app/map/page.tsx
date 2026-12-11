@@ -77,7 +77,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             ) : null}
           </div>
           <div className={styles.inputPanel}>
-            <CareerMapInput from={from} startWithUpload={startWithUpload} />
+            <CareerMapInput from={from} startWithUpload={startWithUpload} lp={first(params.lp)} chip={first(params.chip)} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
               What we store and who sees it:{" "}
               <a href="/privacy#career-map" className={styles.privacyLink}>

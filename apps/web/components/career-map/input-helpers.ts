@@ -1,4 +1,11 @@
-import { CAREER_MAP_INPUT_MAX_CHARS, CAREER_MAP_INPUT_MIN_CHARS, CAREER_MAP_ROLE_COUNT, type CareerMapSource } from "@aitutor/shared";
+import {
+  CAREER_MAP_INPUT_MAX_CHARS,
+  CAREER_MAP_INPUT_MIN_CHARS,
+  CAREER_MAP_ROLE_COUNT,
+  CAREER_MAP_STARTER_CHIPS,
+  type CareerMapSource,
+  type CareerMapStarterChip,
+} from "@aitutor/shared";
 
 /**
  * Pure helpers for the /map input flow and the map result page: input
@@ -402,3 +409,18 @@ export function careerMapEvidenceLabel(quotes: readonly string[], noun: string):
 
 /** Label of the right-hand column on a person's own map: where the work can go, not what they do now. */
 export const CAREER_MAP_DESTINATION_LABEL = "Becomes";
+
+/** `?chip=<id>` on /map (set by an ad page's CTA): the starter chip to pre-apply, or null. */
+export function starterChipFromParam(value: string | null | undefined): CareerMapStarterChip | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return CAREER_MAP_STARTER_CHIPS.find((chip) => chip.id === value.trim()) ?? null;
+}
+
+/** Which ad page sent the visitor (`?lp=`) and which chip it pre-applied, for career_map_started. */
+export function careerMapLandingContext(input: { lp?: string | null; chip?: string | null }): { lp: string | null; chip: string | null } {
+  const lp = typeof input.lp === "string" ? input.lp.trim().slice(0, 80) : "";
+  return {
+    lp: lp && /^[A-Za-z0-9_-]+$/.test(lp) ? lp : null,
+    chip: starterChipFromParam(input.chip)?.id ?? null,
+  };
+}

@@ -44,9 +44,10 @@ describe("AI career guides (SEO plan pieces 4, 6-12)", () => {
 });
 
 describe("ad landing pages", () => {
-  test("five ads, each with its own slug and variant", () => {
-    expect(AD_LANDINGS).toHaveLength(5);
-    expect(new Set(AD_LANDINGS.map((l) => l.slug)).size).toBe(5);
+  test("five Model Lab ads plus the 2026-12b set, each with its own slug and variant", () => {
+    expect(AD_LANDINGS.filter((l) => (l.template ?? "model_lab") === "model_lab")).toHaveLength(5);
+    expect(new Set(AD_LANDINGS.map((l) => l.slug)).size).toBe(AD_LANDINGS.length);
+    expect(new Set(AD_LANDINGS.map((l) => l.id)).size).toBe(AD_LANDINGS.length);
     for (const landing of AD_LANDINGS) {
       expect(getAdLanding(landing.slug)).toBe(landing);
       expect(adLandingVariant(landing)).toBe(`ad_${landing.id}`);

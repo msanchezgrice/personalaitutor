@@ -3,25 +3,43 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HomePageTracking } from "@/components/home-page-tracking";
 import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-marker";
+import { ModelLabIntentClear } from "@/components/model-lab/model-lab-intent-clear";
+import { AdLandingTemplateBody } from "@/components/ad-landing/ad-landing-template";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { LANDING_PRICING } from "@/components/landing/landing-content";
-import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME } from "@/lib/career-map/constants";
+import {
+  CAREER_MAP_OFFER_CTA,
+  CAREER_MAP_OFFER_NAME,
+  PRICING_MONTHLY_SIGNED_IN_HREF,
+  PRICING_MONTHLY_SIGNUP_HREF,
+} from "@/lib/career-map/constants";
 import {
   AD_LANDINGS,
+  AD_LANDING_CONNECTOR_HREF,
+  AD_LANDING_OFFER_HREF,
+  AD_LANDING_OFFER_SIGNED_IN_HREF,
   AD_LANDING_SIGNED_IN_HREF,
   AD_LANDING_TRIAL_HREF,
+  adLandingCareerMapHref,
+  adLandingCountsOk,
   adLandingMapHref,
   adLandingVariant,
   getAdLanding,
+  withCarriedQuery,
   type AdLanding,
 } from "@/lib/ad-landings";
+import { ensureLiveTitleCounts } from "@/lib/career-catalog/live-counts";
 import { getAuthSeed } from "@/lib/auth";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
 /**
- * Ad landing pages (2026-12-08): one per Model Lab ad, configured in
- * lib/ad-landings.ts. Noindexed and out of the sitemap. Each logs
- * landing_page_viewed / landing_cta_clicked with landing_variant ad_{id}.
+ * Ad landing pages: one per ad, configured in lib/ad-landings.ts. The Model
+ * Lab set (2026-12-08) uses the "model_lab" body below; the career-map set
+ * (2026-12b) uses the "career_map" and "offer" templates
+ * (components/ad-landing/ad-landing-template.tsx). Noindexed and out of the
+ * sitemap. Each logs landing_page_viewed / landing_cta_clicked with
+ * landing_variant ad_{id}, and every CTA carries the visit's utm/ad
+ * parameters forward. A page whose counted title is under its floor 404s.
  */
 
 export const dynamic = "force-dynamic";
@@ -168,16 +186,73 @@ function StepsCard({ threeSteps = false }: { threeSteps?: boolean }) {
   );
 }
 
-export default async function AdLandingPage({ params }: { params: Promise<{ slug: string }> }) {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Hero actions for a career_map / offer page. */
+function templateActions(landing: AdLanding, signedIn: boolean, query: SearchParams) {
+  const carry = (href: string) => withCarriedQuery(href, query);
+  const mapHref = carry(adLandingCareerMapHref({ id: landing.id }));
+  if (landing.primaryCta === "offer") {
+    return {
+      primary: {
+        href: carry(signedIn ? AD_LANDING_OFFER_SIGNED_IN_HREF : AD_LANDING_OFFER_HREF),
+        label: landing.ctaLabel ?? (signedIn ? "Continue to checkout" : CAREER_MAP_OFFER_CTA),
+        agent: "start-pass-90d",
+      },
+      secondary: { href: mapHref, label: "Start with the free Career Map" },
+      monthly: { href: carry(signedIn ? PRICING_MONTHLY_SIGNED_IN_HREF : PRICING_MONTHLY_SIGNUP_HREF), label: LANDING_PRICING.paid.monthlyFallback },
+    };
+  }
+  if (landing.primaryCta === "connector") {
+    return {
+      primary: { href: carry(AD_LANDING_CONNECTOR_HREF), label: landing.ctaLabel ?? "Add the connector", agent: "open-mcp-docs" },
+      secondary: { href: mapHref, label: "Or map your résumé, free" },
+      monthly: null,
+    };
+  }
+  return {
+    primary: { href: carry(adLandingCareerMapHref(landing)), label: landing.ctaLabel ?? "Map my career, free", agent: "start-career-map" },
+    secondary: { href: "/#example", label: "See a sample Career Map" },
+    monthly: null,
+  };
+}
+
+export default async function AdLandingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<SearchParams>;
+}) {
   const { slug } = await params;
   const landing = getAdLanding(slug);
   if (!landing) notFound();
+  const query: SearchParams = (await searchParams?.catch(() => ({}))) ?? {};
 
   const seed = await getAuthSeed().catch(() => null);
   const signedIn = Boolean(seed?.userId);
+
+  if (landing.template === "career_map" || landing.template === "offer") {
+    await ensureLiveTitleCounts();
+    // A counted title under its floor (10 shown, 25 as a headline) must not ship a stale number.
+    if (!adLandingCountsOk(landing)) notFound();
+    const actions = templateActions(landing, signedIn, query);
+    return (
+      <div className="rm" data-testid={`ad-landing-${landing.id}`} data-template={landing.template}>
+        <HomePageTracking location={`lp_${landing.id}`} variant={adLandingVariant(landing)} />
+        <ModelLabIntentClear />
+        <RemapSiteHeader
+          signedIn={signedIn}
+          primaryAction={{ href: actions.primary.href, label: landing.template === "offer" ? CAREER_MAP_OFFER_NAME : "Start free", testId: "cta-lp-nav" }}
+        />
+        <AdLandingTemplateBody landing={landing} primary={actions.primary} secondary={actions.secondary} monthly={actions.monthly} signedIn={signedIn} />
+        <RemapSiteFooter />
+      </div>
+    );
+  }
   const paid = LANDING_PRICING.paid;
-  const mapHref = adLandingMapHref(landing);
-  const trialHref = signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF;
+  const mapHref = withCarriedQuery(adLandingMapHref(landing), query);
+  const trialHref = withCarriedQuery(signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF, query);
   const primary =
     landing.primaryCta === "trial"
       ? { href: trialHref, label: signedIn ? "Open Career Builder" : CAREER_MAP_OFFER_CTA, agent: "start-pass-90d" }

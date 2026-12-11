@@ -11,6 +11,7 @@ import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
 import { isModelLabFrom, setModelLabIntentCookie } from "@/lib/model-lab/intent";
 import {
   CAREER_MAP_UPLOAD_ACCEPT,
+  careerMapLandingContext,
   careerMapProgressMessage,
   checkCareerMapInput,
   checkUploadFile,
@@ -21,6 +22,7 @@ import {
   isLikelyEmail,
   parseCareerMapDraft,
   shouldAutoStart,
+  starterChipFromParam,
   type ApiErrorInput,
   type CareerMapErrorCopy,
 } from "./input-helpers";
@@ -84,9 +86,14 @@ export type CareerMapInputProps = {
   from?: string | null;
   /** `?upload=1` opens the upload flow. */
   startWithUpload?: boolean;
+  /** `?lp=<ad id>`: the ad page that sent the visitor (analytics only). */
+  lp?: string | null;
+  /** `?chip=<starter chip id>`: pre-applied on mount when there is no hand-off draft. */
+  chip?: string | null;
 };
 
-export function CareerMapInput({ from = null, startWithUpload = false }: CareerMapInputProps) {
+export function CareerMapInput({ from = null, startWithUpload = false, lp = null, chip = null }: CareerMapInputProps) {
+  const landingContext = careerMapLandingContext({ lp, chip });
   const router = useRouter();
   const [mode, setMode] = useState<CareerMapSource>(startWithUpload ? "upload" : "paste");
   const [texts, setTexts] = useState<Record<CareerMapSource, string>>({ paste: "", upload: "", describe: "" });
@@ -116,7 +123,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
   useEffect(() => {
     if (viewTracked.current) return;
     viewTracked.current = true;
-    trackAdContentView({ contentName: "career_map_input", source: from ? "home_handoff" : "map_page" });
+    trackAdContentView({ contentName: "career_map_input", source: from === "lp" ? "ad_landing" : from ? "home_handoff" : "map_page" });
     if (isModelLabFrom(from)) setModelLabIntentCookie();
   }, [from]);
 
@@ -184,7 +191,13 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       const startedAt = Date.now();
       const trimmedInput = inputText.trim();
       const visitorId = getOrCreateFunnelVisitorId() ?? undefined;
-      captureAnalyticsEvent("career_map_started", { source, chars: local.chars, from: from ?? null });
+      captureAnalyticsEvent("career_map_started", {
+        source,
+        chars: local.chars,
+        from: from ?? null,
+        lp: landingContext.lp,
+        chip: landingContext.chip,
+      });
 
       let failure: ApiErrorInput | null = null;
       try {
@@ -283,7 +296,7 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
       setRetryAt(copy.retryAfterSeconds ? Date.now() + copy.retryAfterSeconds * 1000 : null);
       setPhase("form");
     },
-    [router, from, saveWaitEmail],
+    [router, from, saveWaitEmail, landingContext.lp, landingContext.chip],
   );
 
   // Hero hand-off: read once, clear, maybe start.
@@ -297,6 +310,13 @@ export function CareerMapInput({ from = null, startWithUpload = false }: CareerM
     }
     const draft = parseCareerMapDraft(raw);
     if (!draft) {
+      // An ad page's CTA (?chip=) pre-fills the matching starter description.
+      const starter = startWithUpload ? null : starterChipFromParam(chip);
+      if (starter) {
+        setTexts((current) => ({ ...current, paste: applyStarterChipPrompt(current.paste, starter.prompt) }));
+        captureAnalyticsEvent("career_map_starter_chip_selected", { chip: starter.id, label: starter.label, location: "map_prefill", lp: landingContext.lp });
+        return;
+      }
       if (startWithUpload) uploadButtonRef.current?.focus();
       return;
     }
