@@ -107,6 +107,35 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 - Sound: stock narrator and an instrumental bed, both generated through the owner's Higgsfield plan. Higgsfield's Terms of Use (section 4.4, read 2026-12-10) do not restrict commercial use of outputs and ask for no credit. Where a law or the ad platform requires it, the ad must be marked as AI-generated. The voice and music come from ElevenLabs models; ElevenLabs' own terms were not read.
 - The film says "137 job families" and "471 posted titles". If the catalog changes, re-render the captions and re-record those two lines (`thoughts/shared/video/2026-12-10-feature-tour/`).
 
+## Round 1 test (not live)
+
+Preview page: `docs/ads/2026-12b-round1-test.html`. All campaigns are off. Cold audience, one ad set, three ads, all optimising for the pixel Lead event (a finished free Career Map). URL parameters for all three: the block above, with `utm_content` set to the ad id below.
+
+Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_started` / `landing_page_viewed` and `career_map_created` / `landing_page_viewed`. Run about 7 days at about $25/day (roughly 17 leads at $10.54 per lead, an estimate from 6 leads). Keep the ad with the lowest cost per lead if it has at least 5 leads; otherwise extend and declare no winner.
+
+### R1-1. career-map-c-corrected (control): already created in Meta, ad id 120250457236140543 (paused campaign)
+- File: `apps/web/public/ads/2026-12/career-map-c.png`
+- Primary text: Old job, new title. Paste your résumé and see the job titles employers post for the work you've done, with dated US posting counts. Free, no account.
+- Headline: Find your new title
+- Description: Free. No account needed.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-c-corrected`)
+- Old data, Dec 1 to 11: $63.26, 1,365 impressions, 34 link clicks, 6 leads, $10.54 per lead.
+
+### R1-2. career-map-a-corrected (retest): needs a different example route
+- File: `apps/web/public/ads/2026-12/career-map-a.png` (already in the media library)
+- Primary text: Your experience isn't obsolete. It's unmapped. Paste your résumé and see the job titles employers post for the work you've done, with dated US posting counts. Free, no account.
+- Headline: Find your new title
+- Description: Free. No account needed.
+- CTA button: Learn more
+- Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-a-corrected`)
+- Old data: 1 lead from 36 impressions and $1.27.
+- Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor. But its catalog source backgrounds do not include Marketing Manager (they include Growth Marketing Manager). Change the example route before upload.
+
+### R1-3. map-route-store-ops (challenger)
+- Exactly ad 1 above: files `map-route-store-ops-feed.png` and `map-route-store-ops-story.png`, same copy, CTA Learn more.
+- Destination: `https://www.myaiskilltutor.com/lp/map-store-ops` (`utm_content=map-route-store-ops`). The page's button opens `/map?from=lp&lp=map-route-store-ops&chip=ops-logistics` plus the UTM keys.
+
 ## Rules every ad follows
 - Only real posted titles: shown at 10+ US postings, used as a headline only at 25+. The wording is "US postings … last 30 days" with the check date. Never "open jobs" or "demand", no summed counts, no trends.
 - Every example is fictional and labelled ("Example route", "Example", "Illustrative example", "Maya is fictional").
