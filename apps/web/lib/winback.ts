@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   buildWinbackEmail,
+  getCareerPath,
   resolveWinbackKey,
   type WinbackKey,
 } from "@aitutor/shared";
@@ -60,6 +61,12 @@ export type WinbackSweepDeps = {
     sentAt?: string | null;
   }) => Promise<void>;
 };
+
+/** Display name for a stored `career_path_id`; null when unknown, so no raw id reaches an email. */
+export function careerPathDisplayName(careerPathId: string | null | undefined): string | null {
+  if (!careerPathId) return null;
+  return getCareerPath(careerPathId)?.name ?? null;
+}
 
 // --- real data collectors (supabase) --------------------------------------------
 
@@ -124,7 +131,7 @@ async function listCandidatesFromDb(limit: number): Promise<WinbackCandidate[]> 
         externalUserId: row.external_user_id,
         name: row.full_name?.trim() || "there",
         email: row.contact_email!.trim(),
-        careerPathName: row.career_path_id,
+        careerPathName: careerPathDisplayName(row.career_path_id),
         lastActiveAt,
       };
     });

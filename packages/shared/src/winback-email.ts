@@ -53,6 +53,7 @@ export type WinbackEmailContext = {
   key: WinbackKey;
   baseUrl: string;
   learnerName: string;
+  /** Display name of the learner's career path (never a raw id); null leaves it out. */
   careerPathName: string | null;
   readinessScore: number | null;
   /** Open gaps from the latest report that have no completed proof yet. */
@@ -109,7 +110,9 @@ export function buildWinbackEmail(context: WinbackEmailContext): WinbackEmail {
 
   const urgency =
     context.key === "winback_30"
-      ? `The ${context.careerPathName ?? "AI"} landscape moved every day of the last ${days} — your report's ranking of what matters has been re-checked against it daily. Fifteen minutes gets you back on the board.`
+      ? `It has been ${days} days since your last check-in. ${
+          context.careerPathName ? `Your ${context.careerPathName} plan` : "Your plan"
+        } is still there, and fifteen minutes gets you back on the board.`
       : `It has been ${days} days since your last check-in. One 15-minute action restarts your streak and counts toward this week's artifact.`;
 
   const previewText = `${gapPhrase[0].toUpperCase()}${gapPhrase.slice(1)} — 15 minutes gets you moving again.`;

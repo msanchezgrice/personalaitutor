@@ -173,3 +173,34 @@ describe("winback sweep idempotency", () => {
     expect(harness.sends).toHaveLength(0);
   });
 });
+
+describe("winback copy makes only claims the site makes", () => {
+  const base = {
+    baseUrl: "https://www.myaiskilltutor.com",
+    learnerName: "Sam",
+    readinessScore: 52,
+    unfinishedGapCount: 2,
+    topGapTitle: "AI copy evaluation",
+  };
+
+  test("no stage claims a daily re-check", () => {
+    for (const key of ["winback_7", "winback_14", "winback_30"] as const) {
+      const email = buildWinbackEmail({ ...base, key, careerPathName: "Marketing & SEO" });
+      expect(`${email.subject} ${email.html} ${email.text}`).not.toMatch(/daily|re-checked|every day/i);
+    }
+  });
+
+  test("a path is shown by its display name, and a raw id never appears", () => {
+    const named = buildWinbackEmail({ ...base, key: "winback_30", careerPathName: "Marketing & SEO" });
+    expect(named.text).toContain("Marketing & SEO");
+    const none = buildWinbackEmail({ ...base, key: "winback_30", careerPathName: null });
+    expect(none.text).not.toMatch(/null|undefined/);
+  });
+
+  test("the sweep turns a stored career_path_id into its display name", async () => {
+    const { careerPathDisplayName } = await import("../../apps/web/lib/winback");
+    expect(careerPathDisplayName("marketing-seo")).toBe("Marketing & SEO");
+    expect(careerPathDisplayName("not-a-real-path")).toBeNull();
+    expect(careerPathDisplayName(null)).toBeNull();
+  });
+});
