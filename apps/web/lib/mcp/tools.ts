@@ -170,7 +170,7 @@ const annotations = (title: string): ToolAnnotations => ({
 export const ANNOTATION_JUSTIFICATIONS = {
   readOnlyHint: "Every tool only reads a fixed catalog and its posting counts; nothing is created, changed or sent.",
   destructiveHint: "No tool modifies or deletes anything.",
-  idempotentHint: "The same arguments give the same result until the daily count refresh.",
+  idempotentHint: "The same arguments give the same result until that title's count is re-checked (each count carries the date it was checked).",
   openWorldHint: "Tools read only this site's own catalog; they do not call or search other services. Search links are built as text and not fetched.",
 } as const;
 
