@@ -615,11 +615,14 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     );
     expect(pricingSection).not.toContain("/u/[handle]");
     expect(pricingSection).not.toContain("/verify/[id]");
-    expect(pricingSection).not.toContain("Model Lab");
-    expect(pricingSection).not.toContain("voice model");
     expect(pricingSection).not.toMatch(/Miguel\s+Sanchez/i);
-    // P2: homepage FAQ and full landing HTML have zero stale "Model Lab" references.
-    expect(landingHtml).not.toContain("Model Lab");
+    // Owner-approved site copy (2026-12-10): the landing page names both model
+    // tools, each for what it is. The voice model is the one visitors can try;
+    // Model Lab is a LoRA fine-tune that stays in the account.
+    expect(pricingSection).toContain("A voice model visitors can try, and Model Lab to train a small model on your own writing");
+    expect(landingHtml).toContain("a real LoRA fine-tune");
+    expect(landingHtml).toContain("it stays in your account");
+    expect(landingHtml).not.toMatch(/try (my|their|her|his) Model Lab|Model Lab[^.]*visitors can/i);
     expect(landingHtml).toContain("voice model works in context");
 
     // P2: no paid offer surface sells public /vignettes ("8 workplace AI scenarios") as a paid benefit.

@@ -330,7 +330,7 @@
   gap: var(--rm-space-6);
 }
 .step {
-  flex: 1 1 280px;
+  flex: 1 1 220px;
   display: flex;
   flex-direction: column;
   gap: var(--rm-space-3);
@@ -962,4 +962,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+
+/* The free / paid features list under the proof mocks. */
+.featureLists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rm-space-6);
+  margin-top: var(--rm-space-7);
+}
+
+.featureList {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.featureList ul {
+  margin: var(--rm-space-3) 0 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: var(--rm-space-2);
+}
+
+.featureListHeading {
+  margin: 0;
+  font-size: 1.05rem;
 }

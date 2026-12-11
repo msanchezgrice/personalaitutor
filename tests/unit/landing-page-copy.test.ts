@@ -61,13 +61,15 @@ describe("landing page copy", () => {
     const headings = [
       "You don't have an experience problem",
       "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
-      "Remap. Polish. Show live proof.",
+      "From your résumé to a page that proves it",
       "Maya's translation",
-      "Then we help you prove it",
-      "A site of your own",
+      "Then build proof a hiring manager can open",
+      "A site at yourname.myaiskilltutor.app",
       "A model that writes like you",
       "A build log that shows the work",
-      "A verified skill badge anyone can check",
+      "Badges anyone can check",
+      "Free, no account",
+      "In the 90-Day Career Switch ($99 once)",
       "The map is free. Building the proof is one plan.",
       "Questions people ask first",
       // The final call to action
@@ -92,14 +94,17 @@ describe("landing page copy", () => {
     expect(pricingBody).not.toContain("90-Day Access");
     expect(pricingBody).not.toContain("90-Day Pass");
     expect(pricingBody).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
-    expect(pricingBody).toContain("Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool");
-    expect(pricingBody).toContain("Verified skill badges anyone can check — add them to LinkedIn");
-    expect(pricingBody).toContain("Guided skill modules + an AI coach that knows your Career Map");
-    expect(pricingBody).toContain("Custom AI workflow tools tuned on your own examples + weekly build logs");
+    expect(pricingBody).toContain("Your own site at yourname.myaiskilltutor.app, with a live proof tool hiring managers can try");
+    expect(pricingBody).toContain("Verified skill badges anyone can check, ready for LinkedIn");
+    expect(pricingBody).toContain("Guided modules with an AI tutor that knows your Career Map");
+    // Owner-approved 2026-12-10: the two model tools are named, each for what it is.
+    expect(pricingBody).toContain("A voice model visitors can try, and Model Lab to train a small model on your own writing");
+    expect(pricingBody).toContain("A weekly build log your tutor helps you draft");
+    expect(pricingBody).toContain("After 90 days, your earned badges stay verifiable and your site stays live, read-only");
+    expect(pricingBody).not.toContain("forever");
+    expect(pricingBody).not.toContain("AI coach");
     expect(pricingBody).not.toContain("/u/[handle]");
     expect(pricingBody).not.toContain("/verify/[id]");
-    expect(pricingBody).not.toContain("Model Lab");
-    expect(pricingBody).not.toContain("voice model");
     expect(pricingBody).not.toContain("299");
   });
 
@@ -117,6 +122,11 @@ describe("landing page copy", () => {
     expect(sentence).toContain(`${facts.titles} job titles tracked across ${CAREER_MAP_ROLE_COUNT} role families`);
     expect(body).toContain(sentence);
     expect(body).not.toContain("170M");
+    // Counts are re-checked a batch at a time: mixed dates read as a range, never as one check.
+    expect(landingCatalogSentence({ titles: 471, families: 137, checkedAt: "2026-12-15", oldestCheckedAt: "2026-12-10" })).toBe(
+      "471 job titles tracked across 137 role families, each checked against US postings between December 10, 2026 and December 15, 2026.",
+    );
+    expect(body.toLowerCase()).not.toMatch(/refreshed daily|updated every day|updated daily/);
     expect(body).not.toContain("World Economic Forum");
   });
 
@@ -141,7 +151,10 @@ describe("landing page copy", () => {
       "supercharge",
       "game-changer",
     ]) {
-      expect(banned === "learners" ? bodyForSocialProof : body, banned).not.toContain(banned);
+      const haystack = banned === "learners" ? bodyForSocialProof : body;
+      // "rated" as a word (star ratings), not inside "generated".
+      if (banned === "rated") expect(haystack, banned).not.toMatch(/\brated\b/);
+      else expect(haystack, banned).not.toContain(banned);
     }
     // Every percentage or large number on the page is one of the sourced stats or the price.
     const numbers = body.match(/\b\d[\d,.]*\s?(%|m\b|k\b)/g) ?? [];
@@ -213,5 +226,18 @@ describe("landing page copy", () => {
     expect(html).toMatch(/<a href="\/roles"[^>]*>Job-title index<\/a>/);
     expect(html).toMatch(/<a href="\/tools"[^>]*>Free tools<\/a>/);
     expect(text(html).toLowerCase()).not.toContain("170m new jobs");
+  });
+
+  test("how it works has the four steps and the features list keeps the voice model and Model Lab apart", () => {
+    const body = text(render()).replace(/ :/g, ":");
+    for (const title of ["1. Map your work", "2. Get the titles and the searches", "3. Build the proof", "4. Publish"]) expect(body).toContain(title);
+    expect(body).toContain("The first two steps are free and need no account.");
+    expect(body).toContain("Your old title and how your map got there are never on it.");
+    expect(body).toContain("Voice model: a model tuned in context on your writing that visitors can compare with the base model.");
+    expect(body).toContain("Model Lab: train a small open model on your own writing (a real LoRA fine-tune)");
+    expect(body).toContain("it stays in your account.");
+    expect(body).toContain("Job-title connector (/mcp): a free connector you add to your AI assistant yourself, answered from the same catalog.");
+    expect(body).not.toMatch(/directory|Claude|ChatGPT/);
+    expect(body).not.toMatch(/open jobs|in demand|demand for/i);
   });
 });

@@ -7,11 +7,19 @@ import type { LandingStat } from "./landing-content";
  * date their US posting counts were last checked. It replaces the old
  * "170M new jobs" figure; nothing here is estimated or projected.
  */
-export type LandingCatalogFacts = { titles: number; families: number; checkedAt: string | null };
+export type LandingCatalogFacts = {
+  titles: number;
+  families: number;
+  /** The most recent check date. */
+  checkedAt: string | null;
+  /** The oldest check date: counts are re-checked a batch at a time, so titles can carry different dates. */
+  oldestCheckedAt?: string | null;
+};
 
 export function landingCatalogFacts(): LandingCatalogFacts {
   const titles = new Set<string>();
   let checkedAt: string | null = null;
+  let oldestCheckedAt: string | null = null;
   for (const id of CAREER_MAP_TITLE_IDS) {
     const family = getFamily(id);
     if (!family) continue;
@@ -19,9 +27,10 @@ export function landingCatalogFacts(): LandingCatalogFacts {
       titles.add(entry.title.toLowerCase());
       const date = getTitleCount(entry.title)?.checkedAt ?? null;
       if (date && (!checkedAt || date > checkedAt)) checkedAt = date;
+      if (date && (!oldestCheckedAt || date < oldestCheckedAt)) oldestCheckedAt = date;
     }
   }
-  return { titles: titles.size, families: CAREER_MAP_TITLE_IDS.length, checkedAt };
+  return { titles: titles.size, families: CAREER_MAP_TITLE_IDS.length, checkedAt, oldestCheckedAt };
 }
 
 function formatLongDate(iso: string): string {
@@ -30,9 +39,20 @@ function formatLongDate(iso: string): string {
   );
 }
 
-/** "<N> job titles tracked across <M> role families, each checked against US postings on <date>." */
+/**
+ * "<N> job titles tracked across <M> role families, each checked against US
+ * postings on <date>." When the titles were checked on different days (the
+ * counts job re-checks a batch per run), it gives the range instead, so the
+ * line never claims a check that did not happen.
+ */
 export function landingCatalogSentence(facts: LandingCatalogFacts = landingCatalogFacts()): string {
-  const checked = facts.checkedAt ? `, each checked against US postings on ${formatLongDate(facts.checkedAt)}` : "";
+  const newest = facts.checkedAt?.slice(0, 10) ?? null;
+  const oldest = facts.oldestCheckedAt?.slice(0, 10) ?? newest;
+  const checked = !newest
+    ? ""
+    : oldest && oldest !== newest
+      ? `, each checked against US postings between ${formatLongDate(oldest)} and ${formatLongDate(newest)}`
+      : `, each checked against US postings on ${formatLongDate(newest)}`;
   return `${facts.titles} job titles tracked across ${facts.families} role families${checked}.`;
 }
 

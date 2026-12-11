@@ -49,23 +49,28 @@ export const LANDING_STATS: readonly LandingStat[] = [
 
 export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
 
-export const LANDING_HOW_HEADING = "Remap. Polish. Show live proof.";
-export const LANDING_HOW_LEDE = "Three steps that turn the work you already ran into 4 job titles employers post and live proof a hiring manager can test.";
+export const LANDING_HOW_HEADING = "From your résumé to a page that proves it";
+export const LANDING_HOW_LEDE = "The first two steps are free and need no account.";
 
 export const LANDING_STEPS = [
   {
-    title: "1. Remap",
-    body: "We read what you actually ran — schedules, audits, policy workflows, operations, teams — and match it to 4 job titles employers post, quoting the résumé lines behind every card, with recent US posting counts and job searches for each title.",
+    title: "1. Map your work",
+    body: "Paste your résumé, upload it, or describe your last job. We read what you actually did and match it to 4 job titles US employers post, quoting the lines from your résumé behind each one.",
     dot: "old",
   },
   {
-    title: "2. Polish",
-    body: "Work through guided skill modules for your target title, with an AI tutor to help you close the gaps your map names.",
+    title: "2. Get the titles and the searches",
+    body: "Each title comes with about how many US postings used it in the last 30 days, the date we checked, and one-click LinkedIn, Indeed and Google searches for that exact title. Your map is a private link you can keep, share or delete.",
     dot: "new",
   },
   {
-    title: "3. Show live proof",
-    body: "Publish your own public portfolio site (yourname.myaiskilltutor.app) with a working interactive live proof tool employers can actually try, plus verified skill badges anyone can check.",
+    title: "3. Build the proof",
+    body: "With the 90-Day Career Switch ($99 once), close the gaps your map names in short modules with an AI tutor, build a live proof tool, earn verified skill badges, and train a model on your own writing.",
+    dot: "new",
+  },
+  {
+    title: "4. Publish",
+    body: "Your site at yourname.myaiskilltutor.app shows your new title and the work behind it. Your old title and how your map got there are never on it.",
     dot: "arrived",
   },
 ] as const;
@@ -86,15 +91,15 @@ export const LANDING_EXAMPLE = {
 } as const;
 
 export const LANDING_PROOF = {
-  heading: "Then we help you prove it",
-  lede: "A new title on a résumé is a claim. Here is live proof a hiring manager can open, interact with, and verify without signing in.",
+  heading: "Then build proof a hiring manager can open",
+  lede: "A title on a résumé is a claim. These are the tools you use to back it up, and what you get from each.",
   liveDemoHref: "/u/demo",
   liveDemoLabel: "Try a live interactive proof tool →",
   badgeDemoHref: "/verify/demo-ai-workflow-ops",
   badgeDemoLabel: "Inspect a verified skill badge →",
   site: {
-    title: "A site of your own — with a working live proof tool",
-    body: "Your title, the things you built, the skills you have had checked and your build log, on a public site of your own (yourname.myaiskilltutor.app). You pick how it looks. It can also host a live tool that hiring managers can try with their own data.",
+    title: "A site at yourname.myaiskilltutor.app",
+    body: "Your new title, what you built, your verified badges and your build log, on your own address. Pick a style, add generated cover pictures, and host a live tool hiring managers can try with their own data. It never shows your previous title.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
     headline: "Marketing Manager",
@@ -102,8 +107,8 @@ export const LANDING_PROOF = {
     demoCta: "Try the live Ops Triage Analyzer demo →",
   },
   badge: {
-    title: "A verified skill badge anyone can check",
-    body: "When you complete a guided skill module and artifact, you earn a Verified Skill Badge anyone can check — with its own verification link, verification code, embeddable SVG, and Add to LinkedIn button.",
+    title: "Badges anyone can check",
+    body: "Finish a module and its project and you earn a badge with its own verification page and code, an image you can embed, and an Add to LinkedIn button. Checking it needs no sign-in.",
     url: "myaiskilltutor.com/verify/demo-ai-workflow-ops",
     skill: "AI Workflow Operations & Triage",
     issuer: "Verified by My AI Skill Tutor",
@@ -112,7 +117,7 @@ export const LANDING_PROOF = {
   },
   model: {
     title: "A model that writes like you",
-    body: "Give it samples of your writing. It learns your voice, and visitors can try it on your page next to the untuned model. The model card says exactly how it was tuned.",
+    body: "Give it 5 to 40 samples of your writing. It learns your voice in context, and if you publish it, visitors can give it a task and compare it with the untuned base model. Its model card says how it was tuned.",
     name: "maya-voice-v1",
     tunedOn: "Tuned on 24 of her launch emails",
     baseLabel: "Base model",
@@ -127,6 +132,47 @@ export const LANDING_PROOF = {
     steps: ["Brief", "Agent drafts", "Maya reviews"],
   },
 } as const;
+
+export type LandingFeature = { name: string; body: string; href?: string };
+
+/**
+ * The compact features list under the proof mocks: what is free (no account)
+ * and what the paid offer adds. The voice model (tuned in context, visitors
+ * can try it) and Model Lab (a LoRA fine-tune that stays in the account) are
+ * separate items on purpose.
+ */
+export const LANDING_FEATURES: { free: { heading: string; items: readonly LandingFeature[] }; paid: { heading: string; items: readonly LandingFeature[] } } = {
+  free: {
+    heading: "Free, no account",
+    items: [
+      { name: "Career Map", href: "/map", body: "4 job titles US employers post for your work, with the résumé lines behind each, dated posting counts and job searches." },
+      { name: "Job-title catalog (/roles)", href: "/roles", body: "137 job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
+      { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a common background." },
+      {
+        name: "Job title translator, job search builder and résumé updater (/tools)",
+        href: "/tools",
+        body: "turn an old title into the ones posted now, build exact-title searches, and rewrite résumé lines in the words postings use.",
+      },
+      { name: "Job-title connector (/mcp)", href: "/mcp", body: "a free connector you add to your AI assistant yourself, answered from the same catalog." },
+    ],
+  },
+  paid: {
+    heading: "In the 90-Day Career Switch ($99 once)",
+    items: [
+      { name: "Guided modules with an AI tutor", body: "short lessons for your new title, in the order your map needs them, with a tutor that knows your background and what you built." },
+      { name: "Live proof tool", body: "a working tool on your site that a hiring manager can try with their own data." },
+      { name: "Your site", body: "yourname.myaiskilltutor.app, with style choices and generated cover pictures." },
+      { name: "Verified skill badges", body: "checkable proof of each module you finish, ready for LinkedIn." },
+      { name: "Voice model", body: "a model tuned in context on your writing that visitors can compare with the base model." },
+      {
+        name: "Model Lab",
+        body: "train a small open model on your own writing (a real LoRA fine-tune), test it against the base, and keep the results to walk through in an interview; it stays in your account.",
+      },
+      { name: "Build log", body: "short weekly posts your tutor drafts from your notes and you publish." },
+      { name: "News for your field", body: "AI news filtered to the work you do." },
+    ],
+  },
+};
 
 export const LANDING_REMAPPED = {
   kicker: "Weekly career routes",
@@ -167,11 +213,12 @@ export const LANDING_PRICING = {
     cadence: "one-time · no subscription · 7-day money-back guarantee",
     guaranteeNote: "Full refund on request within 7 days of purchase, no questions asked.",
     features: [
-      "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool",
-      "Verified skill badges anyone can check — add them to LinkedIn",
-      "Guided skill modules + an AI coach that knows your Career Map",
-      "Custom AI workflow tools tuned on your own examples + weekly build logs",
-      "Keep your earned badges and read-only portfolio site live forever after 90 days",
+      "Your own site at yourname.myaiskilltutor.app, with a live proof tool hiring managers can try",
+      "Verified skill badges anyone can check, ready for LinkedIn",
+      "Guided modules with an AI tutor that knows your Career Map",
+      "A voice model visitors can try, and Model Lab to train a small model on your own writing",
+      "A weekly build log your tutor helps you draft",
+      "After 90 days, your earned badges stay verifiable and your site stays live, read-only",
     ],
     cta: `Get the ${PAID_OFFER_NAME} — $99`,
     ctaSignedIn: "Open Career Builder",

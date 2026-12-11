@@ -10,7 +10,7 @@ test.describe("hard gate browser verification", () => {
     await expect(page.getByTestId("cta-upload-resume-hero")).toHaveAttribute("href", "/map?upload=1");
     await expect(page.getByTestId("cta-play-film")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "How the map gets drawn" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Then we help you prove it" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Then build proof a hiring manager can open" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "The map is free. Building the proof is one plan." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Questions people ask first" })).toBeVisible();
     await expect(page.getByText("$49.99")).toBeVisible();

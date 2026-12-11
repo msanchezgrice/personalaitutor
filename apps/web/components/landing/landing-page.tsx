@@ -9,6 +9,7 @@ import {
   LANDING_EXAMPLE,
   LANDING_FAQ_HEADING,
   LANDING_FAQS,
+  LANDING_FEATURES,
   LANDING_FINAL,
   LANDING_GAP_HEADING,
   LANDING_HERO,
@@ -245,6 +246,20 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   {LANDING_PROOF.badge.demoCta}
                 </a>
               </div>
+            </div>
+            <div className={styles.featureLists} data-testid="landing-feature-lists">
+              {[LANDING_FEATURES.free, LANDING_FEATURES.paid].map((group) => (
+                <div key={group.heading} className={styles.featureList}>
+                  <h3 className={styles.featureListHeading}>{group.heading}</h3>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.name} className="rm-p">
+                        <strong>{item.href ? <a href={item.href}>{item.name}</a> : item.name}</strong>: {item.body}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
         </section>
