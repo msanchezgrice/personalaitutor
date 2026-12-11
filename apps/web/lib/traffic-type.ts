@@ -75,3 +75,33 @@ export function proxyCookiesFor(input: {
   }
   return cookies;
 }
+
+/**
+ * The request header the proxy forwards to the root layout for the hit that
+ * carries the flag in its URL (before the cookie exists): "qa" or "off".
+ */
+export function qaRequestHeaderValue(searchParams: URLSearchParams): "qa" | "off" | null {
+  const flag = searchParams.get(TRAFFIC_TYPE_PARAM)?.trim().toLowerCase();
+  return flag === QA_TRAFFIC_TYPE ? "qa" : flag === "off" ? "off" : null;
+}
+
+/**
+ * The browser-side QA test as an inline JS expression: the QA cookie, or the
+ * flag in this page's URL (the first hit, before the cookie is set).
+ * `?pb_traffic_type=off` clears the cookie in the same response, so it reads false.
+ */
+export const QA_BROWSER_CHECK =
+  '((typeof document!=="undefined"&&/(?:^|;\\s*)pb_traffic_type=qa(?:;|$)/.test(String(document.cookie||"")))||(typeof location!=="undefined"&&/[?&]pb_traffic_type=qa(?:&|$)/i.test(String(location.search||""))))';
+
+/** "qa" in a QA browser (cookie or URL flag), else null. Null on the server. */
+export function browserTrafficType(): typeof QA_TRAFFIC_TYPE | null {
+  try {
+    const cookie = typeof document !== "undefined" ? String(document.cookie || "") : "";
+    if (/(?:^|;\s*)pb_traffic_type=qa(?:;|$)/.test(cookie)) return QA_TRAFFIC_TYPE;
+    const search =
+      typeof window !== "undefined" && window.location ? String(window.location.search || "") : typeof location !== "undefined" ? String(location.search || "") : "";
+    return /[?&]pb_traffic_type=qa(?:&|$)/i.test(search) ? QA_TRAFFIC_TYPE : null;
+  } catch {
+    return null;
+  }
+}

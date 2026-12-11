@@ -1,3 +1,4 @@
+import { browserTrafficType } from "@/lib/traffic-type";
 import { readClientAttributionEnvelope, redactPrivatePath, type AttributionEnvelope } from "@/lib/attribution";
 import { shouldPersistClientFunnelEvent } from "@/lib/funnel-events";
 
@@ -185,6 +186,8 @@ export function buildAnalyticsEventProps(properties?: PosthogCaptureProperties) 
     page_url: location?.href ? redactPrivatePath(location.href) : null,
     posthog_distinct_id: getAnalyticsDistinctId(),
     ...eventAttributionProps(attribution),
+    // QA runs (?pb_traffic_type=qa) are stamped so they can be filtered out.
+    ...(browserTrafficType() ? { traffic_type: "qa" } : {}),
     ...(properties ?? {}),
   } satisfies PosthogCaptureProperties;
 }

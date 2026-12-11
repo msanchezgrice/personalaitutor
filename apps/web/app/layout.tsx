@@ -21,6 +21,7 @@ import { themeBootScript } from "@/lib/theme-script";
 import { LEARNER_SITE_HEADER } from "@/lib/learner-sites";
 import { versionedAsset } from "@/lib/static-assets";
 import { adTagsAllowed, buildAsyncScriptLoader, guardAdTagScript } from "@/lib/privacy-signals";
+import { QA_BROWSER_CHECK } from "@/lib/traffic-type";
 import "./remap.css";
 import "./globals.css";
 import "./tailwind.css";
@@ -67,6 +68,7 @@ capture_pageleave:true,
 persistence:"localStorage+cookie",
 person_profiles:"identified_only"
 });
+if(${QA_BROWSER_CHECK}){window.posthog.register({traffic_type:"qa"});}
 `;
 }
 

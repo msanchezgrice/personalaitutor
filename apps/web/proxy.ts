@@ -8,7 +8,8 @@ import {
 } from "@/lib/learner-sites";
 import { getSiteUrl } from "@/lib/site";
 import { hasGpcSignal } from "@/lib/privacy-signals";
-import { proxyCookiesFor } from "@/lib/traffic-type";
+import { proxyCookiesFor, qaRequestHeaderValue } from "@/lib/traffic-type";
+import { QA_REQUEST_HEADER } from "@/lib/privacy-signals";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -120,6 +121,11 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete("x-user-id");
   requestHeaders.delete(LEARNER_SITE_HEADER);
+  // QA flag on this hit (?pb_traffic_type=qa|off), for the layout's ad-tag gate
+  // before the cookie exists. Never taken from the client.
+  requestHeaders.delete(QA_REQUEST_HEADER);
+  const qaFlag = qaRequestHeaderValue(req.nextUrl.searchParams);
+  if (qaFlag) requestHeaders.set(QA_REQUEST_HEADER, qaFlag);
 
   if (site.kind === "invalid") {
     // No such learner can exist: a path no route serves, so app/not-found.tsx answers with a 404.

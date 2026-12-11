@@ -19,7 +19,15 @@
  * (apps/web/components/legal/privacy-content.ts, section "ads-opt-out").
  */
 
+import { QA_BROWSER_CHECK, QA_TRAFFIC_TYPE, trafficTypeFromCookieHeader } from "@/lib/traffic-type";
+
 export const GPC_REQUEST_HEADER = "sec-gpc";
+
+/**
+ * Set by the proxy from `?pb_traffic_type=qa|off` on the hit that carries it
+ * (lib/traffic-type.ts). QA traffic loads no ad tags, like GPC.
+ */
+export const QA_REQUEST_HEADER = "x-pb-traffic-type";
 
 /** The browser-side test, inlined into each guarded tag script. */
 export const GPC_BROWSER_CHECK = 'typeof navigator!=="undefined"&&navigator.globalPrivacyControl===true';
@@ -35,9 +43,21 @@ export function hasGpcSignal(headers: HeaderReader): boolean {
   }
 }
 
-/** Whether the ad tags may be rendered for this request. */
+/** QA traffic: the proxy's header for this hit ("qa" / "off"), else the QA cookie. */
+export function isQaTrafficRequest(headers: HeaderReader): boolean {
+  try {
+    const forwarded = headers?.get(QA_REQUEST_HEADER)?.trim().toLowerCase();
+    if (forwarded === QA_TRAFFIC_TYPE) return true;
+    if (forwarded === "off") return false;
+    return trafficTypeFromCookieHeader(headers?.get("cookie")) === QA_TRAFFIC_TYPE;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the ad tags may be rendered for this request: not for GPC, not for QA traffic. */
 export function adTagsAllowed(headers: HeaderReader): boolean {
-  return !hasGpcSignal(headers);
+  return !hasGpcSignal(headers) && !isQaTrafficRequest(headers);
 }
 
 /**
@@ -46,7 +66,7 @@ export function adTagsAllowed(headers: HeaderReader): boolean {
  */
 export function guardAdTagScript(script: string): string {
   if (!script.trim()) return "";
-  return `if(!(${GPC_BROWSER_CHECK})){\n${script}\n}`;
+  return `if(!(${GPC_BROWSER_CHECK})&&!${QA_BROWSER_CHECK}){\n${script}\n}`;
 }
 
 /**
