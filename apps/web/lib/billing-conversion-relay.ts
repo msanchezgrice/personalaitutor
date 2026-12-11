@@ -27,6 +27,8 @@ type AcquisitionPoint = {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  utmId?: string;
+  adId?: string;
   fbclid?: string;
   capturedAt?: string;
   referrer?: string;
@@ -682,6 +684,8 @@ export type PaidPassRelayInput = {
     fbp?: string | null;
     fbc?: string | null;
     testEventCode?: string | null;
+    /** Checkout session metadata `traffic_type`: "qa" records the row but sends nothing to ad platforms. */
+    trafficType?: string | null;
   };
   plan?: string | null;
 };
@@ -709,6 +713,9 @@ export async function relayPaidPassConversion(input: PaidPassRelayInput) {
   const first = input.profile.acquisition?.first;
   const last = input.profile.acquisition?.last;
   const paidSource = normalizePaidSource(input.profile.acquisition);
+  const isQa = cleanText(input.session.trafficType) === "qa";
+  const adId = last?.adId ?? first?.adId ?? null;
+  const utmId = last?.utmId ?? first?.utmId ?? null;
 
   // Atomic unique insert: webhook and dashboard success page cannot both record the purchase event.
   const { won: funnelWon } = await claimUniqueBillingFunnelEvent({
@@ -739,8 +746,21 @@ export async function relayPaidPassConversion(input: PaidPassRelayInput) {
       plan,
       amount_paid: value,
       currency,
+      utm_id: utmId,
+      ad_id: adId,
+      ...(isQa ? { traffic_type: "qa" } : {}),
     },
   });
+
+  if (isQa) {
+    // QA purchase: keep the row (stamped), send nothing to Meta or GA4.
+    return {
+      skipped: true as const,
+      reason: "QA_TRAFFIC",
+      eventId,
+      funnelRecorded: funnelWon,
+    };
+  }
 
   const contentIds = [plan, cleanText(input.session.priceId)].filter((v): v is string => Boolean(v));
   const userData = buildMetaUserData({
@@ -776,6 +796,8 @@ export async function relayPaidPassConversion(input: PaidPassRelayInput) {
                 content_type: "product",
                 content_ids: contentIds,
                 plan,
+                utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+                ad_id: adId ?? undefined,
               },
               user_data: userData,
             },
@@ -828,6 +850,8 @@ export async function relayPaidPassConversion(input: PaidPassRelayInput) {
             utm_source: last?.utmSource ?? first?.utmSource ?? undefined,
             utm_medium: last?.utmMedium ?? first?.utmMedium ?? undefined,
             utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
+            utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
+            ad_id: adId ?? undefined,
             landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
           },
         })

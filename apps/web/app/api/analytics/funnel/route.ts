@@ -4,6 +4,7 @@ import { getAuthSeed } from "@/lib/auth";
 import { shouldPersistClientFunnelEvent } from "@/lib/funnel-events";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
 import { jsonError, jsonOk } from "@/lib/runtime";
+import { trafficTypeFromRequest } from "@/lib/traffic-type";
 
 const schema = z.object({
   event: z.string().min(1).max(120),
@@ -33,7 +34,9 @@ export async function POST(req: NextRequest) {
   }
 
   const seed = await getAuthSeed(req);
-  const properties = parsed.data.properties ?? {};
+  const trafficType = trafficTypeFromRequest(req);
+  // QA runs (?pb_traffic_type=qa) are stamped so they can be filtered out.
+  const properties = trafficType ? { ...(parsed.data.properties ?? {}), traffic_type: trafficType } : (parsed.data.properties ?? {});
 
   await recordPersistedFunnelEvent({
     eventKey: parsed.data.event,

@@ -278,6 +278,8 @@ function extractCheckoutUtmMetadata(profile: {
     utm_campaign: last?.utmCampaign ?? first?.utmCampaign ?? undefined,
     utm_content: last?.utmContent ?? first?.utmContent ?? undefined,
     utm_term: last?.utmTerm ?? first?.utmTerm ?? undefined,
+    utm_id: last?.utmId ?? first?.utmId ?? undefined,
+    ad_id: last?.adId ?? first?.adId ?? undefined,
     landing_path: last?.landingPath ?? first?.landingPath ?? undefined,
   };
 }
@@ -315,6 +317,8 @@ export async function createStripeCheckoutSession(input: {
   clientIpAddress?: string | null;
   fbp?: string | null;
   fbc?: string | null;
+  /** "qa" for test runs (lib/traffic-type.ts): the purchase relay then skips ad platforms. */
+  trafficType?: string | null;
 }) {
   const plan = resolveCheckoutPlan({
     plan: input.plan,
@@ -479,6 +483,7 @@ export async function createStripeCheckoutSession(input: {
           client_ip_address: input.clientIpAddress ?? undefined,
           meta_fbp: input.fbp ?? undefined,
           meta_fbc: input.fbc ?? undefined,
+          traffic_type: input.trafficType ?? undefined,
         },
       }),
       { idempotencyKey: claim.record.idempotencyKey },
@@ -736,6 +741,7 @@ export async function syncBillingFromCheckoutSession(input: {
           clientIpAddress: session.metadata?.client_ip_address ?? null,
           fbp: session.metadata?.meta_fbp ?? null,
           fbc: session.metadata?.meta_fbc ?? null,
+          trafficType: session.metadata?.traffic_type ?? null,
         },
         plan,
       });

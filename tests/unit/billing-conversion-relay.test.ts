@@ -350,4 +350,24 @@ describe("billing conversion relay (Meta CAPI Purchase + Subscribe & GA4 MP)", (
     expect(thirdTry.skipped).toBe(true);
     expect(thirdTry.reason).toBe("PASS_PURCHASE_ALREADY_RECORDED");
   });
+
+  test("a QA purchase (traffic_type=qa) records the row and sends nothing to Meta or GA4", async () => {
+    process.env.META_PIXEL_ID = "1245045833736130";
+    process.env.META_CONVERSIONS_ACCESS_TOKEN = "meta_capi_secret";
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-537WWFYHRQ";
+    process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = "ga4_mp_secret";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await relayPaidPassConversion({
+      userId: "user_qa_1",
+      profile: { id: "prof_qa_1", acquisition: { last: { utmSource: "qa", utmContent: "offer-career-switch-99", adId: "120200003", utmId: "120200001" } } },
+      session: { id: "cs_test_qa_1", amountTotal: 9900, currency: "usd", paymentStatus: "paid", created: 1_765_300_000, trafficType: "qa" },
+      plan: "career_switch_90d",
+    });
+
+    expect(res).toMatchObject({ skipped: true, reason: "QA_TRAFFIC" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ funnelRecorded: true });
+  });
 });

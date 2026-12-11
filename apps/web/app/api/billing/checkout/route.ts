@@ -9,6 +9,7 @@ import { captureServerPosthogEvent } from "@/lib/posthog-server";
 import { resolveCheckoutPlan } from "@/lib/billing";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createStripeCheckoutSession } from "@/lib/stripe-server";
+import { trafficTypeFromRequest } from "@/lib/traffic-type";
 
 const bodySchema = z
   .object({
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
       billingInterval: parsed.data?.billingInterval,
     });
     const requestAttribution = extractAttributionFromRequest(req) ?? undefined;
+    const trafficType = trafficTypeFromRequest(req);
     const { profile, session } = await createStripeCheckoutSession({
       userId,
       name: seed?.name,
@@ -79,6 +81,7 @@ export async function POST(req: NextRequest) {
       clientIpAddress: firstClientIp(req),
       fbp: readRequestCookie(req, "_fbp"),
       fbc: readRequestCookie(req, "_fbc"),
+      trafficType,
     });
 
     await recordPersistedFunnelEvent({
@@ -112,6 +115,9 @@ export async function POST(req: NextRequest) {
         plan,
         billing_interval: plan === "career_switch_90d" ? "one_time_90d" : plan,
         reminder_campaign: parsed.data?.resumeEmailCampaignKey ?? null,
+        utm_id: profile.acquisition?.last?.utmId ?? profile.acquisition?.first?.utmId ?? null,
+        ad_id: profile.acquisition?.last?.adId ?? profile.acquisition?.first?.adId ?? null,
+        ...(trafficType ? { traffic_type: trafficType } : {}),
       },
     });
 
@@ -129,6 +135,9 @@ export async function POST(req: NextRequest) {
         utm_source: profile.acquisition?.last?.utmSource ?? profile.acquisition?.first?.utmSource ?? undefined,
         utm_medium: profile.acquisition?.last?.utmMedium ?? profile.acquisition?.first?.utmMedium ?? undefined,
         utm_campaign: profile.acquisition?.last?.utmCampaign ?? profile.acquisition?.first?.utmCampaign ?? undefined,
+        utm_content: profile.acquisition?.last?.utmContent ?? profile.acquisition?.first?.utmContent ?? undefined,
+        ad_id: profile.acquisition?.last?.adId ?? profile.acquisition?.first?.adId ?? undefined,
+        traffic_type: trafficType ?? undefined,
         landing_path: profile.acquisition?.last?.landingPath ?? profile.acquisition?.first?.landingPath ?? undefined,
       },
     });

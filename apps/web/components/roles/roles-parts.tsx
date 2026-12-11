@@ -170,13 +170,33 @@ export function FaqList({ items }: { items: readonly FaqItem[] }) {
 export { Breadcrumbs as Crumbs } from "@/components/remap/breadcrumbs";
 
 /** The call to action to the free Career Map that ends every catalog page. */
-export function MapCta({ title, body, testId }: { title: string; body: ReactNode; testId: string }) {
+export function MapCta({
+  title,
+  body,
+  testId,
+  href = "/map",
+  ctaLocation,
+}: {
+  title: string;
+  body: ReactNode;
+  testId: string;
+  /** Defaults to /map; a page may add ?from=&lp= so the map step can be split by page. */
+  href?: string;
+  /** `data-cta-location` for landing_cta_clicked (HomePageTracking). */
+  ctaLocation?: string;
+}) {
   return (
     <div className="rm-card rm-card--accent rm-stack">
       <h2 className="rm-h3">{title}</h2>
       <p className="rm-p">{body}</p>
       <div className="rm-row">
-        <a href="/map" className="rm-btn rm-btn--primary rm-btn--lg" data-testid={testId} data-agent-action="start-career-map">
+        <a
+          href={href}
+          className="rm-btn rm-btn--primary rm-btn--lg"
+          data-testid={testId}
+          data-agent-action="start-career-map"
+          data-cta-location={ctaLocation}
+        >
           Draw my free Career Map
         </a>
         <span className="rm-small">No account needed.</span>

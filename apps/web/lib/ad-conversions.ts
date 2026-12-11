@@ -82,6 +82,11 @@ type ServerConversionPayload = {
   utmCampaign?: string | null;
   utmContent?: string | null;
   utmTerm?: string | null;
+  utmId?: string | null;
+  adId?: string | null;
+  /** Lets the relay build `fbc` when the `_fbc` cookie is missing (pixel blocked). */
+  fbclid?: string | null;
+  fbclidCapturedAt?: string | null;
   firstUtmSource?: string | null;
   firstUtmMedium?: string | null;
   firstUtmCampaign?: string | null;
@@ -214,6 +219,10 @@ export function buildServerConversionPayload(
     utmCampaign: last?.utmCampaign ?? null,
     utmContent: last?.utmContent ?? null,
     utmTerm: last?.utmTerm ?? null,
+    utmId: last?.utmId ?? first?.utmId ?? null,
+    adId: last?.adId ?? first?.adId ?? null,
+    fbclid: last?.fbclid ?? first?.fbclid ?? null,
+    fbclidCapturedAt: (last?.fbclid ? last?.capturedAt : first?.fbclid ? first?.capturedAt : null) ?? null,
     firstUtmSource: first?.utmSource ?? null,
     firstUtmMedium: first?.utmMedium ?? null,
     firstUtmCampaign: first?.utmCampaign ?? null,

@@ -7,6 +7,7 @@ import {
   type LearnerSiteHost,
 } from "@/lib/learner-sites";
 import { getSiteUrl } from "@/lib/site";
+import { proxyCookiesFor } from "@/lib/traffic-type";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -151,6 +152,25 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
   return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
 }
 
+/**
+ * First-party cookies set from the landing URL (lib/traffic-type.ts): the QA
+ * flag (`?pb_traffic_type=qa`) and `_fbc` from `?fbclid=` when the pixel has
+ * not set one. Pages only; API calls never carry these parameters.
+ */
+function withLandingCookies(req: NextRequest, res: NextResponse): NextResponse {
+  if (isApiRoute(req)) return res;
+  const cookies = proxyCookiesFor({ searchParams: req.nextUrl.searchParams, cookieHeader: req.headers.get("cookie") });
+  for (const cookie of cookies) {
+    res.cookies.set(cookie.name, cookie.value, {
+      maxAge: cookie.maxAge,
+      path: "/",
+      sameSite: "lax",
+      secure: req.nextUrl.protocol === "https:",
+    });
+  }
+  return res;
+}
+
 export default clerkMiddleware(async (auth, req) => {
   // Learner subdomains first, before any session or private-route handling.
   const learnerSite = parseLearnerSiteHost(req.headers.get("host") ?? req.nextUrl.host);
@@ -186,19 +206,25 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   if (!userId) {
-    return NextResponse.next({
-      request: {
-        headers: requestHeaders,
-      },
-    });
+    return withLandingCookies(
+      req,
+      NextResponse.next({
+        request: {
+          headers: requestHeaders,
+        },
+      }),
+    );
   }
 
   requestHeaders.set("x-user-id", userId);
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  return withLandingCookies(
+    req,
+    NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    }),
+  );
 });
 
 export const config = {

@@ -23,6 +23,10 @@ export type AcquisitionAttributionPoint = {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  /** Ad platform campaign id (Meta `{{campaign.id}}`). */
+  utmId?: string;
+  /** Ad platform ad id (Meta `{{ad.id}}`). */
+  adId?: string;
   fbclid?: string;
   twclid?: string;
   liFatId?: string;

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { redactPrivatePath } from "@/lib/attribution";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { hasGpcSignal } from "@/lib/privacy-signals";
+import { QA_TRAFFIC_TYPE, metaFbcFromFbclid, trafficTypeFromRequest } from "@/lib/traffic-type";
 
 const conversionEventSchema = z.enum([
   "landing_view",
@@ -39,6 +40,10 @@ const schema = z.object({
   utmCampaign: z.string().max(240).nullable().optional(),
   utmContent: z.string().max(240).nullable().optional(),
   utmTerm: z.string().max(240).nullable().optional(),
+  utmId: z.string().max(120).nullable().optional(),
+  adId: z.string().max(120).nullable().optional(),
+  fbclid: z.string().max(500).nullable().optional(),
+  fbclidCapturedAt: z.string().max(40).nullable().optional(),
   firstUtmSource: z.string().max(240).nullable().optional(),
   firstUtmMedium: z.string().max(240).nullable().optional(),
   firstUtmCampaign: z.string().max(240).nullable().optional(),
@@ -142,6 +147,8 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
           utm_campaign: payload.utmCampaign ?? undefined,
           utm_content: payload.utmContent ?? undefined,
           utm_term: payload.utmTerm ?? undefined,
+          utm_id: payload.utmId ?? undefined,
+          ad_id: payload.adId ?? undefined,
           first_utm_source: payload.firstUtmSource ?? undefined,
           first_utm_medium: payload.firstUtmMedium ?? undefined,
           first_utm_campaign: payload.firstUtmCampaign ?? undefined,
@@ -153,7 +160,11 @@ async function relayMeta(payload: z.infer<typeof schema>, req: NextRequest): Pro
         user_data: {
           client_ip_address: firstClientIp(req),
           client_user_agent: req.headers.get("user-agent") ?? undefined,
-          fbc: req.cookies.get("_fbc")?.value ?? undefined,
+          // The pixel's _fbc cookie first; else rebuild it from the stored click id.
+          fbc:
+            req.cookies.get("_fbc")?.value ??
+            metaFbcFromFbclid(payload.fbclid, payload.fbclidCapturedAt ? Date.parse(payload.fbclidCapturedAt) : Date.now()) ??
+            undefined,
           fbp: req.cookies.get("_fbp")?.value ?? undefined,
         },
       },
@@ -377,6 +388,10 @@ export async function POST(req: NextRequest) {
     // Global Privacy Control: the browser opted out of sharing, so nothing is relayed.
     if (hasGpcSignal(req.headers)) {
       return jsonOk({ event: payload.event, relays: [], skipped: "GLOBAL_PRIVACY_CONTROL" });
+    }
+    // QA runs (?pb_traffic_type=qa, cookie set by the proxy) never reach ad platforms.
+    if (trafficTypeFromRequest(req) === QA_TRAFFIC_TYPE) {
+      return jsonOk({ event: payload.event, relays: [], skipped: "QA_TRAFFIC" });
     }
     const [meta, google, linkedin, x] = await Promise.all([
       relayMeta(payload, req),

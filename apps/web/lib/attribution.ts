@@ -9,6 +9,9 @@ const ATTRIBUTION_QUERY_KEYS = [
   "utm_campaign",
   "utm_content",
   "utm_term",
+  // Meta URL parameters: utm_id={{campaign.id}}, ad_id={{ad.id}} (docs/ads/2026-12b-meta-ads.md).
+  "utm_id",
+  "ad_id",
   "fbclid",
   "twclid",
   "li_fat_id",
@@ -24,6 +27,10 @@ export type AcquisitionAttribution = {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  /** Ad platform campaign id (Meta `{{campaign.id}}`). */
+  utmId?: string;
+  /** Ad platform ad id (Meta `{{ad.id}}`). */
+  adId?: string;
   fbclid?: string;
   twclid?: string;
   liFatId?: string;
@@ -70,6 +77,8 @@ function hasAttributionSignal(input: AcquisitionAttribution) {
       input.utmCampaign ||
       input.utmContent ||
       input.utmTerm ||
+      input.utmId ||
+      input.adId ||
       input.fbclid ||
       input.twclid ||
       input.liFatId ||
@@ -97,6 +106,8 @@ export function sanitizeAttribution(input: Partial<AcquisitionAttribution> | nul
     utmCampaign: cleanString(input.utmCampaign),
     utmContent: cleanString(input.utmContent),
     utmTerm: cleanString(input.utmTerm),
+    utmId: cleanString(input.utmId, 120),
+    adId: cleanString(input.adId, 120),
     fbclid: cleanString(input.fbclid, 200),
     twclid: cleanString(input.twclid, 200),
     liFatId: cleanString(input.liFatId, 200),
@@ -122,6 +133,8 @@ function fromSearchParams(params: URLSearchParams, fallbackPath?: string | null)
     utmCampaign: normalizeSearchValue(params, "utm_campaign"),
     utmContent: normalizeSearchValue(params, "utm_content"),
     utmTerm: normalizeSearchValue(params, "utm_term"),
+    utmId: normalizeSearchValue(params, "utm_id"),
+    adId: normalizeSearchValue(params, "ad_id"),
     fbclid: normalizeSearchValue(params, "fbclid"),
     twclid: normalizeSearchValue(params, "twclid"),
     liFatId: normalizeSearchValue(params, "li_fat_id"),
@@ -303,6 +316,8 @@ export const attributionCaptureScript = `
     utmCampaign: clean(params.get("utm_campaign")),
     utmContent: clean(params.get("utm_content")),
     utmTerm: clean(params.get("utm_term")),
+    utmId: clean(params.get("utm_id"), 120),
+    adId: clean(params.get("ad_id"), 120),
     fbclid: clean(params.get("fbclid"), 200),
     twclid: clean(params.get("twclid"), 200),
     liFatId: clean(params.get("li_fat_id"), 200),
@@ -328,6 +343,8 @@ export const attributionCaptureScript = `
     current.utmCampaign ||
     current.utmContent ||
     current.utmTerm ||
+    current.utmId ||
+    current.adId ||
     current.fbclid ||
     current.twclid ||
     current.liFatId ||
@@ -375,4 +392,26 @@ export function readClientAttributionEnvelope() {
   } catch {
     return null;
   }
+}
+
+/**
+ * Attribution for server-side events (career_map_created and friends): the
+ * last touch, falling back to the first, plus the ad ids. The click id itself
+ * is not copied into analytics, only whether one was present.
+ */
+export function serverEventAttributionProps(envelope: AttributionEnvelope | null | undefined) {
+  const last = envelope?.last;
+  const first = envelope?.first;
+  const pick = (key: keyof AcquisitionAttribution) => last?.[key] ?? first?.[key] ?? undefined;
+  return {
+    utm_source: pick("utmSource"),
+    utm_medium: pick("utmMedium"),
+    utm_campaign: pick("utmCampaign"),
+    utm_content: pick("utmContent"),
+    utm_term: pick("utmTerm"),
+    utm_id: pick("utmId"),
+    ad_id: pick("adId"),
+    landing_path: pick("landingPath"),
+    fbclid_present: Boolean(last?.fbclid ?? first?.fbclid),
+  };
 }

@@ -8,6 +8,8 @@ import {
   toCareerMapView,
 } from "@aitutor/shared";
 import { getAuthSeed } from "@/lib/auth";
+import { readAttributionFromCookieHeader, serverEventAttributionProps } from "@/lib/attribution";
+import { trafficTypeFromCookieHeader } from "@/lib/traffic-type";
 import { deliverCareerMapEmailOnce, sendCareerMapFailedEmail } from "@/lib/career-map/email";
 import { readCareerMapCookieFromRequest, readCareerMapOwnerCookieFromRequest } from "@/lib/career-map-linking";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
@@ -311,6 +313,9 @@ export async function POST(req: NextRequest) {
         primary_title_id: generated.map.primary.titleId,
         chars: inputTextForGeneration.length,
         learner_profile_id: learnerProfileId ?? undefined,
+        // The ad that sent the visitor (attribution cookie): utm_*, utm_id, ad_id, fbclid_present.
+        ...serverEventAttributionProps(readAttributionFromCookieHeader(req.headers.get("cookie"))),
+        traffic_type: trafficTypeFromCookieHeader(req.headers.get("cookie")) ?? undefined,
       },
     });
 

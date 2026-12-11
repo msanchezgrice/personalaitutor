@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { HomePageTracking } from "@/components/home-page-tracking";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata } from "@/components/roles/metadata";
 import { CountLine, Crumbs, JsonLd, MapCta, MethodLine, SearchButtons, VocabularyTable } from "@/components/roles/roles-parts";
@@ -51,6 +52,8 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
 
   return (
     <div className="rm">
+      {/* landing_page_viewed + landing_cta_clicked (the teacher ad lands here). */}
+      <HomePageTracking location={`careers_after_${view.origin.slug}`} variant={`careers_after_${view.origin.slug}`} />
       <RemapSiteHeader />
       <main id="main" className="rm-page--read">
         <header className="rm-container rm-catalog-hero">
@@ -109,6 +112,8 @@ export default async function CareersAfterOriginPage({ params }: OriginProps) {
             title="Which of these fits your own work?"
             body="Every job is different. The free Career Map reads your résumé and matches what you actually did to the titles employers post."
             testId="cta-map-career-careers-after"
+            href={`/map?from=careers_after&lp=careers-after-${view.origin.slug}`}
+            ctaLocation="careers_after"
           />
         </section>
       </main>
