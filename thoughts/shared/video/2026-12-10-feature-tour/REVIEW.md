@@ -20,7 +20,8 @@
 
 - The title and count punch-ins cut the left edge of the text. The zoom went from 1.42 to 1.30 and 1.36.
 - The voice model punch-in hid the model card. The zoom went from 1.55 to 1.30, with the frame recentred.
-- The catalog scroll strip had a 90 px blank seam between two captures. The third capture now slides in instead of being stacked.
+- The catalog scroll strip had a 90 px blank seam between two captures. The third capture is dropped; the camera now ends on the "checked Dec 10, 2026" label.
+- The caption "Counts refreshed every day." was wrong: the daily job re-counts at most 100 titles per run. It now reads "Every count shows the date it was checked.", with the /roles "US postings, last 30 days, checked Dec 10, 2026" label highlighted.
 - The ChatGPT window was empty for 0.6 s. Its reveal now starts 0.25 s earlier.
 - The split-screen windows were too high and too large. They are now at scale 0.68, y 120.
 - The end card held for 4 s with nothing moving. The scene went from 6.5 s to 5.5 s.

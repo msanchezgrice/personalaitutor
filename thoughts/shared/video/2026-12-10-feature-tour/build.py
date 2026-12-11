@@ -273,8 +273,8 @@ add("catalog", 11.0)
 cam = (
     shot("catalog", "r1", "roles_top", 0, on=True)
     + shot("catalog", "r2", "roles_2", 640, on=True)
-    + shot("catalog", "r3", "roles_3", 640)
     + box("catalog", "hLede", 160, 213, 680, 90)
+    + box("catalog", "hDate", 932, 999, 348, 16, 10)
 )
 tools = '<img id="catalog-tools" class="shot" src="assets/shots/tools_top.jpg" style="z-index:5" alt="">'
 scene(
@@ -286,7 +286,7 @@ scene(
         "catalog",
         [
             ("c1", "<b>137</b> job families. <b>471</b> posted titles."),
-            ("c2", "Counts refreshed every day."),
+            ("c2", "Every count shows the date it was checked."),
             ("c3", "Free tools. No account needed."),
         ],
     ),
@@ -296,9 +296,9 @@ camSet(1, 720, 405, 1450);
 camTo(0.8, 1.6, 500, 258, 0.6, 1450);
 hl(1.4, "hLede", 3.7);
 cap(0.7, 4.4, "c1");
-camTo(3.9, 1, 720, 405 + 640, 1.3, 1450);
-tl.fromTo(q("r3"), { opacity: 0, y: 100 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 5.6);
-cap(4.6, 7.4, "c2");
+camTo(3.9, 1.7, 1000, 1007, 1.1, 1450);
+hl(5.1, "hDate", 7.3);
+cap(4.5, 7.4, "c2");
 tl.fromTo(q("tools"), { opacity: 0, x: 1536 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.inOut" }, 7.3);
 tl.set(q("url"), { textContent: "myaiskilltutor.com/tools" }, 7.55);
 cap(7.7, 10.6, "c3");
