@@ -240,6 +240,22 @@ export function buildOnboardingReportReturnUrl(sessionId?: string | null) {
   return `/onboarding?${params.toString()}`;
 }
 
+/**
+ * The billing gate's secondary button. Only learners who came through
+ * onboarding have a report to go back to; Career Map visitors go back to their
+ * map, and anyone else is offered the free map instead of an empty report.
+ */
+export function billingGateBackAction(input: { onboardingSessionId?: string | null; careerMapToken?: string | null }): {
+  href: string;
+  label: string;
+} {
+  const sessionId = String(input.onboardingSessionId ?? "").trim();
+  if (sessionId) return { href: buildOnboardingReportReturnUrl(sessionId), label: "Back to My Report" };
+  const token = String(input.careerMapToken ?? "").trim();
+  if (token) return { href: `/map/${encodeURIComponent(token)}`, label: "Back to my Career Map" };
+  return { href: "/map", label: "Draw my free Career Map" };
+}
+
 export function shouldRedirectBlockedDashboardPath(
   pathname: string,
   statusOrBilling: string | BillingAccessCandidate | { accessAllowed: boolean } | null | undefined,

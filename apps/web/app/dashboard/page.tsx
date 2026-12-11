@@ -12,9 +12,9 @@ import { DailyActionCard } from "@/components/daily-action-card";
 import { ReadinessScoreCard } from "@/components/readiness-score-card";
 import { WeeklyFocusCard } from "@/components/weekly-focus-card";
 import { YourRouteCard } from "@/components/dashboard/route-card";
-import { loadYourRouteCard } from "@/components/dashboard/route-data";
+import { loadLearnerCareerMap, loadYourRouteCard } from "@/components/dashboard/route-data";
 import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
-import { buildOnboardingReportReturnUrl, sanitizeDashboardReturnTo } from "@/lib/billing";
+import { billingGateBackAction, buildOnboardingReportReturnUrl, sanitizeDashboardReturnTo } from "@/lib/billing";
 import { getDailyActionWithStreak } from "@/lib/daily-action";
 import { getWeeklyFocusCard } from "@/lib/plan-progress";
 import { getReadinessScoreCard } from "@/lib/readiness-score";
@@ -129,6 +129,16 @@ export default async function DashboardPage({
   // Started before the summary is awaited, so the cards load alongside it.
   const homeCards = cardsProfile?.id ? loadHomeCards(cardsProfile.id, Boolean(cardsProfile.published)) : null;
   const state = await getDashboardServerState(stateOptions);
+  // The gate's secondary button: back to the onboarding report, the linked
+  // Career Map, or the free map (never an empty report).
+  const gateBack = !state.billing.accessAllowed
+    ? billingGateBackAction({
+        onboardingSessionId,
+        careerMapToken: onboardingSessionId
+          ? null
+          : await loadLearnerCareerMap(billingGate.profile?.id).then((map) => (map.status === "ok" ? map.value.token : null)),
+      })
+    : null;
 
   if (billingIntent === "success" && state.billing.accessAllowed && returnTo !== "/dashboard") {
     const redirectUrl = new URL(returnTo, "https://www.myaiskilltutor.com");
@@ -224,7 +234,8 @@ export default async function DashboardPage({
         lockOverlay={!state.billing.accessAllowed ? (
           <BillingGateOverlay
             returnTo={returnTo}
-            returnToReport={returnToReport}
+            returnToReport={gateBack?.href ?? returnToReport}
+            backLabel={gateBack?.label}
             autoStart={autoStartBillingCheckout}
             defaultPlan={defaultBillingPlan}
             billingStatus={state.billing.status}

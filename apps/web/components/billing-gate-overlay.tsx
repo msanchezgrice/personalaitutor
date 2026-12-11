@@ -16,6 +16,8 @@ type CheckoutPlanChoice = "career_switch_90d" | "month" | "year";
 type BillingGateOverlayProps = {
   returnTo?: string | null;
   returnToReport?: string | null;
+  /** Label for the secondary button; it follows returnToReport (lib/billing.ts billingGateBackAction). */
+  backLabel?: string;
   autoStart?: boolean;
   defaultPlan?: CheckoutPlanChoice;
   billingStatus?: BillingSubscriptionStatus | null;
@@ -29,6 +31,7 @@ type BillingGateOverlayProps = {
 export function BillingGateOverlay({
   returnTo = "/dashboard",
   returnToReport: returnToReportProp = "/onboarding?view=report",
+  backLabel = "Back to My Report",
   autoStart = false,
   defaultPlan = "career_switch_90d",
   billingStatus = null,
@@ -246,7 +249,7 @@ export function BillingGateOverlay({
             disabled={pending}
             onClick={handleBackToReport}
           >
-            Back to My Report
+            {backLabel}
           </button>
         </div>
         <p data-billing-gate-footnote="1" className="mt-5 text-sm text-slate-300">
