@@ -78,13 +78,19 @@ describe("titles come from the catalog; old ids keep working", () => {
   test("describeCareerMapRole gives the UI everything it needs", () => {
     const described = describeCareerMapRole(EXAMPLE_CAREER_MAP.primary)!;
     expect(described).toMatchObject({
+      titleId: "product-marketing-manager",
+      familyId: "product-marketing-manager",
+      postedTitle: "Product Marketing Manager",
+      moveType: "adjacent",
+      retired: false,
+      legacyNote: null,
+    });
+    // Her own title stays on the map as an alternate.
+    expect(describeCareerMapRole(EXAMPLE_CAREER_MAP.alternates[1])).toMatchObject({
       titleId: "marketing-manager",
-      familyId: "marketing-manager",
       postedTitle: "Marketing Manager",
       moveType: "same-title",
       moveTypeLabel: "Same title, updated work",
-      retired: false,
-      legacyNote: null,
     });
     expect(described.count?.label).toBeTruthy();
     expect(described.searchLinks.length).toBeGreaterThanOrEqual(1);

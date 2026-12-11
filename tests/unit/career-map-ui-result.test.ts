@@ -137,7 +137,7 @@ describe("career map result view", () => {
     expect(html).not.toContain("BLS OEWS");
 
     // Save + share + disclaimer (strict two-step #save: email alone first, no combined card button)
-    expect(html).toContain("Keep this map for Marketing Manager");
+    expect(html).toContain("Keep this map for Product Marketing Manager");
     expect(html).toContain("Send my Career Map");
     expect(html).not.toContain("Email my map + start my free 7 days");
     expect(html).toContain("Not ready yet? Email me my free map");
@@ -302,18 +302,18 @@ describe("career map result view", () => {
 describe("career map catalog lookups", () => {
   test("resolveCareerMap reads titles and the line from the catalog", () => {
     const resolved = resolveCareerMap(EXAMPLE_CAREER_MAP);
-    expect(resolved?.primary.familyId).toBe("marketing-manager");
-    expect(resolved?.primary.postedTitle).toBe("Marketing Manager");
-    expect(resolved?.primary.title).toBe(getCareerMapTitle("marketing-manager")?.title);
+    expect(resolved?.primary.familyId).toBe("product-marketing-manager");
+    expect(resolved?.primary.postedTitle).toBe("Product Marketing Manager");
+    expect(resolved?.primary.title).toBe(getCareerMapTitle("product-marketing-manager")?.title);
     expect(resolved?.line.label).toBe("Growth");
     expect(resolved?.alternates.map((entry) => entry.role.title)).toEqual([
       "Marketing Operations Manager",
-      "Product Marketing Manager",
+      "Marketing Manager",
       "Digital Marketing Manager",
     ]);
     expect(resolved?.alternates.map((entry) => entry.role.postedTitle)).toEqual([
       "Lifecycle Marketing Manager",
-      "Product Marketing Manager",
+      "Marketing Manager",
       "Performance Marketing Manager",
     ]);
   });

@@ -59,7 +59,7 @@ describe("career map store (memory mode)", () => {
     const completed = await completeCareerMapRecord({ id: created.id, map: EXAMPLE_CAREER_MAP, model: "m" });
     expect(completed).toMatchObject({ status: "completed", model: "m" });
     const found = await findCareerMapByToken(created.token);
-    expect(found?.map?.primary.titleId).toBe("marketing-manager");
+    expect(found?.map?.primary.titleId).toBe("product-marketing-manager");
     expect(await findCareerMapByToken("nope")).toBeNull();
     expect(await findCareerMapByToken("")).toBeNull();
   });

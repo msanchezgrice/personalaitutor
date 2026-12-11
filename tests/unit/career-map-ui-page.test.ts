@@ -211,7 +211,7 @@ describe("/map/[token] page", () => {
     for (const secret of [PREVIOUS_TITLE, PREVIOUS_FIELD, "Quillmoor", "Grommelt crate ledger upkeep", "Pellucid", "What you did, translated", "career-map-translations"]) {
       expect(visitorHtml).not.toContain(secret);
     }
-    expect(visitorHtml).toContain("Route map. From Earlier experience, a green route crosses to Marketing Manager on the green ");
+    expect(visitorHtml).toContain("Route map. From Earlier experience, a green route crosses to Product Marketing Manager on the green ");
 
     mockCookieMap.current = { mast_cm: TOKEN };
     const ownerHtml = await renderPage(TOKEN);
@@ -296,11 +296,11 @@ describe("/map/[token] page", () => {
     mockFind.mockResolvedValue(record());
     const { generateMetadata } = await import("../../apps/web/app/map/[token]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ token: TOKEN }) });
-    expect(metadata.title).toBe("Marketing Manager: career map | My AI Skill Tutor");
+    expect(metadata.title).toBe("Product Marketing Manager: career map | My AI Skill Tutor");
     expect(metadata.robots).toEqual({ index: false, follow: false });
     const images = metadata.openGraph?.images as Array<{ url: string; width: number; height: number; alt: string }>;
     expect(images[0].url).toMatch(new RegExp(`/api/og/map/${TOKEN}$`));
-    expect(images[0]).toMatchObject({ width: 1200, height: 630, alt: "Career map for Marketing Manager" });
+    expect(images[0]).toMatchObject({ width: 1200, height: 630, alt: "Career map for Product Marketing Manager" });
     expect((metadata.twitter as { card?: string }).card).toBe("summary_large_image");
   });
 
@@ -309,7 +309,7 @@ describe("/map/[token] page", () => {
     mockFind.mockResolvedValue(record({ map }));
     const { generateMetadata } = await import("../../apps/web/app/map/[token]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ token: TOKEN }) });
-    expect(metadata.title).toBe("Marketing Manager: career map | My AI Skill Tutor");
+    expect(metadata.title).toBe("Product Marketing Manager: career map | My AI Skill Tutor");
     const serialized = JSON.stringify(metadata);
     expect(serialized).not.toContain(PREVIOUS_TITLE);
     expect(serialized).not.toContain("Zephyrine");

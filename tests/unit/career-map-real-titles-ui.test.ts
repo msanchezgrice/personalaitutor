@@ -99,8 +99,8 @@ describe("a new map shows real posted titles", () => {
     const html = renderResult(EXAMPLE_CAREER_MAP);
     const body = text(html);
     const primary = roles.primary!;
-    expect(primary.postedTitle).toBe("Marketing Manager");
-    expect(html).toMatch(/<h1[^>]*>[\s\S]*Marketing Manager[\s\S]*<\/h1>/);
+    expect(primary.postedTitle).toBe("Product Marketing Manager");
+    expect(html).toMatch(/<h1[^>]*>[\s\S]*Product Marketing Manager[\s\S]*<\/h1>/);
     if (primary.moveTypeLabel) expect(body).toContain(primary.moveTypeLabel);
     expect(html).toContain('data-testid="role-move-label"');
     expect(primary.count).not.toBeNull();
@@ -110,15 +110,15 @@ describe("a new map shows real posted titles", () => {
 
     // Exact links for the posted title.
     expect(html).toContain(
-      'href="https://www.linkedin.com/jobs/search/?keywords=%22Marketing%20Manager%22&amp;f_TPR=r2592000"',
+      'href="https://www.linkedin.com/jobs/search/?keywords=%22Product%20Marketing%20Manager%22&amp;f_TPR=r2592000"',
     );
-    expect(html).toContain('href="https://www.indeed.com/jobs?q=title%3A%28%22Marketing%20Manager%22%29"');
+    expect(html).toContain('href="https://www.indeed.com/jobs?q=title%3A%28%22Product%20Marketing%20Manager%22%29"');
     const linkedin = html.match(/<a[^>]*data-testid="role-search-linkedin"[^>]*>/)![0];
     expect(linkedin).toContain('target="_blank"');
     expect(linkedin).toContain('rel="noopener noreferrer"');
     expect(body).not.toMatch(/LinkedIn[^.]{0,40}title only/i);
 
-    expect(html).toContain('href="/roles/marketing-manager"');
+    expect(html).toContain('href="/roles/product-marketing-manager"');
     for (const alternate of roles.alternates) expect(body).toContain(alternate!.postedTitle);
     expect(body).not.toContain("Suggested job searches");
   });

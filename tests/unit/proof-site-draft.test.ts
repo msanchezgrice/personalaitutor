@@ -143,7 +143,9 @@ describe("prompt", () => {
   });
 
   test("same title: describes updated work under the title they hold, never a move into it", () => {
-    const prompt = buildProofSiteDraftPrompt({ map: EXAMPLE_CAREER_MAP, profile: PROFILE });
+    // Maya's own title (Marketing Manager) is an alternate on the example map; make it the top match.
+    const sameTitleMap = { ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.alternates[1], summary: EXAMPLE_CAREER_MAP.primary.summary } };
+    const prompt = buildProofSiteDraftPrompt({ map: sameTitleMap, profile: PROFILE });
     expect(prompt).toContain('The person already holds this title ("Marketing Manager")');
     expect(prompt).toContain("describe updated work under the same title");
     expect(prompt).not.toContain("where the person is heading with their experience");
@@ -171,7 +173,7 @@ describe("draftProofSite", () => {
     const fetchMock = mockOpenAi(GOOD);
     const result = await draftProofSite({ map: EXAMPLE_CAREER_MAP, profile: PROFILE });
     expect(result.draft).toEqual({ ...GOOD, translations: MAP_ROWS });
-    expect(result.newTitle).toBe("Marketing Manager");
+    expect(result.newTitle).toBe("Product Marketing Manager");
     expect(result.previousRole).toBe("Senior Marketing Manager");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);

@@ -85,13 +85,13 @@ describe("career map generation", () => {
     const answer = { careerMap: { ...clone(EXAMPLE_CAREER_MAP), confidence: 0.8, notes: "extra" } };
     mockOpenAi("```json\n" + JSON.stringify(answer, null, 2) + "\n```\n\n   ");
     const result = await generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT });
-    expect(result.map.primary.titleId).toBe("marketing-manager");
+    expect(result.map.primary.titleId).toBe("product-marketing-manager");
     expect(result.map).not.toHaveProperty("confidence");
   });
 
   test("tolerates prose around the JSON object", () => {
     const raw = `Here is the map:\n${JSON.stringify(EXAMPLE_CAREER_MAP)}\nHope this helps.`;
-    expect(parseCareerMapOutput(raw, EXAMPLE_CAREER_MAP_INPUT).primary.titleId).toBe("marketing-manager");
+    expect(parseCareerMapOutput(raw, EXAMPLE_CAREER_MAP_INPUT).primary.titleId).toBe("product-marketing-manager");
   });
 
   test("normalises harmless title id variants but keeps the catalog strict", () => {
@@ -103,11 +103,11 @@ describe("career map generation", () => {
     expect(resolveCareerMapTitleId("prompt-wizard")).toBe("prompt-wizard");
 
     const answer = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
-    answer.primary.titleId = "Marketing Manager";
+    answer.primary.titleId = "Product Marketing Manager";
     answer.primary.fit = "Strong";
     answer.alternates[0].titleId = "MARKETING-OPERATIONS-MANAGER";
     const map = parseCareerMapOutput(JSON.stringify(answer), EXAMPLE_CAREER_MAP_INPUT);
-    expect(map.primary).toMatchObject({ titleId: "marketing-manager", fit: "strong" });
+    expect(map.primary).toMatchObject({ titleId: "product-marketing-manager", fit: "strong" });
     expect(map.alternates[0].titleId).toBe("marketing-operations-manager");
   });
 
@@ -196,14 +196,14 @@ describe("career map generation", () => {
   test("rejects duplicate titles across primary and alternates", async () => {
     const answer = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
     answer.alternates = [
-      { titleId: "marketing-manager", reason: "Same as the primary title, which is not allowed." },
-      { titleId: "product-marketing-manager", reason: "Fits if you want to stay closest to positioning." },
+      { titleId: "product-marketing-manager", reason: "Same as the primary title, which is not allowed." },
+      { titleId: "marketing-manager", reason: "Your own title is still posted." },
     ];
     const { calls } = mockOpenAi(answer, answer);
     await expect(generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT })).rejects.toThrow(
       "CAREER_MAP_INVALID_OUTPUT:alternates",
     );
-    expect(calls[1].body.input).toContain('alternates repeated the title "marketing-manager"');
+    expect(calls[1].body.input).toContain('alternates repeated the title "product-marketing-manager"');
 
     const twins = clone(EXAMPLE_CAREER_MAP) as unknown as Record<string, any>;
     twins.alternates[1].titleId = twins.alternates[0].titleId;
@@ -345,7 +345,7 @@ describe("career map generation", () => {
   test("same title and advanced gates: the own-title family must be kept; at most one advanced family", () => {
     // The example résumé is a Marketing Manager: a map that drops that family is sent back.
     const renamed = clone(EXAMPLE_CAREER_MAP);
-    renamed.primary.titleId = "content-manager";
+    renamed.alternates[1].titleId = "content-manager";
     const renamedEval = evaluateCareerMapOutput(JSON.stringify(renamed), EXAMPLE_CAREER_MAP_INPUT);
     expect(renamedEval.ok).toBe(false);
     if (!renamedEval.ok) {
@@ -355,7 +355,8 @@ describe("career map generation", () => {
     }
 
     const twoAdvanced = clone(EXAMPLE_CAREER_MAP);
-    twoAdvanced.alternates[1].titleId = "ai-engineer";
+    // alternates[1] is her own title (kept); two other slots go advanced.
+    twoAdvanced.alternates[0].titleId = "ai-engineer";
     twoAdvanced.alternates[2].titleId = "forward-deployed-engineer";
     const advancedEval = evaluateCareerMapOutput(JSON.stringify(twoAdvanced), EXAMPLE_CAREER_MAP_INPUT);
     expect(advancedEval.ok).toBe(false);
@@ -486,8 +487,9 @@ describe("career map generation", () => {
     expect(evalRes.ok).toBe(true);
     if (!evalRes.ok) return;
     expect(evalRes.map.primary.searchQueries).toBeUndefined();
-    expect(evalRes.map.primary.postedTitle).toBe("Marketing Manager");
-    expect(evalRes.map.primary.moveType).toBe("same-title");
+    expect(evalRes.map.primary.postedTitle).toBe("Product Marketing Manager");
+    expect(evalRes.map.primary.moveType).toBe("adjacent");
+    expect(evalRes.map.alternates[1]).toMatchObject({ titleId: "marketing-manager", postedTitle: "Marketing Manager", moveType: "same-title" });
     expect(evalRes.map.alternates[0].postedTitle).toBe("Lifecycle Marketing Manager");
     expect(evalRes.map.alternates[0].moveType).toBe("adjacent");
     for (const alt of evalRes.map.alternates) {

@@ -298,8 +298,8 @@ describe("maya-ortiz example", () => {
     expect(html).toContain('data-testid="example-profile-label"');
     expect(html).toContain("Example profile");
     expect(html).toContain(">Maya Ortiz</h1>");
-    // The posted title on EXAMPLE_CAREER_MAP: same title as before, no coined one.
-    expect(html).toContain('data-testid="proof-site-title">Marketing Manager</p>');
+    // The posted title of her top match on EXAMPLE_CAREER_MAP, no coined one.
+    expect(html).toContain('data-testid="proof-site-title">Product Marketing Manager</p>');
     expect(html).not.toContain("Go-to-Market Engineer");
     // No previous role on an example page either.
     expect(html).not.toContain("Previously");
@@ -324,7 +324,7 @@ describe("maya-ortiz example", () => {
 
   test("metadata is labelled as an example", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ handle: "maya-ortiz" }) });
-    expect(String(metadata.title)).toMatch(/^Example profile: Maya Ortiz, Marketing Manager/);
+    expect(String(metadata.title)).toMatch(/^Example profile: Maya Ortiz, Product Marketing Manager/);
     expect(metadata.alternates?.canonical).toBe("/u/maya-ortiz");
   });
 });

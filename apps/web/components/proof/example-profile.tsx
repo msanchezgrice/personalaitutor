@@ -73,14 +73,14 @@ function postedTitle(titleId: string, postedTitleHint?: string): string {
 
 export function exampleProofSiteData(): ProofSitePageData {
   const map = EXAMPLE_CAREER_MAP;
-  // The posted title on her map ("Marketing Manager"), read from the catalog.
+  // The posted title of her top match ("Product Marketing Manager"), read from the catalog.
   const newTitle = careerMapPrimaryTitle(map) ?? map.person.previousTitle;
   return {
     handle: EXAMPLE_PROOF_SITE_HANDLE,
     name: map.person.displayName ?? "Maya Ortiz",
     newTitle,
     tagline: "I plan game launches, write the emails players open and run the paid campaigns.",
-    bio: "I have done this job for seven years. The job title has not changed, the tools around it have. I write up each project here as I build it.",
+    bio: "I spent seven years running game launches as a marketing manager. I write up each project here as I build it.",
     translations: [],
     contactEmail: "maya@example.com",
     linkedinUrl: null,
@@ -118,7 +118,7 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
     handle: EXAMPLE_PROOF_SITE_HANDLE,
     style: "studio",
     accent: "violet",
-    titleId: "marketing-manager",
+    titleId: "product-marketing-manager",
     summary: "Games marketing. Launch workflow and a voice model trained on her own emails.",
     data: exampleProofSiteData,
   },

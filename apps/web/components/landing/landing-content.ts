@@ -23,7 +23,7 @@ export const LANDING_HERO = {
   sampleLabel: "See a sample Career Map →",
   note: "PDF or Word. No account needed to see your map. Takes 10 to 30 seconds.",
   trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
-  mapCaption: "Example: Maya, a senior marketing manager at a game studio. Her top match is still posted as Marketing Manager; the work around it changed.",
+  mapCaption: "Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager, a posted title that lists marketing managers as a background.",
 } as const;
 
 export const LANDING_META_DESCRIPTION = LANDING_HERO.lede;
@@ -86,7 +86,7 @@ export const LANDING_EXAMPLE = {
     { before: "Grew a 90k-member Discord community", now: "Growing community and social channels" },
   ],
   newTitleLabel: "Her top match",
-  newTitle: "Marketing Manager",
+  newTitle: "Product Marketing Manager",
   cta: "Find yours",
 } as const;
 
@@ -102,7 +102,7 @@ export const LANDING_PROOF = {
     body: "Your new title, what you built, your verified badges and your build log, on your own address. Pick a style, add generated cover pictures, and host a live tool hiring managers can try with their own data. It never shows your previous title.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
-    headline: "Marketing Manager",
+    headline: "Product Marketing Manager",
     bio: "I plan game launches, write the emails players open and run the paid campaigns.",
     demoCta: "Try the live Ops Triage Analyzer demo →",
   },

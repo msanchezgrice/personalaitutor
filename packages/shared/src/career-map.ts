@@ -722,23 +722,27 @@ export const EXAMPLE_CAREER_MAP_INPUT = [
 ].join("\n");
 
 /**
- * Maya's map (2026-12-10, real titles). Her own title is Marketing Manager, so
- * that family is on the map as "same title, updated work"; the alternates are
- * real posted titles her lines lean on. No translation adds an AI word or a
- * leadership verb her line does not have. The first row's vocabulary fields (postedAs, expectedTool) are copied
- * from product-marketing-manager's authored taskVocabulary and pass
+ * Maya's map (2026-12-11, real titles). Her top match is Product Marketing
+ * Manager, the posted title whose catalog family lists Marketing Manager as a
+ * background, so the sample shows a different title the catalog backs for her
+ * work. Her own title (Marketing Manager) stays on the map as one alternate,
+ * "same title, updated work", because the engine keeps the own-title family on
+ * every map. The other alternates are real posted titles her lines lean on. No
+ * translation adds an AI word or a leadership verb her line does not have. The
+ * first row's vocabulary fields (postedAs, expectedTool) are copied from
+ * product-marketing-manager's authored taskVocabulary and pass
  * guardResumeUpdate and the engine's checks; a unit test re-checks them, so a
  * vocabulary edit that drops them fails loudly instead of showing stale words.
  */
 export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
   person: { displayName: "Maya Ortiz", previousTitle: "Senior Marketing Manager", previousField: "Game Studio", yearsExperience: "7 years" },
   primary: {
-    titleId: "marketing-manager",
+    titleId: "product-marketing-manager",
     fit: "strong",
-    summary: "Your title is still posted as Marketing Manager. Your launch planning, player email and paid campaign work are the core of that job; what changed is the tooling postings now expect around it.",
-    whatCounted: ["Planned 4 global game launches", "Ran paid campaigns on 6 ad networks"],
-    postedTitle: "Marketing Manager",
-    moveType: "same-title",
+    summary: "Employers post this job for marketing managers who run launches. Your launch planning and player email work are the core of it: positioning, messaging and the launch plan for each release.",
+    whatCounted: ["Planned 4 global game launches", "Wrote player emails to 12M players"],
+    postedTitle: "Product Marketing Manager",
+    moveType: "adjacent",
   },
   alternates: [
     {
@@ -750,12 +754,12 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
       moveType: "adjacent",
     },
     {
-      titleId: "product-marketing-manager",
+      titleId: "marketing-manager",
       fit: "good",
-      reason: "Fits if you want to stay closest to launches: positioning, messaging and the launch plan for each release.",
-      whatCounted: ["Planned 4 global game launches"],
-      postedTitle: "Product Marketing Manager",
-      moveType: "adjacent",
+      reason: "Your own title is still posted. Fits if you want to stay in the same job; what changed is the tooling postings now expect around it.",
+      whatCounted: ["Ran paid campaigns on 6 ad networks"],
+      postedTitle: "Marketing Manager",
+      moveType: "same-title",
     },
     {
       titleId: "digital-marketing-manager",
@@ -802,7 +806,7 @@ export const EXAMPLE_CAREER_MAP: GeneratedCareerMap = {
     { gap: "Anything public. Nothing in your résumé links to work a stranger can open.", closeWith: "Publish your site and your first build log post." },
   ],
   proofPlan: {
-    site: { headline: "Marketing manager for game launches", summary: "A public page with your title, the things you build and room for your first project." },
+    site: { headline: "Product marketing manager for game launches", summary: "A public page with your title, the things you build and room for your first project." },
     model: { name: "maya-voice", sampleType: "launch emails", summary: "Paste 10 or more emails you wrote. Visitors compare it with the untuned model on your page." },
     buildLog: { firstPostTitle: "I rebuilt our launch email flow as one documented automation", summary: "Your first post: the brief, the flow and what broke. This is the lifecycle gap, closed in public." },
   },

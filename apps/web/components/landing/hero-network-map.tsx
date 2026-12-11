@@ -3,8 +3,8 @@ import styles from "./hero-network-map.module.css";
 /**
  * The hero illustration: a transit map of careers. Grey lines hold old jobs,
  * green lines hold job titles employers post now, and one green route crosses
- * the gap from Senior Marketing Manager to Marketing Manager (Maya, the
- * fictional example: her top match in EXAMPLE_CAREER_MAP keeps her title).
+ * the gap from Senior Marketing Manager to Product Marketing Manager (Maya,
+ * the fictional example: her top match in EXAMPLE_CAREER_MAP).
  * Every green label is a real posted title from the job-title catalog.
  *
  * Two drawings, CSS picks one: the design's wide map for tablets and up, and a
@@ -27,10 +27,10 @@ const CLOSED_FILL = "#D5DADF";
 const CLOSED_STROKE = "#C3CAD1";
 
 export const HERO_MAP_LABEL =
-  "A transit map of careers. Grey lines on the left hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines on the right hold job titles employers post now, such as Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Marketing Manager.";
+  "A transit map of careers. Grey lines on the left hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines on the right hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Product Marketing Manager.";
 
 const HERO_MAP_LABEL_TALL =
-  "A transit map of careers. Grey lines at the top hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines below hold job titles employers post now, such as Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Marketing Manager.";
+  "A transit map of careers. Grey lines at the top hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines below hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Product Marketing Manager.";
 
 function WideMap() {
   return (
@@ -80,7 +80,7 @@ function WideMap() {
         <text x={232} y={366} fill={FAINT}>Paralegal</text>
         <text x={500} y={78}>AI Product Manager</text>
         <text x={650} y={162}>AI Specialist</text>
-        <text x={506} y={236}>Marketing Manager</text>
+        <text x={506} y={236}>Product Marketing Manager</text>
         <text x={626} y={292}>Content Manager</text>
         <text x={500} y={366}>Automation Specialist</text>
         <text x={650} y={452}>AI Trainer</text>
@@ -145,7 +145,7 @@ function TallMap() {
         <text x={50} y={264} fill={FAINT}>QA Tester</text>
         <text x={150} y={214}>Senior Marketing Manager</text>
         <text x={270} y={264}>Producer</text>
-        <text x={190} y={412}>Marketing Manager</text>
+        <text x={190} y={412}>Product Marketing Manager</text>
         <text x={290} y={358}>Content Manager</text>
         <text x={110} y={442}>AI Product Manager</text>
         <text x={280} y={442}>AI Specialist</text>

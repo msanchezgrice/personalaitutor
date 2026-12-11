@@ -194,7 +194,7 @@ describe("build log routes: CRUD and publish", () => {
     expect(json.suggestion).toEqual({
       title: EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle,
       summary: EXAMPLE_CAREER_MAP.proofPlan.buildLog.summary,
-      newTitle: "Marketing Manager",
+      newTitle: "Product Marketing Manager",
     });
   });
 

@@ -205,10 +205,10 @@ describe("example profiles", () => {
     expect(accents.size).toBe(4);
   });
 
-  test("titles: Maya stays Marketing Manager; AP, support and maintenance use their posted titles", () => {
+  test("titles: Maya shows her top match, Product Marketing Manager; AP, support and maintenance use their posted titles", () => {
     const titles = Object.fromEntries(EXAMPLE_PROFILES.map((example) => [example.handle, example.data().newTitle]));
     expect(titles).toEqual({
-      "maya-ortiz": "Marketing Manager",
+      "maya-ortiz": "Product Marketing Manager",
       "renee-alvarez": "Accounts Payable Specialist",
       "marcus-bell": "Customer Support Specialist",
       "dana-kowalski": "Maintenance Technician",

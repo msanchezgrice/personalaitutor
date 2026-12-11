@@ -427,7 +427,7 @@ const privacyTitleStaysYours: AdRender = (format) => {
       <Card gap={14} padding={28}>
         <Chip text="Example" />
         <div style={{ display: "flex", fontFamily: "Outfit", fontSize: 40, fontWeight: 700, color: INK }}>Maya Ortiz</div>
-        <div style={{ display: "flex", fontFamily: "Outfit", fontSize: 30, fontWeight: 600, color: GREEN_DEEP }}>Marketing Manager</div>
+        <div style={{ display: "flex", fontFamily: "Outfit", fontSize: 30, fontWeight: 600, color: GREEN_DEEP }}>Product Marketing Manager</div>
         <div style={{ display: "flex", fontFamily: "Inter", fontSize: 22, fontWeight: 600, color: MUTED }}>Live proof tool · Verified skill badge</div>
       </Card>
     </div>

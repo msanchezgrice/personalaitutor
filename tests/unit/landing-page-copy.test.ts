@@ -167,7 +167,7 @@ describe("landing page copy", () => {
   test("labels Maya as an example wherever she appears", () => {
     const html = render();
     const body = text(html);
-    expect(body).toContain("Example: Maya, a senior marketing manager at a game studio. Her top match is still posted as Marketing Manager");
+    expect(body).toContain("Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager");
     // The film and its "fictional" note are off the page; the hero caption and every mock carry the label.
     expect(body).not.toContain("The short version");
     const example = html.slice(html.indexOf('data-testid="landing-example"'));
@@ -211,7 +211,7 @@ describe("landing page copy", () => {
       if (describeCareerMapRole({ titleId: legacy.id })?.retired === false) continue;
       expect(body, legacy.title).not.toContain(legacy.title);
     }
-    expect(body).toContain("Her top match Marketing Manager");
+    expect(body).toContain("Her top match Product Marketing Manager");
   });
 
   test("Maya's example matches the shared example map", () => {
