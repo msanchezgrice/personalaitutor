@@ -257,7 +257,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
       "Verified skill badges anyone can check — add them to LinkedIn",
       "Guided skill modules + an AI coach that knows your Career Map",
       "Model Lab: train a small AI model on your own writing and test it against the base",
-      "Keep your earned badges and read-only portfolio site live forever after 90 days",
+      "Your earned badges and a read-only portfolio site stay live after the 90 days",
     ],
     proof: { kind: "offer" },
     showExample: false,

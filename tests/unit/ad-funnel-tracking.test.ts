@@ -154,6 +154,9 @@ describe("QA flag and landing cookies", () => {
     ]);
     expect(proxyCookiesFor({ searchParams: new URLSearchParams("fbclid=IwAbc"), cookieHeader: "_fbc=fb.1.1.old" })).toEqual([]);
     expect(proxyCookiesFor({ searchParams: new URLSearchParams("fbclid=bad%20value;x"), cookieHeader: null })).toEqual([]);
+    // A visitor who sends Global Privacy Control gets no ad click cookie; the QA flag is unaffected.
+    expect(proxyCookiesFor({ searchParams: new URLSearchParams("fbclid=IwAbc"), cookieHeader: null, gpc: true })).toEqual([]);
+    expect(proxyCookiesFor({ searchParams: new URLSearchParams("fbclid=IwAbc&pb_traffic_type=qa"), cookieHeader: null, gpc: true }).map((c) => c.name)).toEqual(["pb_traffic_type"]);
     expect(proxyCookiesFor({ searchParams: new URLSearchParams("utm_source=facebook"), cookieHeader: null })).toEqual([]);
   });
 

@@ -7,6 +7,7 @@ import {
   type LearnerSiteHost,
 } from "@/lib/learner-sites";
 import { getSiteUrl } from "@/lib/site";
+import { hasGpcSignal } from "@/lib/privacy-signals";
 import { proxyCookiesFor } from "@/lib/traffic-type";
 
 const isPublicRoute = createRouteMatcher([
@@ -159,7 +160,11 @@ function learnerSiteResponse(req: NextRequest, site: LearnerSiteHost) {
  */
 function withLandingCookies(req: NextRequest, res: NextResponse): NextResponse {
   if (isApiRoute(req)) return res;
-  const cookies = proxyCookiesFor({ searchParams: req.nextUrl.searchParams, cookieHeader: req.headers.get("cookie") });
+  const cookies = proxyCookiesFor({
+    searchParams: req.nextUrl.searchParams,
+    cookieHeader: req.headers.get("cookie"),
+    gpc: hasGpcSignal(req.headers),
+  });
   for (const cookie of cookies) {
     res.cookies.set(cookie.name, cookie.value, {
       maxAge: cookie.maxAge,

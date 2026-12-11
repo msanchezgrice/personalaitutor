@@ -8,6 +8,8 @@
  * - `?fbclid=...` with no `_fbc` cookie sets a first-party
  *   `_fbc=fb.1.<ms>.<fbclid>` (90 days), so server-side conversions keep the
  *   click when the pixel is blocked. An existing `_fbc` is never replaced.
+ *   Never set for a visitor who sends Global Privacy Control, who gets no ad
+ *   tags either (lib/privacy-signals.ts).
  */
 
 export const TRAFFIC_TYPE_COOKIE = "pb_traffic_type";
@@ -54,14 +56,20 @@ export function metaFbcFromFbclid(fbclid: string | null | undefined, capturedAtM
 }
 
 /** Cookies the proxy should set on this response (none for most requests). */
-export function proxyCookiesFor(input: { searchParams: URLSearchParams; cookieHeader: string | null; nowMs?: number }): ProxyCookie[] {
+export function proxyCookiesFor(input: {
+  searchParams: URLSearchParams;
+  cookieHeader: string | null;
+  nowMs?: number;
+  /** True when the request carries Global Privacy Control: no ad click cookie is set (lib/privacy-signals.ts). */
+  gpc?: boolean;
+}): ProxyCookie[] {
   const cookies: ProxyCookie[] = [];
   const flag = input.searchParams.get(TRAFFIC_TYPE_PARAM)?.trim().toLowerCase();
   if (flag === QA_TRAFFIC_TYPE) cookies.push({ name: TRAFFIC_TYPE_COOKIE, value: QA_TRAFFIC_TYPE, maxAge: QA_COOKIE_MAX_AGE });
   else if (flag === "off" && readCookie(input.cookieHeader, TRAFFIC_TYPE_COOKIE)) cookies.push({ name: TRAFFIC_TYPE_COOKIE, value: "", maxAge: 0 });
 
   const fbclid = input.searchParams.get("fbclid");
-  if (fbclid && !readCookie(input.cookieHeader, FBC_COOKIE)) {
+  if (fbclid && !input.gpc && !readCookie(input.cookieHeader, FBC_COOKIE)) {
     const fbc = metaFbcFromFbclid(fbclid, input.nowMs ?? Date.now());
     if (fbc) cookies.push({ name: FBC_COOKIE, value: fbc, maxAge: FBC_COOKIE_MAX_AGE });
   }
