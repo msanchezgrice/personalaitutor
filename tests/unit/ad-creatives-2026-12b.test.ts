@@ -96,6 +96,12 @@ describe("2026-12b creatives", () => {
     expect(lists("Operations Manager", "store manager")).toBe(true);
   });
 
+  test("no ad implies measured career moves: catalog backgrounds are editorial, not counted moves", () => {
+    for (const id of AD_2026_12B_IDS) expect(text(id), id).not.toMatch(/often move|move into|common route|people move/i);
+    expect(text("teacher-careers-after").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Jobs that list teacher as a background.");
+    expect(text("map-route-csr-csm")).toContain("Customer Success Manager lists Customer Service Representative as a common background in our job-title catalog.");
+  });
+
   test("examples are labelled", () => {
     expect(text("privacy-title-stays-yours")).toContain("Maya is fictional");
     expect(text("map-route-csr-csm")).toContain("Example route");

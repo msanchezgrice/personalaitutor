@@ -82,7 +82,8 @@ The `/lp/*` pages pass every one of these keys to their CTA. `utm_id` and `ad_id
 ### 8. teacher-careers-after: ready (the page records its page view and CTA click as of 2026-12-10)
 - Files: `teacher-careers-after-feed.png`, `teacher-careers-after-story.png`
 - Primary text: Teachers: see the jobs that list teacher as a common background, each with its US posting count and job searches. Free.
-- Headline: Jobs teachers often move into
+- Headline: Jobs that list teacher as a background
+- Changed 2026-12-11: the image headline was "Jobs teachers often move into", which reads as measured career moves; the catalog only lists teacher as a background (editorial). Re-exported; the CSR to CSM footnote also now names the listing instead of "a common route".
 - Description: Free. No account needed.
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/careers-after/teacher` (`utm_content=teacher-careers-after`). This is the public, indexable page, not an `/lp` page.
@@ -120,6 +121,7 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - Description: Free. No account needed.
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-c-corrected`)
+- Example rows (checked 2026-12-11 against the catalog, not against postings): QA Tester to Product Analyst (392 US postings; QA Tester is a listed background), Recruiter to AI Trainer (1,356; Recruiter is not listed), Copywriter to Content Manager (322; Copywriter is a posted-as title of Content Manager, not a listed background), Concept Artist to Graphic Designer (443; Concept Artist is not listed). No posting sample was checked, so the rows are neither confirmed nor ruled out; the image is unchanged and stays a like-for-like control. See `tests/unit/ad-route-catalog-backing.test.ts`.
 - Old data, Dec 1 to 11: $63.26, 1,365 impressions, 34 link clicks, 6 leads, $10.54 per lead.
 
 ### R1-2. career-map-a-corrected (retest): example route corrected 2026-12-11, re-upload the image
@@ -130,7 +132,7 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-a-corrected`)
 - Old data: 1 lead from 36 impressions and $1.27.
-- Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor, and Growth Marketing Manager is one of its listed source backgrounds. The public route page moved to `/remapped/growth-marketing-manager-to-go-to-market-engineer` (the old URL redirects).
+- Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor, and Growth Marketing Manager is one of its listed source backgrounds. Listed backgrounds are editorial (written when the catalog was built), not posting data; no posting sample has been checked for this route. The public route page moved to `/remapped/growth-marketing-manager-to-go-to-market-engineer` (the old URL redirects).
 
 ### R1-3. map-route-store-ops (challenger)
 - Exactly ad 1 above: files `map-route-store-ops-feed.png` and `map-route-store-ops-story.png`, same copy, CTA Learn more.

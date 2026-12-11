@@ -12,6 +12,13 @@ import { REMAPPED_ROUTES, getRemappedDestinationRole } from "@/lib/remapped/rout
  * (checked 2026-12-11). They are listed for the owner to decide on, not
  * skipped: when one is fixed it must come off this list (the test fails if a
  * listed route starts passing), and a new route may not join it.
+ *
+ * What "listed" means: sourceBackgrounds were written by model agents when the
+ * catalog was built (2026-12-10, editorial judgment), not taken from postings.
+ * A listed background is a catalog claim, not evidence that postings for the
+ * new title ask for the old one. No posting sample was checked for these
+ * routes (2026-12-11: no data-source access), so every route here, listed or
+ * not, is unverified against postings.
  */
 const KNOWN_UNLISTED_SOURCES: Record<string, string> = {
   "producer-to-ai-product-manager": "Producer is not a listed background for AI Product Manager",

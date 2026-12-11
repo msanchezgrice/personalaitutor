@@ -362,7 +362,7 @@ const mapRouteCsrCsm = routeAd({
   to: "Customer Success Manager",
   dark: "Years on the phones?",
   green: "Your work has a posted title.",
-  footnote: "A common route in our job-title catalog. Your map reads your own résumé.",
+  footnote: "Customer Success Manager lists Customer Service Representative as a common background in our job-title catalog. Your map reads your own résumé.",
 });
 
 const countOpsManager: AdRender = (format) => {
@@ -592,7 +592,7 @@ const teacherCareersAfter: AdRender = (format) => {
         <>
           <Brand />
           <Eyebrow text="Careers after teaching" />
-          <Headline dark="Jobs teachers" green="often move into." size={story ? 100 : 92} />
+          <Headline dark="Jobs that list teacher" green="as a background." size={story ? 100 : 92} />
         </>
       }
       card={
