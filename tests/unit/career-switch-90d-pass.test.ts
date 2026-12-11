@@ -908,6 +908,54 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     expect(entitlementWithSub.status).toBe("trialing");
   });
 
+  test("existing annual subscribers keep access: an annual renewal webhook still syncs and grants access", async () => {
+    const renewedAtUnix = Math.floor(Date.now() / 1000);
+    const nextYearUnix = renewedAtUnix + 365 * 24 * 60 * 60;
+    const synced = await handleStripeWebhookEvent({
+      id: "evt_annual_renewal_1",
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_annual_1",
+          customer: "cus_annual_1",
+          status: "active",
+          cancel_at_period_end: false,
+          trial_end: null,
+          current_period_end: nextYearUnix,
+          items: { data: [{ price: { id: "price_annual_test" } }] },
+          metadata: { userId: "profile_annual_1" },
+        },
+      },
+    } as never);
+
+    expect(mockRuntimeUpsertBillingSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "profile_annual_1",
+        stripeSubscriptionId: "sub_annual_1",
+        stripePriceId: "price_annual_test",
+        status: "active",
+      }),
+    );
+    expect(synced).toMatchObject({ stripePriceId: "price_annual_test", status: "active" });
+
+    const entitlement = resolveEffectiveBillingEntitlement({
+      passes: [],
+      subscription: synced as BillingSubscription,
+    });
+    expect(entitlement.accessAllowed).toBe(true);
+    expect(entitlement.status).toBe("active");
+  });
+
+  test("createStripeCheckoutSession refuses a new annual checkout and never calls Stripe", async () => {
+    await expect(
+      createStripeCheckoutSession({ userId: "profile_pass_1", returnTo: "/dashboard", plan: "year" }),
+    ).rejects.toThrow("BILLING_PLAN_NOT_OFFERED");
+    await expect(
+      createStripeCheckoutSession({ userId: "profile_pass_1", returnTo: "/dashboard", billingInterval: "year" }),
+    ).rejects.toThrow("BILLING_PLAN_NOT_OFFERED");
+    expect(mockStripeCheckoutCreate).not.toHaveBeenCalled();
+  });
+
   test("DashboardShell displays the 90-day pass expiry date when a pass is active", () => {
     const expiresIso = "2027-03-09T12:00:00.000Z";
     const expectedLabel = formatPassExpiryDate(expiresIso);

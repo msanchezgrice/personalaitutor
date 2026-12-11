@@ -154,7 +154,11 @@ describe("billing routes", () => {
     expect(body.error.code).toBe("BILLING_CHECKOUT_IN_PROGRESS");
   });
 
-  test("checkout forwards annual billingInterval when selected", async () => {
+  test.each([
+    ["billingInterval year", { billingInterval: "year" }],
+    ["plan year", { plan: "year" }],
+    ["plan year with billingInterval year", { plan: "year", billingInterval: "year" }],
+  ])("checkout refuses a new annual checkout (%s): the annual plan is no longer offered", async (_label, payload) => {
     mockGetAuthSeed.mockResolvedValue({
       userId: "user_annual",
       name: "Annual User",
@@ -162,28 +166,48 @@ describe("billing routes", () => {
       avatarUrl: null,
       handleBase: "annual-user",
     });
+
+    const response = await checkoutPost(
+      new MockNextRequest("http://localhost/api/billing/checkout", {
+        method: "POST",
+        body: JSON.stringify({ returnTo: "/dashboard/proof", ...payload }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("BILLING_PLAN_NOT_OFFERED");
+    expect(body.error.message).toMatch(/annual plan is no longer offered/i);
+    expect(body.error.message).toContain("90-Day Career Switch");
+    expect(mockCreateStripeCheckoutSession).not.toHaveBeenCalled();
+    expect(mockRecordPersistedFunnelEvent).not.toHaveBeenCalled();
+  });
+
+  test("checkout still starts the default pass when plan career_switch_90d arrives with billingInterval year", async () => {
+    mockGetAuthSeed.mockResolvedValue({
+      userId: "user_pass",
+      name: "Pass User",
+      email: "pass@example.com",
+      avatarUrl: null,
+      handleBase: "pass-user",
+    });
     mockCreateStripeCheckoutSession.mockResolvedValue({
-      profile: { id: "profile_annual", acquisition: undefined },
-      session: { id: "cs_test_annual", url: "https://checkout.stripe.com/pay/cs_test_annual" },
+      profile: { id: "profile_pass", acquisition: undefined },
+      session: { id: "cs_test_pass", url: "https://checkout.stripe.com/pay/cs_test_pass" },
     });
 
     const response = await checkoutPost(
       new MockNextRequest("http://localhost/api/billing/checkout", {
         method: "POST",
-        body: JSON.stringify({ returnTo: "/dashboard/proof", billingInterval: "year" }),
+        body: JSON.stringify({ plan: "career_switch_90d", billingInterval: "year" }),
       }),
     );
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.ok).toBe(true);
-    expect(mockCreateStripeCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: "user_annual",
-        returnTo: "/dashboard/proof",
-        billingInterval: "year",
-      }),
-    );
+    expect(body.plan).toBe("career_switch_90d");
+    expect(mockCreateStripeCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({ plan: "career_switch_90d" }));
   });
 
   test("checkout forwards reminder resume metadata when a billing reminder link restarts checkout", async () => {

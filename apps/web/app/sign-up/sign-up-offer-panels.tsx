@@ -4,7 +4,9 @@
  * - `?from=model_lab` (ad landing pages, /train-your-own-model): explains the
  *   hands-on AI portfolio studio & 90-Day Career Switch pass.
  * - `?from=pricing` (home page pricing button): highlights the 90-Day Career
- *   Switch ($99 one-time) with the monthly option nearby.
+ *   Switch ($99 one-time) with the monthly option nearby. `&plan=month` leads
+ *   with the monthly plan; any other plan value (old `plan=year` links
+ *   included) shows the default offer.
  */
 
 export function signUpFromValue(from: string | string[] | undefined | null): string | null {
@@ -68,22 +70,13 @@ const PLAN_PIECES = [
 
 export function SignUpPricingPanel({ plan = null }: { plan?: string | null } = {}) {
   const isMonthly = plan === "month";
-  const isAnnual = plan === "year";
-  const chip = isMonthly
-    ? "Monthly · $49.99/mo · 7-day free trial"
-    : isAnnual
-      ? "Annual · $299/yr · 7-day free trial"
-      : "90-Day Career Switch · $99 one-time";
+  const chip = isMonthly ? "Monthly · $49.99/mo · 7-day free trial" : "90-Day Career Switch · $99 one-time";
   const lede = isMonthly
     ? "Free Career Map · Free for 7 days, then $49.99/mo (card required at checkout, cancel anytime). Prefer one-time? $99 for 90 days."
-    : isAnnual
-      ? "Free Career Map · Free for 7 days, then $299/yr (card required at checkout, cancel anytime). Prefer one-time? $99 for 90 days."
-      : "Free Career Map · $99 for 90 days when you're ready. No subscription, and your earned badges stay verifiable forever.";
+    : "Free Career Map · $99 for 90 days when you're ready. No subscription, and your earned badges stay verifiable forever.";
   const priceLine = isMonthly
     ? "Monthly: $49.99/mo with a 7-day trial · cancel anytime. Or switch to the 90-Day Career Switch ($99 one-time · no subscription) at checkout."
-    : isAnnual
-      ? "Annual: $299/yr with a 7-day trial · cancel anytime. Or switch to the 90-Day Career Switch ($99 one-time · no subscription) at checkout."
-      : PRICE_LINE;
+    : PRICE_LINE;
 
   return (
     <section className="min-w-0 max-w-xl space-y-4 sm:space-y-6" data-testid="sign-up-from-pricing">

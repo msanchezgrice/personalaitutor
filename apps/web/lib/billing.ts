@@ -21,6 +21,28 @@ export function resolveCheckoutPlan(input?: {
   return CAREER_SWITCH_90D_PLAN;
 }
 
+/**
+ * The $299/year plan is retired: no new annual checkout may be created. "year"
+ * stays in the types because existing annual subscribers keep their Stripe
+ * subscription (STRIPE_ANNUAL_PRICE_ID), webhooks, entitlement and portal access.
+ */
+export const RETIRED_CHECKOUT_PLANS: ReadonlySet<CheckoutPlan> = new Set<CheckoutPlan>(["year"]);
+export const BILLING_PLAN_NOT_OFFERED = "BILLING_PLAN_NOT_OFFERED" as const;
+export const BILLING_PLAN_NOT_OFFERED_MESSAGE =
+  "The annual plan is no longer offered. Choose the 90-Day Career Switch ($99 one-time for 90 days) or the monthly plan ($49.99/month with a 7-day trial).";
+
+export function isOfferedCheckoutPlan(plan: CheckoutPlan): boolean {
+  return !RETIRED_CHECKOUT_PLANS.has(plan);
+}
+
+/** The plans the billing gate can offer. */
+export type BillingGatePlan = typeof CAREER_SWITCH_90D_PLAN | "month";
+
+/** Reads `?plan=` for the billing gate: "month" picks the monthly plan; anything else (old `plan=year` links included) is the default offer. */
+export function resolveBillingGatePlanParam(value: string | null | undefined): BillingGatePlan {
+  return value === "month" ? "month" : CAREER_SWITCH_90D_PLAN;
+}
+
 const allowedStatuses = new Set<NormalizedBillingStatus>(["trialing", "active"]);
 const knownStatuses = new Set<NormalizedBillingStatus>([
   "none",

@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 const billingGateOverlayPath = path.resolve(process.cwd(), "apps/web/components/billing-gate-overlay.tsx");
 
 describe("billing gate overlay", () => {
-  test("renders the 90-Day Career Switch pass as default with monthly secondary and quiet annual link", () => {
+  test("renders the 90-Day Career Switch pass as default with monthly secondary and no annual option", () => {
     const source = readFileSync(billingGateOverlayPath, "utf8");
 
     expect(source).toContain("Your dashboard is ready. Start your 90-Day Career Switch to build live proof.");
@@ -18,7 +18,9 @@ describe("billing gate overlay", () => {
     expect(source).toContain("CAREER_MAP_OFFER_CTA");
     expect(source).not.toContain("90-Day Access");
     expect(source).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
-    expect(source).toContain("Prefer annual? $299/year with a 7-day trial");
+    expect(source).not.toContain("Prefer annual");
+    expect(source).not.toContain("$299");
+    expect(source).not.toMatch(/annual/i);
     expect(source).toContain("Your 90-Day Career Switch pass has ended.");
     expect(source).toContain("CAREER_MAP_OFFER_RENEW_CTA");
     expect(source).not.toContain("90-Day Pass —");
@@ -43,7 +45,8 @@ describe("billing gate overlay", () => {
     expect(source).toContain('data-billing-interval-picker="1"');
     expect(source).toContain('data-billing-plan="career_switch_90d"');
     expect(source).toContain('data-billing-interval="month"');
-    expect(source).toContain('data-billing-interval="year"');
+    expect(source).not.toContain('data-billing-interval="year"');
+    expect(source).not.toContain('"year"');
     expect(source).toContain('data-billing-gate-card="1"');
     expect(source).toContain('data-billing-gate-plan-title="1"');
     expect(source).toContain('data-billing-gate-price="1"');

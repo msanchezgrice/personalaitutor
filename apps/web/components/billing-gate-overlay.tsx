@@ -10,8 +10,9 @@ import { trackAdCheckoutStarted } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_RENEW_CTA } from "@/lib/career-map/constants";
 import { ManageBillingButton } from "@/components/manage-billing";
+import type { BillingGatePlan } from "@/lib/billing";
 
-type CheckoutPlanChoice = "career_switch_90d" | "month" | "year";
+type CheckoutPlanChoice = BillingGatePlan;
 
 type BillingGateOverlayProps = {
   returnTo?: string | null;
@@ -51,8 +52,8 @@ export function BillingGateOverlay({
 
   async function handleCheckoutStart(planOverride?: CheckoutPlanChoice) {
     const plan = planOverride ?? selectedPlan;
-    const billingInterval = plan === "year" ? "year" : "month";
-    const value = plan === "year" ? 299 : plan === "month" ? 49.99 : 99;
+    const billingInterval = "month";
+    const value = plan === "month" ? 49.99 : 99;
     try {
       setPending(true);
       setError(null);
@@ -132,11 +133,9 @@ export function BillingGateOverlay({
       ? isExpiredPass
         ? CAREER_MAP_OFFER_RENEW_CTA
         : CAREER_MAP_OFFER_CTA
-      : selectedPlan === "month"
-        ? isExpiredPass
-          ? "Go Monthly — $49.99/mo"
-          : "Start 7-Day Free Trial"
-        : "Start 7-Day Trial ($299/yr)";
+      : isExpiredPass
+        ? "Go Monthly — $49.99/mo"
+        : "Start 7-Day Free Trial";
 
   return (
     <div data-billing-gate="1" className="fixed inset-0 z-[80] overflow-y-auto px-4 py-4 sm:px-6 sm:py-8">
@@ -257,17 +256,6 @@ export function BillingGateOverlay({
             ? "$99 once for 90 days. No auto-renewal. Full refund on request within 7 days of purchase."
             : "Auto-renews at $49.99/month unless canceled before trial end."}
         </p>
-        <div className="mt-2">
-          <button
-            type="button"
-            data-billing-interval="year"
-            disabled={pending}
-            onClick={() => void handleCheckoutStart("year")}
-            className="text-xs font-medium text-slate-400 underline underline-offset-4 hover:text-white disabled:opacity-50"
-          >
-            Prefer annual? $299/year with a 7-day trial
-          </button>
-        </div>
         {billingPortalEnabled ? (
           <p data-billing-gate-manage="1" className="mt-3 text-sm text-slate-300">
             Have an existing subscription? Manage your card or plan: <ManageBillingButton variant="inline" source="billing_gate" />

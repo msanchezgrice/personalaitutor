@@ -14,6 +14,7 @@ import {
   type BillingSubscription,
 } from "@aitutor/shared";
 import {
+  BILLING_PLAN_NOT_OFFERED,
   CAREER_SWITCH_90D_PLAN,
   billingAccessAllowed,
   billingPassToSubscriptionRecord,
@@ -22,6 +23,7 @@ import {
   buildCheckoutUrls,
   buildStripeCheckoutSessionParams,
   isBillingPassRecord,
+  isOfferedCheckoutPlan,
   resolveCheckoutPlan,
   resolveEffectiveBillingEntitlement,
   sanitizeDashboardReturnTo,
@@ -324,6 +326,10 @@ export async function createStripeCheckoutSession(input: {
     plan: input.plan,
     billingInterval: input.billingInterval,
   });
+  // Retired plans ($299/year) cannot start a new checkout; existing subscribers are unaffected.
+  if (!isOfferedCheckoutPlan(plan)) {
+    throw new Error(BILLING_PLAN_NOT_OFFERED);
+  }
   const profile = await runtimeGetOrCreateProfile({
     userId: input.userId,
     name: input.name,

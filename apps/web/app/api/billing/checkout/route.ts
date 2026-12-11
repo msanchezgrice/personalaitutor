@@ -6,7 +6,12 @@ import { extractAttributionFromRequest } from "@/lib/attribution";
 import { getAuthSeed } from "@/lib/auth";
 import { recordPersistedFunnelEvent } from "@/lib/funnel-events-server";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
-import { resolveCheckoutPlan } from "@/lib/billing";
+import {
+  BILLING_PLAN_NOT_OFFERED,
+  BILLING_PLAN_NOT_OFFERED_MESSAGE,
+  isOfferedCheckoutPlan,
+  resolveCheckoutPlan,
+} from "@/lib/billing";
 import { jsonError, jsonOk } from "@/lib/runtime";
 import { createStripeCheckoutSession } from "@/lib/stripe-server";
 import { trafficTypeFromRequest, validMetaFbc } from "@/lib/traffic-type";
@@ -63,6 +68,13 @@ export async function POST(req: NextRequest) {
       plan: parsed.data?.plan,
       billingInterval: parsed.data?.billingInterval,
     });
+    // The annual plan is retired. "year" is still parsed so an old tab or
+    // link gets this clear answer instead of a generic payload error; no
+    // client in this app sends it any more. Existing annual subscribers are
+    // untouched (webhooks, entitlement and the billing portal).
+    if (!isOfferedCheckoutPlan(plan)) {
+      return jsonError(BILLING_PLAN_NOT_OFFERED, BILLING_PLAN_NOT_OFFERED_MESSAGE, 400);
+    }
     const requestAttribution = extractAttributionFromRequest(req) ?? undefined;
     const trafficType = trafficTypeFromRequest(req);
     const { profile, session } = await createStripeCheckoutSession({
@@ -159,6 +171,9 @@ export async function POST(req: NextRequest) {
           recoveryAction: "Open the billing portal to manage or change your subscription",
         },
       );
+    }
+    if (reason === BILLING_PLAN_NOT_OFFERED) {
+      return jsonError(BILLING_PLAN_NOT_OFFERED, BILLING_PLAN_NOT_OFFERED_MESSAGE, 400);
     }
     if (reason === "BILLING_CHECKOUT_IN_PROGRESS") {
       return jsonError(

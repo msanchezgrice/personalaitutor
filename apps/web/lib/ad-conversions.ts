@@ -438,7 +438,7 @@ export function trackAdCheckoutStarted(input: {
   const eventId = input.sessionId?.trim()
     ? `checkout_started_${input.sessionId.trim()}`
     : createAnalyticsEventId("checkout_started");
-  const fallbackValue = plan === "month" ? 49.99 : plan === "year" ? 299 : DEFAULT_CHECKOUT_VALUE;
+  const fallbackValue = plan === "month" ? 49.99 : DEFAULT_CHECKOUT_VALUE;
   const value = typeof input.value === "number" && Number.isFinite(input.value) ? input.value : fallbackValue;
   const currency = input.currency?.trim() || "USD";
 

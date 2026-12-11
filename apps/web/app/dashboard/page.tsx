@@ -14,7 +14,12 @@ import { WeeklyFocusCard } from "@/components/weekly-focus-card";
 import { YourRouteCard } from "@/components/dashboard/route-card";
 import { loadLearnerCareerMap, loadYourRouteCard } from "@/components/dashboard/route-data";
 import { buildDashboardRuntimeBootstrap, getDashboardBillingGateState, getDashboardServerState } from "@/app/dashboard/_lib";
-import { billingGateBackAction, buildOnboardingReportReturnUrl, sanitizeDashboardReturnTo } from "@/lib/billing";
+import {
+  billingGateBackAction,
+  buildOnboardingReportReturnUrl,
+  resolveBillingGatePlanParam,
+  sanitizeDashboardReturnTo,
+} from "@/lib/billing";
 import { getDailyActionWithStreak } from "@/lib/daily-action";
 import { getWeeklyFocusCard } from "@/lib/plan-progress";
 import { getReadinessScoreCard } from "@/lib/readiness-score";
@@ -112,9 +117,8 @@ export default async function DashboardPage({
   const returnTo = sanitizeDashboardReturnTo(readQueryParam(params.return_to));
   const returnToReport = buildOnboardingReportReturnUrl(onboardingSessionId);
   const autoStartBillingCheckout = readQueryParam(params.billing_resume) === "1";
-  const requestedPlanParam = readQueryParam(params.plan);
-  const defaultBillingPlan =
-    requestedPlanParam === "month" || requestedPlanParam === "year" ? requestedPlanParam : "career_switch_90d";
+  // Old `?plan=year` links fall back to the default offer: the annual plan is retired.
+  const defaultBillingPlan = resolveBillingGatePlanParam(readQueryParam(params.plan));
   const resumeEmailDeliveryId = readQueryParam(params.email_delivery_id) || null;
   const resumeEmailCampaignKey = readQueryParam(params.email_campaign_key) || null;
   const stateOptions = {
