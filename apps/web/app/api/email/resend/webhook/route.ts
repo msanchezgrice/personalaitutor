@@ -10,6 +10,7 @@ import {
   type EmailCampaignKey,
 } from "@aitutor/shared";
 import { NextRequest } from "next/server";
+import { recordCareerMapRecoveryOptOut } from "@/lib/career-map/recovery";
 
 export const runtime = "nodejs";
 
@@ -354,6 +355,16 @@ export async function POST(req: NextRequest) {
 
     const delivery = await findDeliveryByProviderMessageId(providerMessageId);
     if (!delivery) {
+      // Career Map follow-ups are not lifecycle deliveries: record their opt-outs in email_unsubscribes.
+      const bounce = objectRecord(data?.bounce);
+      const optOut = await recordCareerMapRecoveryOptOut({
+        providerMessageId,
+        eventType,
+        bounceType: typeof bounce?.type === "string" ? bounce.type : null,
+      });
+      if (optOut === "recorded") {
+        return jsonOk({ received: true, careerMapRecoveryOptOut: eventType });
+      }
       return jsonOk({ received: true, ignored: true, reason: "DELIVERY_NOT_FOUND" });
     }
 

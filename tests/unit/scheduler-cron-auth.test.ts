@@ -69,6 +69,25 @@ vi.mock("../../apps/web/lib/winback", async (importOriginal) => {
   };
 });
 
+vi.mock("../../apps/web/lib/career-map/recovery", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../apps/web/lib/career-map/recovery")>();
+  return {
+    ...actual,
+    runCareerMapRecoverySweep: vi.fn(async () => ({
+      ok: true,
+      evaluatedAt: "2026-12-11T15:00:00.000Z",
+      candidates: 1,
+      sent: 1,
+      touch1Sent: 1,
+      touch2Sent: 0,
+      skippedReasons: {},
+      failed: [],
+      deliveries: [{ careerMapId: "map-1", touch: 1, messageId: "msg-1" }],
+    })),
+  };
+});
+
+import { GET as careerMapRecoveryGet, POST as careerMapRecoveryPost } from "../../apps/web/app/api/scheduler/career-map-recovery/route";
 import { GET as newsRefreshGet } from "../../apps/web/app/api/scheduler/news-refresh/route";
 import { GET as dailyUpdateGet } from "../../apps/web/app/api/scheduler/daily-update/route";
 import { GET as weeklyReportGet, POST as weeklyReportPost } from "../../apps/web/app/api/scheduler/weekly-report/route";
@@ -89,6 +108,8 @@ const GET_HANDLERS: Array<[string, Handler, string]> = [
   ["/api/scheduler/daily-update", dailyUpdateGet as unknown as Handler, "daily-update"],
   ["/api/scheduler/weekly-report", weeklyReportGet as unknown as Handler, "weekly-report"],
   ["/api/scheduler/winback", winbackGet as unknown as Handler, "winback"],
+  ["/api/scheduler/career-map-recovery", careerMapRecoveryGet as unknown as Handler, "career-map-recovery"],
+  ["/api/scheduler/career-map-recovery", careerMapRecoveryPost as unknown as Handler, "career-map-recovery POST"],
 ];
 
 describe("scheduler cron GET auth (Vercel cron sends GET + Bearer CRON_SECRET)", () => {

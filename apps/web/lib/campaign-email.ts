@@ -30,6 +30,8 @@ export async function sendCampaignEmail(input: {
   text: string;
   /** e.g. List-Unsubscribe headers from prepareWebMarketingEmail. */
   headers?: Record<string, string>;
+  /** Resend Idempotency-Key: a retried request with the same key is not sent twice. */
+  idempotencyKey?: string;
 }): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
@@ -47,6 +49,7 @@ export async function sendCampaignEmail(input: {
       headers: {
         authorization: `Bearer ${apiKey}`,
         "content-type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: sender.from,

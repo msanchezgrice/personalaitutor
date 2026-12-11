@@ -20,6 +20,7 @@ export * from "./streaks";
 export * from "./weekly-report-email";
 export * from "./winback-email";
 export * from "./career-map";
+export * from "./career-map-recovery";
 export * from "./career-catalog";
 export * from "./resume-update";
 export * from "./proof-studio";
