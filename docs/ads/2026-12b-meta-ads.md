@@ -131,6 +131,7 @@ Read it by cost per lead per ad (Meta), plus per ad id on our side: `career_map_
 - Description: Free. No account needed.
 - CTA button: Learn more
 - Destination: `https://www.myaiskilltutor.com/` (`utm_content=career-map-a-corrected`)
+- The image's "Free, 10 to 30 seconds." is supported: 70 completed non-QA maps, Nov 26 to Dec 11 2026, median 15 s, 10th to 90th percentile 9 to 24 s, 93% in 30 s or less (completed maps only; measured 2026-12-11). The pages say "usually 10 to 30 seconds" (`CAREER_MAP_TYPICAL_TIME`).
 - Old data: 1 lead from 36 impressions and $1.27.
 - Check (2026-12-11): Go-to-Market Engineer has 182 US postings, last 30 days (snapshot checked 2026-12-10), above the 25 floor, and Growth Marketing Manager is one of its listed source backgrounds. Listed backgrounds are editorial (written when the catalog was built), not posting data; no posting sample has been checked for this route. The public route page moved to `/remapped/growth-marketing-manager-to-go-to-market-engineer` (the old URL redirects).
 

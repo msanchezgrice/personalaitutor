@@ -101,6 +101,21 @@ export const CAREER_MAP_TITLES: readonly CareerMapTitle[] = CAREER_ROLE_FAMILIES
 /** Ids valid for new maps (live, offerable role families). Old ids resolve through getCareerMapTitle only. */
 export const CAREER_MAP_TITLE_IDS: readonly string[] = CAREER_MAP_TITLES.map((entry) => entry.id);
 
+/**
+ * How long a Career Map takes, as copy states it: typical, not guaranteed.
+ * Rests on: 70 completed non-QA maps, Nov 26 to Dec 11 2026 (measured
+ * 2026-12-11 from the browser's `seconds` on career_map_completed): median
+ * 15 s, 10th to 90th percentile 9 to 24 s, 93% in 30 s or less, 97% in 60 s or
+ * less, longest 70 s. Completed maps only, so abandoned slow runs are not in it.
+ * Re-check after a model or prompt change, or monthly. Do not use it on error
+ * states or anywhere it reads as a promise for one run. llms.txt and agents.md
+ * carry the same words (tests/unit/map-page-wording.test.ts checks them).
+ */
+export const CAREER_MAP_TYPICAL_TIME = "usually 10 to 30 seconds";
+
+/** CAREER_MAP_TYPICAL_TIME as a sentence of its own: "Usually 10 to 30 seconds." */
+export const CAREER_MAP_TYPICAL_TIME_SENTENCE = `${CAREER_MAP_TYPICAL_TIME.charAt(0).toUpperCase()}${CAREER_MAP_TYPICAL_TIME.slice(1)}.`;
+
 /** How many roles the Career Map chooses from. The one number copy should show. */
 export const CAREER_MAP_ROLE_COUNT = CAREER_MAP_TITLE_IDS.length;
 /** How many fields (AI, Engineering, Healthcare...) those roles are grouped into. */

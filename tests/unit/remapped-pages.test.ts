@@ -94,7 +94,7 @@ describe("Remapped pages", () => {
     expect(body).toContain("Writes evaluation cases");
     expect(body).toContain("Build a small public eval for one AI task");
     expect(body).toContain("What stays hard");
-    expect(body).toContain("Get this done for your own résumé. Free, no account.");
+    expect(body).toContain("Get this done for your own résumé. Free, usually 10 to 30 seconds.");
     expect(html).toContain('href="/map"');
     // /remapped is no longer a header item; the kicker and the footer name it plainly.
     expect(html).not.toContain('aria-current="page"');

@@ -49,8 +49,7 @@ describe("landing page copy", () => {
     expect(body).toContain("Remap my résumé — free");
     expect(body).toContain("Upload résumé (PDF or Word)");
     expect(body).toContain("See a sample Career Map →");
-    expect(body).toContain("PDF or Word. No account needed to see your map.");
-    expect(body).not.toContain("10 to 30 seconds");
+    expect(body).toContain("PDF or Word. No account needed to see your map. Usually 10 to 30 seconds.");
     // The /roles feature line's family count is filled in when the page renders.
     expect(body).toContain(`${landingCatalogFacts().families} job families with the titles they are posted under`);
     expect(body).not.toContain("{families}");

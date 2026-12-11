@@ -45,7 +45,7 @@ describe("discovery files", () => {
     expect(llms).toContain(`${LANDING_PRICING.paid.title} (${LANDING_PRICING.paid.price} one-time for 90 days)`);
     expect(llms).toContain("/careers-after");
     expect(llms).toContain("/tools/job-title-translator");
-    expect(llms).not.toContain("10 to 30 seconds");
+    expect(llms).toContain("Generation time: usually 10 to 30 seconds.");
     // Retired descriptions.
     expect(llms).not.toContain("fixed catalog of AI-era roles");
     expect(llms).not.toMatch(/one new job title, two alternates/);

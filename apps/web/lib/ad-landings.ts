@@ -17,7 +17,7 @@
  * timelines are promised.
  */
 
-import { HEADLINE_MIN_POSTINGS, POSTED_AS_MIN_POSTINGS, formatIsoDate, getTitleCount } from "@aitutor/shared";
+import { CAREER_MAP_TYPICAL_TIME_SENTENCE, HEADLINE_MIN_POSTINGS, POSTED_AS_MIN_POSTINGS, formatIsoDate, getTitleCount } from "@aitutor/shared";
 
 /**
  * Which page body an ad gets. "model_lab" (default) is the 2026-12-08 Model
@@ -103,8 +103,7 @@ const CAREER_MAP_BULLETS = [
   "Searches you can open in one click",
 ] as const;
 
-const CAREER_MAP_SUBHEAD =
-  "Paste your résumé. You get 4 job titles employers post for what you actually did, with dated US posting counts and ready-made LinkedIn, Indeed and Google searches.";
+const CAREER_MAP_SUBHEAD = `Paste your résumé. You get 4 job titles employers post for what you actually did, with dated US posting counts and ready-made LinkedIn, Indeed and Google searches. ${CAREER_MAP_TYPICAL_TIME_SENTENCE}`;
 
 const BOTH_FORMATS = ["feed", "story"] as const;
 
@@ -200,7 +199,7 @@ const CAREER_MAP_2026_12_LANDINGS: readonly AdLanding[] = [
     chip: "Real job title · real count",
     h1: "Operations Manager: about {count} US postings in the last 30 days.",
     lede: "",
-    subhead: "Checked {date}. Paste your résumé to see whether it fits your work, and which three titles sit next to it.",
+    subhead: `Checked {date}. Paste your résumé to see whether it fits your work, and which three titles sit next to it. ${CAREER_MAP_TYPICAL_TIME_SENTENCE}`,
     bullets: CAREER_MAP_BULLETS,
     proof: { kind: "count", title: "Operations Manager", rolePath: "/roles/operations-manager" },
     ctaLabel: "Check my résumé, free",

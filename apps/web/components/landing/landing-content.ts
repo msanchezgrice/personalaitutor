@@ -1,3 +1,5 @@
+import { CAREER_MAP_TYPICAL_TIME_SENTENCE } from "@aitutor/shared";
+
 /**
  * Copy for the landing page (`/`), from the approved design
  * `thoughts/shared/design/2026-11-25-remap/Main.dc.html`.
@@ -21,7 +23,7 @@ export const LANDING_HERO = {
   submitLabel: "Remap my résumé — free",
   uploadLabel: "Upload résumé (PDF or Word)",
   sampleLabel: "See a sample Career Map →",
-  note: "PDF or Word. No account needed to see your map.",
+  note: `PDF or Word. No account needed to see your map. ${CAREER_MAP_TYPICAL_TIME_SENTENCE}`,
   trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
   mapCaption: "Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager, a posted title that lists marketing managers as a background.",
 } as const;

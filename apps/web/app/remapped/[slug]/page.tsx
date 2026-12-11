@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCareerMapLine } from "@aitutor/shared";
+import { CAREER_MAP_TYPICAL_TIME, getCareerMapLine } from "@aitutor/shared";
 import { RouteMap } from "@/components/remap/route-map";
 import { withIndefiniteArticle } from "@/lib/indefinite-article";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
@@ -272,7 +272,7 @@ export default async function RemappedRoutePage({ params }: RouteParams) {
 
         <section className="rm-container rm-section" aria-label="Map your own career">
           <RemappedMapCta
-            title="Get this done for your own résumé. Free, no account."
+            title={`Get this done for your own résumé. Free, ${CAREER_MAP_TYPICAL_TIME}.`}
             body="This route is drawn from the everyday work of the job. Yours will differ. Paste your résumé and we map what you actually did to the title it fits, with the line behind every skill."
             testId="cta-map-career-route"
           />

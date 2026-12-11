@@ -9,7 +9,7 @@ vi.stubGlobal("React", React);
 vi.mock("@/lib/auth", () => ({ getAuthSeed: vi.fn(async () => null) }));
 vi.mock("../../apps/web/node_modules/next/navigation.js", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
-import { applyTitleCountOverlay, careerCatalogTotals, clearTitleCountOverlay, CAREER_ROLE_FAMILIES, isOfferable, postedTitles } from "@aitutor/shared";
+import { applyTitleCountOverlay, careerCatalogTotals, CAREER_MAP_TYPICAL_TIME, clearTitleCountOverlay, CAREER_ROLE_FAMILIES, isOfferable, postedTitles } from "@aitutor/shared";
 
 const root = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -75,19 +75,38 @@ describe("/map names its results and its numbers correctly", () => {
     expect(read("apps/web/components/career-map/input-helpers.ts")).not.toMatch(/Mapping \$\{CAREER_MAP_ROLE_COUNT\} posted job titles/);
   });
 
-  test("no unmeasured generation time on the pages that state one", () => {
-    // One live measurement (20 s, 2026-12-10) is not enough for "10 to 30 seconds" or "under a minute".
+  test("map timing: one shared, typical-not-guaranteed phrase; no other time wording on the pages that state one", () => {
+    expect(CAREER_MAP_TYPICAL_TIME).toBe("usually 10 to 30 seconds");
+    // Page sources may not spell out a time themselves; they use the constant.
+    const timeWords = /\b\d+\s*(?:to|-|–)?\s*\d*\s*(?:seconds?|secs?|minutes?|mins?)\b|under a minute|about a minute|in a minute|\bin seconds\b/i;
     for (const file of [
       "apps/web/components/landing/landing-content.ts",
       "apps/web/lib/ad-landings.ts",
       "apps/web/components/ad-landing/ad-landing-template.tsx",
-      "apps/web/components/career-map/career-map-result.tsx",
-      "apps/web/components/career-map/input-helpers.ts",
       "apps/web/app/remapped/[slug]/page.tsx",
-      "apps/web/public/llms.txt",
-      "apps/web/public/agents.md",
     ]) {
-      expect(read(file), file).not.toMatch(/10 to 30 seconds|under a minute|about a minute/i);
+      const source = read(file);
+      expect(source, file).not.toMatch(timeWords);
+      expect(source, file).toContain("CAREER_MAP_TYPICAL_TIME");
     }
+    // Static files cannot import: they must carry the constant's exact phrase and nothing looser.
+    for (const file of ["apps/web/public/llms.txt", "apps/web/public/agents.md"]) {
+      const content = read(file);
+      expect(content, file).toContain(CAREER_MAP_TYPICAL_TIME);
+      expect(content.split(CAREER_MAP_TYPICAL_TIME).join(""), file).not.toMatch(/\b\d+\s*(?:to|-|–)\s*\d+\s*seconds?\b|under a minute|about a minute/i);
+    }
+    // Error states describe one specific run: no typical-time promise there.
+    for (const file of ["apps/web/components/career-map/career-map-result.tsx", "apps/web/components/career-map/input-helpers.ts"]) {
+      expect(read(file), file).not.toMatch(/10 to 30 seconds|CAREER_MAP_TYPICAL_TIME|under a minute/);
+    }
+  });
+
+  test("the pages render the timing phrase", async () => {
+    const { AD_LANDINGS } = await import("@/lib/ad-landings");
+    const mapLandings = AD_LANDINGS.filter((landing) => ["map-route-store-ops", "map-route-csr-csm", "count-ops-manager"].includes(landing.id));
+    expect(mapLandings).toHaveLength(3);
+    for (const landing of mapLandings) expect(landing.subhead, landing.id).toContain("Usually 10 to 30 seconds.");
+    const { LANDING_HERO } = await import("@/components/landing/landing-content");
+    expect(JSON.stringify(LANDING_HERO)).toContain("Usually 10 to 30 seconds.");
   });
 });
