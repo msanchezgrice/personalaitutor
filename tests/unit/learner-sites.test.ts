@@ -131,10 +131,14 @@ describe("paths on a learner subdomain", () => {
       "/api/og/profile/jordan-lee",
       "/api/analytics/funnel",
       "/api/analytics/conversion",
-      "/robots.txt",
     ]) {
       expect(resolveLearnerSitePath("jordan-lee", pathname), pathname).toEqual({ action: "pass" });
     }
+  });
+
+  test("robots.txt and sitemap.xml are the host's own (app/u/[handle]/robots.txt and sitemap.xml)", () => {
+    expect(resolveLearnerSitePath("jordan-lee", "/robots.txt")).toEqual({ action: "rewrite", pathname: "/u/jordan-lee/robots.txt" });
+    expect(resolveLearnerSitePath("jordan-lee", "/sitemap.xml")).toEqual({ action: "rewrite", pathname: "/u/jordan-lee/sitemap.xml" });
   });
 });
 

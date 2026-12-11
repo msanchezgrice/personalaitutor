@@ -19,3 +19,19 @@ export function learnerSiteCanonical(
   if (isSyntheticOrQaHandle(handle) || isReservedProfileHandle(handle) || !isLearnerSiteHandle(handle)) return null;
   return learnerSiteUrl(handle, domain, input.path);
 }
+
+/**
+ * Whether a learner's public pages belong in the main site's sitemap.xml:
+ * only when they are public and indexable there and their canonical stays on
+ * the main site (/u/{handle}). Pages whose canonical is the learner's own
+ * address are listed in that host's own sitemap (lib/learner-site-sitemap.ts),
+ * never in www's. Same rule the pages use for their canonical, so the two
+ * cannot drift.
+ */
+export function mainSiteSitemapListsLearner(
+  input: { handle: string; published: boolean },
+  domain: string = getLearnerSitesDomain(),
+): boolean {
+  if (!input.published || isSyntheticOrQaHandle(input.handle)) return false;
+  return learnerSiteCanonical({ handle: input.handle, isPublic: true }, domain) === null;
+}

@@ -95,8 +95,8 @@ export function parseLearnerSiteHost(
 /**
  * Paths a learner subdomain passes through untouched: what the public proof
  * page itself calls from the browser (the voice model "try it" box, funnel
- * analytics), its share images, and robots.txt. Every other /api route stays
- * on the main site.
+ * analytics) and its share images. Every other /api route stays on the main
+ * site.
  */
 const PASS_THROUGH_PREFIXES = [
   "/api/voice-models/public/",
@@ -105,7 +105,10 @@ const PASS_THROUGH_PREFIXES = [
   "/api/analytics/conversion",
   "/_next/",
 ] as const;
-const PASS_THROUGH_EXACT = new Set(["/robots.txt", "/favicon.ico"]);
+const PASS_THROUGH_EXACT = new Set(["/favicon.ico"]);
+
+/** The host's own robots.txt and sitemap.xml (app/u/[handle]/robots.txt and sitemap.xml route handlers). */
+const SITE_FILES = new Set(["/robots.txt", "/sitemap.xml"]);
 
 /** Sub-pages of a proof site, as served under `/u/{handle}`. */
 const SITE_SUBPATH_PREFIXES = ["/projects/", "/log/"] as const;
@@ -124,6 +127,7 @@ export type LearnerSiteRoute =
 export function resolveLearnerSitePath(handle: string, rawPathname: string): LearnerSiteRoute {
   const pathname = rawPathname || "/";
   if (pathname === "/") return { action: "rewrite", pathname: `/u/${handle}` };
+  if (SITE_FILES.has(pathname)) return { action: "rewrite", pathname: `/u/${handle}${pathname}` };
 
   if (PASS_THROUGH_EXACT.has(pathname) || PASS_THROUGH_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return { action: "pass" };

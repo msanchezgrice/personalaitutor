@@ -10,6 +10,7 @@ vi.mock("@/lib/runtime", () => ({
     { handle: "jane-smith", name: "Jane Smith" },
     { handle: "audit-user", name: "Audit User" },
     { handle: "prod-audit-1772511546163", name: "Production Audit User" },
+    { handle: "jane--smith", name: "Jane Smith" },
   ],
   runtimeFindUserByHandle: async (handle: string) => ({
     id: `id_${handle}`,
@@ -68,8 +69,12 @@ describe("handle hygiene & sitemap QA filtering", () => {
     expect(urls).not.toContain("/u/e2e-flow-user/projects/id_e2e-flow-user-project");
     expect(urls).not.toContain("/u/test-user-0001");
     expect(urls).not.toContain("/u/quiz-user");
-    expect(urls).toContain("/u/jane-smith");
-    expect(urls).toContain("/u/jane-smith/projects/id_jane-smith-project");
+    // A published learner with their own address is canonical there, so not listed on www.
+    expect(urls).not.toContain("/u/jane-smith");
+    expect(urls).not.toContain("/u/jane-smith/projects/id_jane-smith-project");
+    // A handle that cannot be a subdomain label keeps its /u/ canonical and stays listed.
+    expect(urls).toContain("/u/jane--smith");
+    expect(urls).toContain("/u/jane--smith/projects/id_jane--smith-project");
     expect(urls).not.toContain("/u/audit-user");
     expect(urls).not.toContain("/u/prod-audit-1772511546163");
     // The older fictional example is noindexed and stays out of the sitemap.

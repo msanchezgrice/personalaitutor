@@ -1,4 +1,4 @@
-import { EXAMPLE_PROFILE_HANDLES } from "@/components/proof/example-profile";
+import { DEMO_PROOF_SITE_HANDLE, EXAMPLE_PROFILE_HANDLES } from "@/components/proof/example-profile";
 import type { MetadataRoute } from "next";
 import {
   runtimeFindUserByHandle,
@@ -7,9 +7,11 @@ import {
 } from "@/lib/runtime";
 import { getLearnArticles } from "@/lib/learn-content";
 import { isSyntheticOrQaHandle } from "@/lib/handle-hygiene";
+import { mainSiteSitemapListsLearner } from "@/lib/learner-site-canonical";
 import { listRemappedRoutes } from "@/lib/remapped/routes";
 import { liveFamilies, qualifyingCareersAfterOrigins } from "@/lib/career-catalog/pages";
 import { getSiteUrl } from "@/lib/site";
+import { VIGNETTES } from "@/lib/vignettes/catalog";
 
 const appBaseUrl = getSiteUrl();
 
@@ -47,6 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/terms`,
     // Worked examples of finished proof pages (fictional people, labelled as examples).
     ...EXAMPLE_PROFILE_HANDLES.map((handle) => `${appBaseUrl}/u/${handle}`),
+    // The live proof demo (fictional, indexable, canonical on this site).
+    `${appBaseUrl}/u/${DEMO_PROOF_SITE_HANDLE}`,
   ]);
 
   for (const route of remappedRoutes) {
@@ -62,6 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     urls.add(`${appBaseUrl}/careers-after/${origin.slug}`);
   }
 
+  // Free interactive workplace vignettes: public, indexable, canonical on this site.
+  urls.add(`${appBaseUrl}/vignettes`);
+  for (const vignette of VIGNETTES) {
+    urls.add(`${appBaseUrl}/vignettes/${vignette.slug}`);
+  }
+
   for (const article of learnArticles) {
     urls.add(`${appBaseUrl}/learn/${article.slug}`);
   }
@@ -71,12 +81,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const talentRows = await runtimeListTalent({ realOnly: true });
     const handles = [...new Set(talentRows.map((row) => row.handle).filter((handle) => Boolean(handle) && !isSyntheticOrQaHandle(handle)))].slice(0, 200);
+    // A learner's pages are listed here only while their canonical stays on this
+    // site. Published learners with their own address ({handle}.myaiskilltutor.app)
+    // are canonical there and listed in that host's sitemap.xml instead
+    // (app/u/[handle]/sitemap.xml/route.ts); Google skips a URL whose canonical
+    // points elsewhere.
     await Promise.all(
       handles.map(async (handle) => {
-        urls.add(`${appBaseUrl}/u/${handle}`);
-
         const publishedProfile = await runtimeFindUserByHandle(handle);
-        if (!publishedProfile || !publishedProfile.published) return;
+        if (!publishedProfile || !mainSiteSitemapListsLearner({ handle, published: publishedProfile.published })) return;
+        urls.add(`${appBaseUrl}/u/${handle}`);
         const projects = await runtimeListProjectsByUser(publishedProfile.id);
         for (const project of projects) {
           urls.add(`${appBaseUrl}/u/${handle}/projects/${project.slug}`);
