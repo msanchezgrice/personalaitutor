@@ -63,7 +63,7 @@ describe("route map labels on phones", () => {
     }
   });
 
-  test("the 'You were here' label sits above the stop, clear of the green route", () => {
+  test("the 'You were here' label sits above the stop, clear of the blue route", () => {
     const html = renderToStaticMarkup(
       createElement(RouteMap, {
         fromTitle: "Accounts Payable Supervisor",
@@ -96,20 +96,20 @@ describe("route map previous title", () => {
     const html = renderToStaticMarkup(
       createElement(RouteMap, { fromTitle: "QA Tester", fromField: "Game Studio", toTitle: "AI Trainer", toLineId: "operations" }),
     );
-    expect(html).toContain('aria-label="Route map. From QA Tester on the grey Game Studio line, a green route crosses to AI Trainer on the green ');
+    expect(html).toContain('aria-label="Route map. From QA Tester on the grey Game Studio line, a blue route crosses to AI Trainer on the blue ');
     expect((html.match(/>QA Tester</g) ?? []).length).toBe(2); // wide and phone drawings
     expect(html).not.toContain("Earlier experience");
   });
 });
 
 describe("route map without a field", () => {
-  test("existing callers' output is byte-for-byte what it was before fromField became optional", () => {
-    // sha256 of renderToStaticMarkup, recorded from route-map.tsx at 101f676 (before the no-field option).
+  test("existing callers render the approved blue wide and tall routes", () => {
+    // sha256 of renderToStaticMarkup, recorded after moving to the cobalt palette and DM Sans.
     const cases: Array<[Parameters<typeof RouteMap>[0], number, string]> = [
-      [{ fromTitle: "QA Tester", fromField: "Game Studio", toTitle: "AI Trainer", toLineId: "operations", alternates: ["AI Data Annotator", "Model Evaluation Analyst"], animate: true }, 4853, "998df67500c2e13720c222095a53b609328d76dcc0517315c21bf18dec99bf2a"],
-      [{ fromTitle: "Senior Marketing Manager", fromField: "Construction Supply Distribution", toTitle: LONG_TITLE, toLineId: "growth", alternates: ["Marketing Manager"] }, 4715, "335d799d2a8784417a3389df3a57402d2cb7e8343e135e2af0c9c62aace03ad6"],
-      [{ fromTitle: "Nurse", fromField: "Hospital", neighbors: ["Charge Nurse"], toTitle: "Clinical Informatics Specialist", toLineId: "operations", personLabel: "Maya", className: "x" }, 4532, "8c11f34e23b86d2f68d552ac1372dfd4dc63832661f85ebe3f52a015b68cfe29"],
-      [{ fromTitle: "Teacher", fromField: "", toTitle: "Instructional Designer", toLineId: "growth" }, 3759, "437c4a127f26203e66d67b20e27ee70bc9782ad2175e673fcc58513e9ad149a6"],
+      [{ fromTitle: "QA Tester", fromField: "Game Studio", toTitle: "AI Trainer", toLineId: "operations", alternates: ["AI Data Annotator", "Model Evaluation Analyst"], animate: true }, 4855, "5b9eea19270f97c0e9d92cfdea4ddc59dbd018b4bba3ffe17aebc8a262595bc1"],
+      [{ fromTitle: "Senior Marketing Manager", fromField: "Construction Supply Distribution", toTitle: LONG_TITLE, toLineId: "growth", alternates: ["Marketing Manager"] }, 4717, "503119c0ec1684805fce43c58998a5dc7476dc78a3d55035501526a182a969ce"],
+      [{ fromTitle: "Nurse", fromField: "Hospital", neighbors: ["Charge Nurse"], toTitle: "Clinical Informatics Specialist", toLineId: "operations", personLabel: "Maya", className: "x" }, 4534, "e66e1395d343d2f1c4d36073bb4ec5d3b0f2c9cdd4ac91b0e7760bf5c83c4ca1"],
+      [{ fromTitle: "Teacher", fromField: "", toTitle: "Instructional Designer", toLineId: "growth" }, 3761, "656fe04a9155b446161065724e584d0df0988a4e96d6729c1ebe21572f51dda8"],
     ];
     for (const [props, length, hash] of cases) {
       const html = renderToStaticMarkup(createElement(RouteMap, props));
@@ -125,8 +125,8 @@ describe("route map without a field", () => {
     const withField = renderToStaticMarkup(
       createElement(RouteMap, { fromTitle: "Earlier experience", fromField: "Game Studio", toTitle: "AI Trainer", toLineId: "operations", alternates: ["Model Evaluation Analyst"] }),
     );
-    const line = /on the green ([^"]+?) line\./.exec(withField)![1];
-    const description = `Route map. From Earlier experience, a green route crosses to AI Trainer on the green ${line} line. Model Evaluation Analyst is further along the same line.`;
+    const line = /on the blue ([^"]+?) line\./.exec(withField)![1];
+    const description = `Route map. From Earlier experience, a blue route crosses to AI Trainer on the blue ${line} line. Model Evaluation Analyst is further along the same line.`;
     expect((html.match(new RegExp(`aria-label="${description.replace(/\./g, "\\.")}"`, "g")) ?? []).length).toBe(2);
     expect(html).not.toContain("on the grey");
     expect(html).not.toContain(" · ");

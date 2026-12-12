@@ -323,7 +323,7 @@ function getRiskBand(score: number): RiskBand {
 
 /** Same bands as the tokenized report page — one score, one framing. */
 function readinessBand(score: number) {
-  if (score >= 70) return { label: "AI-Ready", color: "#10b981" };
+  if (score >= 70) return { label: "AI-Ready", color: "#2245e8" };
   if (score >= 45) return { label: "Building", color: "#f59e0b" };
   return { label: "At Risk", color: "#ef4444" };
 }
@@ -1306,11 +1306,11 @@ export function OnboardingIntake() {
           <div className="text-center mb-8">
             <a href="/" className="inline-flex items-center gap-3 mb-5">
               <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
-              <span className="font-[Outfit] font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
+              <span className="font-display font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
             </a>
           </div>
           <div className="bg-white p-8 md:p-10 rounded-2xl border border-slate-200 shadow-sm">
-            <h2 className="text-3xl font-[Outfit] font-semibold text-[#0f172a]">Sign in to set up your tutor</h2>
+            <h2 className="text-3xl font-display font-semibold text-[#0f172a]">Sign in to set up your tutor</h2>
             <p className="mt-3 text-slate-600">
               Use {recommendedAuthSource} to open your workspace. Already took the free assessment? Your score and
               report will be waiting inside — no re-entering your answers.
@@ -1371,13 +1371,13 @@ export function OnboardingIntake() {
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-3 mb-5">
             <img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" className="h-11 w-11 object-contain" />
-            <span className="font-[Outfit] font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
+            <span className="font-display font-bold text-4xl tracking-tight text-[#0f172a]">My AI Skill Tutor</span>
           </a>
         </div>
 
         <div className="bg-white p-8 md:p-10 rounded-2xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-3xl font-[Outfit] font-semibold text-[#0f172a]">
+            <h2 className="text-3xl font-display font-semibold text-[#0f172a]">
               {step === 1 && (collapsed ? "Confirm Your Details" : "Basic Information")}
               {step === 2 && "Goals & Setup"}
               {step === 3 && "Resume & Review"}
@@ -1659,7 +1659,7 @@ export function OnboardingIntake() {
           {step === 4 ? (
             <div className="py-12 text-center">
               <div className="mx-auto mb-6 h-20 w-20 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin" />
-              <h3 className="text-3xl font-[Outfit] font-semibold text-[#0f172a] mb-5">
+              <h3 className="text-3xl font-display font-semibold text-[#0f172a] mb-5">
                 {collapsed ? "Finishing your setup" : "Building your readiness report"}
               </h3>
               <div className="max-w-xl mx-auto rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-lg text-[#0f172a]">
@@ -1701,7 +1701,7 @@ export function OnboardingIntake() {
                     >
                       {readinessScoreBand.label} · AI-Readiness Score
                     </span>
-                    <h3 className="text-2xl font-[Outfit] font-semibold text-[#0f172a] leading-snug mb-2">
+                    <h3 className="text-2xl font-display font-semibold text-[#0f172a] leading-snug mb-2">
                       {readiness.headline}
                     </h3>
                     <p className="text-sm text-slate-600 mb-4">
@@ -1728,7 +1728,7 @@ export function OnboardingIntake() {
 
               {recommendedPathDetails.length ? (
                 <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <h4 className="text-xl font-[Outfit] text-[#0f172a] mb-2">Recommended Skills, Modules, and Tools</h4>
+                  <h4 className="text-xl font-display text-[#0f172a] mb-2">Recommended Skills, Modules, and Tools</h4>
                   <p className="text-sm text-slate-600 mb-4">
                     Start with the first track below. It is the fastest path based on your answers.
                   </p>

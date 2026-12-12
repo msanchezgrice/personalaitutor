@@ -18,7 +18,7 @@ export function ReadinessScoreCard({ card }: { card: ReadinessScoreCardData }) {
         className="glass-panel p-6 rounded-2xl mb-8 border border-emerald-500/30 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
       >
         <div className="min-w-0">
-          <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+          <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
             <i className="fa-solid fa-gauge-high text-emerald-400"></i> Get your AI-readiness score
           </h2>
           <p className="mt-2 text-sm text-gray-400 max-w-2xl">
@@ -58,18 +58,17 @@ export function ReadinessScoreCard({ card }: { card: ReadinessScoreCardData }) {
       data-dashboard-home-section="readiness"
       className="glass-panel p-6 rounded-2xl mb-8 border border-emerald-500/30 overflow-hidden relative"
     >
-      <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-500/10 to-transparent pointer-events-none"></div>
       <div className="relative z-10 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-5 min-w-0">
           <div className="shrink-0 w-20 h-20 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 flex flex-col items-center justify-center">
-            <span data-readiness-score="1" className="text-3xl font-[Outfit] font-semibold text-white leading-none">
+            <span data-readiness-score="1" className="text-3xl font-display font-semibold text-white leading-none">
               {card.score}
             </span>
             <span className="text-[10px] uppercase tracking-widest text-emerald-300/80 mt-1">/ 100</span>
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+              <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
                 <i className="fa-solid fa-gauge-high text-emerald-400"></i> AI-Readiness Score
               </h2>
               <span

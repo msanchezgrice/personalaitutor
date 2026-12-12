@@ -18,12 +18,12 @@
   padding: 8px 12px;
   border-bottom: 1.5px solid var(--rm-hairline, #dcdfd6);
   font-size: 0.78rem;
-  color: var(--rm-muted, #5d6b63);
+  color: var(--rm-muted, #59647c);
 }
 .chromeTitle {
   min-width: 0;
   font-weight: 600;
-  color: var(--rm-ink, #14201a);
+  color: var(--rm-ink, #13172b);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

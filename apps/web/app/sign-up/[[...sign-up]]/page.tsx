@@ -56,7 +56,7 @@ export default async function SignUpPage({
     ) : null;
 
   return (
-    <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] px-4 py-6 sm:px-6 sm:py-10">
+    <main className="min-h-screen bg-[#f3f6ff] text-[#0f172a] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto w-full max-w-6xl">
         <a href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-emerald-700" data-testid="sign-up-home-link">
           <img src="/assets/branding/logo-mark.svg" alt="" width={28} height={28} className="h-7 w-7" />
@@ -70,7 +70,7 @@ export default async function SignUpPage({
             AI-readiness score
           </span>
           <div className="space-y-3 sm:space-y-4">
-            <h1 className="font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
+            <h1 className="font-display text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
               <span className="sm:hidden">Your score is saved. Now raise it.</span>
               <span className="hidden sm:inline">Your score is saved. Create your account to start raising it.</span>
             </h1>
@@ -116,7 +116,7 @@ export default async function SignUpPage({
             </span>
           </div>
           <div className="space-y-3 sm:space-y-4">
-            <h1 className="font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
+            <h1 className="font-display text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
               Your experience isn&apos;t obsolete. Let&apos;s map it.
             </h1>
             <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
@@ -152,7 +152,7 @@ export default async function SignUpPage({
             appearance={{
               baseTheme: clerkSimple,
               variables: {
-                colorPrimary: "#10b981",
+                colorPrimary: "#2245e8",
                 colorBackground: "#f8fafc",
                 colorInputBackground: "#ffffff",
                 colorText: "#0f172a",

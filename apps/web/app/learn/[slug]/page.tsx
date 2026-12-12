@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import { Breadcrumbs } from "@/components/remap/breadcrumbs";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -247,8 +248,8 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
           </div>
 
           {article.takeaways.length ? (
-            <aside className={`rm-card ${styles.sideCard}`} aria-labelledby="guide-takeaways-title">
-              <p className="rm-kicker">What you will take away</p>
+            <aside className={`rm-card ${styles.sideCard} ${styles.summary}`} aria-labelledby="guide-takeaways-title">
+              <StudioPrint kind={article.category === "Role Guide" ? "route" : article.category === "Skill Guide" ? "lab" : article.category === "AI Portfolio" ? "site" : "course"} />
               <h2 id="guide-takeaways-title" className="rm-h4">In this guide</h2>
               <ul className={styles.takeaways}>
                 {article.takeaways.map((takeaway) => (

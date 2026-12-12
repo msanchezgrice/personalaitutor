@@ -1,3 +1,4 @@
+import { emailButton, tutorEmail } from "./email-layout";
 import {
   CAREER_MAP_FIT_LABELS,
   describeCareerMapRole,
@@ -165,22 +166,22 @@ export type CareerMapRecoveryEmail = {
 
 type Block = { kind: "p"; text: string } | { kind: "cta"; label: string; url: string } | { kind: "link"; label: string; url: string };
 
-function render(blocks: Block[], unsubscribeUrl: string) {
+function render(blocks: Block[], unsubscribeUrl: string, title: string) {
   const htmlBlocks = blocks
     .map((block) => {
       if (block.kind === "p") return `<p style="margin:0 0 14px;line-height:1.6;color:#334155;">${escapeHtml(block.text)}</p>`;
       if (block.kind === "cta") {
-        return `<p style="margin:4px 0 18px;"><a href="${escapeHtml(block.url)}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">${escapeHtml(block.label)}</a></p>`;
+        return emailButton(block.label, block.url);
       }
-      return `<p style="margin:0 0 14px;line-height:1.6;color:#334155;"><a href="${escapeHtml(block.url)}" style="color:#047857;">${escapeHtml(block.label)}</a></p>`;
+      return `<p style="margin:0 0 14px;line-height:1.6;color:#334155;"><a href="${escapeHtml(block.url)}" style="color:#2245e8;">${escapeHtml(block.label)}</a></p>`;
     })
     .join("");
-  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-<div style="margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;">${BRAND}</div>
-${htmlBlocks}
-<p style="margin:20px 0 0;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.6;color:#64748b;">You get this because you left this address on your Career Map at ${BRAND}. Don't want these emails? <a href="${escapeHtml(unsubscribeUrl)}" style="color:#047857;">Unsubscribe</a>: ${escapeHtml(unsubscribeUrl)}</p>
-</div></div>`;
+  const html = tutorEmail({
+    category: "Career Map",
+    title,
+    preview: "Open your matches and review how your experience translates into a new role.",
+    contentHtml: `${htmlBlocks}<p style="margin:20px 0 0;padding-top:12px;border-top:1px solid #e2e8f0;font-size:13px;word-break:break-word;overflow-wrap:anywhere;line-height:1.6;color:#515c75;">You get this because you left this address on your Career Map at ${BRAND}. Don't want these emails? <a href="${escapeHtml(unsubscribeUrl)}" style="color:#2245e8;">Unsubscribe</a>: ${escapeHtml(unsubscribeUrl)}</p>`,
+  });
   const text = [
     ...blocks.map((block) => (block.kind === "p" ? block.text : `${block.label}: ${block.url}`)),
     "--",
@@ -239,7 +240,7 @@ export function buildCareerMapRecoveryEmail(input: {
       { kind: "p", text: "A Career Map is a starting point, not a hiring prediction." },
     ];
     const subject = primaryTitle ? `Your Career Map is saved: ${primaryTitle}` : "Your Career Map is saved";
-    return { touch, campaignKey, subject, primaryTitle, ...render(blocks, input.unsubscribeUrl) };
+    return { touch, campaignKey, subject, primaryTitle, ...render(blocks, input.unsubscribeUrl, subject) };
   }
 
   const pricingUrl = buildPricingUrl({ baseUrl: input.baseUrl, campaignKey });
@@ -260,6 +261,6 @@ export function buildCareerMapRecoveryEmail(input: {
     campaignKey,
     subject: "One more note about your Career Map",
     primaryTitle,
-    ...render(blocks, input.unsubscribeUrl),
+    ...render(blocks, input.unsubscribeUrl, "Take a closer look at your matches."),
   };
 }

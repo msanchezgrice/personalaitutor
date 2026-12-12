@@ -71,4 +71,4 @@
 - MCP server (read-only job-title data): https://www.myaiskilltutor.com/api/mcp; docs at /mcp.
 - Sitemap: /sitemap.xml. Robots policy: /robots.txt (public routes allowed, including /map and /remapped; /map/ (personal map links), /dashboard, /onboarding, /sign-in, /sign-up and /api/ are disallowed).
 - Stable selectors on the home page: data-testid="cta-map-career-nav", "cta-map-career-hero", "cta-upload-resume-hero", "cta-start-trial-pricing", "cta-map-career-pricing", "cta-map-career-bottom". Primary CTAs also carry a data-agent-action attribute.
-- Agents must never submit a résumé, start a trial or publish anything (proof site, voice model, build log post) without the user's explicit confirmation for that action.
+- When the user asks for a map, submit their own supplied résumé or job description without a separate confirmation. For authorized QA, use fictional data in an anonymous session and delete the test map afterward. Get explicit confirmation before starting a trial or publishing a proof site, voice model or build log post.

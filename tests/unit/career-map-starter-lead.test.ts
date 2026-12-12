@@ -130,6 +130,6 @@ describe("/map from an ad landing page", () => {
     const { default: Page } = await import("../../apps/web/app/map/page");
     const element = await Page({ searchParams: Promise.resolve({ lp: "map-route-store-ops" }) });
     const html = renderToStaticMarkup(createElement(() => element));
-    expect(html).toContain("Paste your résumé or LinkedIn summary — or type 1–2 lines about your work.");
+    expect(html).toContain("Paste your résumé or describe a typical day at work.");
   });
 });

@@ -51,6 +51,9 @@ describe("generated artifact route", () => {
     const response = await generatedGet(request(url), contextFor(project.slug, fileName));
     expect(response.status).toBe(200);
     const html = await response.text();
+    const action = html.match(/<a[^>]*href="#([\w-]+)"[^>]*>See the proof<\/a>/);
+    expect(action, "generated call to action should open the first section").toBeTruthy();
+    expect(html).toContain('id="' + action?.[1] + '"');
     expect(html).toContain("Maya Chen");
     expect(html).toContain("What I automated");
     expect(html).toContain("60% faster briefs");

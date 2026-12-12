@@ -1,5 +1,6 @@
 import React, { type CSSProperties, type ReactNode } from "react";
 import { SiteCopyButton } from "@/components/proof/site-copy-button";
+import { ExamplePortrait } from "@/components/proof/example-portrait";
 import { SitePicture } from "@/components/proof/site-picture";
 import { ProofThemeRoot } from "@/components/proof/proof-theme-root";
 import { BRAND_NAME } from "@/lib/site";
@@ -49,6 +50,8 @@ export type ProofSiteBuiltItem = {
   flow?: boolean;
   /** Small line under the description, e.g. "Checked Dec 2". */
   meta?: string;
+  /** A worked excerpt for a labelled fictional example. */
+  sample?: { title: string; lines: { label: string; text: string }[] };
 };
 
 export type ProofPageFact = { label: string; value: string };
@@ -194,7 +197,7 @@ function BuiltMeta({ item }: { item: ProofSiteBuiltItem }) {
   return null;
 }
 
-function BuiltSection({ items }: { items: ProofSiteBuiltItem[] }) {
+function BuiltSection({ items, fictional }: { items: ProofSiteBuiltItem[]; fictional: boolean }) {
   return (
     <Section id="proof-site-built" title="Things I built" testId="proof-site-built">
       <ul className={styles.rows}>
@@ -204,6 +207,16 @@ function BuiltSection({ items }: { items: ProofSiteBuiltItem[] }) {
               <h3 className={styles.rowTitle}>{item.title}</h3>
               {item.description ? <p className={styles.rowDesc}>{item.description}</p> : null}
               <BuiltMeta item={item} />
+              {fictional && item.sample ? (
+                <details className={styles.sample} data-testid="sample-work">
+                  <summary>{item.sample.title}</summary>
+                  <dl>
+                    {item.sample.lines.map(({ label, text }) => (
+                      <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
+                    ))}
+                  </dl>
+                </details>
+              ) : null}
             </div>
             {item.href ? (
               <a className={`${styles.buttonSecondary} ${styles.rowAction}`} href={item.href} aria-label={`Open ${item.title}`}>
@@ -296,8 +309,8 @@ export function ProofBuildLog({ entries, displayName, headingId = "build-log" }:
 
 export function checkingStatement(firstName: string, variant: ProofSitePageVariant): string {
   return variant === "example"
-    ? `On a real page, skills and projects are checked by ${BRAND_NAME} against work the person submitted, not self-reported.`
-    : `Skills and projects on this page are checked by ${BRAND_NAME} against work ${firstName} submitted, not self-reported.`;
+    ? `On a real portfolio, open a badge to see which skill was checked and what the learner submitted.`
+    : `A “Checked in a tutor session” label means ${firstName} demonstrated that skill in a session with ${BRAND_NAME}.`;
 }
 
 export function ProofSitePage({
@@ -315,7 +328,6 @@ export function ProofSitePage({
   website,
   themeSwitcher = false,
   hideTopbar = false,
-  fontClassName,
   previewEditHref = "/dashboard/proof/site",
   mapCtaTestId = "cta-map-career-proof-footer",
 }: {
@@ -330,8 +342,6 @@ export function ProofSitePage({
   themeSwitcher?: boolean;
   /** Builder preview only: skip the private-preview notice. */
   hideTopbar?: boolean;
-  /** next/font variable classes (public route only). */
-  fontClassName?: string;
   /** Where the private-preview notice sends the owner. */
   previewEditHref?: string;
   /** Analytics test id on the footer "Map your own career" link. */
@@ -360,6 +370,8 @@ export function ProofSitePage({
   const workingOnNext = (data.workingOnNext ?? []).map((entry) => entry.trim()).filter(Boolean);
   const links = data.links ?? [];
 
+  const fictional = variant === "example";
+  const hasWork = data.built.length > 0;
   const content = (
     <>
       {variant === "preview" && !hideTopbar ? (
@@ -374,22 +386,12 @@ export function ProofSitePage({
 
       <main>
         <header className={styles.hero} aria-labelledby="proof-site-name">
-          <div className={styles.wrap}>
+          <div className={`${styles.wrap} ${styles.introduction}`}>
+            <div className={styles.about}>
             {variant === "example" ? (
               <p className={styles.exampleLabel} data-testid="example-profile-label">
                 Example profile. {data.name} is a fictional person.
               </p>
-            ) : null}
-            {coverImage ? (
-              <SitePicture
-                className={styles.cover}
-                src={coverImage.url}
-                alt={coverImage.alt}
-                width={SITE_IMAGE_WIDTH}
-                height={SITE_IMAGE_HEIGHT}
-                priority
-                testId="proof-site-cover-image"
-              />
             ) : null}
             <div className={styles.identity}>
               <div className={styles.avatar} aria-hidden="true">
@@ -413,10 +415,13 @@ export function ProofSitePage({
             ) : null}
             {lede ? <p className={styles.lede}>{lede}</p> : null}
             {data.bio.trim() ? <p className={styles.bio}>{data.bio}</p> : null}
-            {data.contactEmail || data.linkedinUrl || links.length ? (
+            {hasWork || data.contactEmail || data.linkedinUrl || links.length ? (
               <div className={styles.actions}>
+                {hasWork ? (
+                  <a href="#proof-site-built" className={styles.button}>See my work <span aria-hidden="true">↓</span></a>
+                ) : null}
                 {data.contactEmail ? (
-                  <a href="#contact" className={styles.button} data-testid="proof-site-contact">
+                  <a href="#contact" className={hasWork ? styles.buttonSecondary : styles.button} data-testid="proof-site-contact">
                     Contact {firstName}
                   </a>
                 ) : null}
@@ -431,6 +436,22 @@ export function ProofSitePage({
                   </a>
                 ))}
               </div>
+            ) : null}
+            </div>
+            {coverImage ? (
+              <SitePicture
+                className={styles.cover}
+                src={coverImage.url}
+                alt={coverImage.alt}
+                width={SITE_IMAGE_WIDTH}
+                height={SITE_IMAGE_HEIGHT}
+                priority
+                testId="proof-site-cover-image"
+              />
+            ) : fictional ? (
+              data.handle === "demo" ? (
+                <img className={styles.demoPortrait} src="/assets/studio/ops-480.webp" srcSet="/assets/studio/ops-480.webp 480w, /assets/studio/ops-800.webp 800w" sizes="(max-width: 720px) 58vw, 350px" width="480" height="480" alt="" />
+              ) : <ExamplePortrait handle={data.handle} />
             ) : null}
           </div>
         </header>
@@ -448,7 +469,7 @@ export function ProofSitePage({
           </div>
         ) : null}
 
-        {data.built.length ? <BuiltSection items={data.built} /> : null}
+        {data.built.length ? <BuiltSection items={data.built} fictional={fictional} /> : null}
         {caseStudies.length ? <CaseStudies studies={caseStudies} /> : null}
         {skills.length ? <SkillsSection skills={skills} /> : null}
 
@@ -488,9 +509,9 @@ export function ProofSitePage({
               <SiteCopyButton value={data.contactEmail} label="Copy address" testId="proof-site-copy-email" className={styles.buttonSecondary} />
             </div>
           ) : null}
-          <p className={styles.statement} data-testid="proof-site-checking">
-            {checkingStatement(firstName, variant)}
-          </p>
+          {fictional || skills.some((skill) => skill.status === "checked") ? (
+            <p className={styles.statement} data-testid="proof-site-checking">{checkingStatement(firstName, variant)}</p>
+          ) : null}
           {footerNote.trim() ? <p className={styles.footerNote}>{footerNote}</p> : null}
           <p className={styles.credit}>
             <a href="/" data-testid="proof-site-credit">
@@ -505,7 +526,7 @@ export function ProofSitePage({
     </>
   );
 
-  const className = [`rm ${styles.page}`, fontClassName].filter(Boolean).join(" ");
+  const className = `rm ${styles.page}`;
   if (themeSwitcher) {
     return (
       <ProofThemeRoot initialStyle={look.style} accent={look.accent} className={className} variant={variant}>

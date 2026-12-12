@@ -226,8 +226,8 @@ export function validateSandboxHtml(html: unknown): SandboxValidation {
 
 const BASE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
-:root{--bg:#f7f6f2;--card:#ffffff;--fg:#14201a;--muted:#5d6b63;--line:#dcdfd6;--accent:#157347;--accent-fg:#ffffff;--soft:#e7f2ea;--danger:#b3261e;--warn:#9a6700;--ok:#157347;--radius:10px}
-[data-theme="dark"]{--bg:#0f1512;--card:#18211d;--fg:#eaf1ec;--muted:#9fb0a6;--line:#2b3a33;--accent:#4cc38a;--accent-fg:#06140d;--soft:#1d2c25;--danger:#ff8a80;--warn:#f2c14e;--ok:#4cc38a}
+:root{--bg:#f6f8ff;--card:#ffffff;--fg:#13172b;--muted:#4a5268;--line:#dce1ef;--accent:#2245e8;--accent-fg:#ffffff;--soft:#e8eeff;--danger:#b3261e;--warn:#9a6700;--ok:#2245e8;--radius:10px}
+[data-theme="dark"]{--bg:#151931;--card:#222943;--fg:#f1f4ff;--muted:#bdc7e4;--line:#414b71;--accent:#aabaFF;--accent-fg:#10142b;--soft:#2c3456;--danger:#ff8a80;--warn:#f2c14e;--ok:#aabaFF}
 [data-theme="forest"]{--bg:#e9efe6;--card:#f8fbf5;--fg:#12261a;--muted:#4c6355;--line:#c6d4c3;--accent:#1f5f3a;--accent-fg:#ffffff;--soft:#d8e6d4;--danger:#a4271e;--warn:#8a5a00;--ok:#1f5f3a}
 [data-theme="amber"]{--bg:#fbf5e8;--card:#fffdf7;--fg:#2a2112;--muted:#6f6249;--line:#e6dbc0;--accent:#a35a00;--accent-fg:#ffffff;--soft:#f6e8c8;--danger:#a4271e;--warn:#8a5a00;--ok:#2f6b2f}
 html{-webkit-text-size-adjust:100%}
@@ -667,8 +667,8 @@ export const SANDBOX_TEMPLATES: Record<SandboxTemplateId, SandboxTemplateMeta> =
     targetRoles: "Operations, finance, program and revenue roles",
     defaultTitle: "AI Workflow ROI Calculator",
     defaultSubtitle: "Change the numbers to see what automating this workflow is worth, and how fast it pays back.",
-    defaultTheme: "forest",
-    keywords: ["roi", "calculator", "savings", "cost", "value", "payback", "estimate", "business case", "budget", "forecast", "time saved", "hours"],
+    defaultTheme: "light",
+    keywords: ["roi", "calculator", "savings", "cost", "value", "payback", "estimate", "business case", "budget", "finance", "financial", "revenue", "accounting", "sales", "marketing", "forecast", "time saved", "hours"],
   },
   "ops-triage-dashboard": {
     id: "ops-triage-dashboard",
@@ -690,7 +690,7 @@ export const SANDBOX_TEMPLATES: Record<SandboxTemplateId, SandboxTemplateMeta> =
     defaultTitle: "Case Review Walkthrough",
     defaultSubtitle: "Review a real-world style case against my rubric and see the memo it produces.",
     defaultTheme: "amber",
-    keywords: ["audit", "review", "case", "compliance", "risk", "fraud", "investigation", "claims", "rubric", "checklist", "quality", "underwriting", "memo"],
+    keywords: ["audit", "review", "case", "compliance", "risk", "fraud", "investigation", "claims", "rubric", "checklist", "quality", "underwriting", "eligibility", "policy", "regulatory", "insurance", "memo"],
   },
 };
 
@@ -739,7 +739,7 @@ export function pickSandboxTemplateForPrompt(text: string): SandboxTemplateId {
   let best: SandboxTemplateId = "ops-triage-dashboard";
   let bestScore = 0;
   for (const meta of SANDBOX_TEMPLATE_LIST) {
-    const score = meta.keywords.reduce((sum, keyword) => sum + (haystack.includes(keyword) ? 1 : 0), 0);
+    const score = meta.keywords.reduce((sum, keyword) => sum + (new RegExp(`\\b${keyword}(?:s|ing|er)?\\b`).test(haystack) ? 1 : 0), 0);
     if (score > bestScore) {
       best = meta.id;
       bestScore = score;

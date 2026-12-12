@@ -12,6 +12,8 @@ import { selectDefaultProofToolTemplate } from "@/components/proof/proof-tool-te
 import { SandboxStudio } from "@/components/proof/sandbox-studio";
 import { WebsiteBuilder } from "@/components/proof/website-builder";
 import { getPublishedSandboxApp } from "@/lib/proof/sandbox-store";
+import { getPublicProfileProof } from "@/lib/public-profile-proof";
+import { loadModuleTitles } from "@/lib/proof/project-modules";
 import { getProofSite } from "@/lib/proof/site-store";
 import { isProofSiteLive } from "@/lib/proof/site-publication";
 import { defaultProofWebsiteConfig } from "@/lib/proof/website-config";
@@ -72,17 +74,21 @@ export default async function DashboardProofStudioPage() {
   const published = Boolean(user?.published);
   const projects: Project[] =
     state.summary?.projects ?? (user ? await runtimeListProjectsByUser(user.id).catch(() => []) : []);
-  const [verifiedBadges, siteLive] = await Promise.all([
+  const proofResult = user ? getPublicProfileProof(user, projects).catch(() => null) : Promise.resolve(null);
+  const [verifiedBadges, siteLive, proof, moduleTitles] = await Promise.all([
     user
-      ? listVerifiedBadgesForLearner({
+      ? proofResult.then((publicProof) => listVerifiedBadgesForLearner({
+          proof: publicProof ?? undefined,
           profile: user,
           projects,
-          targetRole: proofSite?.newTitle ?? null,
-        }).catch(() => [])
+          targetRole: savedWebsite?.targetTitle || proofSite?.newTitle || null,
+        })).catch(() => [])
       : Promise.resolve([]),
     user && proofSite
       ? isProofSiteLive({ site: proofSite, profilePublished: published }).catch(() => false)
       : Promise.resolve(false),
+    proofResult,
+    user ? loadModuleTitles(user, projects) : Promise.resolve(new Map<string, string>()),
   ]);
   const newTitle = mapResult.status === "ok" ? getCareerMapTitle(mapResult.value.map.primary.titleId)?.title ?? null : null;
   const resolvedRole = newTitle ?? resolveLearnerRoleLabel({ headline: user?.headline, careerPathId: user?.careerPathId });
@@ -100,7 +106,7 @@ export default async function DashboardProofStudioPage() {
   const publicDomainUrl = handle && isLearnerSiteHandle(handle) ? learnerSiteUrl(handle) : null;
   const websiteConfig = savedWebsite ?? defaultProofWebsiteConfig();
   const pageData = user
-    ? buildProofPageData({ profile: user, site: proofSite, projects, website: null, fallbackTitle: resolvedRole })
+    ? buildProofPageData({ profile: user, site: proofSite, projects, website: null, proof, moduleTitles, map: !proofSite && mapResult.status === "ok" ? mapResult.value.map : null })
     : null;
 
   const toolSection = savedToolConfig ? (
@@ -110,7 +116,7 @@ export default async function DashboardProofStudioPage() {
       scenarioNote={savedToolConfig.scenarioNote}
       customSampleCsv={savedToolConfig.customSampleCsv}
       ownerName={ownerName}
-      ownerRole={websiteConfig.targetTitle || pageData?.newTitle || resolvedRole}
+      ownerRole={websiteConfig.targetTitle || pageData?.newTitle || ""}
       contained={true}
     />
   ) : null;
@@ -179,7 +185,7 @@ export default async function DashboardProofStudioPage() {
             syncHash={true}
             testId="proof-studio-tabs"
             tabs={[
-              { id: "website", label: "Website Builder", caption: "3 themes · live preview", content: websiteTab },
+              { id: "website", label: "Website Builder", caption: "Six styles with live preview", content: websiteTab },
               {
                 id: "sandbox",
                 label: "Mini-App Sandbox",

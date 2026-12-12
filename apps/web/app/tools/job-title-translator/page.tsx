@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata, firstParam } from "@/components/roles/metadata";
@@ -140,13 +141,14 @@ export default async function JobTitleTranslatorPage({ searchParams }: Translato
 
   return (
     <div className="rm">
-      <RemapSiteHeader />
+      <RemapSiteHeader active="tools" />
       <main id="main" className="rm-page--read">
-        <header className="rm-container rm-catalog-hero">
+        <header className="rm-container rm-catalog-hero rm-catalog-hero--print">
           <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: "Job-title translator" }]} />
+          <StudioPrint kind="translate" />
           <h1 className="rm-h1">What is my job called now?</h1>
           <p className="rm-lede">
-            Type a job title. We look it up in the titles employers post and show what the same job is posted as, with counts. Nothing you type is stored.
+            Compare the names employers use for the same work. See how often each one appears in US postings.
           </p>
           <form className="rm-catalog-form" method="get" action={PATH} role="search" aria-label="Translate a job title">
             <div className="rm-catalog-field">

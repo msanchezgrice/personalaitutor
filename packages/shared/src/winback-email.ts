@@ -1,3 +1,4 @@
+import { emailButton, emailParagraph, tutorEmail } from "./email-layout";
 /**
  * Inactivity winback emails (rebuild Phase 3.5): 7/14/30-day nudges anchored
  * to the learner's assessment report ("your gap plan has N unfinished
@@ -70,22 +71,9 @@ export type WinbackEmail = {
   text: string;
 };
 
-function escapeHtml(input: string) {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function daysFor(key: WinbackKey): number {
-  return WINBACK_WINDOWS_DAYS[key].min;
-}
-
 export function buildWinbackEmail(context: WinbackEmailContext): WinbackEmail {
   const dashboardUrl = context.dashboardUrl ?? `${context.baseUrl.replace(/\/+$/, "")}/dashboard/`;
-  const days = daysFor(context.key);
+  const days = WINBACK_WINDOWS_DAYS[context.key].min;
   const gapCount = Math.max(0, Math.floor(context.unfinishedGapCount));
   const gapPhrase =
     gapCount > 0
@@ -117,17 +105,13 @@ export function buildWinbackEmail(context: WinbackEmailContext): WinbackEmail {
 
   const previewText = `${gapPhrase[0].toUpperCase()}${gapPhrase.slice(1)} — 15 minutes gets you moving again.`;
 
-  const html = [
-    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(previewText)}</div>`,
-    `<div style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a;">`,
-    `<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;">`,
-    `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${escapeHtml(context.learnerName)}, ${escapeHtml(gapPhrase)}.</h1>`,
-    `<p style="margin:0 0 12px;color:#475569;line-height:1.7;">${escapeHtml(scoreLine)}</p>`,
-    `<p style="margin:0 0 12px;color:#475569;line-height:1.7;">${escapeHtml(gapLine)}</p>`,
-    `<p style="margin:0 0 18px;color:#475569;line-height:1.7;">${escapeHtml(urgency)}</p>`,
-    `<a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700;">Pick up where you left off</a>`,
-    `</div></div>`,
-  ].join("");
+  const html = tutorEmail({
+    category: "Your learning plan",
+    title: `${context.learnerName}, ${gapPhrase}.`,
+    preview: previewText,
+    contentHtml: [scoreLine, gapLine, urgency].map(emailParagraph).join("") +
+      emailButton("Pick up where you left off", dashboardUrl),
+  });
 
   const text = [
     `${context.learnerName}, ${gapPhrase}.`,

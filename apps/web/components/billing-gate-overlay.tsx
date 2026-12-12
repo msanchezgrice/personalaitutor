@@ -140,7 +140,7 @@ export function BillingGateOverlay({
   return (
     <div data-billing-gate="1" className="fixed inset-0 z-[80] overflow-y-auto px-4 py-4 sm:px-6 sm:py-8">
       <div className="fixed inset-0 bg-[#040816]/80 backdrop-blur-md"></div>
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.15),transparent_35%)]"></div>
+      <div className="fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(34, 69, 232,0.15),transparent_35%)]"></div>
       <div
         data-billing-gate-card="1"
         className="relative z-10 mx-auto my-auto w-full max-w-3xl rounded-[2rem] border border-white/15 bg-[#0b1220]/95 p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)] sm:p-9"
@@ -148,7 +148,7 @@ export function BillingGateOverlay({
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/18 text-emerald-200 sm:mb-4 sm:h-13 sm:w-13">
           <i className="fa-solid fa-credit-card text-lg sm:text-xl"></i>
         </div>
-        <h2 data-billing-gate-heading="1" className="text-xl font-[Outfit] leading-tight text-white sm:text-3xl">
+        <h2 data-billing-gate-heading="1" className="text-xl font-display leading-tight text-white sm:text-3xl">
           {isExpiredPass
             ? "Your 90-Day Career Switch pass has ended."
             : "Your dashboard is ready. Start your 90-Day Career Switch to build live proof."}
@@ -184,7 +184,7 @@ export function BillingGateOverlay({
             onClick={() => setSelectedPlan("career_switch_90d")}
             className={`rounded-2xl border p-3.5 text-left transition sm:p-4 ${
               selectedPlan === "career_switch_90d"
-                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
+                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(34, 69, 232,0.4)]"
                 : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
             }`}
           >
@@ -196,7 +196,7 @@ export function BillingGateOverlay({
                 Most popular
               </span>
             </div>
-            <div data-billing-gate-price="1" className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+            <div data-billing-gate-price="1" className="mt-1 font-display text-2xl font-semibold text-white">
               $99<span className="text-sm font-normal text-slate-300"> one-time</span>
             </div>
             <div className="mt-1 text-xs text-slate-300">90 days · no subscription · 7-day money-back guarantee</div>
@@ -211,7 +211,7 @@ export function BillingGateOverlay({
             onClick={() => setSelectedPlan("month")}
             className={`rounded-2xl border p-3.5 text-left transition sm:p-4 ${
               selectedPlan === "month"
-                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
+                ? "border-emerald-400 bg-emerald-500/15 text-white shadow-[0_0_0_1px_rgba(34, 69, 232,0.4)]"
                 : "border-white/15 bg-white/5 text-slate-200 hover:border-white/30"
             }`}
           >
@@ -223,7 +223,7 @@ export function BillingGateOverlay({
                 {isExpiredPass ? "Flexible" : "7-day trial"}
               </span>
             </div>
-            <div data-billing-gate-price="1" className="mt-1 font-[Outfit] text-2xl font-semibold text-white">
+            <div data-billing-gate-price="1" className="mt-1 font-display text-2xl font-semibold text-white">
               $49.99<span className="text-sm font-normal text-slate-300">/month</span>
             </div>
             <div className="mt-1 text-xs text-slate-300">

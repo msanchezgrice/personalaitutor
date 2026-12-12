@@ -56,7 +56,7 @@
 .prose code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
-  background: #eef2f0;
+  background: #f0f3fc;
   border: 1px solid var(--rm-hairline);
   border-radius: 6px;
   padding: 0.1em 0.35em;

@@ -13,7 +13,7 @@ import styles from "@/components/career-map/career-map.module.css";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = `Map your career: find your new job title for the AI era | ${BRAND_NAME}`;
+const TITLE = `Free Career Map | Find your next job title | ${BRAND_NAME}`;
 const DESCRIPTION =
   "Paste your résumé, upload it, or describe your last job. We match what you did to 4 job titles employers post, with quoted résumé lines and suggested LinkedIn and Indeed search strings. Free, no account needed.";
 
@@ -45,7 +45,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
     featureList: [
       "Résumé and experience matching to 4 job titles employers post",
       "Quoted résumé lines on every role card and suggested LinkedIn and Indeed search strings",
-      "Skill gaps, live interactive proof tool plan, and shareable career map link",
+      "Skill gaps, sample project plan, and shareable career map link",
     ],
   });
   const breadcrumbLd = buildBreadcrumbLd([
@@ -58,19 +58,19 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(appLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
       <RemapSiteHeader signedIn={signedIn} hidePrimaryAction />
-      <main>
+      <main className={styles.inputCanvas}>
         <section className={`rm-container ${styles.inputSection}`} aria-labelledby="career-map-input-title">
           <div className={styles.inputIntro}>
-            <p className="rm-kicker">Career map · free</p>
+            <p className="rm-kicker">Free Career Map</p>
             <h1 id="career-map-input-title" className={`rm-h1 ${styles.inputH1}`}>
               What did you do before?
             </h1>
             <p className={`rm-lede ${styles.inputLede}`}>
-              We match what you actually did to 4 job titles employers post, with quoted lines and job search strings.
+              Get 4 job titles employers post, the experience that makes each a match, and links to search for openings.
             </p>
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
-                Ready to build hands-on AI proof? The map picks the workflows worth building for your new title, and your result links straight to the fine-tuning studio. Already know what to build?{" "}
+                Your map includes a project idea for your new role. Already have one?{" "}
                 <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
                   {signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA}
                 </a>
@@ -81,7 +81,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
           <div className={styles.inputPanel}>
             <CareerMapInput from={from} startWithUpload={startWithUpload} lp={first(params.lp)} chip={first(params.chip)} placeholder={from === "lp" ? adLandingMapPlaceholder(getAdLandingById(first(params.lp))) : null} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
-              What we store and who sees it:{" "}
+              Learn how we handle your information in the{" "}
               <a href="/privacy#career-map" className={styles.privacyLink}>
                 Privacy Policy
               </a>
@@ -95,7 +95,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                 </span>
                 <span>
                   <span className={styles.stepTitle}>4 matched job titles</span>
-                  One strongest match and three alternates, chosen from {totals.families} job families ({totals.postedTitles} posted job titles) across {totals.fields} fields, each with LinkedIn and Indeed searches for the exact title.
+                  We compare your work with {totals.postedTitles} posted job titles in {totals.families} job families across {totals.fields} fields.
                 </span>
               </li>
               <li className={styles.step}>
@@ -103,8 +103,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   2
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>Every role card quotes what counted</span>
-                  Quoted lines from your résumé behind every matched role and translated skill.
+                  <span className={styles.stepTitle}>Why each role fits</span>
+                  See the lines that led to each match and search for that title on LinkedIn and Indeed.
                 </span>
               </li>
               <li className={styles.step}>
@@ -112,9 +112,9 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                   3
                 </span>
                 <span>
-                  <span className={styles.stepTitle}>Live proof &amp; checkable badge path</span>
-                  See the gaps to close first, try a{" "}
-                  <a href="/u/demo">live interactive proof tool</a>, or inspect a{" "}
+                  <span className={styles.stepTitle}>What to practice next</span>
+                  Choose a project to build a missing skill. Try a{" "}
+                  <a href="/u/demo">sample project</a> or see a{" "}
                   <a href="/verify/demo-ai-workflow-ops">verified skill badge</a>.
                 </span>
               </li>

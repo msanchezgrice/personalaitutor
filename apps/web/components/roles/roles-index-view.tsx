@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import React from "react";
 import { REUSE_STATEMENT, formatCheckedDate, rolesMethodText, type RoleIndexEntry, type RolesIndex } from "@/lib/career-catalog/pages";
 import { Crumbs, MapCta } from "./roles-parts";
@@ -49,49 +50,42 @@ function RoleRow({ entry, groupLabel, indexDate }: { entry: RoleIndexEntry; grou
   );
 }
 
-/** The body of /roles: method, downloads, then every live family grouped by field. */
+/** The body of /roles: search, downloads, then every live family grouped by field. */
 export function RolesIndexBody({ index, siteUrl }: { index: RolesIndex; siteUrl: string }) {
   const checked = formatCheckedDate(index.checkedAt);
   return (
     <main id="main">
-      <header className="rm-container rm-catalog-hero">
+      <header className="rm-container rm-catalog-hero rm-catalog-hero--print">
         <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: "Job titles" }]} />
-        <h1 className="rm-h1">Job titles employers post, with counts</h1>
+        <h1 className="rm-h1">Explore job titles</h1>
         <p className="rm-lede">
-          {index.familyCount.toLocaleString("en-US")} jobs and the {index.titleCount.toLocaleString("en-US")} titles they are posted under, grouped by field.
-          Each job shows the title we lead with, the other titles the same job is posted as, and how many US postings used each one.
+          Compare {index.familyCount.toLocaleString("en-US")} jobs and the {index.titleCount.toLocaleString("en-US")} titles employers use for them.
+          See how often each title appeared in US postings in the last 30 days.
         </p>
+        <StudioPrint kind="catalog" />
       </header>
-
-      <section className="rm-container" aria-labelledby="method-heading">
-        <div className="rm-card rm-stack">
-          <h2 id="method-heading" className="rm-h4">
-            How these numbers are counted
-          </h2>
-          <p className="rm-p" data-testid="roles-method">
-            {rolesMethodText(index.checkedAt)}
-          </p>
-          <div className="rm-catalog-links">
-            <a className="rm-btn rm-btn--secondary rm-btn--sm" href="/roles.csv" download data-testid="roles-download-csv">
-              Download CSV
-            </a>
-            <a className="rm-btn rm-btn--secondary rm-btn--sm" href="/roles.json" data-testid="roles-download-json">
-              JSON
-            </a>
-          </div>
-          <p className="rm-small" id="reuse">
-            Cite as: {`“Job titles employers post, with counts”, My AI Skill Tutor, checked ${checked}, ${siteUrl}/roles.`}{" "}
-            {REUSE_STATEMENT}
-          </p>
-        </div>
-      </section>
 
       <section className="rm-container rm-roles-tools" aria-label="Find a job">
         <RolesFilter listId={LIST_ID} total={index.familyCount} />
+        <div className="rm-roles-source">
+          <details>
+            <summary>How these numbers are counted</summary>
+            <p className="rm-p" data-testid="roles-method">{rolesMethodText(index.checkedAt)}</p>
+            <p className="rm-small" id="reuse">
+              Cite as {`“Job titles employers post, with counts”, My AI Skill Tutor, checked ${checked}, ${siteUrl}/roles.`}{" "}
+              {REUSE_STATEMENT}
+            </p>
+          </details>
+          <div className="rm-catalog-links">
+            <span className="rm-small">Hirebase · Checked {checked}</span>
+            <a href="/roles.csv" download data-testid="roles-download-csv">Download CSV</a>
+            <a href="/roles.json" data-testid="roles-download-json">JSON</a>
+          </div>
+        </div>
         <nav aria-label="Fields">
           <ul className="rm-catalog-fieldnav">
             {index.groups.map((group) => (
-              <li key={group.field}>
+              <li key={group.field} data-role-jump={group.field}>
                 <a href={`#field-${group.field}`}>
                   {group.label} <span className="rm-catalog-fieldnav__count">{group.families.length}</span>
                 </a>

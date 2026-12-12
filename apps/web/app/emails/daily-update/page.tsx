@@ -1,5 +1,5 @@
-import { GeminiStaticPage } from "@/components/gemini-static-page";
+import { redirect } from "next/navigation";
 
-export default function DailyUpdateEmailPreviewPage() {
-  return <GeminiStaticPage template="emails/daily-update/index.html" />;
+export default function LegacyEmailPreview() {
+  redirect("/emails/previews?template=weekly");
 }

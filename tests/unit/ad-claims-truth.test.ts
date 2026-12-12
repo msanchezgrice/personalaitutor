@@ -26,6 +26,7 @@ function creativeText(id: string) {
 describe("Model Lab ad images", () => {
   test.each(MODEL_LAB_IDS)("%s carries the live price, not the old trial or annual plan", (id) => {
     const html = creativeText(id);
+    expect(html.includes("data:image/jpeg;base64,")).toBe(true);
     expect(html).not.toMatch(/\$299/);
     expect(html).not.toMatch(/free trial/i);
     expect(html).not.toMatch(/Career Builder/);

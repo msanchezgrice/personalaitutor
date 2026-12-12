@@ -325,11 +325,11 @@ function safeFilename(name: string, ext: string) {
 
 function websiteContentToHtml(content: WebsiteContent, descriptor: ArtifactDescriptor) {
   const sections = content.sections
-    .map((section) => {
+    .map((section, index) => {
       const bullets = section.bullets?.length
         ? `<ul>${section.bullets.map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join("")}</ul>`
         : "";
-      return `<section><h2>${escapeHtml(section.heading)}</h2><p>${escapeHtml(section.body)}</p>${bullets}</section>`;
+      return `<section id="section-${index + 1}"><h2>${escapeHtml(section.heading)}</h2><p>${escapeHtml(section.body)}</p>${bullets}</section>`;
     })
     .join("");
 
@@ -340,14 +340,30 @@ function websiteContentToHtml(content: WebsiteContent, descriptor: ArtifactDescr
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
     `<title>${escapeHtml(content.title)}</title>`,
-    "<style>body{font-family:Inter,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:32px}main{max-width:860px;margin:0 auto}header{background:linear-gradient(135deg,#111827,#0b1220);border:1px solid #1f2937;border-radius:20px;padding:40px 32px;text-align:center}h1{margin:0 0 12px;font-size:34px;color:#f8fafc}.tagline{color:#94a3b8;font-size:18px;line-height:1.6;margin:0 auto;max-width:640px}.cta{display:inline-block;margin-top:24px;padding:12px 24px;border-radius:999px;background:#10b981;color:#052e22;font-weight:600;text-decoration:none}section{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:24px;margin-top:20px}h2{margin:0 0 10px;font-size:20px;color:#a7f3d0}p{line-height:1.7;margin:0}ul{margin:12px 0 0;padding-left:20px;line-height:1.7}footer{margin-top:28px;text-align:center;color:#64748b;font-size:13px}</style>",
+    `<style>
+      *{box-sizing:border-box}html{scroll-padding-top:24px}
+      body{font:17px/1.6 system-ui,sans-serif;margin:0;color:#13172b;background:#fff;overflow-wrap:anywhere}
+      main{max-width:1050px;margin:0 auto;padding:clamp(20px,6vw,76px)}
+      header{padding:clamp(24px,6vw,76px);background:#eff3ff;border-radius:24px;position:relative;overflow:hidden}
+      header:before{content:"";display:block;width:44px;height:12px;background:#2245e8;transform:skewX(-26deg);margin-bottom:30px}
+      h1,h2{letter-spacing:-.045em;line-height:1.07;text-wrap:balance;margin:0 0 16px}
+      h1{font-size:clamp(2.1rem,6vw,4.5rem);max-width:20ch}
+      .tagline{font-size:clamp(1rem,2vw,1.3rem);max-width:48ch}
+      .cta{display:inline-block;margin-top:28px;padding:12px 22px;border-radius:10px;background:#2245e8;color:white;font-weight:650;text-decoration:none}
+      .cta:hover{background:#1831a7}.cta:focus-visible{outline:3px solid #13172b;outline-offset:4px}
+      section{display:grid;grid-template-columns:1fr 1.65fr;gap:14px 42px;padding:42px 0;border-bottom:1px solid #dce1ef}
+      h2{font-size:clamp(1.45rem,3vw,2rem);margin:0;grid-row:span 2}p,ul{color:#4a5268;margin:0}ul{padding-left:20px}li::marker{color:#2245e8}
+      footer{margin:32px auto;font-size:14px;color:#59647c}
+      @media(max-width:680px){section{display:block;padding:26px 0}h2,p{margin-bottom:10px}}
+      @media print{.cta{display:none}header{padding:0}section{break-inside:avoid}}
+    </style>`,
     "</head>",
     "<body>",
     "<main>",
     "<header>",
     `<h1>${escapeHtml(content.title)}</h1>`,
     `<p class="tagline">${escapeHtml(content.tagline)}</p>`,
-    `<span class="cta">${escapeHtml(content.heroCta)}</span>`,
+    content.heroCta && sections ? `<a class="cta" href="#section-1">${escapeHtml(content.heroCta)}</a>` : "",
     "</header>",
     sections,
     `<footer>${escapeHtml(content.footerNote)} &middot; ${escapeHtml(descriptor.projectSlug)}</footer>`,

@@ -143,22 +143,22 @@ export default async function DashboardAdminSignupsPage({
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="glass rounded-2xl border border-emerald-500/20 p-5">
             <div className="text-xs uppercase tracking-[0.18em] text-emerald-400">Real signups</div>
-            <div className="mt-3 text-4xl font-[Outfit] text-white">{records.length}</div>
+            <div className="mt-3 text-4xl font-display text-white">{records.length}</div>
             <div className="mt-2 text-sm text-gray-400">{windowLabel(days)}</div>
           </div>
           <div className="glass rounded-2xl border border-sky-500/20 p-5">
             <div className="text-xs uppercase tracking-[0.18em] text-sky-400">Onboarding started</div>
-            <div className="mt-3 text-4xl font-[Outfit] text-white">{startedOnboarding}</div>
+            <div className="mt-3 text-4xl font-display text-white">{startedOnboarding}</div>
             <div className="mt-2 text-sm text-gray-400">{records.length ? Math.round((startedOnboarding / records.length) * 100) : 0}% of signups</div>
           </div>
           <div className="glass rounded-2xl border border-amber-500/20 p-5">
             <div className="text-xs uppercase tracking-[0.18em] text-amber-400">Assessment complete</div>
-            <div className="mt-3 text-4xl font-[Outfit] text-white">{completedAssessment}</div>
+            <div className="mt-3 text-4xl font-display text-white">{completedAssessment}</div>
             <div className="mt-2 text-sm text-gray-400">{records.length ? Math.round((completedAssessment / records.length) * 100) : 0}% of signups</div>
           </div>
           <div className="glass rounded-2xl border border-violet-500/20 p-5">
             <div className="text-xs uppercase tracking-[0.18em] text-violet-300">Sent a chat</div>
-            <div className="mt-3 text-4xl font-[Outfit] text-white">{chatted}</div>
+            <div className="mt-3 text-4xl font-display text-white">{chatted}</div>
             <div className="mt-2 text-sm text-gray-400">{welcomeSent} welcome email{welcomeSent === 1 ? "" : "s"} sent</div>
           </div>
         </section>
@@ -256,7 +256,7 @@ export default async function DashboardAdminSignupsPage({
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="text-2xl font-[Outfit] text-white">{record.profile.name || "Unnamed signup"}</h2>
+                        <h2 className="text-2xl font-display text-white">{record.profile.name || "Unnamed signup"}</h2>
                         <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           {attribution.source}
                         </span>
@@ -557,7 +557,7 @@ export default async function DashboardAdminSignupsPage({
             );
           }) : (
             <section className="glass rounded-2xl p-10 text-center text-gray-400">
-              <h2 className="mb-3 text-2xl font-[Outfit] text-white">No signups matched this view</h2>
+              <h2 className="mb-3 text-2xl font-display text-white">No signups matched this view</h2>
               <p className="mb-6">Try a wider date window or clear the search filter.</p>
               <Link href="/dashboard/admin/signups" className="btn btn-primary px-6 py-3">Reset view</Link>
             </section>

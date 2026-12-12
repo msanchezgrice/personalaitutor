@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import { Breadcrumbs } from "@/components/remap/breadcrumbs";
 import type { Metadata } from "next";
 import { CareerTools } from "@/components/career-tools";
@@ -33,11 +34,12 @@ export default function CareerRemappingToolsPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
       <LearningHeader active="learning" activeTab="career-proof" secondaryAction={{ href: "/learn", label: "All guides" }} />
       <main id="main" className={`rm-container ${styles.page}`}>
-        <div className={`${styles.heroMain} ${styles.block}`}>
+        <div className={`${styles.heroMain} ${styles.block} ${styles.workbook}`}>
           <Breadcrumbs items={[{ href: "/learn", label: "Guides" }, { label: "Career tools" }]} />
-          <h1 className={`rm-h1 ${styles.heroTitle}`}>Your next move starts with the work you already know.</h1>
+          <StudioPrint kind="log" />
+          <h1 className={`rm-h1 ${styles.heroTitle}`}>Plan your next career move.</h1>
           <p className="rm-lede">
-            Five practical exercises for a changing job market. Start with real tasks, investigate possible directions, and build evidence you can explain.
+            Five exercises to turn daily tasks into skills, job ideas and a project plan. Download your notes when you finish.
           </p>
         </div>
         <CareerTools />

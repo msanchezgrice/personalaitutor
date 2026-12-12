@@ -1,8 +1,7 @@
 /**
  * Dashboard copy sanitation (live E2E fix 2026-07-07, finding #3).
  *
- * The Home hero picks its copy from dailyUpdate summaries, event-log
- * messages, and project build-log entries. Some of those are bookkeeping
+ * The Home hero shows a project step or daily summary. Reject bookkeeping
  * lines ("AI Tutor reply generated for: hey", "memory.refresh") that must
  * never render as product copy — when every candidate is noise, callers fall
  * back to their default line.
@@ -35,4 +34,10 @@ export function sanitizeDashboardCopy(value: string | null | undefined): string 
   if (!normalized) return "";
   if (isDashboardCopyNoise(normalized)) return "";
   return normalized;
+}
+
+/** Ordered module steps are the same ones shown in the workbench. */
+export function nextProjectStep(steps: readonly { title: string; status: string }[]): string {
+  const next = steps.find((step) => step.status === "in_progress") ?? steps.find((step) => step.status === "not_started");
+  return sanitizeDashboardCopy(next?.title);
 }

@@ -211,7 +211,7 @@ describe("/map/[token] page", () => {
     for (const secret of [PREVIOUS_TITLE, PREVIOUS_FIELD, "Quillmoor", "Grommelt crate ledger upkeep", "Pellucid", "What you did, translated", "career-map-translations"]) {
       expect(visitorHtml).not.toContain(secret);
     }
-    expect(visitorHtml).toContain("Route map. From Earlier experience, a green route crosses to Product Marketing Manager on the green ");
+    expect(visitorHtml).toContain("Route map. From Earlier experience, a blue route crosses to Product Marketing Manager on the blue ");
 
     mockCookieMap.current = { mast_cm: TOKEN };
     const ownerHtml = await renderPage(TOKEN);
@@ -355,7 +355,7 @@ describe("og image element", () => {
     expect(html).not.toContain("Same title, updated work");
     expect(html).not.toContain("Your route");
     expect(careerMapOgElement({ ...EXAMPLE_CAREER_MAP, primary: { ...EXAMPLE_CAREER_MAP.primary, titleId: "nope" } })).toBeNull();
-    expect(renderToStaticMarkup(genericCareerMapOgElement())).toContain("Find your new job title");
+    expect(renderToStaticMarkup(genericCareerMapOgElement())).toContain("Find your next job title");
   });
 
   test("the element tree never carries the previous title or field", async () => {

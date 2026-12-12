@@ -57,7 +57,7 @@ export function AuthWidgetFallback({ mode }: AuthWidgetFallbackProps) {
 
   return (
     <section className="mt-4 w-full max-w-xl rounded-2xl border border-amber-300/80 bg-amber-50 p-5 text-left text-[#7c2d12]">
-      <h2 className="font-[Outfit] text-lg font-semibold mb-2">Auth widget did not load</h2>
+      <h2 className="font-display text-lg font-semibold mb-2">Auth widget did not load</h2>
       <p className="text-sm leading-relaxed">
         Clerk did not render the {actionLabel} form in this environment. This usually indicates local origin configuration or key mismatch.
       </p>

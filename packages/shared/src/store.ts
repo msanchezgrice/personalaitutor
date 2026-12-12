@@ -1846,8 +1846,20 @@ export function getDashboardSummary(
   };
 }
 
-export function getEmployerFacets() {
-  return getEmployerFilterFacets();
+export function getEmployerFacets(
+  rows: ReadonlyArray<{ role: string; topSkills: string[]; topTools: string[] }> = [],
+) {
+  const catalog = getEmployerFilterFacets();
+  if (!rows.length) return catalog;
+  // Profiles can include skills and tools outside the curriculum. Keep those
+  // labels selectable, including when a quick filter is the active selection.
+  const merge = (active: string[], other: string[]) => [...new Set([...active, ...other])];
+  return {
+    ...catalog,
+    roles: merge(rows.map(row => row.role), catalog.roles),
+    skills: merge(rows.flatMap(row => row.topSkills), catalog.skills),
+    tools: merge(rows.flatMap(row => row.topTools), catalog.tools),
+  };
 }
 
 export function createVerificationEvent(input: Omit<VerificationEvent, "id" | "createdAt">) {
@@ -1922,11 +1934,11 @@ export function generateProfileOgSvg(input: {
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#g)"/>
-  <rect x="60" y="60" width="1080" height="510" rx="24" fill="rgba(255,255,255,0.06)" stroke="rgba(16,185,129,0.65)"/>
+  <rect x="60" y="60" width="1080" height="510" rx="24" fill="rgba(255,255,255,0.06)" stroke="rgba(34, 69, 232,0.65)"/>
   <text x="100" y="180" font-size="64" font-family="Inter,Arial,sans-serif" fill="#f8fafc" font-weight="700">${name}</text>
-  <text x="100" y="240" font-size="34" font-family="Inter,Arial,sans-serif" fill="#34d399">@${handle}</text>
+  <text x="100" y="240" font-size="34" font-family="Inter,Arial,sans-serif" fill="#2245e8">@${handle}</text>
   <text x="100" y="320" font-size="38" font-family="Inter,Arial,sans-serif" fill="#e2e8f0">${headline}</text>
-  <text x="100" y="430" font-size="30" font-family="Inter,Arial,sans-serif" fill="#67e8f9">${status}</text>
+  <text x="100" y="430" font-size="30" font-family="Inter,Arial,sans-serif" fill="#a6bbff">${status}</text>
   <text x="100" y="520" font-size="24" font-family="Inter,Arial,sans-serif" fill="#94a3b8">${PLATFORM_NAME} | Proof of work</text>
 </svg>`;
 }
@@ -1946,15 +1958,15 @@ export function generateProjectOgSvg(input: {
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#052e2b"/>
+      <stop offset="0%" stop-color="#142157"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#g2)"/>
-  <rect x="56" y="56" width="1088" height="518" rx="24" fill="rgba(255,255,255,0.06)" stroke="rgba(6,182,212,0.6)"/>
-  <text x="96" y="170" font-size="34" font-family="Inter,Arial,sans-serif" fill="#67e8f9">Project Proof</text>
+  <rect x="56" y="56" width="1088" height="518" rx="24" fill="rgba(255,255,255,0.06)" stroke="rgba(34, 69, 232,0.6)"/>
+  <text x="96" y="170" font-size="34" font-family="Inter,Arial,sans-serif" fill="#a6bbff">Project Proof</text>
   <text x="96" y="250" font-size="64" font-family="Inter,Arial,sans-serif" fill="#f8fafc" font-weight="700">${title}</text>
-  <text x="96" y="330" font-size="30" font-family="Inter,Arial,sans-serif" fill="#34d399">/${handle}/projects/${projectSlug}</text>
+  <text x="96" y="330" font-size="30" font-family="Inter,Arial,sans-serif" fill="#2245e8">/${handle}/projects/${projectSlug}</text>
   <text x="96" y="420" font-size="30" font-family="Inter,Arial,sans-serif" fill="#e2e8f0">State: ${stateValue}</text>
   <text x="96" y="510" font-size="24" font-family="Inter,Arial,sans-serif" fill="#cbd5e1">Proof of work | ${PLATFORM_NAME}</text>
 </svg>`;

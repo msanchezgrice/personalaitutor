@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   });
 
   return jsonOk({
-    facets: getEmployerFacets(),
+    facets: getEmployerFacets(rows),
     total: rows.length,
     rows,
   });

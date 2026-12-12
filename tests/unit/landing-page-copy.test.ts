@@ -37,23 +37,20 @@ function text(html: string) {
 }
 
 describe("landing page copy", () => {
-  test("hero tells the positioning & career-remapping story cleanly", () => {
+  test("hero leads with the job match, the input and the time commitment", () => {
     const html = render();
     const body = text(html);
-    expect(body).toContain("For experienced professionals moving into AI-era work");
-    expect(html).toMatch(/<h1[^>]*>You don(&#x27;|')t have an experience problem\. You have a <span class="rm-accent">positioning problem\.<\/span><\/h1>/);
-    expect(body).toContain("You ran the room, built the process, or shipped the product under a title HR never called AI.");
-    expect(body).toContain("Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title.");
-    expect(body).toContain("Then build proof with the 90-Day Career Switch: guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.");
-    expect(body).toContain("What did you do before?");
-    expect(body).toContain("Remap my résumé — free");
-    expect(body).toContain("Upload résumé (PDF or Word)");
-    expect(body).toContain("See a sample Career Map →");
-    expect(body).toContain("PDF or Word. No account needed to see your map. Usually 10 to 30 seconds.");
+    const intro = text(html.slice(html.indexOf("<h1"), html.indexOf("<form")));
+    expect(intro).toMatch(/job title/i);
+    expect(intro).toContain("four job titles US employers use");
+    expect(intro.split(/\s+/).length).toBeLessThan(48);
+    expect(body).toContain("Upload résumé");
+    expect(body).toContain("See an example");
+    expect(body).toContain("No sign-up. Usually 10 to 30 seconds.");
     // The /roles feature line's family count is filled in when the page renders.
     expect(body).toContain(`${landingCatalogFacts().families} job families with the titles they are posted under`);
     expect(body).not.toContain("{families}");
-    expect(body).toContain("retail districts, hotel operations, underwriting desks");
+    expect(body).toContain("guided modules with your AI tutor");
     expect(html).toContain('href="/u/demo"');
     expect(html).toContain('href="/verify/demo-ai-workflow-ops"');
     expect(html.match(/<h1\b/g)).toHaveLength(1);
@@ -62,20 +59,19 @@ describe("landing page copy", () => {
   test("sections follow the design order", () => {
     const body = text(render());
     const headings = [
-      "You don't have an experience problem",
-      "Old jobs are closing. New ones are opening. Nobody drew the map between them.",
-      "From your résumé to a page that proves it",
-      "Maya's translation",
-      "Then build proof a hiring manager can open",
-      "A site at yourname.myaiskilltutor.app",
+      "Find your next job title",
+      "What happens after you paste",
+      "From résumé to portfolio",
+      "How Maya’s experience translates",
+      "Show what you can do",
+      "Your own portfolio site",
       "A model that writes like you",
-      "A build log that shows the work",
+      "A project journal",
       "Badges anyone can check",
       "Free, no account",
       "In the 90-Day Career Switch ($99 once)",
-      "The map is free. Building the proof is one plan.",
-      "Questions people ask first",
-      // The final call to action
+      "Start with a free Career Map",
+      "Common questions",
       "Find your new title Paste your résumé",
     ];
     const indexes = headings.map((heading) => body.indexOf(heading));
@@ -171,10 +167,9 @@ describe("landing page copy", () => {
     const html = render();
     const body = text(html);
     expect(body).toContain("Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager");
-    // The film and its "fictional" note are off the page; the hero caption and every mock carry the label.
-    expect(body).not.toContain("The short version");
+    expect(body).toContain("fictional examples");
     const example = html.slice(html.indexOf('data-testid="landing-example"'));
-    expect(text(example.slice(0, 600))).toContain("Example");
+    expect(text(example.slice(0, example.indexOf("</article>")))).toContain("Example");
     for (const label of ["Example of a proof site", "Example of a voice model comparison", "Example of a build log post"]) {
       const start = html.indexOf(`aria-label="${label}"`);
       expect(start, label).toBeGreaterThan(-1);
@@ -199,7 +194,7 @@ describe("landing page copy", () => {
 
   test("homepage metadata matches the career map positioning", () => {
     const source = readFileSync(homePagePath, "utf8");
-    expect(LANDING_META_TITLE).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
+    expect(LANDING_META_TITLE).toBe("Find Your Next Job Title | Free Career Map | My AI Skill Tutor");
     expect(source).toContain("title: LANDING_META_TITLE");
     expect(source).toContain("description: LANDING_META_DESCRIPTION");
     expect(source).not.toContain("GeminiStaticPage");
@@ -239,7 +234,7 @@ describe("landing page copy", () => {
     expect(body).toContain("Voice model: a model tuned in context on your writing that visitors can compare with the base model.");
     expect(body).toContain("Model Lab: train a small open model on your own writing (a real LoRA fine-tune)");
     expect(body).toContain("it stays in your account.");
-    expect(body).toContain("Job-title connector (/mcp): a free connector you add to your AI assistant yourself, answered from the same catalog.");
+    expect(body).toContain("Job-title connector: a free connector you add to your AI assistant yourself, answered from the same catalog.");
     expect(body).not.toMatch(/directory|Claude|ChatGPT/);
     expect(body).not.toMatch(/open jobs|in demand|demand for/i);
   });

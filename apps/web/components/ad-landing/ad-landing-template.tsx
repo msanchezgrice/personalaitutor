@@ -1,4 +1,6 @@
 import React from "react";
+import { CampaignExample } from "@/components/ad-landing/campaign-example";
+import campaign from "@/components/ad-landing/campaign.module.css";
 import { CAREER_MAP_TYPICAL_TIME_SENTENCE, VOICE_MODEL_METHOD_LABEL, formatIsoDate, formatPostingCount, getTitleCount } from "@aitutor/shared";
 import { LANDING_PROOF } from "@/components/landing/landing-content";
 import { PricingPlans } from "@/components/landing/pricing-plans";
@@ -246,7 +248,7 @@ export function AdLandingTemplateBody({
   const subhead = landing.subhead ? fillAdLandingCopy(landing.subhead, landing) : null;
   return (
     <main>
-      <section className="rm-section">
+      <section className={campaign.hero}>
         <div className="rm-container rm-split" style={{ alignItems: "center" }}>
           <div className="rm-stack" style={{ gap: 20 }}>
             <span className="rm-chip rm-chip--green" style={{ alignSelf: "flex-start" }}>{landing.chip}</span>
@@ -281,7 +283,7 @@ export function AdLandingTemplateBody({
               </a>
             ) : null}
           </div>
-          <Proof proof={landing.proof} />
+          <CampaignExample slug={landing.slug}><Proof proof={landing.proof} /></CampaignExample>
         </div>
       </section>
 

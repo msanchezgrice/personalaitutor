@@ -27,6 +27,7 @@ import {
   buildBillingCheckoutReminderResumeUrl,
   decideBillingCheckoutReminderSend,
   resolveResendSender,
+  tutorEmail,
   RESEND_FROM_EMAIL_MISSING_MESSAGE,
   buildLifecycleEmail,
   buildRecommendedModuleGuide,
@@ -1105,17 +1106,17 @@ async function sendDailySignupDigest() {
             .join(" · ");
 
           return `
-            <section style="border:1px solid #e2e8f0;border-radius:16px;padding:18px;background:#ffffff">
-              <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div style="border-top:1px solid #e0e4ee;padding:18px 0;background:#ffffff">
+              <div style="margin-bottom:8px">
                 <div>
                   <div style="font-size:18px;font-weight:700;color:#0f172a">${escapeHtml(displayName)}</div>
                   <div style="margin-top:4px;color:#475569">${escapeHtml(email)} · ${escapeHtml(createdAt)}</div>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <span style="border:1px solid #bae6fd;background:#eff6ff;border-radius:999px;padding:4px 10px;font-size:12px;color:#0369a1">${escapeHtml(record.attribution.source)}</span>
-                  <span style="border:1px solid #d9f99d;background:#f7fee7;border-radius:999px;padding:4px 10px;font-size:12px;color:#3f6212">${escapeHtml(record.onboarding?.status || "signup_only")}</span>
-                  <span style="border:1px solid #e9d5ff;background:#faf5ff;border-radius:999px;padding:4px 10px;font-size:12px;color:#7e22ce">projects ${record.projectCount}</span>
-                  <span style="border:1px solid #f5d0fe;background:#fdf4ff;border-radius:999px;padding:4px 10px;font-size:12px;color:#a21caf">chats ${record.chat.userMessageCount}</span>
+                <div style="margin-top:8px;line-height:2.2">
+                  <span style="background:#eff3ff;display:inline-block;border-radius:6px;padding:2px 6px;font-size:12px;color:#1932aa">${escapeHtml(record.attribution.source)}</span>
+                  <span style="background:#eff3ff;display:inline-block;border-radius:6px;padding:2px 6px;font-size:12px;color:#1932aa">${escapeHtml(record.onboarding?.status || "signup_only")}</span>
+                  <span style="background:#eff3ff;display:inline-block;border-radius:6px;padding:2px 6px;font-size:12px;color:#1932aa">projects ${record.projectCount}</span>
+                  <span style="background:#eff3ff;display:inline-block;border-radius:6px;padding:2px 6px;font-size:12px;color:#1932aa">chats ${record.chat.userMessageCount}</span>
                 </div>
               </div>
               <div style="margin-top:14px;font-size:13px;color:#334155;line-height:1.7">
@@ -1128,46 +1129,27 @@ async function sendDailySignupDigest() {
                 <div><strong>Last chat:</strong> ${escapeHtml(record.chat.lastUserMessage || "No chat yet")}</div>
                 <div><strong>Links:</strong> ${links || "No extra links available"}</div>
               </div>
-            </section>
+            </div>
           `.trim();
         })
         .join("")
     : `
-      <section style="border:1px solid #e2e8f0;border-radius:16px;padding:18px;background:#ffffff;color:#64748b;text-align:center">
+      <div style="border-top:1px solid #e0e4ee;padding:18px 0;background:#ffffff;color:#64748b;text-align:center">
         No new contactable signups in this window.
-      </section>
+      </div>
     `.trim();
 
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-      <div style="max-width:900px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-        <h1 style="margin:0 0 8px;font-size:24px;">Daily signup digest</h1>
+  const html = tutorEmail({
+    category: "Internal report",
+    title: "Daily signup digest",
+    preview: summaryText,
+    contentHtml: `
         <p style="margin:0 0 16px;color:#475569;">Window: ${escapeHtml(rangeStartLabel)} to ${escapeHtml(rangeEndLabel)} (${escapeHtml(timeZone)})</p>
         <p style="margin:0 0 16px;font-size:18px;font-weight:600;">${escapeHtml(summaryText)}</p>
         <p style="margin:0 0 6px;color:#475569;">Source breakdown: ${escapeHtml(sourceSummary.join(", ") || "none")}</p>
         <p style="margin:0 0 20px;color:#475569;">Onboarding: ${onboardingCount} · Assessment complete: ${assessmentCount} · Chatted: ${chatCount} · Built projects: ${projectCount}</p>
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px;">
-          <div style="border:1px solid #d1fae5;background:#ecfdf5;border-radius:14px;padding:14px">
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#047857">Signups</div>
-            <div style="margin-top:8px;font-size:26px;font-weight:700;color:#064e3b">${records.length}</div>
-          </div>
-          <div style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:14px;padding:14px">
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0369a1">Onboarding</div>
-            <div style="margin-top:8px;font-size:26px;font-weight:700;color:#0c4a6e">${onboardingCount}</div>
-          </div>
-          <div style="border:1px solid #fde68a;background:#fffbeb;border-radius:14px;padding:14px">
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b45309">Assessment</div>
-            <div style="margin-top:8px;font-size:26px;font-weight:700;color:#78350f">${assessmentCount}</div>
-          </div>
-          <div style="border:1px solid #e9d5ff;background:#faf5ff;border-radius:14px;padding:14px">
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7e22ce">Chatters</div>
-            <div style="margin-top:8px;font-size:26px;font-weight:700;color:#581c87">${chatCount}</div>
-          </div>
-        </div>
-        <div style="display:grid;gap:14px">${signupCards}</div>
-      </div>
-    </div>
-  `.trim();
+        ${signupCards}`,
+  });
 
   const textLines = [
     "Daily signup digest",

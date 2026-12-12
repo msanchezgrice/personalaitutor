@@ -97,12 +97,13 @@ describe("agent files", () => {
       expect(raw).toContain("cta-map-career-hero");
     }
     const guardrails = JSON.parse(readFileSync(path.join(publicDir, ".well-known", "ai-agent.json"), "utf8"));
-    expect(guardrails.guardrails.resume_submission_requires_confirmation).toBe(true);
+    expect(guardrails.guardrails.resume_submission_requires_confirmation).toBe(false);
+    expect(guardrails.guardrails.resume_submission_requires_authorization).toBe(true);
     expect(guardrails.guardrails.publishing_requires_confirmation).toBe(true);
     expect(guardrails.guardrails.payment_actions_require_confirmation).toBe(true);
   });
 
-  test("llms.txt and agents.md cover the career map, Remapped, Proof Studio, selectors and the confirmation rule", () => {
+  test("llms.txt and agents.md cover the career map, Remapped, Proof Studio, selectors and authorized map submissions", () => {
     const selectors = [
       "cta-map-career-nav",
       "cta-map-career-hero",
@@ -122,7 +123,8 @@ describe("agent files", () => {
       expect(text, file).toContain("7-day free trial");
       expect(text, file).toMatch(/tuned in context/);
       for (const selector of selectors) expect(text, `${file}: ${selector}`).toContain(selector);
-      expect(text, file).toMatch(/never submit a résumé/i);
+      expect(text, file).toMatch(/fictional data/i);
+      expect(text, file).toMatch(/without (a )?separate confirmation/i);
       expect(text, file).not.toMatch(/fine-tuned on/i);
     }
   });

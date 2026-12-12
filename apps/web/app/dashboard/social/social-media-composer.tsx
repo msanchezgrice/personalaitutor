@@ -125,7 +125,7 @@ export function SocialMediaComposer(props: SocialMediaComposerProps) {
     <section className="glass p-6 md:p-8 rounded-2xl border border-white/10 bg-white/5">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-lg font-[Outfit] font-semibold text-white">Social Media Drafts</h2>
+          <h2 className="text-lg font-display font-semibold text-white">Social Media Drafts</h2>
           <p className="text-xs text-gray-400">Edit and share native drafts for LinkedIn and X/Twitter.</p>
           <p className="text-[11px] text-gray-500 mt-1">
             Voice: {props.userName} · {props.userHeadline}

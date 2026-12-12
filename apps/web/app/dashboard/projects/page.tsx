@@ -121,7 +121,7 @@ export default async function DashboardProjectsPage() {
       activeTab="projects"
       headerTitle={(
         <span className="flex items-center gap-3">
-          <i className="fa-solid fa-folder-open text-emerald-400 drop-shadow-[0_0_5px_rgba(52,211,153,0.5)]"></i>
+          <i className="fa-solid fa-folder-open text-emerald-400 drop-shadow-[0_0_5px_rgba(34, 69, 232,0.5)]"></i>
           Project Portfolio
         </span>
       )}
@@ -171,7 +171,7 @@ export default async function DashboardProjectsPage() {
           </Link>
         </div>
         <section>
-          <h2 className="text-lg font-[Outfit] font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
+          <h2 className="text-lg font-display font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
             Active Builds
           </h2>
           <a
@@ -184,7 +184,7 @@ export default async function DashboardProjectsPage() {
           >
             <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-500/5 to-transparent pointer-events-none"></div>
             <div className="flex items-start gap-4 md:gap-6 relative z-10 w-full">
-              <div className="w-16 h-16 rounded-xl border border-emerald-500/50 p-1 flex-shrink-0 bg-black/40 shadow-[0_0_15px_rgba(52,211,153,0.2)] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-xl border border-emerald-500/50 p-1 flex-shrink-0 bg-black/40 shadow-[0_0_15px_rgba(34, 69, 232,0.2)] flex items-center justify-center">
                 <i className="fa-solid fa-layer-group text-3xl text-emerald-400"></i>
               </div>
               <div className="min-w-0 flex-1">
@@ -243,7 +243,7 @@ export default async function DashboardProjectsPage() {
         />
 
         <section>
-          <h2 className="text-lg font-[Outfit] font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
+          <h2 className="text-lg font-display font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
             {completedProject ? "Completed & Published Proof" : "Recommended Packs"}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
@@ -252,14 +252,14 @@ export default async function DashboardProjectsPage() {
                 <i className="fa-solid fa-shield-check text-[150px]"></i>
               </div>
               <div className="flex justify-between items-start mb-4 relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+                <div className="w-12 h-12 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(34, 69, 232,0.3)]">
                   <i className="fa-solid fa-award"></i>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider bg-transparent text-gray-500 border border-white/10 px-2 py-1 rounded">
                     {completedProject ? "Ready" : "Start Here"}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-1 rounded shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-1 rounded shadow-[0_0_10px_rgba(34, 69, 232,0.3)]">
                     {completedProject ? "Published" : "Not Started"}
                   </span>
                 </div>

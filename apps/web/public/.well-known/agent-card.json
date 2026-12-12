@@ -24,7 +24,8 @@
       "name": "Career Map",
       "description": "Free, no account. Turns a pasted or uploaded résumé (PDF, DOCX or TXT), or a description of a past job, into four job titles US employers post (a best fit and three alternates), skill translations each tied to a résumé line, the gaps and a three-piece proof plan. A starting hypothesis, not a hiring prediction. Results are private links at /map/{token}.",
       "url": "https://www.myaiskilltutor.com/map",
-      "requires_user_confirmation": true
+      "requires_user_confirmation": false,
+      "requires_user_authorization": true
     },
     {
       "id": "remapped",

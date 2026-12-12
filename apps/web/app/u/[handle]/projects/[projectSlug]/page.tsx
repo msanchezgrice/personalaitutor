@@ -1,4 +1,5 @@
 import React from "react";
+import styles from "./project.module.css";
 import type { Metadata } from "next";
 import { resolveLearnerRoleLabel } from "@aitutor/shared";
 import { notFound, redirect } from "next/navigation";
@@ -26,7 +27,6 @@ import {
   exampleProjects,
   prettyProjectState,
   safeHttpUrl,
-  stateTone,
 } from "@/app/u/public-profile-utils";
 
 export const revalidate = 300;
@@ -96,7 +96,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     alternates: { canonical },
     openGraph: {
       title: `${view.project.title} | project proof`,
-      description: `System-verified project proof for ${view.project.title}`,
+      description: view.project.description,
       url: `/u/${view.profile.handle}/projects/${view.project.slug}`,
       type: "article",
       images: [
@@ -146,7 +146,7 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
   // Trust surface: only artifacts with persisted generated content or
   // user-submitted proof render publicly — placeholder-era rows are dropped.
   const publicArtifacts = project.artifacts.filter(isPublicArtifact);
-  const avatarUrl = safeHttpUrl(profile.avatarUrl ?? undefined) || profile.avatarUrl || "/assets/avatar.png";
+  const avatarUrl = safeHttpUrl(profile.avatarUrl ?? undefined);
   const creativeWorkLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
@@ -160,177 +160,109 @@ export default async function PublicProjectPage({ params }: { params: Promise<{ 
     },
   };
 
+  const initials = profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
   return (
-    <>
-      <main data-gemini-shell="1" className="gemini-light-shell public-project-shell relative min-h-screen flex flex-col pt-20">
-        <div className="bg-glow top-[-200px] left-[-120px] opacity-45"></div>
-        <div
-          className="bg-glow top-[18%] right-[-220px] opacity-35"
-          style={{ background: "radial-gradient(circle, var(--secondary-glow) 0%, rgba(0,0,0,0) 70%)" }}
-        ></div>
-
-        <header className="glass fixed top-0 z-50 w-full rounded-none border-x-0 border-t-0 bg-opacity-80 backdrop-blur-xl">
-          <div className="container nav py-4">
-            <a href={`/u/${profile.handle}`} className="flex items-center gap-2 text-gray-400 hover:text-white transition">
-              <i className="fa-solid fa-arrow-left"></i>
-              <span>Back to {profile.name}</span>
-            </a>
-            <div className="flex gap-4">
-              <a href={`/u/${profile.handle}`} className="btn btn-secondary py-2 px-4 shadow-none">View Profile</a>
-              {/* Only the owner reaches a project on an unpublished profile, so only they get Dashboard. */}
-              {!view.isExample && !profile.published ? (
-                <a href="/dashboard/projects" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]">Dashboard</a>
-              ) : (
-                <a href="/map" className="btn btn-primary py-2 px-4 shadow-[0_4px_14px_0_var(--primary-glow)]" data-testid="cta-map-career-project" data-agent-action="start-career-map">Map your own career</a>
-              )}
+    <div className={`rm ${styles.page}`}>
+      <a className="rm-skip" href="#main">Skip to project</a>
+      <header className={styles.nav}>
+        <a className={styles.person} href={`/u/${profile.handle}`}>
+          {avatarUrl ? <img src={avatarUrl} alt="" width={44} height={44} /> : <span aria-hidden="true">{initials}</span>}
+          <span><strong>{profile.name}</strong>{builderRole ? <small>{builderRole}</small> : null}</span>
+        </a>
+        {!view.isExample && !profile.published ? (
+          <a href="/dashboard/projects" className={styles.more}>Dashboard</a>
+        ) : (
+          <a href="/map" className={styles.more} data-testid="cta-map-career-project" data-agent-action="start-career-map">
+            Map your own career
+          </a>
+        )}
+      </header>
+      <main id="main">
+        <section className={styles.intro} aria-labelledby="project-heading">
+          <div className={styles.wrap}>
+            <div className={styles.copy}>
+              <div className={styles.byline}>
+                {view.isExample ? <span data-testid="example-project-label">Example project · fictional person</span> : null}
+                <span>{prettyProjectState(project.state)}</span>
+              </div>
+              <h1 id="project-heading">{project.title}</h1>
+              {project.description ? <p>{project.description}</p> : null}
+              <div className={styles.actions}>
+                {publicArtifacts.length ? <a className="rm-btn rm-btn--primary" href="#work">See the work <span aria-hidden="true">↓</span></a> : null}
+                <a href={`/u/${profile.handle}`}>View portfolio <span aria-hidden="true">→</span></a>
+              </div>
             </div>
+            <svg aria-hidden="true" viewBox="0 0 300 300" fill="none">
+              <circle cx="205" cy="85" r="71" fill="#ffbd17"/>
+              <path d="M28 193 175 91l94 53-147 104z" fill="#192eac"/>
+              <path d="m28 193 147-102 4-56L32 136zm94 55 147-104-4 56-147 104z" fill="#2245e8"/>
+            </svg>
           </div>
-        </header>
-
-        <div className="container max-w-6xl flex-grow py-12">
-          <section className="glass-panel relative mb-10 overflow-hidden p-8 md:p-10">
-            <div className="pointer-events-none absolute right-0 top-0 translate-x-4 -translate-y-4 p-8 opacity-10">
-              <i className={`fa-solid ${project.state === "building" ? "fa-headset" : project.state === "built" || project.state === "showcased" ? "fa-spider" : "fa-diagram-project"} text-[150px] text-emerald-500`}></i>
-            </div>
-
-            <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr,0.85fr]">
-              <div>
-                {view.isExample ? (
-                  <span data-testid="example-project-label" className="mb-4 mr-2 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">
-                    Example project · fictional person
-                  </span>
-                ) : null}
-                <span className={`mb-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] ${stateTone(project.state)}`}>
-                  {prettyProjectState(project.state)}
-                </span>
-                <h1 className="mb-3 text-4xl font-[Outfit] text-white md:text-5xl">{project.title}</h1>
-                <p className="max-w-3xl text-base leading-8 text-gray-300 md:text-lg">{project.description}</p>
+        </section>
+        <div className={styles.columns}>
+          <section id="work" aria-labelledby="work-heading">
+            <h2 id="work-heading">Proof artifacts</h2>
+            {publicArtifacts.length ? (
+              <div className={styles.files}>
+                {publicArtifacts.map((artifact, index) => {
+                  const display = describePublicArtifact(artifact);
+                  const key = `${artifact.kind}-${artifact.createdAt}-${index}`;
+                  if (display.image && display.href) {
+                    return (
+                      <figure key={key} data-testid="public-artifact-image" className={styles.image}>
+                        <img src={display.href} alt={`${display.name}, uploaded as proof for ${project.title}`} width={1200}
+                          height={750} loading="lazy" decoding="async" />
+                        <figcaption>
+                          <span>{display.name}</span>
+                          {display.openHref ? (
+                            <a href={display.openHref} target="_blank" rel="noreferrer">Open full image <span aria-hidden="true">↗</span></a>
+                          ) : null}
+                        </figcaption>
+                      </figure>
+                    );
+                  }
+                  const body = (
+                    <>
+                      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+                        <path d="M5 3h9l5 5v13H5zM13 3v6h6M8 13h8m-8 4h5"/>
+                      </svg>
+                      <span>{display.name}</span>
+                      {display.openHref ? <span aria-hidden="true">↗</span> : null}
+                    </>
+                  );
+                  return display.openHref ? (
+                    <a key={key} href={display.openHref} target="_blank" rel="noreferrer" className={styles.file}>{body}</a>
+                  ) : (
+                    <div key={key} className={styles.file}>{body}</div>
+                  );
+                })}
               </div>
-
-              <div className="glass rounded-2xl border border-white/10 bg-black/30 p-6">
-                <div className="mb-4 flex items-start gap-4">
-                  <img src={avatarUrl} alt={profile.name} className="h-20 w-20 rounded-xl border border-white/20 object-cover" />
-                  <div>
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Builder</div>
-                    <h2 className="font-[Outfit] text-2xl text-white">{profile.name}</h2>
-                    {builderRole ? <p className="text-emerald-400">{builderRole}</p> : null}
-                  </div>
-                </div>
-                <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-1">
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Proof artifacts</div>
-                    <div className="text-3xl font-[Outfit] text-white">{publicArtifacts.length}</div>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Build log</div>
-                    <div className="text-3xl font-[Outfit] text-white">{publicBuildLog.length}</div>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <div className="mb-1 text-xs uppercase tracking-[0.16em] text-gray-500">Public URL</div>
-                    <div className="break-all text-sm text-gray-300">{learnerSiteCanonical({ handle: profile.handle, isPublic: profile.published, path: `/projects/${project.slug}` }) ?? `${getSiteUrl()}/u/${profile.handle}/projects/${project.slug}`}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            ) : <p>No files or links have been shared yet.</p>}
           </section>
-
-          <div className="grid gap-8 xl:grid-cols-[1.1fr,0.9fr]">
-            <section className="glass rounded-2xl p-8">
-              <h2 className="mb-6 flex items-center gap-3 text-2xl font-[Outfit] text-white">
-                <i className="fa-solid fa-timeline text-cyan-400"></i>
-                Execution history
-              </h2>
-              {publicBuildLog.length ? (
-                <div className="space-y-4">
-                  {publicBuildLog.map((entry) => (
-                    <div key={entry.id} className="rounded-xl border border-white/10 bg-black/30 p-5">
-                      <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${entry.level === "success" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : entry.level === "warn" ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : entry.level === "error" ? "border-rose-500/30 bg-rose-500/10 text-rose-400" : "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"}`}>
-                          {entry.level}
-                        </span>
-                        <span className="text-xs text-gray-500">{new Date(entry.createdAt).toLocaleString()}</span>
-                      </div>
-                      <p className="text-sm leading-7 text-gray-300">{entry.message}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-white/10 bg-black/30 p-5 text-gray-400">No build-log entries are attached to this project yet.</div>
-              )}
-            </section>
-
-            <section className="glass rounded-2xl p-8">
-              <h2 className="mb-6 flex items-center gap-3 text-2xl font-[Outfit] text-white">
-                <i className="fa-solid fa-paperclip text-amber-400"></i>
-                Attached outputs
-              </h2>
-              {publicArtifacts.length ? (
-                <div className="space-y-3">
-                  {publicArtifacts.map((artifact, index) => {
-                    const display = describePublicArtifact(artifact);
-                    const key = `${artifact.kind}-${artifact.createdAt}-${index}`;
-                    if (display.image && display.href) {
-                      // Uploaded screenshot: shown inline with a caption and a link to the full file.
-                      return (
-                        <figure key={key} data-testid="public-artifact-image" className="m-0 rounded-xl border border-white/10 bg-black/30 p-4">
-                          <img
-                            src={display.href}
-                            alt={`${display.name}, uploaded as proof for ${project.title}`}
-                            width={1200}
-                            height={750}
-                            loading="lazy"
-                            decoding="async"
-                            className="block h-auto max-h-[480px] w-full rounded-lg border border-white/10 object-contain"
-                          />
-                          <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span className="min-w-0 break-words text-gray-300">{display.name}</span>
-                            {display.openHref ? (
-                              <a href={display.openHref} target="_blank" rel="noreferrer" className="font-semibold text-emerald-400 hover:underline">
-                                Open full image <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
-                              </a>
-                            ) : null}
-                          </figcaption>
-                        </figure>
-                      );
-                    }
-                    const kicker = artifact.kind === "proof_upload" ? "Uploaded file" : artifact.kind === "proof_link" ? "Link" : null;
-                    const body = (
-                      <>
-                        <span className="min-w-0">
-                          {kicker ? <span className="mb-1 block text-xs uppercase tracking-[0.18em] text-gray-500">{kicker}</span> : null}
-                          <span className="block break-words text-sm font-semibold text-white">{display.name}</span>
-                        </span>
-                        {display.openHref ? <i className="fa-solid fa-arrow-up-right-from-square text-gray-500" aria-hidden="true"></i> : null}
-                      </>
-                    );
-                    return display.openHref ? (
-                      <a
-                        key={key}
-                        href={display.openHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4 transition hover:bg-white/5 hover:border-emerald-500/30"
-                      >
-                        {body}
-                      </a>
-                    ) : (
-                      <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4">
-                        {body}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-white/10 bg-black/30 p-5 text-gray-400">
-                  No verified outputs yet. Outputs appear here once an artifact is generated with real content or
-                  proof is submitted — placeholders never render.
-                </div>
-              )}
-            </section>
-          </div>
+          <section aria-labelledby="history-heading">
+            <h2 id="history-heading">Build log</h2>
+            {publicBuildLog.length ? (
+              <ol className={styles.history}>
+                {publicBuildLog.map((entry) => (
+                  <li key={entry.id}>
+                    <time dateTime={entry.createdAt}>
+                      {new Date(entry.createdAt).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"})}
+                    </time>
+                    <p>{entry.message}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : <p>No public updates yet.</p>}
+          </section>
         </div>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkLd) }} />
-    </>
+      <footer className={styles.foot}>
+        <a href={`/u/${profile.handle}`}>← Back to {profile.name}</a>
+        <a href="/">Made with {BRAND_NAME}</a>
+      </footer>
+      {profile.published || view.isExample ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkLd).replace(/</g, "\\u003c") }} />
+      ) : null}
+    </div>
   );
 }

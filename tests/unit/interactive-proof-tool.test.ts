@@ -213,7 +213,7 @@ describe("InteractiveProofTool component & /u/demo rendering", () => {
 
     expect(html).toContain('data-testid="proof-site-page"');
     expect(html).toContain("Jordan Ellis");
-    expect(html).toContain("AI Operations Specialist");
+    expect(html).toContain("Operations Manager");
     expect(html).toContain('data-testid="interactive-proof-tool"');
     expect(html).toContain('data-testid="proof-tool-tab-ops-triage-analyzer"');
     expect(html).toContain('data-testid="proof-tool-tab-workflow-audit-checker"');

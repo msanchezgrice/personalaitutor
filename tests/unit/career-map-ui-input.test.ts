@@ -36,7 +36,7 @@ describe("/map input", () => {
     expect(html).toContain('data-testid="career-map-starter-chips"');
     expect(html).toContain("0 / 20,000 characters");
     expect(html).toContain("Your résumé is used to build your map. It isn&#x27;t shared or sold, and you can delete it any time.");
-    expect(html).toContain("Remap my résumé — free");
+    expect(html).toContain("Get my free map");
     expect(html).toMatch(/id="career-map-mode-paste"[^>]*checked/);
   });
 

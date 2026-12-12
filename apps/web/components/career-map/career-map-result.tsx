@@ -278,7 +278,7 @@ export function CareerMapResult({
       <main>
         <section className={`rm-container ${styles.wrap} ${styles.titleBlock}`} aria-labelledby="career-map-title">
           <p className={styles.kicker}>
-            {kicker(map, source)} · Here&apos;s where your experience fits.
+            {kicker(map, source)}
           </p>
           <h1 id="career-map-title" className={`rm-h1 ${styles.title}`}>
             Your top match: <span className={`rm-accent ${styles.titleName}`}>{primary.postedTitle}</span>
@@ -292,6 +292,12 @@ export function CareerMapResult({
             </span>
             {evidenceLabel ? <span className={`rm-chip ${styles.chipQuiet}`}>{evidenceLabel}</span> : null}
           </div>
+          <nav className={styles.mapLinks} aria-label="Explore your map">
+            <a href="#career-map-roles">Job matches →</a>
+            {showTranslations && <a href="#career-map-translations">Experience →</a>}
+            <a href="#career-map-skills">Skill gaps →</a>
+            <a href="#career-map-proof">Project plan →</a>
+          </nav>
           {isShortInput && viewer === "owner" ? (
             <p className="rm-small" data-testid="career-map-short-input-hint">
               Mapped from a quick summary — <a href="/map">add more detail to sharpen your matches →</a>
@@ -445,8 +451,7 @@ export function CareerMapResult({
               What you did, translated
             </h2>
             <p className={styles.intro}>
-              Each row starts with a line from {words.noun}. &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; is the skill that work can grow
-              into, not something you already do; the gaps below say what you still have to show.
+              Each row pairs a line from {words.noun} with a skill you could develop. Look under &ldquo;{CAREER_MAP_DESTINATION_LABEL}&rdquo; for what to practice.
             </p>
             <ResumeUpdateIntro show={map.translations.some(hasResumeUpdate)} />
             <ul className={styles.translations} data-testid="career-map-translations">
@@ -471,7 +476,7 @@ export function CareerMapResult({
         <section className={styles.band}>
           <div className={`rm-container ${styles.wrap} ${styles.bandInner}`}>
             <div className={styles.bandColumn}>
-              <h2 className={`${styles.h2} ${styles.h2Small}`}>{words.gapsHeading}</h2>
+              <h2 id="career-map-skills" className={`${styles.h2} ${styles.h2Small}`}>{words.gapsHeading}</h2>
               <ul className={styles.gapList}>
                 {map.gaps.map((gap, index) => (
                   <li className={styles.gap} key={`${gap.gap}-${index}`}>

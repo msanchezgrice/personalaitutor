@@ -83,24 +83,12 @@ export function HeroForm() {
       <label htmlFor="hero-background" className={styles.heroFormLabel}>
         {LANDING_HERO.formLabel}
       </label>
-      <div className={styles.heroStarterChips} data-testid="hero-starter-chips">
-        {CAREER_MAP_STARTER_CHIPS.map((chip) => (
-          <button
-            key={chip.id}
-            type="button"
-            className={styles.heroStarterChip}
-            onClick={() => applyChip(chip)}
-            data-testid={`hero-starter-chip-${chip.id}`}
-          >
-            {chip.label}
-          </button>
-        ))}
-      </div>
+      <div className={styles.composer}>
       <textarea
         ref={textareaRef}
         id="hero-background"
         className={`rm-textarea ${styles.heroTextarea}`}
-        rows={4}
+        rows={3}
         placeholder={LANDING_HERO.placeholder}
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -109,6 +97,19 @@ export function HeroForm() {
         aria-describedby="hero-form-note"
       />
       <div className={styles.heroActions}>
+        <a
+          href={HERO_UPLOAD_PATH}
+          title="Choose a PDF, Word or text file"
+          className={`rm-btn ${styles.upload}`}
+          data-testid="cta-upload-resume-hero"
+          data-agent-action="upload-resume"
+          data-cta-location="hero"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="m20.2 11.4-8.6 8.5A6 6 0 0 1 3 11.5l9.4-9.1a4 4 0 0 1 5.7 5.7L9 17a2 2 0 1 1-2.8-2.9l8.4-8.3" />
+          </svg>
+          {LANDING_HERO.uploadLabel}
+        </a>
         <button
           type="submit"
           className={`rm-btn rm-btn--primary ${styles.submit}`}
@@ -120,28 +121,43 @@ export function HeroForm() {
         >
           {leaving ? "Opening your map…" : LANDING_HERO.submitLabel}
         </button>
-        <a
-          href={HERO_UPLOAD_PATH}
-          className={`rm-btn rm-btn--secondary ${styles.upload}`}
-          data-testid="cta-upload-resume-hero"
-          data-agent-action="upload-resume"
-          data-cta-location="hero"
-        >
-          {LANDING_HERO.uploadLabel}
-        </a>
+      </div>
       </div>
       <div className={styles.heroNoteRow}>
         <p id="hero-form-note" className="rm-small">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>
+          </svg>
           {LANDING_HERO.note}
         </p>
-        <a
-          href="#example"
-          className={styles.sampleLink}
-          data-testid="cta-sample-map-hero"
-          data-cta-location="hero"
-        >
-          {LANDING_HERO.sampleLabel}
+        <details className={styles.inspiration}>
+          <summary>Help me start</summary>
+      <div className={styles.heroStarterChips} data-testid="hero-starter-chips">
+        {CAREER_MAP_STARTER_CHIPS.map((chip) => (
+          <button
+            key={chip.id}
+            type="button"
+            className={styles.heroStarterChip}
+            onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              applyChip(chip);
+            }}
+            data-testid={`hero-starter-chip-${chip.id}`}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+        </details>
+      </div>
+      <div className={styles.heroLinks}>
+        <a href="#film" data-testid="tour-link" className={styles.tourLink}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.5" stroke="currentColor" strokeWidth="1.6"/><path d="m10 7.5 7 4.5-7 4.5z" fill="currentColor"/>
+          </svg>
+          Watch the tour
         </a>
+        <a href="#example" data-testid="cta-sample-map-hero" data-cta-location="hero">{LANDING_HERO.sampleLabel}</a>
       </div>
     </form>
   );

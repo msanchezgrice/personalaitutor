@@ -111,10 +111,12 @@ export function appendUnsubscribeFooter(
   const line = options.line ?? UNSUBSCRIBE_FOOTER_LINE;
   const footerHtml =
     `<div style="max-width:620px;margin:16px auto 0;padding:0 16px 24px;font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#64748b;text-align:center;">` +
-    `${escapeHtml(brand)} &middot; ${escapeHtml(line)}: <a href="${escapeHtml(unsubscribeUrl)}" style="color:#047857;">${escapeHtml(unsubscribeUrl)}</a>` +
+    `${escapeHtml(brand)} &middot; ${escapeHtml(line)}: <a href="${escapeHtml(unsubscribeUrl)}" style="color:#2245e8;overflow-wrap:anywhere;word-break:break-all;">${escapeHtml(unsubscribeUrl)}</a>` +
     `</div>`;
   return {
-    html: `${email.html}${footerHtml}`,
+    html: email.html.includes("</body>")
+      ? email.html.replace("</body>", () => footerHtml + "</body>")
+      : email.html + footerHtml,
     text: `${email.text}\n\n--\n${brand}. ${line}: ${unsubscribeUrl}`,
   };
 }

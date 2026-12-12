@@ -2,10 +2,10 @@ import styles from "./hero-network-map.module.css";
 
 /**
  * The hero illustration: a transit map of careers. Grey lines hold old jobs,
- * green lines hold job titles employers post now, and one green route crosses
+ * blue lines hold job titles employers post now, and one blue route crosses
  * the gap from Senior Marketing Manager to Product Marketing Manager (Maya,
  * the fictional example: her top match in EXAMPLE_CAREER_MAP).
- * Every green label is a real posted title from the job-title catalog.
+ * Every blue label is a real posted title from the job-title catalog.
  *
  * Two drawings, CSS picks one: the design's wide map for tablets and up, and a
  * stacked map for phones so the labels stay readable at 360px. Pure server
@@ -16,10 +16,10 @@ import styles from "./hero-network-map.module.css";
 
 const INK = "#0F172A";
 const FAINT = "#64748B";
-const GROUND = "#F6F8F7";
-const GREEN = "#10B981";
-const DEEP = "#047857";
-const TEAL = "#0D9488";
+const GROUND = "#F5F7FF";
+const COBALT = "#3355F2";
+const DEEP = "#1C38BB";
+const TEAL = "#6280F8";
 const OLD_1 = "#7C8794";
 const OLD_2 = "#98A2AD";
 const OLD_3 = "#B3BBC4";
@@ -27,10 +27,10 @@ const CLOSED_FILL = "#D5DADF";
 const CLOSED_STROKE = "#C3CAD1";
 
 export const HERO_MAP_LABEL =
-  "A transit map of careers. Grey lines on the left hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines on the right hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Product Marketing Manager.";
+  "A transit map of careers. Grey lines on the left hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Blue lines on the right hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A blue route connects Senior Marketing Manager to Product Marketing Manager.";
 
 const HERO_MAP_LABEL_TALL =
-  "A transit map of careers. Grey lines at the top hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Green lines below hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A green route connects Senior Marketing Manager to Product Marketing Manager.";
+  "A transit map of careers. Grey lines at the top hold earlier jobs such as QA Tester, Senior Marketing Manager and Copywriter. Blue lines below hold job titles employers post now, such as Product Marketing Manager, AI Product Manager and AI Trainer. A blue route connects Senior Marketing Manager to Product Marketing Manager.";
 
 function WideMap() {
   return (
@@ -40,7 +40,7 @@ function WideMap() {
         <path d="M24,260 L300,260" stroke={OLD_1} />
         <path d="M24,420 L120,420 L150,390 L300,390" stroke={OLD_3} />
         <path className={`${styles.draw} ${styles.new1}`} pathLength={1} d="M440,100 L590,100 L620,130 L700,130" stroke={TEAL} />
-        <path className={`${styles.draw} ${styles.new2}`} pathLength={1} d="M440,260 L700,260" stroke={GREEN} />
+        <path className={`${styles.draw} ${styles.new2}`} pathLength={1} d="M440,260 L700,260" stroke={COBALT} />
         <path className={`${styles.draw} ${styles.new3}`} pathLength={1} d="M440,390 L560,390 L590,420 L700,420" stroke={DEEP} />
       </g>
       <g>
@@ -50,25 +50,25 @@ function WideMap() {
       </g>
       <g className={styles.caps}>
         <rect x={434} y={84} width={8} height={32} rx={2} fill={TEAL} />
-        <rect x={434} y={244} width={8} height={32} rx={2} fill={GREEN} />
+        <rect x={434} y={244} width={8} height={32} rx={2} fill={COBALT} />
         <rect x={434} y={374} width={8} height={32} rx={2} fill={DEEP} />
       </g>
       <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,260 L206,318 L424,318 L480,260" fill="none" stroke={GROUND} strokeWidth={20} strokeLinecap="round" strokeLinejoin="round" />
-      <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,260 L206,318 L424,318 L480,260" fill="none" stroke={GREEN} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+      <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,260 L206,318 L424,318 L480,260" fill="none" stroke={COBALT} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
       <g strokeWidth={5} fill="#FFFFFF">
         <circle cx={64} cy={130} r={11} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
         <circle cx={220} cy={100} r={11} stroke={OLD_2} />
         <circle cx={64} cy={260} r={11} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
-        <circle cx={150} cy={260} r={11} stroke={GREEN} />
+        <circle cx={150} cy={260} r={11} stroke={COBALT} />
         <circle cx={244} cy={260} r={11} stroke={OLD_1} />
         <circle cx={70} cy={420} r={11} stroke={OLD_3} />
         <circle cx={232} cy={390} r={11} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
         <circle className={styles.station} cx={500} cy={100} r={11} stroke={TEAL} />
         <circle className={styles.station} cx={664} cy={130} r={11} stroke={TEAL} />
-        <circle className={styles.station} cx={626} cy={260} r={11} stroke={GREEN} />
+        <circle className={styles.station} cx={626} cy={260} r={11} stroke={COBALT} />
         <circle className={styles.station} cx={500} cy={390} r={11} stroke={DEEP} />
         <circle className={styles.station} cx={650} cy={420} r={11} stroke={DEEP} />
-        <circle className={styles.arrive} cx={480} cy={260} r={11} fill={GREEN} stroke={GREEN} />
+        <circle className={styles.arrive} cx={480} cy={260} r={11} fill={COBALT} stroke={COBALT} />
       </g>
       <g fontFamily="Outfit, sans-serif" fontWeight={600} fontSize={15} fill={INK} textAnchor="middle">
         <text x={64} y={162} fill={FAINT}>Copywriter</text>
@@ -106,7 +106,7 @@ function TallMap() {
         <path d="M16,76 L48,76 L68,56 L316,56" stroke={OLD_2} />
         <path d="M16,140 L316,140" stroke={OLD_3} />
         <path d="M16,236 L316,236" stroke={OLD_1} />
-        <path className={`${styles.draw} ${styles.new1}`} pathLength={1} d="M48,380 L344,380" stroke={GREEN} />
+        <path className={`${styles.draw} ${styles.new1}`} pathLength={1} d="M48,380 L344,380" stroke={COBALT} />
         <path className={`${styles.draw} ${styles.new2}`} pathLength={1} d="M48,464 L344,464" stroke={TEAL} />
         <path className={`${styles.draw} ${styles.new3}`} pathLength={1} d="M48,548 L250,548 L270,528 L344,528" stroke={DEEP} />
       </g>
@@ -116,26 +116,26 @@ function TallMap() {
         <rect x={314} y={223} width={7} height={26} rx={2} fill={OLD_1} />
       </g>
       <g className={styles.caps}>
-        <rect x={43} y={367} width={7} height={26} rx={2} fill={GREEN} />
+        <rect x={43} y={367} width={7} height={26} rx={2} fill={COBALT} />
         <rect x={43} y={451} width={7} height={26} rx={2} fill={TEAL} />
         <rect x={43} y={535} width={7} height={26} rx={2} fill={DEEP} />
       </g>
       <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,236 L150,266 L190,306 L190,380" fill="none" stroke={GROUND} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" />
-      <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,236 L150,266 L190,306 L190,380" fill="none" stroke={GREEN} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+      <path className={`${styles.draw} ${styles.route}`} pathLength={1} d="M150,236 L150,266 L190,306 L190,380" fill="none" stroke={COBALT} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
       <g strokeWidth={4.5} fill="#FFFFFF">
         <circle cx={32} cy={76} r={10} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
         <circle cx={226} cy={56} r={10} stroke={OLD_2} />
         <circle cx={80} cy={140} r={10} stroke={OLD_3} />
         <circle cx={236} cy={140} r={10} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
         <circle cx={50} cy={236} r={10} fill={CLOSED_FILL} stroke={CLOSED_STROKE} />
-        <circle cx={150} cy={236} r={10} stroke={GREEN} />
+        <circle cx={150} cy={236} r={10} stroke={COBALT} />
         <circle cx={270} cy={236} r={10} stroke={OLD_1} />
-        <circle className={styles.station} cx={290} cy={380} r={10} stroke={GREEN} />
+        <circle className={styles.station} cx={290} cy={380} r={10} stroke={COBALT} />
         <circle className={styles.station} cx={110} cy={464} r={10} stroke={TEAL} />
         <circle className={styles.station} cx={280} cy={464} r={10} stroke={TEAL} />
         <circle className={styles.station} cx={110} cy={548} r={10} stroke={DEEP} />
         <circle className={styles.station} cx={300} cy={528} r={10} stroke={DEEP} />
-        <circle className={styles.arrive} cx={190} cy={380} r={10} fill={GREEN} stroke={GREEN} />
+        <circle className={styles.arrive} cx={190} cy={380} r={10} fill={COBALT} stroke={COBALT} />
       </g>
       <g fontFamily="Outfit, sans-serif" fontWeight={600} fontSize={14} fill={INK} textAnchor="middle">
         <text x={46} y={104} fill={FAINT}>Copywriter</text>

@@ -11,30 +11,27 @@ import { CAREER_MAP_TYPICAL_TIME_SENTENCE } from "@aitutor/shared";
  * and the voice model is described as tuned in context.
  */
 
-export const LANDING_META_TITLE = "Find Your New Job Title for the AI Era | My AI Skill Tutor";
+export const LANDING_META_TITLE = "Find Your Next Job Title | Free Career Map | My AI Skill Tutor";
 
 export const LANDING_HERO = {
-  kicker: "For experienced professionals moving into AI-era work",
-  titleLead: "You don't have an experience problem. You have a",
-  titleAccent: "positioning problem.",
-  lede: "You ran the room, built the process, or shipped the product under a title HR never called AI. Paste your résumé for a free Career Map: 4 job titles employers post, with the résumé lines behind each one and job searches for each title. Then build proof with the 90-Day Career Switch: guided skill modules, an interactive live proof tool, and checkable verified skill badges you earn as you complete modules.",
-  formLabel: "What did you do before?",
-  placeholder: "Paste your résumé or LinkedIn summary — or describe your last 2–3 jobs in plain English.",
-  submitLabel: "Remap my résumé — free",
-  uploadLabel: "Upload résumé (PDF or Word)",
-  sampleLabel: "See a sample Career Map →",
-  note: `PDF or Word. No account needed to see your map. ${CAREER_MAP_TYPICAL_TIME_SENTENCE}`,
-  trustStrip: "Built for people who have run the real thing: retail districts, hotel operations, underwriting desks, dental offices, plants, front offices.",
-  mapCaption: "Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager, a posted title that lists marketing managers as a background.",
+  title: "Find your next job title.",
+  lede: "Turn your experience into four job titles US employers use. See which skills transfer, what to learn and where to apply.",
+  formLabel: "Paste your résumé or describe your work",
+  placeholder: "Paste your résumé or tell us about your last job…",
+  submitLabel: "Get my free map",
+  uploadLabel: "Upload résumé",
+  sampleLabel: "See an example",
+  note: `No sign-up. ${CAREER_MAP_TYPICAL_TIME_SENTENCE}`,
+  mapCaption: "Example: Maya (fictional), a senior marketing manager at a game studio. Her top match is Product Marketing Manager.",
 } as const;
 
-export const LANDING_META_DESCRIPTION = LANDING_HERO.lede;
+export const LANDING_META_DESCRIPTION = "Get a free Career Map with four job titles that fit your résumé, matching skills and job searches. Learn AI skills and build a portfolio with your own tutor.";
 
 export const LANDING_FILM = {
-  title: "The short version",
-  summary: "Maya's studio closed. 140 applications, 0 callbacks. Then someone drew her a map.",
-  note: "Maya and her studio are fictional. The film is an example of how a route gets drawn.",
-  posterAlt: "Frame from the launch film: a career transit map with a green route crossing from old jobs to new jobs",
+  title: "From résumé to portfolio",
+  summary: "Follow a sample Career Map into a lesson and see the work you can share with an employer.",
+  note: "The people and projects in this tour are fictional examples.",
+  posterAlt: "Watch the Career Map and Proof Studio tour",
 } as const;
 
 export type LandingStat = { value: string; label: string; source: string; tone: "old" | "new" | "deep" };
@@ -49,9 +46,9 @@ export const LANDING_STATS: readonly LandingStat[] = [
   { value: "62%", label: "average pay premium for workers with AI skills.", source: "PwC 2026 Global AI Jobs Barometer", tone: "deep" },
 ];
 
-export const LANDING_GAP_HEADING = "Old jobs are closing. New ones are opening. Nobody drew the map between them.";
+export const LANDING_GAP_HEADING = "How we match your experience";
 
-export const LANDING_HOW_HEADING = "From your résumé to a page that proves it";
+export const LANDING_HOW_HEADING = "What happens after you paste your résumé?";
 export const LANDING_HOW_LEDE = "The first two steps are free and need no account.";
 
 export const LANDING_STEPS = [
@@ -72,13 +69,13 @@ export const LANDING_STEPS = [
   },
   {
     title: "4. Publish",
-    body: "Your site at yourname.myaiskilltutor.app shows your new title and the work behind it. Your old title and how your map got there are never on it.",
+    body: "Your site shows your new title and the work behind it. Your old title and how your map got there are never on it.",
     dot: "arrived",
   },
 ] as const;
 
 export const LANDING_EXAMPLE = {
-  heading: "Maya's translation",
+  heading: "How Maya’s experience translates",
   label: "Example",
   context: "Senior Marketing Manager at a game studio, 2018 to 2025.",
   // Same rows and title as EXAMPLE_CAREER_MAP (a unit test keeps them in step).
@@ -93,20 +90,20 @@ export const LANDING_EXAMPLE = {
 } as const;
 
 export const LANDING_PROOF = {
-  heading: "Then build proof a hiring manager can open",
-  lede: "A title on a résumé is a claim. These are the tools you use to back it up, and what you get from each.",
+  heading: "Show what you can do.",
+  lede: "Work through guided modules with your AI tutor. Each project gives you something a hiring manager can open and try.",
   liveDemoHref: "/u/demo",
-  liveDemoLabel: "Try a live interactive proof tool →",
+  liveDemoLabel: "Try a sample project",
   badgeDemoHref: "/verify/demo-ai-workflow-ops",
-  badgeDemoLabel: "Inspect a verified skill badge →",
+  badgeDemoLabel: "Check a badge",
   site: {
-    title: "A site at yourname.myaiskilltutor.app",
+    title: "Your own portfolio site",
     body: "Your new title, what you built, your verified badges and your build log, on your own address. Pick a style, add generated cover pictures, and host a live tool hiring managers can try with their own data. It never shows your previous title.",
     url: "myaiskilltutor.com/u/maya-ortiz",
     name: "Maya Ortiz",
     headline: "Product Marketing Manager",
     bio: "I plan game launches, write the emails players open and run the paid campaigns.",
-    demoCta: "Try the live Ops Triage Analyzer demo →",
+    demoCta: "Open Maya’s example portfolio",
   },
   badge: {
     title: "Badges anyone can check",
@@ -115,7 +112,7 @@ export const LANDING_PROOF = {
     skill: "AI Workflow Operations & Triage",
     issuer: "Verified by My AI Skill Tutor",
     note: "No sign-in required for hiring managers to inspect.",
-    demoCta: "Open live verification page →",
+    demoCta: "Open verification page",
   },
   model: {
     title: "A model that writes like you",
@@ -127,7 +124,7 @@ export const LANDING_PROOF = {
     tunedOutput: "Squad up. Season 4 drops Friday.",
   },
   log: {
-    title: "A build log that shows the work",
+    title: "A project journal",
     body: "Short posts about what you built this week: the prompt, the setup, what broke. Your tutor drafts from your notes; you publish and share.",
     byline: "Maya Ortiz · Build log · Week 3",
     postTitle: "I turned our launch checklist into one agent workflow",
@@ -148,14 +145,14 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
     heading: "Free, no account",
     items: [
       { name: "Career Map", href: "/map", body: "4 job titles US employers post for your work, with the résumé lines behind each, dated posting counts and job searches." },
-      { name: "Job-title catalog (/roles)", href: "/roles", body: "{families} job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
+      { name: "Job-title catalog", href: "/roles", body: "{families} job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
       { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a background in our catalog." },
       {
-        name: "Job title translator, job search builder and résumé updater (/tools)",
+        name: "Free job search tools",
         href: "/tools",
-        body: "turn an old title into the ones posted now, build exact-title searches, and rewrite résumé lines in the words postings use.",
+        body: "turn an old title into the ones posted now, build exact-title searches, and compare résumé lines with the words postings use.",
       },
-      { name: "Job-title connector (/mcp)", href: "/mcp", body: "a free connector you add to your AI assistant yourself, answered from the same catalog." },
+      { name: "Job-title connector", href: "/mcp", body: "a free connector you add to your AI assistant yourself, answered from the same catalog." },
     ],
   },
   paid: {
@@ -179,7 +176,7 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
 export const LANDING_REMAPPED = {
   kicker: "Weekly career routes",
   heading: "One new career, remapped every week",
-  body: "Each week we take one job that is shrinking and draw its route: which skills carry over, what the new title is, and what to build first.",
+  body: "Follow one career change each week. See which skills carry over, what to search for and a project you could build first.",
   cta: "See every route",
 } as const;
 
@@ -196,7 +193,7 @@ export const LANDING_TUTOR = {
 const PAID_OFFER_NAME = "90-Day Career Switch";
 
 export const LANDING_PRICING = {
-  heading: "The map is free. Building the proof is one plan.",
+  heading: "Start with a free Career Map.",
   free: {
     title: "Career map",
     price: "Free",
@@ -206,7 +203,7 @@ export const LANDING_PRICING = {
       "The gaps to close first and a plan for your public portfolio site",
       "A private link to your map you can keep, share, or delete any time",
     ],
-    cta: "Remap my résumé",
+    cta: "Get my free map",
   },
   paid: {
     badge: "One payment · 90 days",
@@ -231,7 +228,7 @@ export const LANDING_PRICING = {
 
 export type LandingFaq = { question: string; answer: string };
 
-export const LANDING_FAQ_HEADING = "Questions people ask first";
+export const LANDING_FAQ_HEADING = "Common questions";
 
 export const LANDING_FAQS: readonly LandingFaq[] = [
   {

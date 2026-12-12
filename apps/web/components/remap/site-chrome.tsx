@@ -1,9 +1,10 @@
 import React, { type ReactNode } from "react";
-import { BRAND_NAME } from "@/lib/site";
+import { AccountLink, MobileNavigation } from "./navigation-client";
+import { BRAND_NAME, BRAND_FACEBOOK_URL, BRAND_LINKEDIN_URL, BRAND_X_URL } from "@/lib/site";
 
 /**
  * Header and footer for every public "remap" page (landing, /map, /remapped,
- * public proof pages). Server components, no client JS.
+ * public proof pages). HTML links with a progressively enhanced mobile menu.
  *
  * Plain <a> tags on purpose: several targets are hash links or routes owned by
  * other workstreams, and typedRoutes would reject them on <Link>.
@@ -47,7 +48,7 @@ export function RemapBrand({ href = "/" }: { href?: string }) {
 export function RemapSiteHeader({ active = null, signedIn = false, primaryAction, hidePrimaryAction = false }: RemapSiteHeaderProps) {
   const primary: NonNullable<RemapSiteHeaderProps["primaryAction"]> = primaryAction ?? {
     href: "/map",
-    label: "Remap my résumé",
+    label: "Get my free map",
     testId: "cta-map-career-nav",
   };
   return (
@@ -62,15 +63,7 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
           ))}
         </nav>
         <div className="rm-header__actions">
-          {signedIn ? (
-            <a href="/dashboard/?welcome=1" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="nav-dashboard">
-              Dashboard
-            </a>
-          ) : (
-            <a href="/sign-in?redirect_url=/dashboard/" className="rm-btn rm-btn--secondary rm-btn--sm" data-testid="nav-log-in">
-              Log in
-            </a>
-          )}
+          <AccountLink signedIn={signedIn} />
           {hidePrimaryAction ? null : (
             <a
               href={primary.href}
@@ -81,25 +74,15 @@ export function RemapSiteHeader({ active = null, signedIn = false, primaryAction
               {primary.label}
             </a>
           )}
-          <details className="rm-mobile-nav">
-            <summary className="rm-mobile-nav__trigger" aria-label="Open menu">
-              <span aria-hidden="true">Menu</span>
-            </summary>
-            <div className="rm-mobile-nav__panel">
+          <MobileNavigation>
               {NAV.map((item) => (
                 <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>
                   {item.label}
                 </a>
               ))}
-              <a
-                href={signedIn ? "/dashboard/?welcome=1" : "/sign-in?redirect_url=/dashboard/"}
-                className="rm-mobile-nav__auth"
-                data-testid="nav-auth-mobile"
-              >
-                {signedIn ? "Dashboard" : "Log in"}
-              </a>
-            </div>
-          </details>
+              {!hidePrimaryAction && <a href={primary.href} data-agent-action={primary.agentAction ?? "start-career-map"}>{primary.label}</a>}
+              <AccountLink signedIn={signedIn} mobile />
+          </MobileNavigation>
         </div>
       </div>
     </header>
@@ -178,6 +161,11 @@ export function RemapSiteFooter({ children }: { children?: ReactNode }) {
           </a>
         ))}
         {children}
+        <nav className="rm-footer__social" aria-label="Social profiles">
+          <a href={BRAND_LINKEDIN_URL} rel="me noreferrer" target="_blank">LinkedIn</a>
+          <a href={BRAND_FACEBOOK_URL} rel="me noreferrer" target="_blank">Facebook</a>
+          <a href={BRAND_X_URL} rel="me noreferrer" target="_blank" aria-label="My AI Skill Tutor on X">X</a>
+        </nav>
       </div>
     </footer>
   );

@@ -67,7 +67,7 @@ import {
   type TalentCard,
   type UserProfile,
 } from "@aitutor/shared";
-import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
+import { buildWorkspaceWelcome, RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
 import { BRAND_NAME, getSiteUrl } from "./site";
 import { collectGamificationActivitySignalsSafe } from "./gamification-signals";
 import { fetchAllPagedRows } from "./supabase-paging";
@@ -307,33 +307,7 @@ async function sendWelcomeEmail(input: { to: string; name: string; handle: strin
   if (!from) return false;
 
   const dashboardUrl = `${appBaseUrl()}/dashboard/?welcome=1`;
-  const profileUrl = `${appBaseUrl()}/u/${input.handle}/`;
-  const subject = `Welcome to ${BRAND_NAME}`;
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-      <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-        <div style="display:flex;align-items:center;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#10b981;color:#ffffff;font-size:14px;font-weight:700;">AI</span>
-          <span style="font-size:15px;font-weight:700;letter-spacing:.2px;">${BRAND_NAME}</span>
-        </div>
-        <h1 style="margin:0 0 10px;font-size:24px;">Welcome, ${input.name}.</h1>
-        <p style="margin:0 0 14px;line-height:1.6;color:#475569;">
-          Your AI Tutor workspace is ready. Start your onboarding, finish your assessment, and publish your first verified project.
-        </p>
-        <p style="margin:0 0 20px;line-height:1.6;color:#475569;">
-          Dashboard: <a href="${dashboardUrl}">${dashboardUrl}</a><br />
-          Public profile: <a href="${profileUrl}">${profileUrl}</a>
-        </p>
-        <a href="${dashboardUrl}" style="display:inline-block;background:#10b981;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open Dashboard</a>
-      </div>
-    </div>
-  `.trim();
-  const text = [
-    `Welcome to ${BRAND_NAME}, ${input.name}.`,
-    "Your workspace is ready.",
-    `Dashboard: ${dashboardUrl}`,
-    `Public profile: ${profileUrl}`,
-  ].join("\n");
+  const { subject, html, text } = buildWorkspaceWelcome({ name: input.name, dashboardUrl });
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",

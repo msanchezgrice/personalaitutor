@@ -16,11 +16,10 @@ export function WeeklyFocusCard({ card }: { card: WeeklyFocusCardData }) {
       data-dashboard-home-section="weekly-focus"
       className="glass-panel p-6 rounded-2xl mb-8 border border-amber-500/30 overflow-hidden relative"
     >
-      <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-amber-500/10 to-transparent pointer-events-none"></div>
       <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+            <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
               <i className="fa-solid fa-calendar-week text-amber-400"></i> This Week&apos;s Focus
             </h2>
             <span

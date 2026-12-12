@@ -31,7 +31,7 @@ export function SignUpMapPanel() {
         Career map saved
       </span>
       <div className="space-y-3 sm:space-y-4">
-        <h1 className="font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
+        <h1 className="font-display text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
           Your map is saved. Now build the proof.
         </h1>
         <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">

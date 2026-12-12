@@ -169,6 +169,7 @@ describe("/gallery page", () => {
     // All four fictional examples, each labelled.
     for (const handle of ["maya-ortiz", "renee-alvarez", "marcus-bell", "dana-kowalski"]) {
       expect(html).toContain(`href="/u/${handle}"`);
+      expect(html).toContain(`data-portrait="${handle}"`);
     }
     expect(html.match(/data-testid="gallery-example-preview"/g)).toHaveLength(4);
   });

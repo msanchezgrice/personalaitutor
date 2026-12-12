@@ -73,7 +73,7 @@ describe("six styles", () => {
       expect(html).toContain("--ps-accent:");
       expect(html).toContain(">Sam Ng</h1>");
       expect(html).toContain('data-testid="proof-site-title">Payroll Specialist</p>');
-      expect(html).toContain('data-testid="proof-site-checking"');
+      expect(html).not.toContain('data-testid="proof-site-checking"');
       expect(html).toContain('data-testid="proof-site-credit"');
     }
   });
@@ -81,41 +81,46 @@ describe("six styles", () => {
   test("style and accent fall back to the defaults when missing or invalid", () => {
     expect(normalizeSiteStyle(undefined)).toBe("plain");
     expect(normalizeSiteStyle("neon")).toBe("plain");
-    expect(normalizeSiteAccent(42)).toBe("green");
-    expect(resolveSiteLook({ style: "x", accent: "y" })).toEqual({ style: "plain", accent: "green" });
-    expect(resolveSiteLook({ website: { style: "grid" } })).toEqual({ style: "grid", accent: "green" });
+    expect(normalizeSiteAccent(42)).toBe("blue");
+    expect(resolveSiteLook({ style: "x", accent: "y" })).toEqual({ style: "plain", accent: "blue" });
+    expect(resolveSiteLook({ website: { style: "grid" } })).toEqual({ style: "grid", accent: "blue" });
     const config = normalizeProofWebsiteConfig({ style: "rainbow", accent: "pink" });
-    expect([config.style, config.accent]).toEqual(["plain", "green"]);
-    expect([normalizeProofWebsiteConfig({}).style, normalizeProofWebsiteConfig(null).accent]).toEqual(["plain", "green"]);
+    expect([config.style, config.accent]).toEqual(["plain", "blue"]);
+    expect([normalizeProofWebsiteConfig({}).style, normalizeProofWebsiteConfig(null).accent]).toEqual(["plain", "blue"]);
     // An older design with only a theme keeps a similar look.
     expect(normalizeProofWebsiteConfig({ theme: "studio-dark" }).style).toBe("night");
     expect(normalizeProofWebsiteConfig({ theme: "studio-dark", style: "signal", accent: "red" })).toMatchObject({ style: "signal", accent: "red" });
     const html = renderPage(MINIMAL, { style: "bogus", accent: "bogus" });
     expect(html).toContain('data-site-style="plain"');
-    expect(html).toContain('data-site-accent="green"');
+    expect(html).toContain('data-site-accent="blue"');
   });
 
   test("style storage reads defaults when nothing is saved and keeps the rest of the design on save", async () => {
-    expect(await readSiteLook("no-design-yet")).toEqual({ style: "plain", accent: "green" });
+    expect(await readSiteLook("no-design-yet")).toEqual({ style: "plain", accent: "blue" });
     expect(await saveSiteLook("look-1", { style: "ledger", accent: "not-a-colour" })).toBe(true);
-    expect(await readSiteLook("look-1")).toEqual({ style: "ledger", accent: "green" });
+    expect(await readSiteLook("look-1")).toEqual({ style: "ledger", accent: "blue" });
     expect(await saveSiteLook("look-1", {})).toBe(true);
-    expect(await readSiteLook("look-1")).toEqual({ style: "ledger", accent: "green" });
+    expect(await readSiteLook("look-1")).toEqual({ style: "ledger", accent: "blue" });
   });
 
-  test("style fonts load from one stylesheet link on the public route only, with display swap", async () => {
-    const { SITE_FONT_STYLESHEET_HREF } = await import("@/app/u/[handle]/site-fonts");
-    const url = new URL(SITE_FONT_STYLESHEET_HREF);
-    expect(url.origin).toBe("https://fonts.googleapis.com");
-    expect(url.searchParams.get("display")).toBe("swap");
-    expect(url.searchParams.getAll("family").map((family) => family.split(":")[0])).toEqual([
-      "IBM Plex Mono",
-      "IBM Plex Sans",
-      "Source Serif 4",
-      "Space Grotesk",
-    ]);
-    expect(read("apps/web/app/u/[handle]/layout.tsx")).toContain("SITE_FONT_STYLESHEET_HREF");
-    expect(read("apps/web/app/layout.tsx")).not.toContain("site-fonts");
+  test("local fonts in the page stylesheet are also available inside the editor", () => {
+    const stylesheet = read("apps/web/components/proof/site-page.module.css");
+    for (const family of ["IBM Plex Mono", "IBM Plex Sans", "Source Serif 4", "Space Grotesk"]) {
+      expect(stylesheet).toContain(`font-family: "${family}"`);
+    }
+    expect(stylesheet).toContain('url("/fonts/');
+    expect(stylesheet).toContain("font-display: swap");
+    expect(stylesheet).not.toContain("fonts.googleapis.com");
+  });
+
+  test("only labelled examples have a fictional portrait, even if a real owner has the same handle", () => {
+    const maya = EXAMPLE_PROFILES[0].data();
+    const sample = renderPage(maya, { variant: "example" });
+    expect(sample).toContain('data-portrait="maya-ortiz"');
+    expect(sample).toContain('href="#proof-site-built"');
+    expect(renderPage(maya)).not.toContain("data-portrait");
+    expect(renderPage(maya, { variant: "preview" })).not.toContain("data-portrait");
+    expect(renderPage(MINIMAL)).not.toContain('href="#proof-site-built"');
   });
 
   test("the page module has no gradients, shadows on content, or glass", () => {
@@ -175,7 +180,8 @@ describe("content rules", () => {
   test("brand appears once in the footer credit, plus the checking statement", () => {
     const html = renderPage(MINIMAL);
     expect(html.match(/Made with My AI Skill Tutor/g)).toHaveLength(1);
-    expect(html).toContain("checked by My AI Skill Tutor against work Sam submitted, not self-reported.");
+    expect(html).not.toContain("not self-reported");
+    expect(html).not.toContain("All projects verified");
     expect(html).not.toContain("A proof page on");
   });
 });
@@ -203,6 +209,16 @@ describe("example profiles", () => {
     }
     expect(styles.size).toBe(4);
     expect(accents.size).toBe(4);
+  });
+
+  test("every sample project includes a useful, expandable work sample only on a fictional example", () => {
+    for (const example of EXAMPLE_PROFILES) {
+      const data = example.data();
+      const html = renderPage(data, { variant: "example" });
+      expect(html.match(/data-testid="sample-work"/g)).toHaveLength(data.built.length);
+      expect(html).not.toContain("nothing to open");
+      expect(renderPage(data)).not.toContain('data-testid="sample-work"');
+    }
   });
 
   test("titles: Maya shows her top match, Product Marketing Manager; AP, support and maintenance use their posted titles", () => {

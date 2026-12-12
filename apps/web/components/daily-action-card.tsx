@@ -96,7 +96,7 @@ export function DailyActionCard(props: {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+            <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
               <i className="fa-solid fa-bolt text-sky-400"></i> Today&apos;s Action
             </h2>
             <span

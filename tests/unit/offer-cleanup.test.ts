@@ -55,7 +55,7 @@ describe("offer cleanup: the $299/year plan is retired", () => {
     const files = [
       ...listFiles("apps/web/app", [".ts", ".tsx"]),
       ...listFiles("apps/web/components", [".ts", ".tsx"]),
-    ].filter((file) => !file.endsWith("components/legal/terms-content.ts"));
+    ].filter((file) => !file.endsWith(path.join("components", "legal", "terms-content.ts")));
     const offenders = files.filter((file) => /\$299|299\/yr|Prefer annual/.test(read(file)));
     expect(offenders).toEqual([]);
   });

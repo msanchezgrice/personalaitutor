@@ -5,7 +5,7 @@ import { HEADLINE_MIN_POSTINGS, POSTED_AS_MIN_POSTINGS, findFamilyByTitle, getTi
 import { AD_LANDINGS } from "@/lib/ad-landings";
 
 /**
- * Every example route in an ad image or an /lp page, checked against the
+ * Every example route in the archived ad images or a current /lp page, checked against the
  * career catalog the same way as tests/unit/remapped-catalog-backing.test.ts:
  * the new title is a catalog title at or above the headline floor, and the old
  * title is one of that family's listed source backgrounds.
@@ -24,7 +24,7 @@ const controlSpec = JSON.parse(readFileSync(path.join(root, "thoughts/shared/des
 };
 const routeAdSpec = JSON.parse(readFileSync(path.join(root, "thoughts/shared/design/ads-2026-12/specs/career-map-a.json"), "utf8")) as typeof controlSpec;
 
-/** apps/web/public/ads/2026-12/career-map-c.png (the round 1 control). Left labels are in the base image, not the spec. */
+/** Archived round 1 control in thoughts/shared/design/ads-2026-12. The current Career Map C uses no historical route pairs. Left labels are in the base image, not the spec. */
 const CONTROL_ROWS: Route[] = [
   { where: "career-map-c", from: "QA Tester", to: "Product Analyst" },
   { where: "career-map-c", from: "Recruiter", to: "AI Trainer" },

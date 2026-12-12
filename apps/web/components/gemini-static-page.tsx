@@ -57,7 +57,7 @@ function sanitizeTemplateBody(template: string, input: string) {
                 <div class="lg:col-span-2 space-y-8">
                     <section>
                         <div class="flex justify-between items-end mb-4">
-                            <h2 class="text-lg font-[Outfit] font-medium text-white flex items-center gap-2"><i
+                            <h2 class="text-lg font-display font-medium text-white flex items-center gap-2"><i
                                     class="fa-solid fa-folder-open text-amber-400"></i> Active Projects</h2>
                             <a href="/dashboard/projects/" class="text-xs text-emerald-400 hover:text-emerald-300">View All</a>
                         </div>
@@ -97,7 +97,7 @@ function sanitizeTemplateBody(template: string, input: string) {
                     </section>
 
                     <section>
-                        <h2 class="text-lg font-[Outfit] font-medium text-white mb-4 flex items-center gap-2"><i
+                        <h2 class="text-lg font-display font-medium text-white mb-4 flex items-center gap-2"><i
                                 class="fa-solid fa-layer-group text-teal-400"></i> Verified Skill Stack</h2>
                         <div class="glass p-6 rounded-xl flex flex-wrap gap-2">
                             <div class="flex border border-emerald-500/30 bg-emerald-500/10 rounded-full items-center px-3 py-1.5">
@@ -116,7 +116,7 @@ function sanitizeTemplateBody(template: string, input: string) {
                 <div class="space-y-8">
                     <section>
                         <div class="flex justify-between items-end mb-4">
-                            <h2 class="text-lg font-[Outfit] font-medium text-white flex items-center gap-2"><i
+                            <h2 class="text-lg font-display font-medium text-white flex items-center gap-2"><i
                                     class="fa-brands fa-linkedin text-[#0077b5]"></i> Social Drafts</h2>
                         </div>
                         <div
@@ -133,7 +133,7 @@ function sanitizeTemplateBody(template: string, input: string) {
 
                     <section data-home-ai-news="1">
                         <div class="flex justify-between items-end mb-4">
-                            <h2 class="text-lg font-[Outfit] font-medium text-white flex items-center gap-2"><i
+                            <h2 class="text-lg font-display font-medium text-white flex items-center gap-2"><i
                                     class="fa-solid fa-newspaper text-sky-400"></i> AI News</h2>
                             <a href="/dashboard/ai-news/" class="text-xs text-sky-300 hover:text-sky-200">View all</a>
                         </div>
@@ -177,7 +177,7 @@ function sanitizeTemplateBody(template: string, input: string) {
             </div>
             <div class="flex items-start gap-4 max-w-4xl">
                 <div
-                    class="w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                    class="w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(34, 69, 232,0.3)]">
                     <i class="fa-solid fa-robot text-white text-[10px]"></i>
                 </div>
                 <div class="glass p-5 rounded-2xl rounded-tl-sm text-sm border-emerald-500/20 bg-emerald-500/5">
@@ -197,7 +197,7 @@ function sanitizeTemplateBody(template: string, input: string) {
             <section class="glass p-6 md:p-8 rounded-2xl border border-white/10 bg-white/5 runtime-social-shell">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
                     <div>
-                        <h2 class="text-lg font-[Outfit] font-semibold text-slate-900">Social Drafts</h2>
+                        <h2 class="text-lg font-display font-semibold text-slate-900">Social Drafts</h2>
                         <p class="text-xs text-slate-600 mt-1">Generating today's first-person LinkedIn and Tweet drafts.</p>
                     </div>
                     <div class="inline-flex items-center gap-2 text-xs text-slate-600">
@@ -234,7 +234,7 @@ function sanitizeTemplateBody(template: string, input: string) {
       /<div class="p-10 max-w-6xl mx-auto w-full pb-24 space-y-12">[\s\S]*?<\/div>\s*<\/main>/i,
       `<div class="p-10 max-w-6xl mx-auto w-full pb-24 space-y-12">
             <section>
-                <h2 class="text-lg font-[Outfit] font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
+                <h2 class="text-lg font-display font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
                     Active Builds</h2>
 
                 <a href="/dashboard/chat/"
@@ -260,7 +260,7 @@ function sanitizeTemplateBody(template: string, input: string) {
             </section>
 
             <section>
-                <h2 class="text-lg font-[Outfit] font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
+                <h2 class="text-lg font-display font-medium text-white mb-6 uppercase tracking-wider text-sm text-gray-400 border-b border-white/10 pb-2">
                     Completed & Published Proof</h2>
 
                 <div class="grid md:grid-cols-2 gap-6">
@@ -332,10 +332,10 @@ function sanitizeTemplateBody(template: string, input: string) {
       /<div class="p-10 max-w-3xl mx-auto w-full pb-24 space-y-8">[\s\S]*?<\/div>\s*<\/main>/i,
       `<div class="p-10 max-w-3xl mx-auto w-full pb-24 space-y-8">
             <div class="glass p-8 w-full rounded-2xl">
-                <h2 class="text-white font-[Outfit] text-lg mb-6 border-b border-white/10 pb-2">Basic Information</h2>
+                <h2 class="text-white font-display text-lg mb-6 border-b border-white/10 pb-2">Basic Information</h2>
                 <div class="flex items-center gap-6 mb-8">
                     <div class="relative inline-block">
-                        <div class="w-24 h-24 rounded-full border-4 border-black box-content shadow-[0_0_20px_rgba(16,185,129,0.2)] bg-white/10 flex items-center justify-center">
+                        <div class="w-24 h-24 rounded-full border-4 border-black box-content shadow-[0_0_20px_rgba(34, 69, 232,0.2)] bg-white/10 flex items-center justify-center">
                             <span class="runtime-loader-spinner"></span>
                         </div>
                     </div>
@@ -455,7 +455,7 @@ function applyReplacements(input: string, replacements?: Record<string, string>)
   const brandLockup =
     '<span class="inline-flex items-center gap-2">' +
     '<img src="/assets/branding/logo-mark.svg" alt="My AI Skill Tutor" class="h-11 w-11 object-contain" />' +
-    '<span class="font-[Outfit] font-bold text-[1.9rem] leading-none tracking-tight text-[var(--text-main)]">My AI Skill Tutor</span>' +
+    '<span class="font-display font-bold text-[1.9rem] leading-none tracking-tight text-[var(--text-main)]">My AI Skill Tutor</span>' +
     "</span>";
 
   const merged: Record<string, string> = {

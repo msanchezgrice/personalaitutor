@@ -1,6 +1,8 @@
 import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { TranslationList } from "@/components/remap/translation-list";
+import { LaunchFilm } from "./launch-film";
+import { ExamplePortrait } from "@/components/proof/example-portrait";
 import { HeroForm } from "./hero-form";
 import { landingCatalogFacts, landingCatalogStat } from "./landing-catalog-stat";
 import { HeroNetworkMap } from "./hero-network-map";
@@ -12,6 +14,7 @@ import {
   LANDING_FEATURES,
   LANDING_FINAL,
   LANDING_GAP_HEADING,
+  LANDING_FILM,
   LANDING_HERO,
   LANDING_HOW_HEADING,
   LANDING_HOW_LEDE,
@@ -35,9 +38,6 @@ export type LandingPageProps = {
   guides?: LandingGuide[];
 };
 
-const STAT_TONE_CLASS = { old: styles.statOld, new: styles.statNew, deep: styles.statDeep } as const;
-const STEP_DOT_CLASS = { old: "rm-dot", new: "rm-dot rm-dot--new", arrived: "rm-dot rm-dot--arrived" } as const;
-
 function ExampleChip() {
   return <span className={`rm-chip ${styles.exampleChip}`}>Example</span>;
 }
@@ -48,78 +48,59 @@ export function LandingPage({ signedIn }: LandingPageProps) {
   const catalogFamilies = String(landingCatalogFacts().families);
   return (
     <div className={`rm ${styles.page}`} data-testid="landing-page" data-landing="remap">
+      <a className="rm-skip" href="#main">Skip to content</a>
       <RemapSiteHeader signedIn={signedIn} />
 
       <main id="main">
-        {/* Hero */}
-        <section id="top" className={`rm-container ${styles.hero}`} aria-labelledby="hero-heading">
-          <div className={styles.heroCopy}>
-            <p className="rm-kicker">{LANDING_HERO.kicker}</p>
-            <h1 id="hero-heading" className="rm-h1">
-              {LANDING_HERO.titleLead} <span className="rm-accent">{LANDING_HERO.titleAccent}</span>
-            </h1>
-            <p className={`rm-lede ${styles.heroLede}`}>{LANDING_HERO.lede}</p>
-            <HeroForm />
-          </div>
-          <figure className={styles.heroMap}>
-            <HeroNetworkMap />
-            <figcaption className={`rm-small ${styles.heroCaption}`}>{LANDING_HERO.mapCaption}</figcaption>
-          </figure>
-        </section>
-
-        {/* Trust strip */}
-        <section className={styles.trustStripWrap} aria-label="Who this is built for" data-testid="landing-trust-strip">
-          <div className="rm-container">
-            <p className={styles.trustStrip}>{LANDING_HERO.trustStrip}</p>
-          </div>
-        </section>
-
-        {/*
-          The launch film (components/landing/launch-film.tsx) is off the page until it is
-          re-cut: it shows retired titles and a different result for Maya than the hero.
-        */}
-
-        {/* The gap, in three numbers */}
-        <section className="rm-band" aria-labelledby="gap-heading" data-testid="landing-stats">
-          <div className={`rm-container ${styles.bandInner} ${styles.gapInner}`}>
-            <h2 id="gap-heading" className={`rm-h2 ${styles.gapHeading}`}>
-              {LANDING_GAP_HEADING}
-            </h2>
-            <div className={styles.stats}>
-              {stats.map((stat) => (
-                <figure key={stat.value} className={`${styles.stat} ${STAT_TONE_CLASS[stat.tone]}`}>
-                  <div className={styles.statValue}>{stat.value}</div>
-                  <p className={styles.statLabel}>{stat.label}</p>
-                  <figcaption className="rm-small">
-                    Source: <cite className={styles.cite}>{stat.source}</cite>
-                  </figcaption>
-                </figure>
-              ))}
+        <section id="top" className={styles.hero} aria-labelledby="hero-heading">
+          <div className={`rm-container ${styles.heroInner}`}>
+            <div className={styles.heroCopy}>
+              <h1 id="hero-heading">{LANDING_HERO.title}</h1>
+              <p className={styles.heroLede}>{LANDING_HERO.lede}</p>
+              <HeroForm />
+            </div>
+            <div className={styles.portrait} aria-hidden="true">
+              <img
+                src="/assets/studio/maya-800.webp"
+                srcSet="/assets/studio/maya-480.webp 480w, /assets/studio/maya-800.webp 800w, /assets/studio/maya-1240.webp 1230w"
+                sizes="(max-width: 700px) min(78vw, 350px), (max-width: 1280px) 46vw, 590px"
+                fetchPriority="high"
+                width="1230"
+                height="1278"
+                alt=""
+              />
             </div>
           </div>
         </section>
 
-        {/* How the map gets drawn */}
         <section id="how" className={`rm-container ${styles.section}`} aria-labelledby="how-heading">
+          <div className={styles.howRow}>
           <div className={styles.intro}>
-            <h2 id="how-heading" className="rm-h2">
-              {LANDING_HOW_HEADING}
-            </h2>
+            <h2 id="how-heading" className="rm-h2">{LANDING_HOW_HEADING}</h2>
             <p className={styles.introLede}>{LANDING_HOW_LEDE}</p>
-          </div>
           <ol className={styles.steps}>
             {LANDING_STEPS.map((step) => (
               <li key={step.title} className={styles.step}>
-                <div className={styles.stepHead}>
-                  <span className={`${STEP_DOT_CLASS[step.dot]} ${styles.stepDot}`} aria-hidden="true" />
-                  <h3 className={styles.stepTitle}>{step.title}</h3>
-                </div>
-                <p className="rm-p">{step.body}</p>
+                <details name="map-steps" open={step === LANDING_STEPS[0]}>
+                  <summary className={styles.stepTitle}>{step.title}</summary>
+                  <p className="rm-p">{step.body}</p>
+                </details>
               </li>
             ))}
           </ol>
+          </div>
+          <figure id="film" className={styles.tour}>
+            <LaunchFilm />
+            <figcaption><strong>{LANDING_FILM.title}</strong> {LANDING_FILM.note}</figcaption>
+          </figure>
+          </div>
 
           <article id="example" className={styles.example} aria-labelledby="example-heading" data-testid="landing-example">
+            <div className={styles.exampleMap}>
+              <HeroNetworkMap />
+              <p className="rm-small">{LANDING_HERO.mapCaption}</p>
+            </div>
+            <div className={styles.exampleDetail}>
             <div className={styles.exampleHead}>
               <h3 id="example-heading" className={styles.exampleTitle}>
                 {LANDING_EXAMPLE.heading}
@@ -139,7 +120,19 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                 {LANDING_EXAMPLE.cta}
               </a>
             </div>
+            </div>
           </article>
+          <details className={styles.dataNote} data-testid="landing-stats">
+            <summary>{LANDING_GAP_HEADING}</summary>
+            <div className={styles.stats}>
+              {stats.map((stat) => (
+                <figure key={stat.value} className={styles.stat}>
+                  <strong>{stat.value}</strong> {stat.label}
+                  <figcaption>Source: <cite>{stat.source}</cite></figcaption>
+                </figure>
+              ))}
+            </div>
+          </details>
         </section>
 
         {/* Proof */}
@@ -160,30 +153,39 @@ export function LandingPage({ signedIn }: LandingPageProps) {
               </div>
             </div>
 
-            <div className={styles.proofRow}>
-              <div className={styles.proofText}>
-                <h3 className={styles.proofTitle}>{LANDING_PROOF.site.title}</h3>
+            <div className={styles.showcase}>
+              <a className={styles.sampleFallback} href="/gallery">
+                <ExamplePortrait handle="maya-ortiz" />
+                <span>Explore example portfolios →</span>
+              </a>
+              <details name="projects" className={styles.proofRow} open>
+                <summary>{LANDING_PROOF.site.title}</summary>
+                <div className={styles.proofText}>
                 <p className="rm-p">{LANDING_PROOF.site.body}</p>
-                <a href={LANDING_PROOF.liveDemoHref} className={styles.sampleLink}>
+                <a href="/u/maya-ortiz" className={styles.sampleLink}>
                   {LANDING_PROOF.site.demoCta}
                 </a>
               </div>
-              <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a proof site">
+                <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a proof site">
                 <div className={styles.browserBar}>
                   <span className={styles.browserUrl}>{LANDING_PROOF.site.url}</span>
                   <ExampleChip />
                   <span className="rm-chip rm-chip--green">Live</span>
                 </div>
                 <div className={styles.siteBody}>
+                  <div className={styles.mayaPortrait}><ExamplePortrait handle="maya-ortiz" /></div>
                   <span className={styles.siteName}>{LANDING_PROOF.site.name}</span>
                   <span className={styles.siteHeadline}>{LANDING_PROOF.site.headline}</span>
                   <p className={styles.siteBio}>{LANDING_PROOF.site.bio}</p>
                 </div>
               </figure>
-            </div>
-
-            <div className={`${styles.proofRow} ${styles.proofRowReverse}`}>
-              <figure className={`${styles.mock} ${styles.cardMock}`} aria-label="Example of a voice model comparison">
+              </details>
+              <details name="projects" className={styles.proofRow}>
+                <summary>{LANDING_PROOF.model.title}</summary>
+                <div className={styles.proofText}>
+                <p className="rm-p">{LANDING_PROOF.model.body}</p>
+              </div>
+                <figure className={`${styles.mock} ${styles.cardMock}`} aria-label="Example of a voice model comparison">
                 <div className={styles.modelHead}>
                   <span className={styles.modelName}>{LANDING_PROOF.model.name}</span>
                   <ExampleChip />
@@ -200,18 +202,13 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   {LANDING_PROOF.model.tunedOn}. Method: {VOICE_MODEL_METHOD_LABEL}.
                 </p>
               </figure>
-              <div className={styles.proofText}>
-                <h3 className={styles.proofTitle}>{LANDING_PROOF.model.title}</h3>
-                <p className="rm-p">{LANDING_PROOF.model.body}</p>
-              </div>
-            </div>
-
-            <div className={styles.proofRow}>
-              <div className={styles.proofText}>
-                <h3 className={styles.proofTitle}>{LANDING_PROOF.log.title}</h3>
+              </details>
+              <details name="projects" className={styles.proofRow}>
+                <summary>{LANDING_PROOF.log.title}</summary>
+                <div className={styles.proofText}>
                 <p className="rm-p">{LANDING_PROOF.log.body}</p>
               </div>
-              <figure className={`${styles.mock} ${styles.cardMock}`} aria-label="Example of a build log post">
+                <figure className={`${styles.mock} ${styles.cardMock}`} aria-label="Example of a build log post">
                 <div className={styles.logByline}>
                   <ExampleChip />
                   <span>{LANDING_PROOF.log.byline}</span>
@@ -226,10 +223,16 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   ))}
                 </ol>
               </figure>
-            </div>
-
-            <div className={`${styles.proofRow} ${styles.proofRowReverse}`}>
-              <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a verified skill badge">
+              </details>
+              <details name="projects" className={styles.proofRow}>
+                <summary>{LANDING_PROOF.badge.title}</summary>
+                <div className={styles.proofText}>
+                <p className="rm-p">{LANDING_PROOF.badge.body}</p>
+                <a href={LANDING_PROOF.badgeDemoHref} className={styles.sampleLink}>
+                  {LANDING_PROOF.badge.demoCta}
+                </a>
+              </div>
+                <figure className={`${styles.mock} ${styles.siteMock}`} aria-label="Example of a verified skill badge">
                 <div className={styles.browserBar}>
                   <span className={styles.browserUrl}>{LANDING_PROOF.badge.url}</span>
                   <span className="rm-chip rm-chip--green">Checkable</span>
@@ -240,15 +243,11 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   <p className={styles.siteBio}>{LANDING_PROOF.badge.note}</p>
                 </div>
               </figure>
-              <div className={styles.proofText}>
-                <h3 className={styles.proofTitle}>{LANDING_PROOF.badge.title}</h3>
-                <p className="rm-p">{LANDING_PROOF.badge.body}</p>
-                <a href={LANDING_PROOF.badgeDemoHref} className={styles.sampleLink}>
-                  {LANDING_PROOF.badge.demoCta}
-                </a>
-              </div>
+              </details>
             </div>
-            <div className={styles.featureLists} data-testid="landing-feature-lists">
+            <details className={styles.comparison}>
+              <summary>Compare all features</summary>
+              <div className={styles.featureLists} data-testid="landing-feature-lists">
               {[LANDING_FEATURES.free, LANDING_FEATURES.paid].map((group) => (
                 <div key={group.heading} className={styles.featureList}>
                   <h3 className={styles.featureListHeading}>{group.heading}</h3>
@@ -261,7 +260,8 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                   </ul>
                 </div>
               ))}
-            </div>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -281,10 +281,10 @@ export function LandingPage({ signedIn }: LandingPageProps) {
             </h2>
             <div className={styles.faqList}>
               {LANDING_FAQS.map((entry) => (
-                <div key={entry.question} className={styles.faqItem}>
-                  <h3 className="rm-h4">{entry.question}</h3>
+                <details key={entry.question} className={styles.faqItem}>
+                  <summary>{entry.question}</summary>
                   <p className="rm-p">{entry.answer}</p>
-                </div>
+                </details>
               ))}
             </div>
           </div>
@@ -293,7 +293,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
         {/* Final CTA */}
         <section className={`rm-container ${styles.final}`} aria-labelledby="final-heading">
           <div className={styles.finalCard}>
-          <div className={styles.finalBar} aria-hidden="true" />
+
           <h2 id="final-heading" className={styles.finalHeading}>
             {LANDING_FINAL.heading}
           </h2>
@@ -302,6 +302,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
             {LANDING_FINAL.cta}
           </a>
           </div>
+          <img src="/assets/studio/ops-480.webp" srcSet="/assets/studio/ops-480.webp 480w, /assets/studio/ops-800.webp 800w" sizes="(max-width: 740px) 80vw, 420px" loading="lazy" width="480" height="480" alt="" />
         </section>
       </main>
 

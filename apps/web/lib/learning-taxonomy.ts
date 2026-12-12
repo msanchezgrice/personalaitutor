@@ -26,9 +26,9 @@ const learningCollections: LearningCollection[] = [
   {
     id: "role-playbooks",
     label: "Role Playbooks",
-    title: "Role-specific AI skill stacks",
+    title: "AI skills by role",
     description:
-      "Guides for product, marketing, and operations professionals who want AI leverage tied directly to the work they already own.",
+      "Explore how product managers, marketers, recruiters and other teams use AI in their everyday work.",
     href: "/learn#collection-role-playbooks",
     categories: ["Role Guide"],
     featuredSlugs: [
@@ -46,9 +46,9 @@ const learningCollections: LearningCollection[] = [
   {
     id: "workflow-guides",
     label: "Workflow Guides",
-    title: "Systems and workflow execution",
+    title: "Everyday workflows",
     description:
-      "Prompting, automation, output evaluation, and project design for people turning AI into repeatable operating systems.",
+      "Learn to write a useful prompt, automate a task and check the results.",
     href: "/learn#collection-workflow-guides",
     categories: ["AI Upskilling", "Skill Guide", "Project Ideas"],
     featuredSlugs: [
@@ -63,9 +63,9 @@ const learningCollections: LearningCollection[] = [
   {
     id: "career-proof",
     label: "Career Proof",
-    title: "Portfolio, resume, and hiring proof",
+    title: "Your résumé and portfolio",
     description:
-      "Portfolio strategy, resume framing, and trust signals that turn AI project work into something employers can actually inspect.",
+      "Explain what you built and show how you made decisions along the way.",
     href: "/learn#collection-career-proof",
     categories: ["AI Portfolio", "Career Proof", "Comparison"],
     featuredSlugs: [

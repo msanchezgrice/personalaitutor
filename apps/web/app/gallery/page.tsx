@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
+import { ExamplePortrait } from "@/components/proof/example-portrait";
 import { EXAMPLE_PROFILES, type ExampleProfile } from "@/components/proof/example-profile";
 import { galleryIsSparse, type GalleryEntry } from "@/lib/gallery";
 import { listGallerySites } from "@/lib/gallery-data";
@@ -65,7 +66,7 @@ function GalleryCard({ entry }: { entry: GalleryEntry }) {
 }
 
 function sparseNote(count: number) {
-  if (count === 0) return "Learner sites show up here as soon as their owners publish them. Until the first one goes live, here are a few finished examples.";
+  if (count === 0) return "Learner sites show up here as soon as their owners publish them. Explore four fictional examples below.";
   return `The gallery is new. ${count === 1 ? "This is the one site" : `These are the ${count} sites`} learners have published so far.`;
 }
 
@@ -74,6 +75,7 @@ function ExamplePreviewCard({ example }: { example: ExampleProfile }) {
   const data = example.data();
   return (
     <li className={`rm-card ${styles.card}`} data-testid="gallery-example-preview">
+      <div className={styles.portrait}><ExamplePortrait handle={example.handle} /></div>
       <span className={`rm-chip ${styles.exampleTag}`}>Example · fictional person</span>
       <div className={styles.cardHead}>
         <h2 className={`rm-h4 ${styles.name}`}>{data.name}</h2>
@@ -116,13 +118,14 @@ export default async function GalleryPage() {
       <RemapSiteHeader active="gallery" />
       <main id="main">
         <section className={`rm-container ${styles.hero}`} aria-labelledby="gallery-heading">
-          <p className="rm-kicker">Examples</p>
+          <p className="rm-kicker">Portfolio gallery</p>
           <h1 id="gallery-heading" className="rm-h1">
             Sites learners built
           </h1>
           <p className="rm-lede">
-            Each learner on {BRAND_NAME} publishes a proof site: their title, what they built and the skills they have had checked. Each one lives at its own address on {domain}.
+            See how people turn everyday work into a portfolio. Each published site gets its own address on {domain}.
           </p>
+          <a className={styles.try} href="/u/demo">Try the interactive portfolio demo <span aria-hidden="true">→</span></a>
         </section>
 
         <section className={`rm-container ${styles.list}`} aria-label="Published learner sites">
@@ -156,22 +159,9 @@ export default async function GalleryPage() {
         {entries.length ? (
         <section className={`rm-container ${styles.example}`} aria-labelledby="gallery-example-heading">
           <div className={`rm-card ${styles.exampleCard}`} data-testid="gallery-example">
-            <span className="rm-chip">Example · fictional person</span>
-            <h2 id="gallery-example-heading" className="rm-h3">
-              See what a finished site looks like
-            </h2>
-            <p className="rm-p">These people are made up. We use them to show complete proof sites in different styles. They are not part of the list above.</p>
-            <ul className={styles.exampleList}>
-              {EXAMPLE_PROFILES.map((example) => {
-                const data = example.data();
-                return (
-                  <li key={example.handle}>
-                    <a href={`/u/${example.handle}`} data-testid="gallery-example-link">
-                      {data.name}, {data.newTitle}
-                    </a>
-                  </li>
-                );
-              })}
+            <h2 id="gallery-example-heading" className="rm-h3">Four fictional examples</h2>
+            <ul className={styles.grid}>
+              {EXAMPLE_PROFILES.map((example) => <ExamplePreviewCard key={example.handle} example={example} />)}
             </ul>
           </div>
         </section>
@@ -179,7 +169,7 @@ export default async function GalleryPage() {
 
         <section className={`rm-container ${styles.cta}`}>
           <h2 className="rm-h3">Build yours</h2>
-          <p className="rm-p">Start with a free career map: paste your résumé or describe your last job, and see the new title it points to.</p>
+          <p className="rm-p">Paste your résumé or describe your last job. A free Career Map gives you four job titles and a project to start with.</p>
           <a href="/map" className="rm-btn rm-btn--primary" data-testid="cta-map-career-gallery" data-agent-action="start-career-map">
             Find your new title
           </a>

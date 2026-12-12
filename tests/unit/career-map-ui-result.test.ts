@@ -66,6 +66,12 @@ describe("career map result view", () => {
   test("renders every section of the design from EXAMPLE_CAREER_MAP", () => {
     const html = render();
 
+    // The route is long on mobile. Each jump link must land on a visible section.
+    expect(html).toContain('aria-label="Explore your map"');
+    for (const section of ["roles", "translations", "skills", "proof"]) {
+      expect(html).toContain(`href="#career-map-${section}"`);
+      expect(html).toContain(`id="career-map-${section}"`);
+    }
     // Title block
     expect(html).toContain("Career map for Maya Ortiz · drawn from what you wrote");
     expect(html).toContain("Your top match: ");
@@ -87,9 +93,9 @@ describe("career map result view", () => {
     expect(html).toContain("What you did, translated");
     expect(html).toContain(">Becomes</span>");
     expect(html).not.toContain(">Now</span>");
-    expect(html).toContain("“Becomes” is the skill that work can grow");
+    expect(html).toContain("“Becomes” for what to practice");
     expect(html).not.toContain("AI-era skill");
-    expect(html).toContain("not something you already do");
+    expect(html).toContain("a skill you could develop");
     expect(html).not.toContain("not a claim that");
     expect(html).toContain("From what you wrote");
     for (const row of EXAMPLE_CAREER_MAP.translations) {
@@ -192,7 +198,7 @@ describe("career map result view", () => {
       const html = render({ source, map: anonymous });
       expect(html).toContain("Your career map · drawn from what you wrote");
       expect(html).toContain("Backed by 2 lines of what you wrote");
-      expect(html).toContain("Each row starts with a line from what you wrote.");
+      expect(html).toContain("Each row pairs a line from what you wrote with a skill you could develop.");
       expect(html).toContain("From what you wrote");
       expect(html).toContain("What you wrote doesn&#x27;t show yet");
       expect(html).not.toMatch(/drawn from your résumé|lines of your résumé|From your résumé|résumé doesn/);
@@ -200,7 +206,7 @@ describe("career map result view", () => {
     const upload = render({ source: "upload", map: anonymous });
     expect(upload).toContain("Your career map · drawn from your résumé");
     expect(upload).toContain("Backed by 2 lines of your résumé");
-    expect(upload).toContain("Each row starts with a line from your résumé.");
+    expect(upload).toContain("Each row pairs a line from your résumé with a skill you could develop.");
     expect(upload).toContain("From your résumé");
     expect(upload).toContain("What your résumé doesn&#x27;t show yet");
   });
@@ -335,12 +341,13 @@ describe("career map catalog lookups", () => {
     expect(posted).not.toContain(PREVIOUS_TITLE);
 
     const visitor = render({ map, viewer: "visitor" });
+    expect(visitor).not.toContain('href="#career-map-translations"');
     expect(visitor).not.toContain(PREVIOUS_TITLE);
     expect(visitor).not.toContain("Zephyrine");
     expect(visitor).toContain(CAREER_MAP_VISITOR_FROM_LABEL);
     // The drawing's accessible description uses the neutral label and names no field.
     expect(visitor).not.toContain("Game Studio");
-    expect(visitor).toContain(`aria-label="Route map. From ${CAREER_MAP_VISITOR_FROM_LABEL}, a green route crosses to ${posted} on the green `);
+    expect(visitor).toContain(`aria-label="Route map. From ${CAREER_MAP_VISITOR_FROM_LABEL}, a blue route crosses to ${posted} on the blue `);
     expect(visitor).toContain(posted);
 
     const owner = render({ map, viewer: "owner" });

@@ -76,3 +76,32 @@ describe("dashboard home hero uses the shared sanitizer", () => {
     expect(hero).not.toContain("latestEvents");
   });
 });
+
+describe("dashboard work prompt", () => {
+  test("the current step is preferred over generic encouragement and completed steps never appear", async () => {
+    const { nextProjectStep } = await import("../../apps/web/lib/dashboard-copy");
+    expect(nextProjectStep([
+      { title: "Define the goal", status: "completed" },
+      { title: "Write a brief", status: "in_progress" },
+      { title: "Make the slide", status: "not_started" },
+    ])).toBe("Write a brief");
+    expect(nextProjectStep([{ title: "Done", status: "completed" }])).toBe("");
+    expect(nextProjectStep([{ title: "AI tutor reply generated for: test", status: "not_started" }])).toBe("");
+  });
+
+  test("the server and hydrated banner keep a single specific title and action", () => {
+    const server = readFileSync(pagePath, "utf8");
+    const client = readFileSync(runtimePath, "utf8");
+    for (const source of [server, client]) {
+      expect(source).toContain("Continue project");
+      expect(source).toContain("Start a project");
+      expect(source).not.toContain("Welcome to your dashboard:");
+      expect(source).not.toContain("Start Recommended Work");
+      expect(source).not.toContain("You are set up for focused progress today");
+    }
+    const shell = readFileSync(path.resolve(process.cwd(), "apps/web/components/dashboard-runtime-shell.tsx"), "utf8");
+    expect(shell).toContain('aria-current={active ? "page" : undefined}');
+    expect(shell).not.toContain("/assets/avatar.png");
+    expect(shell).not.toContain("/assets/badge.png");
+  });
+});

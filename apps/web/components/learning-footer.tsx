@@ -4,7 +4,6 @@ import {
   getLatestLearningArticles,
   getLearningCollectionsWithArticles,
 } from "@/lib/learning-taxonomy";
-import { BRAND_LINKEDIN_URL, BRAND_X_URL } from "@/lib/site";
 import styles from "./learning-pages.module.css";
 
 type LearningFooterProps = {
@@ -28,14 +27,14 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
           <div className={styles.nextLead}>
             <p className="rm-kicker">Next step</p>
             <h2 id="learning-next-title" className="rm-h3">
-              Read one guide, build one workflow, show the result.
+              What would you like to work on?
             </h2>
             <p className="rm-p">
-              Not sure where to start? Paste your résumé or describe your last job, and the free career map suggests an AI-era title your experience could lead to.
+              Describe your last job or paste a résumé. Your free Career Map suggests four job titles and shows the skills to practice next.
             </p>
             <div className={styles.ctaRow}>
               <a href="/map" className="rm-btn rm-btn--primary" data-learn-cta="footer-map">
-                Map my career, free
+                Get my free map
               </a>
               <a href="/assessment" className="rm-btn rm-btn--secondary" data-learn-cta="footer-assessment">
                 Take the AI skills assessment
@@ -53,12 +52,10 @@ export function LearningFooter({ currentSlug }: LearningFooterProps) {
                   <a href={collection.href}>{collection.label}</a>
                 </li>
               ))}
-              <li><a href="/tools/career-remapping">Free career tools</a></li>
+              <li><a href="/tools">Free career tools</a></li>
               <li><a href="/remapped">Weekly career routes</a></li>
               <li><a href="/u/maya-ortiz">Example profile</a></li>
               <li><a href="/gallery">Sites learners built</a></li>
-              <li><a href={BRAND_X_URL} target="_blank" rel="noreferrer">Follow on X</a></li>
-              <li><a href={BRAND_LINKEDIN_URL} target="_blank" rel="noreferrer">Follow on LinkedIn</a></li>
             </ul>
           </nav>
 

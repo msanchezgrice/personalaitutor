@@ -69,6 +69,16 @@ beforeEach(() => {
 });
 
 describe("public project page attached outputs", () => {
+  test("portfolio puts the work before the timeline and labels the artifact section for assistive tech", async () => {
+    const { profile, project } = seed();
+    const html = await render(profile.handle, project.slug);
+    expect(html).toContain('aria-labelledby="work-heading"');
+    expect(html).toContain('id="work-heading"');
+    expect(html.indexOf('id="work-heading"')).toBeLessThan(html.indexOf('id="history-heading"'));
+    expect(html).toContain('href="#work"');
+    expect(html).not.toContain("/assets/avatar.png");
+  });
+
   test("an uploaded image renders as a lazy <img> with alt, size, caption and a link to the full file", async () => {
     const { profile, project } = seed();
     const html = await render(profile.handle, project.slug);

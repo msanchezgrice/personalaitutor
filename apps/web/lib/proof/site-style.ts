@@ -17,7 +17,7 @@ export const SITE_STYLE_IDS: readonly SiteStyle[] = ["plain", "ledger", "night",
 export const SITE_ACCENT_IDS: readonly SiteAccent[] = ["green", "blue", "violet", "red", "amber", "slate"];
 
 export const DEFAULT_SITE_STYLE: SiteStyle = "plain";
-export const DEFAULT_SITE_ACCENT: SiteAccent = "green";
+export const DEFAULT_SITE_ACCENT: SiteAccent = "blue";
 
 export type SiteStyleMeta = { id: SiteStyle; label: string; description: string };
 
@@ -70,7 +70,7 @@ export function siteStyleFromLegacyTheme(theme: unknown): { style: SiteStyle; ac
 /** Accent colours on a light page (white text on them passes 4.5:1). */
 const ACCENT_LIGHT: Record<SiteAccent, string> = {
   green: "#0f6b4e",
-  blue: "#1d4ed8",
+  blue: "#2245e8",
   violet: "#6d28d9",
   red: "#b91c1c",
   amber: "#92400e",
@@ -104,11 +104,11 @@ export type SiteStylePalette = {
   dark: boolean;
 };
 
-const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const SANS = 'var(--reading, "DM Sans"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const SERIF = 'var(--font-ps-serif, "Source Serif 4"), Georgia, "Times New Roman", serif';
-const PLEX_SANS = 'var(--font-ps-plex-sans, "IBM Plex Sans"), Inter, system-ui, sans-serif';
+const PLEX_SANS = 'var(--font-ps-plex-sans, "IBM Plex Sans"), "DM Sans", system-ui, sans-serif';
 const PLEX_MONO = 'var(--font-ps-plex-mono, "IBM Plex Mono"), ui-monospace, "SFMono-Regular", Menlo, monospace';
-const GROTESK = 'var(--font-ps-grotesk, "Space Grotesk"), Inter, system-ui, sans-serif';
+const GROTESK = 'var(--font-ps-grotesk, "Space Grotesk"), "DM Sans", system-ui, sans-serif';
 
 type StyleBase = Omit<SiteStylePalette, "accent" | "buttonBg" | "buttonInk" | "bandBg" | "bandInk"> & {
   fonts: { display: string; text: string; label: string };
@@ -249,9 +249,11 @@ export function siteStyleVars(style: SiteStyle, accent: SiteAccent): Record<stri
     "--rm-green": p.accent,
     "--rm-green-deep": p.accent,
     "--rm-green-ink": p.accent,
+    "--rm-green-wash": `color-mix(in srgb, ${p.accent} 8%, ${p.surface})`,
+    "--rm-green-tint": `color-mix(in srgb, ${p.accent} 16%, ${p.surface})`,
     "--rm-display": base.fonts.display,
     "--rm-text": base.fonts.text,
-    "color-scheme": p.dark ? "dark" : "light",
+    colorScheme: p.dark ? "dark" : "light",
   };
 }
 

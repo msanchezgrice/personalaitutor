@@ -1,3 +1,4 @@
+import { StudioPrint, type PrintKind } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata } from "@/components/roles/metadata";
@@ -14,7 +15,7 @@ const DESCRIPTION =
 
 export const metadata: Metadata = catalogMetadata({ title: "Free career tools: job titles, résumé tasks and job search", description: DESCRIPTION, path: PATH });
 
-type Tool = { href: string; name: string; body: string; action: string; testId: string };
+type Tool = { illustration: PrintKind; href: string; name: string; body: string; action: string; testId: string };
 
 export default async function ToolsHubPage() {
   await ensureLiveTitleCounts();
@@ -23,42 +24,48 @@ export default async function ToolsHubPage() {
     {
       href: "/tools/resume-updater",
       name: "Résumé line lookup",
-      body: "Paste a few lines from an older résumé. For each one, see what postings call that task now, the job title it belongs to with its posting count, and what those postings ask for. A reference for you, not a rewrite.",
+      illustration: "inspect",
+      body: "Compare your résumé with the terms in job postings. See where each task fits.",
       action: "Look up my résumé lines",
       testId: "tools-hub-resume-updater",
     },
     {
       href: "/tools/job-title-translator",
       name: "Job-title translator",
-      body: "Type a job title. See whether employers still post it, the other titles the same job is posted under, and a count for each.",
+      illustration: "translate",
+      body: "Look up a job title and compare the other names employers use for the same work.",
       action: "Translate a job title",
       testId: "tools-hub-translator",
     },
     {
       href: "/tools/job-search",
       name: "Job search by exact title",
-      body: "Pick a job and, if you like, a place. Get exact-title searches on LinkedIn, Indeed and Google for every title that job is posted under.",
+      illustration: "search",
+      body: "Build searches for LinkedIn, Indeed and Google using exact job titles and a location.",
       action: "Build my searches",
       testId: "tools-hub-job-search",
     },
     {
       href: "/roles",
       name: "Job-title index",
-      body: `${index.familyCount} jobs and the ${index.titleCount} titles they are posted under, with US posting counts. Free to download as CSV or JSON.`,
+      illustration: "catalog",
+      body: `Browse ${index.familyCount} jobs and ${index.titleCount} posted titles. Download the counts as CSV or JSON.`,
       action: "Browse job titles",
       testId: "tools-hub-roles",
     },
     {
       href: "/tools/career-remapping",
       name: "Career remapping exercises",
-      body: "Five guided exercises in your browser: list the tasks you did, look into possible directions, draft résumé evidence and plan a proof project, with notes you can download.",
+      illustration: "log",
+      body: "Work through five short exercises to list your skills, explore options and plan a project.",
       action: "Open the exercises",
       testId: "tools-hub-career-remapping",
     },
     {
       href: "/map",
       name: "Career Map",
-      body: "Paste your résumé or describe your last job. Get the posted title your work fits, two alternates, the résumé line behind each skill and what to learn next.",
+      illustration: "route",
+      body: "Describe your last job. Get four matching job titles, see which skills transfer and decide what to learn next.",
       action: "Draw my Career Map",
       testId: "tools-hub-career-map",
     },
@@ -79,19 +86,21 @@ export default async function ToolsHubPage() {
         <header className="rm-container rm-catalog-hero">
           <Crumbs items={[{ href: "/", label: "Home" }, { label: "Free tools" }]} />
           <h1 className="rm-h1">Free career tools</h1>
-          <p className="rm-lede">Built on the job titles employers actually post, with counts. No account, and nothing you type is stored.</p>
+          <p className="rm-lede">Find the words for work you already do, compare job titles or start your search. No sign-up needed.</p>
         </header>
         <section className="rm-container rm-catalog-section" aria-label="Tools">
-          <ul className="rm-catalog-grid">
+          <ul className="rm-catalog-grid rm-tools-grid">
             {tools.map((tool) => (
               <li key={tool.href} className="rm-card rm-catalog-card">
-                <h2 className="rm-h4 rm-catalog-title">
-                  <a href={tool.href}>{tool.name}</a>
+                <span className="rm-tool-print"><StudioPrint kind={tool.illustration} /></span>
+                <h2 className="rm-h3 rm-catalog-title">
+                  {tool.name}
                 </h2>
                 <p className="rm-p">{tool.body}</p>
                 <div style={{ marginTop: "auto" }}>
-                  <a className="rm-btn rm-btn--secondary rm-btn--sm" href={tool.href} data-testid={tool.testId}>
+                  <a className="rm-tool-action" href={tool.href} data-testid={tool.testId}>
                     {tool.action}
+                    <span aria-hidden="true">→</span>
                   </a>
                 </div>
               </li>

@@ -94,35 +94,22 @@ export function selectDefaultProofToolTemplate(input: {
   headline?: string | null;
   previousRole?: string | null;
 }): ProofToolTemplateId {
-  const haystack = [input.careerPathId, input.title, input.headline, input.previousRole]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  if (
-    /\b(fraud|risk|qa|quality|eval|evaluator|trust|safety|analytics|data|security|model evaluation|audit trail)\b/.test(
-      haystack,
-    )
-  ) {
-    return "risk-review-auditor";
+  // A mapped target should drive the assignment even when a previous job
+  // contains stronger keywords. Accept catalog slugs and natural inflections.
+  for (const field of [input.title, input.careerPathId, input.headline, input.previousRole]) {
+    if (!field) continue;
+    const role = field.toLowerCase().replace(/[_-]/g, " ");
+    if (/\b(fraud|risk|qa|quality|eval(?:uator|uation)?|trust|safety|analytics|data|security|audit trail)\b/.test(role)) {
+      return "risk-review-auditor";
+    }
+    if (/\b(compliance|eligib(?:le|ility)|underwrit(?:er|ers|ing|e)|policy|claims?|case manag(?:er|ers|ement)|disaster|legal|governance|regulatory|benefits|insurance)\b/.test(role)) {
+      return "workflow-audit-checker";
+    }
+    if (/\b(schedul(?:e|ing|er|ers)|staffing|shifts?|retail|store|hospital|clinic|health(?:care)?|nurse|nursing|patient|field ops|hr|human resources|workforce|roster|branch)\b/.test(role)) {
+      return "scheduling-workflow-optimizer";
+    }
+    if (/\b(operations|ops|dispatch|support|maintenance|triage|logistics)\b/.test(role)) return "ops-triage-analyzer";
   }
-
-  if (
-    /\b(compliance|eligib|underwrit|policy|claims|case manag|disaster|legal|governance|regulatory|benefits|insurance)\b/.test(
-      haystack,
-    )
-  ) {
-    return "workflow-audit-checker";
-  }
-
-  if (
-    /\b(schedul|staffing|shift|retail|store|hospital|clinic|health|nurse|nursing|patient|field ops|hr|human resources|workforce|roster|branch)\b/.test(
-      haystack,
-    )
-  ) {
-    return "scheduling-workflow-optimizer";
-  }
-
   return "ops-triage-analyzer";
 }
 

@@ -26,7 +26,7 @@ import { getWeeklyFocusCard } from "@/lib/plan-progress";
 import { getReadinessScoreCard } from "@/lib/readiness-score";
 // Live E2E fix (2026-07-07 finding #3): shared sanitizer excludes chat/event
 // bookkeeping ("AI Tutor reply generated for: ...") from hero copy.
-import { sanitizeDashboardCopy } from "@/lib/dashboard-copy";
+import { nextProjectStep, sanitizeDashboardCopy } from "@/lib/dashboard-copy";
 
 function summarize(value: string | null | undefined, fallback: string, maxChars = 180) {
   const cleaned = String(value || "").replace(/\s+/g, " ").trim();
@@ -192,15 +192,10 @@ export default async function DashboardPage({
   // leaked into the hero in live QA (2026-12-08). Mirrors gemini-runtime.js.
   const todayUpdateText = summarize(
     sanitizeDashboardCopy(summary?.dailyUpdate?.summary),
-    "You are set up for focused progress today. Pick one concrete task and ship it.",
+    "Open your project to review the brief and add your work.",
   );
-  const continuationText = summarize(
-    activeProject?.title
-      ? `Continue ${activeProject.title} and finish its next step.`
-      : "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
-    "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
-    200,
-  );
+  const nextStep = nextProjectStep(activeModuleSteps);
+  const continuationText = nextStep ? `Next up · ${nextStep}` : todayUpdateText;
   const skills = user?.skills?.length && hasBuiltOrVerifiedSkills
     ? user.skills
       .filter((skill) => skill.status === "verified" || skill.status === "built")
@@ -234,7 +229,7 @@ export default async function DashboardPage({
       <DashboardShell
         activeTab="home"
         headerTitle={<DashboardGreeting greeting={state.greeting} />}
-        headerSubtitle="Welcome to your dashboard. Let's start with one focused win."
+        headerSubtitle="Your learning plan and projects"
         operatorToolsHref={state.operatorToolsUrl}
         billingPortalEnabled={Boolean(state.billing.subscription)}
         runtimeBootstrap={buildDashboardRuntimeBootstrap(state)}
@@ -269,37 +264,32 @@ export default async function DashboardPage({
       >
         <div className="relative p-10 max-w-6xl mx-auto w-full pb-24">
           <div data-dashboard-home-content="1">
-          <div
-            data-dashboard-home-hero="1"
-            className="glass-panel p-6 rounded-2xl mb-8 flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-500/30 overflow-hidden relative"
-          >
-            <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-500/10 to-transparent pointer-events-none"></div>
-            <div data-dashboard-home-hero-copy="1" className="flex items-center gap-4 relative z-10">
-              <div className="w-12 h-12 rounded-full border-2 border-emerald-500 p-1">
-                <div className="w-full h-full bg-emerald-500 rounded-full flex items-center justify-center">
-                  <i className="fa-solid fa-robot text-white text-xl"></i>
-                </div>
-              </div>
-              <div>
-                <h3 className="text-lg font-medium text-white mb-1">
-                  <span className="text-emerald-400">Welcome to your dashboard:</span> {todayUpdateText}
-                </h3>
-                <p className="text-sm text-gray-400">Next: {continuationText}</p>
-              </div>
+          <section data-dashboard-home-hero="1" aria-labelledby="next-project">
+            <div data-dashboard-home-hero-copy="1">
+              <span data-work-label="1">{activeProject ? "Your current project" : "Suggested module"}</span>
+              <h2 id="next-project">{activeProject?.title || topRecommendation?.title || "Introduction to LLMs"}</h2>
+              <p>{continuationText}</p>
+              <Link
+                href={"/dashboard/projects#pack-workbench" as Route}
+                prefetch={false}
+                data-dashboard-home-hero-cta="1"
+                data-analytics-event="dashboard_home_cta_clicked"
+                data-analytics-cta="open_module_workbench"
+                data-analytics-location="hero"
+                data-analytics-destination="/dashboard/projects/#pack-workbench"
+              >
+                {activeProject ? "Continue project" : "Start a project"}
+              </Link>
             </div>
-            <Link
-              href={"/dashboard/projects#pack-workbench" as Route}
-              prefetch={false}
-              data-dashboard-home-hero-cta="1"
-              className="btn btn-primary whitespace-nowrap relative z-10"
-              data-analytics-event="dashboard_home_cta_clicked"
-              data-analytics-cta="open_module_workbench"
-              data-analytics-location="hero"
-              data-analytics-destination="/dashboard/projects/#pack-workbench"
-            >
-              Start Recommended Work
-            </Link>
-          </div>
+            <svg width="218" height="184" viewBox="0 0 218 184" fill="none" aria-hidden="true">
+              <circle cx="146" cy="55" r="51" fill="#ffbd17" />
+              <path d="M5 105 138 41 214 86 80 151z" fill="#132a9b" />
+              <path d="M5 95 138 31 214 76 80 141z" fill="#8aa5ff" stroke="#132a9b" strokeWidth="1.5" />
+              <path d="M5 83 138 19 214 64 80 129z" fill="#fff" stroke="#132a9b" strokeWidth="1.5"/>
+              <path d="m43 80 63-30m-51 37 87-42m-74 49 87-42" stroke="#2447ea" strokeWidth="4"/>
+              <path d="m80 155 134-65v28l-134 65z" fill="#ffbd17" />
+            </svg>
+          </section>
 
           {homeCards ? (
             <Suspense fallback={null}>
@@ -308,13 +298,13 @@ export default async function DashboardPage({
           ) : null}
 
           {shouldShowFtue ? (
-            <section className="glass-panel p-6 rounded-2xl mb-8 border border-white/10">
+            <section data-dashboard-ftux="1" className="glass-panel p-6 rounded-2xl mb-8 border border-white/10">
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-300/80">How this works</div>
-                  <h2 className="mt-2 text-xl font-[Outfit] text-white">Your first week has one job: turn answers into visible proof.</h2>
+                  <h2 className="mt-2 text-xl font-display text-white">Build your first project</h2>
                   <p className="mt-2 max-w-3xl text-sm text-gray-400">
-                    Start in Projects, use Chat Tutor when you need help, check Activity to see what has been recorded, and publish your profile only when you are ready.
+                    Pick a brief, add a sample of your work and review it with your tutor. You choose what to publish.
                   </p>
                 </div>
               </div>
@@ -366,7 +356,7 @@ export default async function DashboardPage({
             <div data-dashboard-home-primary="1" className="lg:col-span-2 space-y-8">
               <section data-dashboard-home-section="projects">
                 <div className="flex justify-between items-end mb-4">
-                  <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+                  <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
                     <i className="fa-solid fa-folder-open text-amber-400"></i> Active Projects
                   </h2>
                   <Link
@@ -448,7 +438,7 @@ export default async function DashboardPage({
               </section>
 
               <section data-dashboard-home-section="skills">
-                <h2 className="text-lg font-[Outfit] font-medium text-white mb-4 flex items-center gap-2">
+                <h2 className="text-lg font-display font-medium text-white mb-4 flex items-center gap-2">
                   <i className="fa-solid fa-layer-group text-teal-400"></i> {hasVerifiedSkills ? "Verified Skill Stack" : "Starter Skill Plan"}
                 </h2>
                 <div data-dashboard-home-skills="1" className="glass p-6 rounded-xl flex flex-wrap gap-2">
@@ -475,7 +465,7 @@ export default async function DashboardPage({
               </section>
 
               <section data-dashboard-home-section="gamification">
-                <h2 className="text-lg font-[Outfit] font-medium text-white mb-4 flex items-center gap-2">
+                <h2 className="text-lg font-display font-medium text-white mb-4 flex items-center gap-2">
                   <i className="fa-solid fa-award text-amber-400"></i> Progress And Unlocks
                 </h2>
                 <div className="grid md:grid-cols-2 gap-4">
@@ -488,7 +478,7 @@ export default async function DashboardPage({
                       </div>
                       <div className="text-right">
                         <p className="text-xs uppercase tracking-[0.2em] text-gray-500">XP</p>
-                        <p className="text-xl font-[Outfit] text-white">{gamification?.xpTotal ?? state.sidebarLevel.xpTotal}</p>
+                        <p className="text-xl font-display text-white">{gamification?.xpTotal ?? state.sidebarLevel.xpTotal}</p>
                         {gamification?.xpBreakdown ? (
                           <p className="text-[10px] text-gray-500 mt-0.5 whitespace-nowrap">
                             {gamification.xpBreakdown.achievements} achievements · {gamification.xpBreakdown.activity} actions &amp; sessions
@@ -553,7 +543,7 @@ export default async function DashboardPage({
             <div data-dashboard-home-secondary="1" className="space-y-8">
               <section data-dashboard-home-section="social">
                 <div className="flex justify-between items-end mb-4">
-                  <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+                  <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
                     <i className="fa-brands fa-linkedin text-[#0077b5]"></i> Social Drafts
                   </h2>
                 </div>
@@ -588,7 +578,7 @@ export default async function DashboardPage({
 
               <section data-home-ai-news="1" data-dashboard-home-section="news">
                 <div className="flex justify-between items-end mb-4">
-                  <h2 className="text-lg font-[Outfit] font-medium text-white flex items-center gap-2">
+                  <h2 className="text-lg font-display font-medium text-white flex items-center gap-2">
                     <i className="fa-solid fa-newspaper text-sky-400"></i> AI News
                   </h2>
                   <Link

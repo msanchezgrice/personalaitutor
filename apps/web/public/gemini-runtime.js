@@ -1613,8 +1613,8 @@
     node.style.padding = "10px 14px";
     node.style.borderRadius = "10px";
     node.style.fontSize = "12px";
-    node.style.border = "1px solid " + (isError ? "rgba(239,68,68,0.5)" : "rgba(16,185,129,0.5)");
-    node.style.background = isError ? "rgba(127,29,29,0.9)" : "rgba(6,78,59,0.9)";
+    node.style.border = "1px solid " + (isError ? "rgba(239,68,68,0.5)" : "rgba(34, 69, 232,0.5)");
+    node.style.background = isError ? "rgba(127,29,29,0.9)" : "rgba(19, 23, 43,0.9)";
     node.style.color = "#fff";
     document.body.appendChild(node);
     window.setTimeout(function () {
@@ -1630,7 +1630,7 @@
     main.innerHTML =
       '<div class="p-6 md:p-10 max-w-3xl mx-auto w-full">' +
       '<section class="glass p-6 rounded-2xl border border-red-300 bg-red-50 text-red-700">' +
-      '<h2 class="font-[Outfit] text-lg font-semibold mb-2">Dashboard module failed to load</h2>' +
+      '<h2 class="font-display text-lg font-semibold mb-2">Dashboard module failed to load</h2>' +
       '<p class="text-sm mb-2">' + escapeHtml(message) + "</p>" +
       '<p class="text-xs text-red-600">Reload this page. If it persists, open the Activity tab after refresh to inspect recent errors.</p>' +
       "</section>" +
@@ -2217,12 +2217,30 @@
   function wireMobileDashboardNavOnce() {
     if (document.documentElement.getAttribute("data-mobile-nav-delegated") === "1") return;
     document.documentElement.setAttribute("data-mobile-nav-delegated", "1");
+    document.addEventListener("keydown", function (event) {
+      if (document.documentElement.getAttribute("data-mobile-nav") !== "open") return;
+      if (event.key === "Escape") {
+        setMobileNavState(false);
+        var toggle = document.getElementById("dashboard-mobile-nav-toggle");
+        if (toggle) toggle.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      var items = Array.from(document.querySelectorAll("#dashboard-sidebar a[href], #dashboard-sidebar button"))
+        .filter(function (el) { return el.getClientRects().length && !el.disabled; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
     document.addEventListener("click", function (event) {
       var target = event.target;
       if (!target || typeof target.closest !== "function") return;
-      if (target.closest("[data-mobile-nav-toggle='1']")) {
+      if (target.closest("[data-mobile-nav-toggle='1']") || target.closest("[data-mobile-nav-close='1']")) {
         var isOpen = document.documentElement.getAttribute("data-mobile-nav") === "open";
         setMobileNavState(!isOpen);
+        var nextFocus = isOpen ? document.querySelector("#dashboard-sidebar [data-mobile-nav-close]") : document.getElementById("dashboard-mobile-nav-toggle");
+        if (nextFocus && nextFocus.focus) nextFocus.focus();
         captureEvent("dashboard_mobile_nav_toggled", { is_open: !isOpen });
         return;
       }
@@ -2620,16 +2638,15 @@
     // and leaked here in live QA on 2026-12-08, so they no longer feed it.
     var todayUpdateText = summarizeText(
       (summary.dailyUpdate && !isDashboardCopyNoise(summary.dailyUpdate.summary) && summary.dailyUpdate.summary) ||
-      "You are set up for focused progress today. Pick one concrete task and ship it.",
-      narrowViewport ? 96 : 180,
+      "Open your project to review the brief and add your work.",
+      180,
     );
-
-    var continuationText = summarizeText(
-      activeProject && activeProject.title
-        ? "Continue " + activeProject.title + " and finish its next step."
-        : "Open your module workbench and finish the first step. Ask Chat Tutor when you get stuck.",
-      narrowViewport ? 116 : 200,
-    );
+    var projectSteps = activeProject && Array.isArray(activeProject.moduleSteps) ? activeProject.moduleSteps : [];
+    var nextStep = projectSteps.find(function (step) { return step.status === "in_progress"; }) ||
+      projectSteps.find(function (step) { return step.status === "not_started"; });
+    var continuationText = nextStep && nextStep.title && !isDashboardCopyNoise(nextStep.title)
+      ? "Next up · " + nextStep.title.trim()
+      : todayUpdateText;
 
     // Self-healing render (same pattern as hydrateAiNewsPage): every DOM
     // write lives in renderHome(), which re-queries the LIVE nodes each run.
@@ -2649,38 +2666,12 @@
     }
 
     function renderHome() {
-    var tutorBanner = document.querySelector("[data-dashboard-home-hero='1']") || document.querySelector("div.glass-panel.p-6.rounded-2xl.mb-8");
+    var tutorBanner = document.querySelector("[data-dashboard-home-hero='1']");
     if (tutorBanner) {
-      var bannerTitle = tutorBanner.querySelector("h3");
-      var bannerBody = tutorBanner.querySelector("p.text-sm.text-gray-400");
-      var bannerCta = tutorBanner.querySelector("a.btn");
-      if (bannerTitle) {
-        bannerTitle.innerHTML = '<span class="text-emerald-400">Welcome to your dashboard:</span> ' + escapeHtml(todayUpdateText);
-      }
-      if (bannerBody) {
-        bannerBody.textContent = "Next: " + continuationText;
-      }
-      if (bannerCta) {
-        bannerCta.textContent = "Start Recommended Work";
-        setHref(bannerCta, "/dashboard/projects/#pack-workbench");
-      }
-    }
-
-    var welcomeParams = new URLSearchParams(window.location.search || "");
-    if (welcomeParams.get("welcome") === "1") {
-      var homeRoot = document.querySelector("[data-dashboard-home-content='1']");
-      if (homeRoot && !homeRoot.querySelector("[data-dashboard-ftux='1']")) {
-        var primaryGoal = Array.isArray(summary.user.goals) && summary.user.goals.length ? String(summary.user.goals[0]).replace(/_/g, " ") : "build practical AI skills";
-        var startPath = topRecommendation && topRecommendation.title ? topRecommendation.title : (activeCard && activeCard.title ? activeCard.title : "your starter pack");
-        var ftux = document.createElement("section");
-        ftux.setAttribute("data-dashboard-ftux", "1");
-        ftux.className = "glass p-5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 mb-6";
-        ftux.innerHTML =
-          '<p class="text-[11px] uppercase tracking-[0.18em] text-emerald-300 mb-2">Dashboard Welcome</p>' +
-          '<h3 class="text-lg font-[Outfit] font-semibold text-white mb-2">Welcome to your dashboard experience</h3>' +
-          '<p class="text-sm text-gray-300">Based on your onboarding answers, begin with <strong class="text-emerald-300">' + escapeHtml(startPath) + '</strong> and stay focused on <strong class="text-emerald-300">' + escapeHtml(primaryGoal) + "</strong>.</p>";
-        homeRoot.insertBefore(ftux, homeRoot.firstElementChild || null);
-      }
+      setText(tutorBanner.querySelector("[data-work-label]"), activeProject ? "Your current project" : "Suggested module");
+      setText(tutorBanner.querySelector("h2"), (activeProject && activeProject.title) || (topRecommendation && topRecommendation.title) || "Introduction to LLMs");
+      setText(tutorBanner.querySelector("p"), continuationText);
+      setText(tutorBanner.querySelector("[data-dashboard-home-hero-cta]"), activeProject ? "Continue project" : "Start a project");
     }
 
     var cards = document.querySelectorAll("[data-dashboard-home-card='1']");
@@ -3122,7 +3113,7 @@
     if (isUser) {
       var userAvatar = sanitizeImageUrl(ctx.avatarUrl) || "/assets/avatar.png";
       var bubble = document.createElement("div");
-      bubble.className = "chat-user-bubble bg-emerald-600 text-white p-5 rounded-2xl rounded-tr-sm text-sm shadow-[0_5px_15px_rgba(16,185,129,0.2)]";
+      bubble.className = "chat-user-bubble bg-emerald-600 text-white p-5 rounded-2xl rounded-tr-sm text-sm shadow-[0_5px_15px_rgba(34, 69, 232,0.2)]";
       var message = document.createElement("p");
       message.textContent = String(text || "");
       bubble.appendChild(message);
@@ -3138,7 +3129,7 @@
     } else {
       var iconWrap = document.createElement("div");
       iconWrap.className =
-        "w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(16,185,129,0.3)]";
+        "w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(34, 69, 232,0.3)]";
       iconWrap.innerHTML = '<i class="fa-solid fa-robot text-white text-[10px]"></i>';
       var aiBubble = document.createElement("div");
       aiBubble.className = "chat-ai-bubble glass p-5 rounded-2xl rounded-tl-sm text-sm border-emerald-500/20 bg-emerald-500/5";
@@ -4082,7 +4073,7 @@
       contentWrap.innerHTML =
       '<section data-social-rendered="1" class="glass runtime-social-shell p-6 md:p-8 rounded-2xl border border-white/10 bg-white/5">' +
       '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">' +
-      '<div><h2 class="text-lg font-[Outfit] font-semibold text-slate-900">Social Drafts</h2>' +
+      '<div><h2 class="text-lg font-display font-semibold text-slate-900">Social Drafts</h2>' +
       '<p class="text-xs text-slate-600">Use this tab to post quick updates about what you built today.</p>' +
       '<p class="text-[11px] text-slate-500 mt-1">Voice: <span data-social-author="1"></span></p></div>' +
       '<button type="button" data-social-refresh="1" class="btn btn-secondary text-sm whitespace-nowrap"><i class="fa-solid fa-rotate-right mr-2"></i>Get Today&apos;s Drafts</button>' +
@@ -4686,7 +4677,7 @@
       contentWrap.innerHTML =
         '<div class="space-y-4" data-updates-rendered="1">' +
         '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">' +
-        '<div><h2 class="text-lg font-[Outfit] font-semibold text-slate-900">Recent user activity</h2>' +
+        '<div><h2 class="text-lg font-display font-semibold text-slate-900">Recent user activity</h2>' +
         '<p class="text-xs text-slate-500 mt-1">Sign-up and build actions only.</p></div>' +
         '<button type="button" data-updates-refresh="1" class="btn btn-secondary text-xs"><i class="fa-solid fa-rotate-right mr-2"></i>Refresh Activity</button>' +
         "</div>" +
@@ -5332,7 +5323,7 @@
           modal.id = "avatar-crop-modal";
           modal.innerHTML =
             '<div class="avatar-crop-header">' +
-            '<h3 class="font-[Outfit] text-lg font-semibold">Crop profile image</h3>' +
+            '<h3 class="font-display text-lg font-semibold">Crop profile image</h3>' +
             '<button type="button" class="btn btn-secondary" data-avatar-close="1">Cancel</button>' +
             "</div>" +
             '<div class="avatar-crop-stage" data-avatar-stage="1">' +
@@ -5548,7 +5539,7 @@
     top.appendChild(avatar);
 
     var verified = document.createElement("div");
-    verified.className = "bg-emerald-500/20 text-emerald-400 w-8 h-8 rounded-full flex items-center justify-center border border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]";
+    verified.className = "bg-emerald-500/20 text-emerald-400 w-8 h-8 rounded-full flex items-center justify-center border border-emerald-500/50 shadow-[0_0_10px_rgba(34, 69, 232,0.3)]";
     verified.setAttribute("title", "Verified Human Builder");
     verified.innerHTML = '<i class="fa-solid fa-check text-sm font-bold"></i>';
     top.appendChild(verified);

@@ -10,6 +10,7 @@ import {
 } from "@/lib/proof/sandbox-refine";
 import {
   DEMO_SANDBOX_APP,
+  pickSandboxTemplateForPrompt,
   SANDBOX_MAX_BYTES,
   SANDBOX_TEMPLATES,
   SANDBOX_TEMPLATE_LIST,
@@ -165,7 +166,11 @@ export function SandboxStudio({
   const formId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const versionsUrl = resolveVersionsEndpoint(endpoint, versionsEndpoint);
-  const [draft, setDraft] = useState<SandboxApp>(initialApp ?? DEMO_SANDBOX_APP);
+  const [draft, setDraft] = useState<SandboxApp>(() => {
+    if (initialApp) return initialApp;
+    const role = targetRole?.trim();
+    return role ? renderSandboxTemplate(pickSandboxTemplateForPrompt(role), { role }) : DEMO_SANDBOX_APP;
+  });
   const [published, setPublished] = useState<SandboxApp | null>(initialApp ?? null);
   const [publicPath, setPublicPath] = useState<string | null>(publicPathProp ?? null);
   const [prompt, setPrompt] = useState(initialApp?.prompt ?? "");

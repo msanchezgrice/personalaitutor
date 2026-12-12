@@ -264,7 +264,7 @@ export default async function DashboardUpdatesPage() {
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
-              <h2 className="text-lg font-[Outfit] font-semibold text-slate-900">Recent user activity</h2>
+              <h2 className="text-lg font-display font-semibold text-slate-900">Recent user activity</h2>
               <p className="text-xs text-slate-500 mt-1">Sign-up and build actions only.</p>
             </div>
             <button type="button" data-updates-refresh="1" className="btn btn-secondary text-xs">

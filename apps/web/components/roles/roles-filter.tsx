@@ -26,6 +26,15 @@ export function RolesFilter({ listId, total }: { listId: string; total: number }
     for (const group of Array.from(root.querySelectorAll<HTMLElement>("[data-role-group]"))) {
       group.hidden = !fields.has(group.dataset.roleGroup ?? "");
     }
+    const tools = root.parentElement?.querySelector(".rm-roles-tools");
+    if (tools) {
+      for (const link of tools.querySelectorAll<HTMLElement>("[data-role-jump]")) {
+        const field = link.dataset.roleJump ?? "";
+        link.hidden = !fields.has(field);
+        const count = link.querySelector(".rm-catalog-fieldnav__count");
+        if (count) count.textContent = String(rows.filter(row => row.field === field && rowIds.has(row.id)).length);
+      }
+    }
     const empty = root.querySelector<HTMLElement>("[data-role-empty]");
     if (empty) empty.hidden = rowIds.size > 0;
     setShown(rowIds.size);
@@ -37,6 +46,10 @@ export function RolesFilter({ listId, total }: { listId: string; total: number }
         <label className="rm-label" htmlFor="roles-filter-input">
           Filter jobs by title
         </label>
+        <div className="rm-roles-filter__box">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+          </svg>
         <input
           id="roles-filter-input"
           className="rm-input"
@@ -48,6 +61,7 @@ export function RolesFilter({ listId, total }: { listId: string; total: number }
           aria-controls={listId}
           data-testid="roles-filter-input"
         />
+        </div>
       </div>
       <p className="rm-small rm-roles-filter__status" role="status" aria-live="polite">
         {query.trim() ? `${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} jobs` : `${total.toLocaleString("en-US")} jobs`}

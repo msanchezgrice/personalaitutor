@@ -1,3 +1,6 @@
+import { StudioMark } from "@/lib/og/studio-identity";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import React from "react";
 import { ImageResponse } from "next/og";
 import { describeCareerMapRole, getCareerMapLine, type CareerMap } from "@aitutor/shared";
@@ -5,63 +8,42 @@ import { BRAND_NAME } from "@/lib/site";
 
 /**
  * Share image for a career map (used by GET /api/og/map/[token]): 1200x630 PNG
- * with the posted title of the top match on a green station and its line, in
+ * with the posted title of the top match on a blue station and its line, in
  * the remap look. The person's previous title and field are private and are
  * never drawn. Maps that are not completed get the plain brand card.
  */
 
 export const CAREER_MAP_OG_SIZE = { width: 1200, height: 630 };
 
-const INK = "#0F172A";
-const MUTED = "#475569";
-const GREEN = "#10B981";
-const GREEN_DEEP = "#047857";
-const GROUND = "#F6F8F7";
-const HAIRLINE = "#E2E8E5";
+const INK = "#13172B";
+const MUTED = "#4A5268";
+const COBALT = "#2245e8";
+const COBALT_DEEP = "#1932aa";
+const GROUND = "#f5f7fe";
+const HAIRLINE = "#e0e4ee";
 
 export type OgFont = { name: string; data: ArrayBuffer; weight: 500 | 600 | 700; style: "normal" };
 
-const fontCache = new Map<string, Promise<ArrayBuffer | null>>();
-
-/**
- * Loads a static TTF from Google Fonts (without a browser user agent the CSS
- * API serves truetype, which satori reads). Cached per instance; on any
- * failure the image falls back to the built-in font instead of failing.
- */
-function loadGoogleFont(family: string, weight: number): Promise<ArrayBuffer | null> {
-  const key = `${family}:${weight}`;
-  const existing = fontCache.get(key);
-  if (existing) return existing;
-  const pending = (async () => {
-    try {
-      const cssUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`;
-      const css = await fetch(cssUrl, { signal: AbortSignal.timeout(2500) }).then((res) => (res.ok ? res.text() : ""));
-      const match = css.match(/src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/);
-      if (!match) return null;
-      const res = await fetch(match[1], { signal: AbortSignal.timeout(2500) });
-      return res.ok ? await res.arrayBuffer() : null;
-    } catch {
-      return null;
-    }
-  })();
-  fontCache.set(key, pending);
-  void pending.then((data) => {
-    if (!data) fontCache.delete(key);
-  });
-  return pending;
-}
-
-export async function loadCareerMapOgFonts(): Promise<OgFont[]> {
-  const specs: Array<{ family: string; weight: 500 | 600 | 700 }> = [
-    { family: "Outfit", weight: 600 },
-    { family: "Outfit", weight: 700 },
-    { family: "Inter", weight: 600 },
-  ];
-  const loaded = await Promise.all(specs.map((spec) => loadGoogleFont(spec.family, spec.weight)));
-  return specs.flatMap((spec, index) => {
-    const data = loaded[index];
-    return data ? [{ name: spec.family, data, weight: spec.weight, style: "normal" as const }] : [];
-  });
+// Both faces use static Latin WOFF files because next/og does not read
+// variable WOFF2 files. Bundle them with the function using static paths.
+// The root workspace also runs the renderer when exporting ad creative.
+let fonts: Promise<OgFont[]> | undefined;
+export function loadCareerMapOgFonts(): Promise<OgFont[]> {
+  if (!fonts) {
+    fonts = Promise.all([
+      readFile(join(process.cwd(), "public/fonts/bricolage-grotesque-700.woff"))
+        .catch(() => readFile(join(process.cwd(), "apps/web/public/fonts/bricolage-grotesque-700.woff"))),
+      readFile(join(process.cwd(), "public/fonts/dm-sans-600.woff"))
+        .catch(() => readFile(join(process.cwd(), "apps/web/public/fonts/dm-sans-600.woff"))),
+    ]).then(([heading, body]): OgFont[] => [
+      { name: "Bricolage Grotesque", data: Uint8Array.from(heading).buffer, weight: 700, style: "normal" },
+      { name: "DM Sans", data: Uint8Array.from(body).buffer, weight: 600, style: "normal" },
+    ]).catch(() => {
+      fonts = undefined;
+      return [];
+    });
+  }
+  return fonts;
 }
 
 /** Where the title text starts: page padding (72) + station dot (34) + gap (22). */
@@ -94,8 +76,8 @@ export function estimateCareerMapOgTitleRight(text: string): number {
 function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ display: "flex", width: 30, height: 30, borderRadius: 15, background: GREEN }} />
-      <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: 30, letterSpacing: -0.6, color: INK }}>{BRAND_NAME}</div>
+      <StudioMark />
+      <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: 30, letterSpacing: -0.6, color: INK }}>{BRAND_NAME}</div>
     </div>
   );
 }
@@ -113,25 +95,25 @@ export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
   const line = getCareerMapLine(role.line);
   const textLeft = CAREER_MAP_OG_TITLE_LEFT - 72;
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "Inter", padding: "56px 72px 52px" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "DM Sans", padding: "56px 72px 52px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Brand />
         <div style={{ display: "flex", fontWeight: 600, fontSize: 24, color: MUTED }}>Career map</div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 22 }}>
-        <div style={{ display: "flex", paddingLeft: textLeft, fontWeight: 600, fontSize: 30, color: GREEN_DEEP }}>Top match</div>
+        <div style={{ display: "flex", paddingLeft: textLeft, fontWeight: 600, fontSize: 30, color: COBALT_DEEP }}>Top match</div>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: GREEN }} />
-          <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: careerMapOgTitleSize(title), lineHeight: 1.02, color: INK, letterSpacing: -2, maxWidth: CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_LEFT - CAREER_MAP_OG_TITLE_RIGHT_MARGIN }}>{title}</div>
+          <div style={{ display: "flex", flexShrink: 0, width: 34, height: 34, borderRadius: 17, background: "#ffbd17" }} />
+          <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: careerMapOgTitleSize(title), lineHeight: 1.02, color: INK, letterSpacing: -2, maxWidth: CAREER_MAP_OG_SIZE.width - CAREER_MAP_OG_TITLE_LEFT - CAREER_MAP_OG_TITLE_RIGHT_MARGIN }}>{title}</div>
         </div>
         <div style={{ display: "flex", paddingLeft: textLeft }}>
-          <div style={{ display: "flex", height: 10, width: 280, background: GREEN, borderRadius: 5 }} />
+          <div style={{ display: "flex", height: 10, width: 280, background: COBALT, borderRadius: 5 }} />
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, borderTop: `2px solid ${HAIRLINE}`, paddingTop: 26 }}>
-        <div style={{ display: "flex", background: GREEN_DEEP, color: "#FFFFFF", fontWeight: 600, fontSize: 22, borderRadius: 10, padding: "8px 16px" }}>{`${line.label} line`}</div>
+        <div style={{ display: "flex", background: COBALT_DEEP, color: "#FFFFFF", fontWeight: 600, fontSize: 22, borderRadius: 10, padding: "8px 16px" }}>{`${line.label} line`}</div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", fontSize: 22, fontWeight: 600, color: MUTED }}>myaiskilltutor.com/map</div>
       </div>
@@ -141,13 +123,13 @@ export function careerMapOgElement(map: CareerMap): React.ReactElement | null {
 
 export function genericCareerMapOgElement(): React.ReactElement {
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: GROUND, padding: "64px 72px", fontFamily: "Inter" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: GROUND, padding: "64px 72px", fontFamily: "DM Sans" }}>
       <Brand />
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-        <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: 84, lineHeight: 1.02, letterSpacing: -2.5, color: INK }}>Find your new job title for the AI era</div>
-        <div style={{ display: "flex", fontSize: 30, color: MUTED }}>A free career map drawn from your résumé.</div>
+        <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: 84, lineHeight: 1.02, letterSpacing: -2.5, color: INK }}>Find your next job title.</div>
+        <div style={{ display: "flex", fontSize: 30, color: MUTED }}>Four job matches in a free Career Map.</div>
       </div>
-      <div style={{ display: "flex", height: 10, borderRadius: 5, background: GREEN, width: 360 }} />
+      <div style={{ display: "flex", height: 10, borderRadius: 5, background: COBALT, width: 360 }} />
     </div>
   );
 }

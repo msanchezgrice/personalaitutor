@@ -1,3 +1,5 @@
+import { loadCareerMapOgFonts } from "@/components/career-map/og-image";
+import { StudioMark } from "@/lib/og/studio-identity";
 import React from "react";
 import { ImageResponse } from "next/og";
 import { jsonError } from "@aitutor/shared";
@@ -44,32 +46,31 @@ export async function GET(_req: Request, context: { params: Promise<{ handle: st
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            background: "#F6F8F7",
-            color: "#0F172A",
+            background: "#f5f7fe",
+            color: "#13172B",
             padding: "64px 72px",
-            fontFamily: "sans-serif",
+            fontFamily: "DM Sans",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <div style={{ display: "flex", width: 22, height: 22, borderRadius: 11, border: "6px solid #10B981", background: "#FFFFFF" }} />
-            <div style={{ display: "flex", width: 72, height: 8, borderRadius: 4, background: "#10B981" }} />
-            <div style={{ display: "flex", width: 22, height: 22, borderRadius: 11, background: "#10B981" }} />
-            <div style={{ display: "flex", marginLeft: 12, fontSize: 28, fontWeight: 600, color: "#047857" }}>Build log</div>
+            <StudioMark />
+            <div style={{ display: "flex", marginLeft: 12, fontSize: 28, fontWeight: 600, color: "#2245e8" }}>Build log</div>
           </div>
-          <div style={{ display: "flex", fontSize: titleSize, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5, maxWidth: 1040 }}>
+          <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontSize: titleSize, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5, maxWidth: 1040 }}>
             {title}
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ display: "flex", fontSize: 32, fontWeight: 600 }}>{clip(byline, 70)}</div>
-              {date ? <div style={{ display: "flex", fontSize: 24, color: "#475569" }}>{date}</div> : null}
+              {date ? <div style={{ display: "flex", fontSize: 24, color: "#4A5268" }}>{date}</div> : null}
             </div>
-            <div style={{ display: "flex", fontSize: 24, color: "#475569" }}>{BRAND_NAME}</div>
+            <div style={{ display: "flex", fontSize: 24, color: "#4A5268" }}>{BRAND_NAME}</div>
           </div>
         </div>
       ),
       {
         width: WIDTH,
+        fonts: await loadCareerMapOgFonts(),
         height: HEIGHT,
         headers: { "cache-control": "public, max-age=300, s-maxage=300" },
       },

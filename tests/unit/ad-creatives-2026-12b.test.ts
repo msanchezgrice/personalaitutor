@@ -55,6 +55,20 @@ describe("2026-12b creatives", () => {
     }
   });
 
+  test.each(AD_2026_12B_IDS)("%s carries the same portrait, wordmark and type as its destination", (id) => {
+    for (const format of ["feed", "story"] as const) {
+      const html = text(id, format);
+      expect(html.includes("data:image/jpeg;base64,")).toBe(true);
+      expect(html.includes('fill="#FFBA12"')).toBe(true);
+      expect(html.includes("Bricolage Grotesque")).toBe(true);
+    }
+  });
+
+  test("route ids only accept registered campaign creatives", () => {
+    expect(ad2026_12bElement("toString", "feed")).toBeNull();
+    expect(ad2026_12bElement("__proto__", "story")).toBeNull();
+  });
+
   test("count ads read the snapshot and print its date", () => {
     expect(text("map-route-store-ops")).toContain("About 8,290 US postings had this title in the last 30 days");
     expect(text("map-route-store-ops")).toContain("Checked Dec 10, 2026.");

@@ -32,7 +32,7 @@ export const PROOF_PIECES: readonly ProofPieceDefinition[] = [
     step: 1,
     label: "Site",
     href: "/dashboard/proof/site",
-    description: "A public page with your new title, what you did before and how it translates.",
+    description: "A portfolio with your target title, projects, and the skills each one shows.",
     startLabel: "Build your site",
     openLabel: "Edit your site",
     nextLabel: "Build and publish your site",

@@ -61,11 +61,11 @@ export { LEGACY_CAREER_MAP_TITLES, LEGACY_CAREER_MAP_TITLE_IDS, LEGACY_CORE_CARE
  */
 
 export const CAREER_MAP_LINES = [
-  { id: "growth", label: "Growth", color: "#10B981" },
-  { id: "product", label: "Product", color: "#0D9488" },
-  { id: "evals", label: "Evals", color: "#047857" },
-  { id: "operations", label: "Operations", color: "#0F766E" },
-  { id: "creative", label: "Creative", color: "#059669" },
+  { id: "growth", label: "Growth", color: "#2245e8" },
+  { id: "product", label: "Product", color: "#4832aa" },
+  { id: "evals", label: "Evals", color: "#165691" },
+  { id: "operations", label: "Operations", color: "#1932aa" },
+  { id: "creative", label: "Creative", color: "#933669" },
 ] as const;
 
 export type CareerMapLineId = (typeof CAREER_MAP_LINES)[number]["id"];

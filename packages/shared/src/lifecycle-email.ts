@@ -1,6 +1,7 @@
+import { EMAIL_BRAND, emailButton, emailParagraph, tutorEmail } from "./email-layout";
 import { getCareerPath } from "./matrix";
 
-export const EMAIL_PRODUCT_NAME = "AI Tutor";
+export const EMAIL_PRODUCT_NAME = EMAIL_BRAND;
 
 export const LIFECYCLE_EMAIL_KEYS = [
   "welcome",
@@ -608,53 +609,38 @@ function renderHtmlTemplate(input: {
         .map(
           (snippet) => `
             <div style="margin:0 0 12px;">
-              <div style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0f766e;">${escapeHtml(snippet.label)}</div>
+              <div style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1932aa;">${escapeHtml(snippet.label)}</div>
               <div style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;">${escapeHtml(snippet.text)}</div>
             </div>
           `,
         )
         .join("");
-      const cta = card.cta
-        ? `<div style="margin-top:16px;"><a href="${escapeHtml(card.cta.url)}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:11px 16px;border-radius:10px;text-decoration:none;font-weight:700;">${escapeHtml(card.cta.label)}</a></div>`
-        : "";
+      const cta = card.cta ? emailButton(card.cta.label, card.cta.url) : "";
 
       return `
-        <section style="margin:0 0 16px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;">
+        <div style="padding:20px 0;border-top:1px solid #e0e4ee;">
           <h2 style="margin:0 0 12px;font-size:18px;line-height:1.3;color:#0f172a;">${escapeHtml(card.title)}</h2>
           ${paragraphs}
           ${items}
           ${snippets}
           ${cta}
-        </section>
+        </div>
       `;
     })
     .join("");
 
   const footerLinks = input.footerLinks
-    .map((link) => `<a href="${escapeHtml(link.url)}" style="color:#0f766e;text-decoration:none;">${escapeHtml(link.label)}</a>`)
+    .map((link) => `<a href="${escapeHtml(link.url)}" style="color:#1932aa;text-decoration:none;">${escapeHtml(link.label)}</a>`)
     .join(" &middot; ");
 
-  return `
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(input.previewText)}</div>
-    <div style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a;">
-      <div style="max-width:680px;margin:0 auto;">
-        <div style="background:#ffffff;border:1px solid #dbe4ee;border-radius:20px;padding:24px;">
-          <div style="display:flex;align-items:center;gap:12px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;">
-            <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:#0f766e;color:#ffffff;font-size:14px;font-weight:800;">AI</span>
-            <span style="font-size:16px;font-weight:800;letter-spacing:0.02em;color:#0f172a;">${EMAIL_PRODUCT_NAME}</span>
-          </div>
-          <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;">${escapeHtml(input.learnerName)}, here is your next move.</h1>
-          <p style="margin:0 0 20px;color:#475569;line-height:1.75;">${escapeHtml(input.intro)}</p>
-        </div>
-        <div style="height:16px;"></div>
-        ${cardsHtml}
-        <p style="margin:18px 0 0;text-align:center;color:#64748b;font-size:13px;line-height:1.6;">
-          ${footerLinks}<br />
-          You are receiving this because you created an ${EMAIL_PRODUCT_NAME} workspace.
-        </p>
-      </div>
-    </div>
-  `.trim();
+  return tutorEmail({
+    category: "Your learning plan",
+    title: `${input.learnerName}, here is your next move.`,
+    preview: input.previewText,
+    contentHtml: emailParagraph(input.intro) + cardsHtml + `
+      <p style="margin:18px 0 0;color:#515c75;font-size:13px;line-height:1.6;">${footerLinks}<br>
+      You are receiving this because you created a ${EMAIL_PRODUCT_NAME} workspace.</p>`,
+  });
 }
 
 function renderTextTemplate(input: {

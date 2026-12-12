@@ -2,6 +2,9 @@ import "server-only";
 
 import {
   CAREER_MAP_FIT_LABELS,
+  emailButton,
+  emailParagraph,
+  tutorEmail,
   UNSUBSCRIBE_TOKEN_UNAVAILABLE,
   appendUnsubscribeFooter,
   buildUnsubscribeUrl,
@@ -14,7 +17,7 @@ import {
 } from "@aitutor/shared";
 import { claimCareerMapEmailSend, releaseCareerMapEmailSend } from "@/lib/career-map/store";
 import { getUnsubscribeStore } from "@/lib/email-unsubscribe";
-import { BRAND_NAME, getSiteUrl } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
 
 /**
  * Sends the "keep this map" email: the visitor's 4 matched job titles (primary
@@ -83,14 +86,12 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
     ? `<p style="margin:0 0 16px;font-size:12px;color:#64748b;">${legacyNotes.map((note) => escapeHtml(note)).join("<br/>")}</p>`
     : "";
 
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-      <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-        <div style="margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;">${escapeHtml(BRAND_NAME)}</div>
-        <p style="margin:0 0 8px;color:#475569;">${escapeHtml(greeting)} here is the career map built from your experience.</p>
-        <p style="margin:0 0 4px;font-size:13px;color:#64748b;">${escapeHtml(oldTitle)} &rarr;</p>
-        <h1 style="margin:0 0 6px;font-size:26px;line-height:1.2;">${escapeHtml(newTitle ?? "Your career map")}</h1>
-        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#047857;">${escapeHtml(fitLabel)}</p>${
+  const html = tutorEmail({
+    category: `Career Map · ${oldTitle}`,
+    title: newTitle ?? "Your career map",
+    preview: `${greeting} here is the career map built from your experience.`,
+    contentHtml: `
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#2245e8;">${escapeHtml(fitLabel)}</p>${
           countLabel ? `\n        <p style="margin:0 0 12px;font-size:13px;color:#475569;">${escapeHtml(countLabel)}.</p>` : ""
         }
         <p style="margin:0 0 18px;line-height:1.6;color:#334155;">${escapeHtml(map.primary.summary)}</p>
@@ -107,12 +108,11 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
             : ""
         }
         ${legacyHtml}
-        <a href="${url}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Open your Career Map</a>
-        <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Or open this link: <a href="${url}" style="color:#047857;">${url}</a></p>
-        <p style="margin:12px 0 0;font-size:12px;color:#64748b;">A career map is a starting hypothesis, not a hiring prediction. You can remove your résumé and map any time from <a href="${deleteUrl}" style="color:#047857;">your map page</a>.</p>
-      </div>
-    </div>
-  `.trim();
+        ${emailButton("Open your Career Map", input.mapUrl)}
+        <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Or open this link: <a href="${url}" style="color:#2245e8;word-break:break-all;overflow-wrap:anywhere;">${url}</a></p>
+        <p style="margin:12px 0 0;font-size:12px;color:#64748b;">A career map is a starting hypothesis, not a hiring prediction. You can remove your résumé and map any time from <a href="${deleteUrl}" style="color:#2245e8;">your map page</a>.</p>
+    `,
+  });
 
   const text = [
     `${greeting} here is the career map built from your experience.`,
@@ -229,26 +229,23 @@ export async function deliverCareerMapEmailOnce(input: {
   }
 }
 
+export function buildMapRetryMessage(mapPageUrl: string) {
+  const subject = "We couldn't finish your Career Map";
+  const tip = "Try adding a line about a task you handled each week. You can make a new map for free.";
+  const action = "Try Career Map again";
+  const html = tutorEmail({
+    category: "Career Map",
+    title: subject + ".",
+    preview: tip,
+    contentHtml: emailParagraph(tip) + emailButton(action, mapPageUrl),
+  });
+  const text = [subject, tip, `${action}: ${mapPageUrl}`].join("\n\n");
+  return { subject, html, text };
+}
+
 /** Sends a brief retry note when a visitor left their email during the wait and generation failed. */
 export async function sendCareerMapFailedEmail(input: { to: string; mapPageUrl: string }): Promise<boolean> {
-  const retryUrl = escapeHtml(input.mapPageUrl);
-  const subject = "We couldn't finish your Career Map — try again in 20 seconds";
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-      <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-        <div style="margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;">${escapeHtml(BRAND_NAME)}</div>
-        <p style="margin:0 0 12px;line-height:1.6;color:#334155;">We couldn&apos;t finish drawing your Career Map from that draft.</p>
-        <p style="margin:0 0 18px;line-height:1.6;color:#334155;">Try adding a quick line about what you owned week-to-week and draw it again for free:</p>
-        <a href="${retryUrl}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Try Career Map again</a>
-      </div>
-    </div>
-  `.trim();
-  const text = [
-    "We couldn't finish drawing your Career Map from that draft.",
-    "",
-    "Try adding a quick line about what you owned week-to-week and draw it again for free:",
-    input.mapPageUrl,
-  ].join("\n");
+  const { subject, html, text } = buildMapRetryMessage(input.mapPageUrl);
   const outcome = await sendResendEmail({ to: input.to, subject, html, text });
   if (!outcome.sent) logNotSent("failed_map", null, outcome.reason);
   return outcome.sent;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FB_PIXEL_PAGEVIEW_SNIPPET } from "@/lib/fb-pixel";
 import { headers } from "next/headers";
+import { NavigationSession } from "@/components/remap/navigation-client";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
@@ -72,7 +73,7 @@ if(${QA_BROWSER_CHECK}){window.posthog.register({traffic_type:"qa"});}
 `;
 }
 
-const FONT_AWESOME_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+const FONT_AWESOME_CSS = "/fonts/fa/css/all.min.css";
 const iconFontLoaderScript = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(FONT_AWESOME_CSS)};document.head.appendChild(l);})();`;
 
 const posthogInitScript = posthogProjectApiKey ? buildPosthogInitScript(posthogProjectApiKey, posthogHost) : "";
@@ -161,22 +162,25 @@ const xTrackingScript = guardAdTagScript(buildXPixelScript(xPixelId));
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
   applicationName: BRAND_NAME,
+  manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/assets/branding/logo-mark.svg",
-    shortcut: "/assets/branding/logo-mark.svg",
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/assets/branding/logo-mark.svg?v=2", type: "image/svg+xml" },
+    ],
     apple: "/assets/branding/apple-touch-icon.png",
   },
   title: {
-    default: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
+    default: `${BRAND_NAME} | Find your next job title`,
     template: "%s",
   },
-  description: "Your experience isn't obsolete. It's unmapped. See the AI-era job your experience fits, then build proof a hiring manager can open.",
+  description: "Match your experience to four job titles with a free Career Map, then learn AI skills and build projects you can share.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
-    description: "See the AI-era job your experience fits, then build proof a hiring manager can open.",
+    title: `${BRAND_NAME} | Find your next job title`,
+    description: "Find four job titles that fit your experience. Build AI skills and a portfolio to show your work.",
     siteName: BRAND_NAME,
     locale: "en_US",
     type: "website",
@@ -194,8 +198,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: BRAND_X_HANDLE,
     creator: BRAND_X_HANDLE,
-    title: `${BRAND_NAME} | Map Your Experience to an AI-Era Job`,
-    description: "See the AI-era job your experience fits, then build proof a hiring manager can open.",
+    title: `${BRAND_NAME} | Find your next job title`,
+    description: "Find four job titles that fit your experience. Build AI skills and a portfolio to show your work.",
     images: [defaultOgImageUrl],
   },
   // No og:* or twitter:image entries here: `other` is inherited by every page
@@ -224,7 +228,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isLearnerSite = Boolean(requestHeaders.get(LEARNER_SITE_HEADER));
   const shouldDisableClerk =
     isLearnerSite || (disableClerkForPrototypeInLocalDev && pathname.startsWith("/chat-onboarding-prototype"));
-  const needsIconFont = pathname.startsWith("/onboarding");
+  const needsIconFont = pathname.startsWith("/onboarding") || pathname.startsWith("/dashboard");
+  const usesLegacyIcons = /^\/(architecture|emails|chat-onboarding-prototype)(\/|$)/.test(pathname);
+
+  const usesLegacyStyles = needsIconFont || usesLegacyIcons || /^\/sign-(in|out|up)(\/|$)/.test(pathname);
 
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
@@ -246,23 +253,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAdTags && xTrackingScript ? (
           <script id="x-pixel" dangerouslySetInnerHTML={{ __html: xTrackingScript }} />
         ) : null}
-        <link rel="icon" href="/assets/branding/logo-mark.svg" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* The icon font's woff2 files are CORS requests to cdnjs, which need their own
-            connection beside the stylesheet's; open it while the stylesheet loads. */}
-        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap"
-        />
-        <link id="app-shared-stylesheet" rel="stylesheet" href={versionedAsset("/styles.css")} fetchPriority="high" />
+        <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {usesLegacyStyles ? (
+          <link id="app-shared-stylesheet" rel="stylesheet" href={versionedAsset("/styles.css")} fetchPriority="high" />
+        ) : null}
         {needsIconFont ? (
           <link rel="stylesheet" href={FONT_AWESOME_CSS} />
-        ) : (
-          // Public pages rarely show icons: load the icon font without blocking first paint.
+        ) : usesLegacyIcons ? (
           <script id="icon-font-loader" dangerouslySetInnerHTML={{ __html: iconFontLoaderScript }} />
-        )}
+        ) : null}
       </head>
       <body suppressHydrationWarning>
         <div data-shell-loader="1" aria-hidden="true">
@@ -299,7 +299,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           <ClerkProvider localization={clerkLocalization} signInUrl="/sign-in" signUpUrl="/sign-up">
             <AuthCompletionTracker />
-            {children}
+            <NavigationSession signedIn={Boolean(requestHeaders.get("x-user-id"))}>{children}</NavigationSession>
             <SpeedInsights />
             <Analytics />
           </ClerkProvider>

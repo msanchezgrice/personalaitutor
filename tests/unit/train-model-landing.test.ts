@@ -15,6 +15,11 @@ describe("train-your-own-model landing variant", () => {
     expect(tracking).toContain("landing_variant: variant");
   });
 
+  test("keeps job discovery and model training distinct", () => {
+    expect(page).not.toMatch(/picks the model|model worth building|AI-era title/i);
+    expect(page).toContain("four job titles");
+  });
+
   test("is public, noindexed and out of the sitemap", () => {
     expect(proxy).toContain('"/train-your-own-model"');
     expect(page).toContain("robots: { index: false, follow: true }");

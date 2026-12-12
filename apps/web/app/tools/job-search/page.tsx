@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata, firstParam } from "@/components/roles/metadata";
@@ -32,13 +33,14 @@ export default async function JobSearchToolPage({ searchParams }: JobSearchProps
 
   return (
     <div className="rm">
-      <RemapSiteHeader />
+      <RemapSiteHeader active="tools" />
       <main id="main" className="rm-page--read">
-        <header className="rm-container rm-catalog-hero">
+        <header className="rm-container rm-catalog-hero rm-catalog-hero--print">
           <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: "Job search by exact title" }]} />
+          <StudioPrint kind="search" />
           <h1 className="rm-h1">Job search by exact title</h1>
           <p className="rm-lede">
-            The same job is often posted under several titles. Pick a job and we build an exact-title search for each one, on each board.
+            Pick a job to get searches for each of its titles on LinkedIn, Indeed and Google.
           </p>
           <form className="rm-catalog-form" method="get" action={`${PATH}#results`} aria-label="Build job searches">
             <div className="rm-catalog-field">

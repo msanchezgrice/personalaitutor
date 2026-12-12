@@ -1,3 +1,4 @@
+import { emailButton, emailParagraph, tutorEmail } from "./email-layout";
 /**
  * Weekly proof-of-watch email (rebuild Phase 3.4). Lifecycle emails stop
  * after week_one; this recurring campaign proves the product kept watching:
@@ -186,29 +187,27 @@ export function buildWeeklyReportEmail(context: WeeklyReportContext, now: Date |
     link: { label: "Open your dashboard", url: dashboardUrl },
   });
 
-  const html = [
-    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(previewText)}</div>`,
-    `<div style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a;">`,
-    `<div style="max-width:640px;margin:0 auto;">`,
-    `<div style="background:#ffffff;border:1px solid #dbe4ee;border-radius:20px;padding:24px;">`,
-    `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;">${escapeHtml(context.learnerName)}, here is what your tutor watched this week.</h1>`,
-    `<p style="margin:0;color:#475569;line-height:1.7;">${escapeHtml(trendLine(context.scoreTrend))}</p>`,
-    `</div>`,
+  const html = tutorEmail({
+    category: "Your weekly report",
+    title: `${context.learnerName}, here’s your week in review.`,
+    preview: previewText,
+    contentHtml: [
+      emailParagraph(previewText),
     ...sections.map(
       (section) =>
-        `<section style="margin:16px 0 0;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;">` +
+        `<div style="padding:20px 0;border-top:1px solid #e0e4ee;">` +
         `<h2 style="margin:0 0 10px;font-size:16px;color:#0f172a;">${escapeHtml(section.title)}</h2>` +
         `<ul style="margin:0;padding-left:18px;color:#334155;line-height:1.7;">${section.lines
           .map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`)
           .join("")}</ul>` +
         (section.link
-          ? `<div style="margin-top:14px;"><a href="${escapeHtml(section.link.url)}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700;">${escapeHtml(section.link.label)}</a></div>`
+          ? emailButton(section.link.label, section.link.url)
           : "") +
-        `</section>`,
+        `</div>`,
     ),
     `<p style="margin:18px 0 0;text-align:center;color:#64748b;font-size:13px;line-height:1.6;">You are receiving this weekly report because you have an active My AI Skill Tutor subscription.</p>`,
-    `</div></div>`,
-  ].join("");
+    ].join(""),
+  });
 
   const text = [
     `${context.learnerName}, here is what your tutor watched this week.`,

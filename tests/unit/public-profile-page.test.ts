@@ -196,7 +196,7 @@ describe("public profile page (memory mode, real data assembly)", () => {
     // No chosen title and no map: no title line (never the onboarding headline).
     expect(html).toContain(">Bare Page User</h1>");
     expect(html).not.toContain('data-testid="proof-site-title"');
-    expect(html).toContain('data-testid="proof-site-checking"');
+    expect(html).not.toContain('data-testid="proof-site-checking"');
     expect(html).not.toContain('data-testid="proof-site-facts"');
     expect(html).not.toContain('data-testid="proof-site-skills"');
     expect(html).not.toContain("Things I built");

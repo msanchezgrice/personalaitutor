@@ -99,7 +99,7 @@ export default async function DashboardChatPage({
           </span>
         </div>
         <div className="flex items-start gap-4 max-w-4xl">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_10px_rgba(34, 69, 232,0.3)]">
             <i className="fa-solid fa-robot text-white text-[10px]"></i>
           </div>
           <div className="glass p-5 rounded-2xl rounded-tl-sm text-sm border-emerald-500/20 bg-emerald-500/5">

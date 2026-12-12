@@ -42,6 +42,7 @@
   color: var(--rm-muted);
 }
 .title {
+  max-width: 26ch;
   overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
@@ -70,7 +71,7 @@
   padding-bottom: clamp(40px, 6vw, 56px);
 }
 .routeCard {
-  background: var(--rm-surface);
+  background: #f5f7fe;
   border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(16px, 2.4vw, 24px);
@@ -388,6 +389,7 @@
 
 /* ---------- /map input page ---------- */
 
+.inputCanvas { background: #f5f7fe; }
 .inputSection {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -397,7 +399,7 @@
   grid-template-rows: auto 1fr;
   gap: 24px 56px;
   align-items: start;
-  padding-block: clamp(32px, 7vw, 72px);
+  padding-block: clamp(36px, 5vw, 68px);
 }
 .inputIntro {
   grid-area: intro;
@@ -446,6 +448,9 @@
 .step:last-child {
   border-bottom: 1px solid var(--rm-hairline);
 }
+.steps .step { font-size: 1rem; }
+.inputSteps .stepNum { background: var(--cobalt); border: 0; color: #fff; margin-top: 1px; }
+.inputSteps .stepTitle { font-weight: 700; margin-bottom: 3px; }
 .stepNum {
   flex: none;
   width: 26px;
@@ -491,7 +496,7 @@
   border: 1px solid var(--rm-hairline);
   border-radius: var(--rm-radius);
   padding: clamp(18px, 3vw, 28px);
-  box-shadow: var(--rm-shadow);
+  box-shadow: 0 12px 30px -18px rgb(23 54 156 / 24%);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -503,9 +508,12 @@
   min-width: 0;
 }
 .modeList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #f0f2f9;
+  border-radius: 13px;
+  padding: 4px;
+  gap: 3px;
 }
 .mode {
   position: relative;
@@ -525,10 +533,10 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 8px;
   border-radius: var(--rm-radius-sm);
-  border: 1px solid var(--rm-border);
-  background: var(--rm-surface);
+  border: 1px solid transparent;
+  background: transparent;
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--rm-body);
@@ -536,9 +544,10 @@
   cursor: pointer;
 }
 .modeInput:checked + .modeLabel {
-  border-color: var(--rm-ink);
-  background: var(--rm-ink);
-  color: #ffffff;
+  border-color: var(--line);
+  background: var(--paper);
+  box-shadow: 0 1px 4px #13172b12;
+  color: var(--cobalt-pressed);
 }
 .modeInput:focus-visible + .modeLabel {
   outline: 3px solid var(--rm-green-deep);
@@ -559,7 +568,8 @@
   color: var(--rm-ink);
 }
 .textarea {
-  min-height: 260px;
+  min-height: 180px;
+  margin-top: 4px;
   font-size: 1rem;
 }
 .counterRow {
@@ -860,8 +870,9 @@
 }
 .roleCardPrimary {
   grid-column: 1 / -1;
-  border-color: var(--rm-green);
-  background: var(--rm-surface);
+  border-color: var(--edge);
+  border-left: 5px solid var(--cobalt);
+  background: #f7f9ff;
 }
 .roleCardHead {
   display: flex;
@@ -1025,6 +1036,7 @@
 }
 
 .starterBlock {
+  margin-top: 5px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1052,7 +1064,8 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--rm-ink);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
   cursor: pointer;
   transition: border-color 0.12s ease, background-color 0.12s ease;
 }
@@ -1187,44 +1200,42 @@
     padding-bottom: var(--cm-mobile-bar-height);
   }
   .inputSection {
-    padding-block: 12px 28px;
+    padding-block: 26px 36px;
     gap: 14px;
   }
   .inputIntro {
-    gap: 6px;
+    gap: 9px;
   }
-  .inputH1 {
-    font-size: clamp(1.625rem, 6.4vw, 2.125rem);
+  .inputIntro .inputH1 {
+    font-size: clamp(2rem, 8.4vw, 2.75rem);
     line-height: 1.08;
   }
-  .inputLede {
-    font-size: 0.9375rem;
+  .inputIntro .inputLede {
+    font-size: 1rem;
     line-height: 1.38;
   }
   .formCard {
     padding: 14px;
     gap: 10px;
   }
-  .modeList {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
+  .modeList { gap: 1px; }
+  .starterChipsRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .starterChipsRow .starterChip { border-radius: 9px; min-height: 40px; padding: 4px 3px; font-size: .78rem; }
   .mode {
     flex: initial;
   }
   .modeLabel {
-    min-height: 38px;
-    padding: 6px 6px;
+    min-height: 44px;
+    padding: 6px 3px;
     font-size: 0.78125rem;
     line-height: 1.15;
   }
   .fieldTitle {
     font-size: 1.0625rem;
   }
-  .textarea {
-    min-height: 86px;
-    height: 92px;
+  .formCard .textarea {
+    min-height: 104px;
+    height: 104px;
     padding: 10px 12px;
   }
   .counterRow {
@@ -1354,4 +1365,29 @@
     transform: none;
     transition: none;
   }
+}
+
+.mapLinks {
+  display: flex;
+  gap: 0 24px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.mapLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-bottom: 3px;
+  color: var(--cobalt-pressed);
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--edge);
+}
+.mapLinks a:hover { text-decoration-color: currentColor; }
+.resultPageRoot [id] { scroll-margin-top: 96px; }
+@media (max-width: 540px) {
+  .mapLinks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .mapLinks a { font-size: .875rem; }
 }

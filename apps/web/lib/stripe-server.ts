@@ -54,8 +54,8 @@ import {
 } from "@/lib/runtime";
 import { relayFirstPaidInvoiceConversion, relayPaidPassConversion } from "@/lib/billing-conversion-relay";
 import { captureServerPosthogEvent } from "@/lib/posthog-server";
-import { RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
-import { BRAND_NAME, getSiteUrl } from "@/lib/site";
+import { buildTrialNotice, RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSender } from "@aitutor/shared";
+import { getSiteUrl } from "@/lib/site";
 
 const STRIPE_WEBHOOK_EVENTS = new Set([
   "checkout.session.completed",
@@ -872,15 +872,6 @@ function reminderFromAddress(): string | null {
   return null;
 }
 
-function escapeHtml(input: string): string {
-  return input
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 function formatSubscriptionPriceLabel(subscription: Stripe.Subscription): string | null {
   const item = subscription.items?.data?.[0];
   const price = item?.price;
@@ -977,39 +968,9 @@ export async function sendTrialEndingReminderEmail(input: {
     const dashboardUrl = `${getStripeReturnBaseUrl()}/dashboard`;
     const firstName = learnerName ? learnerName.split(/\s+/)[0] : null;
     const greeting = firstName ? `Hi ${firstName},` : "Hi,";
-    const subjectTrialPhrase = trialDays ? `${trialDays}-day ${BRAND_NAME} trial` : `${BRAND_NAME} trial`;
-    const bodyTrialPhrase = trialDays ? `${trialDays}-day free trial` : "free trial";
-    const subject = `Reminder: your ${subjectTrialPhrase} ends on ${trialEndLabel}`;
-
-    const renewalHtml = priceLabel
-      ? `If you stay subscribed, your plan renews at <strong>${escapeHtml(priceLabel)}</strong>. If you cancel before ${escapeHtml(trialEndLabel)}, you pay nothing.`
-      : `If you stay subscribed, paid billing begins on <strong>${escapeHtml(trialEndLabel)}</strong>. If you cancel before ${escapeHtml(trialEndLabel)}, you pay nothing.`;
-    const renewalText = priceLabel
-      ? `If you keep your plan, it renews at ${priceLabel}. Cancel before ${trialEndLabel} and you pay nothing.`
-      : `If you keep your plan, paid billing begins on ${trialEndLabel}. Cancel before ${trialEndLabel} and you pay nothing.`;
-
-    const html = `
-      <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f8fafc;padding:24px">
-        <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
-          <p style="margin:0 0 10px;color:#475569;">${escapeHtml(greeting)}</p>
-          <p style="margin:0 0 12px;line-height:1.6;">
-            Your ${escapeHtml(bodyTrialPhrase)} of <strong>${escapeHtml(BRAND_NAME)}</strong> ends on <strong>${escapeHtml(trialEndLabel)}</strong>.
-          </p>
-          <p style="margin:0 0 16px;line-height:1.6;color:#334155;">
-            ${renewalHtml}
-          </p>
-          <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;">Manage or cancel subscription</a>
-        </div>
-      </div>
-    `.trim();
-    const text = [
-      greeting,
-      "",
-      `Your ${bodyTrialPhrase} of ${BRAND_NAME} ends on ${trialEndLabel}.`,
-      renewalText,
-      "",
-      `Manage or cancel subscription: ${dashboardUrl}`,
-    ].join("\n");
+    const { subject, html, text } = buildTrialNotice({
+      greeting, trialDays, trialEndLabel, priceLabel, dashboardUrl,
+    });
 
     const from = reminderFromAddress();
     if (!from) return false;

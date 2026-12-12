@@ -43,10 +43,10 @@ afterEach(() => {
 
 describe("home page", () => {
   test("metadata uses the new title and the hero description", () => {
-    expect(metadata.title).toBe("Find Your New Job Title for the AI Era | My AI Skill Tutor");
+    expect(metadata.title).toBe("Find Your Next Job Title | Free Career Map | My AI Skill Tutor");
     expect(metadata.description).toBe(LANDING_META_DESCRIPTION);
-    expect(metadata.description).toContain("free Career Map: 4 job titles employers post");
-    expect(metadata.description).toContain("build proof with the 90-Day Career Switch");
+    expect(metadata.description).toContain("free Career Map with four job titles that fit your résumé");
+    expect(metadata.description).toContain("Learn AI skills and build a portfolio");
     expect(metadata.description).not.toContain("Career Builder");
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);

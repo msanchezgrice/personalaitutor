@@ -16,7 +16,7 @@ export function signUpFromValue(from: string | string[] | undefined | null): str
 
 const CHIP =
   "inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs";
-const H1 = "font-[Outfit] text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl";
+const H1 = "font-display text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl";
 const LEDE = "max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7";
 const CARD = "rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm";
 const PRICE_LINE =

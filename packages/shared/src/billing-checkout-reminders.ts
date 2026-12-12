@@ -1,3 +1,4 @@
+import { emailButton, tutorEmail } from "./email-layout";
 import { appendLifecycleEmailTracking } from "./email-tracking";
 import { type BillingCheckoutReminderKey } from "./email-campaigns";
 
@@ -35,6 +36,7 @@ function firstName(value: string | null | undefined) {
 }
 
 function renderEmail(input: {
+  previewText: string;
   eyebrow: string;
   title: string;
   paragraphs: string[];
@@ -47,30 +49,13 @@ function renderEmail(input: {
     .map((paragraph) => `<p style="margin:0 0 16px;">${escapeHtml(paragraph)}</p>`)
     .join("");
 
-  const html = `
-    <div style="margin:0;background:#f8fafc;padding:32px 16px;color:#0f172a;font-family:Arial,sans-serif;">
-      <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:24px;padding:36px 32px;">
-        <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#10b981;">
-          ${escapeHtml(input.eyebrow)}
-        </p>
-        <h1 style="margin:0 0 18px;font-size:32px;line-height:1.1;color:#0f172a;">
-          ${escapeHtml(input.title)}
-        </h1>
-        <div style="font-size:16px;line-height:1.7;color:#334155;">
-          ${htmlParagraphs}
-        </div>
-        <p style="margin:28px 0 0;">
-          <a
-            href="${escapeHtml(input.ctaUrl)}"
-            style="display:inline-block;border-radius:999px;background:#10b981;padding:14px 20px;color:#ffffff;text-decoration:none;font-weight:700;"
-          >
-            ${escapeHtml(input.ctaLabel)}
-          </a>
-        </p>
-        <p style="margin-top:24px;color:#64748b;">${escapeHtml(input.footer)}</p>
-      </div>
-    </div>
-  `.trim();
+  const html = tutorEmail({
+    category: input.eyebrow,
+    title: input.title,
+    preview: input.previewText,
+    contentHtml: htmlParagraphs + emailButton(input.ctaLabel, input.ctaUrl) +
+      `<p style="margin-top:24px;color:#515c75;font-size:14px;">${escapeHtml(input.footer)}</p>`,
+  });
 
   const text = [
     input.title,

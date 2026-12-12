@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import React from "react";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
@@ -33,16 +34,16 @@ export default async function VignettesPage() {
     <div className="rm">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbLd) }} />
       <RemapSiteHeader signedIn={signedIn} />
-      <main>
+      <main id="main">
         <section className={`rm-container ${styles.hero}`} aria-labelledby="vignettes-title">
           <p className="rm-kicker">Interactive vignettes · free</p>
           <h1 id="vignettes-title" className={`rm-h1 ${styles.heroH1}`}>
-            Practice the part of AI work that matters: catching what it gets wrong.
+            Can you spot the mistake in an AI draft?
           </h1>
           <p className="rm-lede">
-            Each vignette drops you into a real job with a messy artifact and an AI draft that looks finished. Find the planted flaws,
-            write the rule that stops them and decide where a person has to sign off.
+            Try a realistic work task. Check an AI draft against the original brief, flag mistakes and decide when a person needs to step in.
           </p>
+          <StudioPrint kind="inspect" />
           <div className={styles.howRow}>
             <div className={styles.howStep}>
               <strong>1. Read the brief</strong>

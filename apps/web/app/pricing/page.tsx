@@ -93,7 +93,7 @@ export default async function PricingPage() {
               {LANDING_PRICING.heading}
             </h1>
             <p className="rm-lede">
-              Draw your 4-role Career Map for free with no account. Upgrade only when you are ready to build your public portfolio site, live proof tool, and verified skill badges.
+              Get four job matches without signing up. Choose a paid plan when you want a personal AI tutor, guided projects and a portfolio site.
             </p>
           </div>
           <PricingPlans signedIn={signedIn} ctaLocation="pricing_page" headingLevel="h2" />

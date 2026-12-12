@@ -5,6 +5,7 @@ import { LANDING_FAQS, LANDING_META_DESCRIPTION, LANDING_META_TITLE } from "@/co
 import { getAuthSeed } from "@/lib/auth";
 import {
   BRAND_NAME,
+  BRAND_FACEBOOK_URL,
   BRAND_LINKEDIN_URL,
   BRAND_X_HANDLE,
   BRAND_X_URL,
@@ -24,7 +25,7 @@ const organizationLd = {
   name: BRAND_NAME,
   url: appBaseUrl,
   logo: `${appBaseUrl}/assets/branding/logo-mark.svg`,
-  sameAs: [BRAND_X_URL, BRAND_LINKEDIN_URL],
+  sameAs: [BRAND_X_URL, BRAND_LINKEDIN_URL, BRAND_FACEBOOK_URL],
 };
 
 const websiteLd = {
@@ -61,6 +62,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: LANDING_META_TITLE,
     description: LANDING_META_DESCRIPTION,
+    type: "website",
+    siteName: BRAND_NAME,
     url: appBaseUrl,
     images: [
       {
@@ -80,10 +83,7 @@ export const metadata: Metadata = {
     description: LANDING_META_DESCRIPTION,
     images: [ogImageUrl],
   },
-  other: {
-    "og:image": ogImageUrl,
-    "twitter:image": ogImageUrl,
-  },
+
 };
 
 // Per request: the header depends on the visitor's session.

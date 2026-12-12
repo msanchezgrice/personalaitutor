@@ -66,5 +66,5 @@ export const CAREER_MAP_DRAFT_STORAGE_KEY = "mast_cm_draft";
 
 /** Public paths of the launch film. */
 // v2 (2026-12-08): new logo, and the model scene shows a real fine-tune (loss curve, base vs tuned).
-export const LAUNCH_FILM_SRC = "/video/the-missing-map-v2-720p.mp4";
-export const LAUNCH_FILM_POSTER = "/video/the-missing-map-poster.jpg";
+export const LAUNCH_FILM_SRC = "/video/feature-tour-16x9.mp4";
+export const LAUNCH_FILM_POSTER = "/video/feature-tour-poster.jpg";

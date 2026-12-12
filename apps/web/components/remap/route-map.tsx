@@ -2,7 +2,7 @@ import { getCareerMapLine, type CareerMapLineId } from "@aitutor/shared";
 
 /**
  * The route drawing: an old (graphite) line with the person's previous job, a
- * new (green) line with their new title and up to two alternates, and the green
+ * new (blue) line with their new title and up to two alternates, and the blue
  * route that crosses the gap between them.
  *
  * Renders two SVGs and lets CSS pick one: a wide drawing for tablets and up, a
@@ -34,7 +34,7 @@ const INK = "#0F172A";
 const MUTED = "#475569";
 const OLD = "#7C8794";
 const GROUND = "#FFFFFF";
-const GREEN = "#10B981";
+const BLUE = "#2245e8";
 
 /** Splits a label into two balanced lines. Used by the wide drawing, which has room to spare. */
 function wrap(label: string, max: number): string[] {
@@ -152,7 +152,7 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
   const neighbor = neighbors[0] ?? null;
   const alts = alternates.slice(0, 2);
   const label = [
-    `Route map. ${fromPhrase} a green route crosses to ${toTitle} on the green ${line.label} line.`,
+    `Route map. ${fromPhrase} a blue route crosses to ${toTitle} on the blue ${line.label} line.`,
     alts.length ? `${alts.join(" and ")} ${alts.length > 1 ? "are" : "is"} further along the same line.` : "",
   ]
     .join(" ")
@@ -174,11 +174,11 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
         <rect x={398} y={92} width={9} height={36} rx={2} fill={OLD} />
         <rect x={553} y={92} width={9} height={36} rx={2} fill={line.color} />
         <path d="M250,110 L320,190 L530,190 L610,110" fill="none" stroke={GROUND} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" />
-        <path className="rm-routemap__route" pathLength={1} d="M250,110 L320,190 L530,190 L610,110" fill="none" stroke={GREEN} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
+        <path className="rm-routemap__route" pathLength={1} d="M250,110 L320,190 L530,190 L610,110" fill="none" stroke={BLUE} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
         <g strokeWidth={6} fill="#FFFFFF">
           {neighbor ? <circle cx={90} cy={110} r={13} fill="#D5DADF" stroke="#C3CAD1" /> : null}
-          <circle cx={250} cy={110} r={13} stroke={GREEN} />
-          <circle className="rm-routemap__arrive" cx={610} cy={110} r={15} fill={GREEN} stroke={GREEN} />
+          <circle cx={250} cy={110} r={13} stroke={BLUE} />
+          <circle className="rm-routemap__arrive" cx={610} cy={110} r={15} fill={BLUE} stroke={BLUE} />
           {alts[0] ? <circle cx={790} cy={110} r={13} stroke={line.color} /> : null}
           {alts[1] ? <circle cx={950} cy={110} r={13} stroke={line.color} /> : null}
         </g>
@@ -187,7 +187,7 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
         <Label x={610} y={74} lines={wrap(toTitle, 24)} size={20} weight={700} up />
         {alts[0] ? <Label x={790} y={152} lines={wrap(alts[0], 20)} size={16} /> : null}
         {alts[1] ? <Label x={950} y={78} lines={wrap(alts[1], 16)} size={16} up /> : null}
-        <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} textAnchor="middle">
+        <g fontFamily="DM Sans, system-ui, sans-serif" fontWeight={600} fontSize={14} textAnchor="middle">
           {fromField !== null ? (
             <>
               <rect x={30} y={236} width={badgeWidth(fromField)} height={32} rx={8} fill={OLD} />
@@ -196,11 +196,11 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
               </text>
             </>
           ) : null}
-          <rect x={1010 - badgeWidth(line.label)} y={236} width={badgeWidth(line.label)} height={32} rx={8} fill="#047857" />
+          <rect x={1010 - badgeWidth(line.label)} y={236} width={badgeWidth(line.label)} height={32} rx={8} fill="#2245e8" />
           <text x={1010 - badgeWidth(line.label) / 2} y={257} fill="#FFFFFF">
             {line.label}
           </text>
-          <text x={425} y={222} fill="#047857">
+          <text x={425} y={222} fill="#2245e8">
             Your route
           </text>
           <text x={270} y={178} fill={MUTED} textAnchor="end">
@@ -226,11 +226,11 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
         <rect x={26} y={tall.fromY + 48} width={36} height={9} rx={2} fill={OLD} />
         <rect x={26} y={tall.fromY + 153} width={36} height={9} rx={2} fill={line.color} />
         <path d={tall.route} fill="none" stroke={GROUND} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" />
-        <path className="rm-routemap__route" pathLength={1} d={tall.route} fill="none" stroke={GREEN} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
+        <path className="rm-routemap__route" pathLength={1} d={tall.route} fill="none" stroke={BLUE} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
         <g strokeWidth={6} fill="#FFFFFF">
           {neighbor ? <circle cx={44} cy={52} r={12} fill="#D5DADF" stroke="#C3CAD1" /> : null}
-          <circle cx={44} cy={tall.fromY} r={13} stroke={GREEN} />
-          <circle className="rm-routemap__arrive" cx={44} cy={tall.toY} r={15} fill={GREEN} stroke={GREEN} />
+          <circle cx={44} cy={tall.fromY} r={13} stroke={BLUE} />
+          <circle className="rm-routemap__arrive" cx={44} cy={tall.toY} r={15} fill={BLUE} stroke={BLUE} />
           {tall.alts.map((alt) => (
             <circle key={alt.cy} cx={44} cy={alt.cy} r={12} stroke={line.color} />
           ))}
@@ -239,11 +239,11 @@ export function RouteMap({ fromTitle, fromField: fromFieldProp = null, neighbors
         {/* "You were here" sits above the old title so the route, which leaves the stop going right, never crosses it. */}
         <Label x={72} y={tall.hereY} lines={tall.hereLines} size={14} fill={MUTED} anchor="start" />
         <Label x={72} y={tall.fromTitleY} lines={tall.fromLines} size={17} anchor="start" />
-        <text x={130} y={tall.fromY + 106} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
+        <text x={130} y={tall.fromY + 106} fontFamily="DM Sans, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#2245e8">
           Your route
         </text>
         <Label x={72} y={tall.toY - 2} lines={tall.toLines} size={20} weight={700} anchor="start" />
-        <text x={72} y={tall.toLineLabelY} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#047857">
+        <text x={72} y={tall.toLineLabelY} fontFamily="DM Sans, system-ui, sans-serif" fontWeight={600} fontSize={14} fill="#2245e8">
           {tag ? `${tag} · ` : ""}
           {line.label} line
         </text>

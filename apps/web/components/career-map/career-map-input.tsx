@@ -60,7 +60,7 @@ const MODES: Array<{ id: CareerMapSource; label: string }> = [
 ];
 
 const PLACEHOLDERS: Record<CareerMapSource, string> = {
-  paste: "Paste your résumé or LinkedIn summary — or type 1–2 lines about your work.",
+  paste: "Paste your résumé or describe a typical day at work.",
   upload: "",
   describe:
     "E.g. Operations manager at a logistics firm for 6 years — scheduling, Excel, vendor management...",
@@ -577,6 +577,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
                 name="career-map-mode"
                 id={`career-map-mode-${entry.id}`}
                 className={styles.modeInput}
+                value={entry.id}
                 checked={mode === entry.id}
                 onChange={() => chooseMode(entry.id)}
                 data-testid={`career-map-mode-${entry.id}`}
@@ -660,7 +661,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
           </div>
           {mode !== "upload" ? (
             <div className={styles.starterBlock}>
-              <span className={styles.starterLabel}>No résumé handy? Start with 1 tap:</span>
+              <span className={styles.starterLabel}>Need a starting point? Pick a field.</span>
               <div className={styles.starterChipsRow} data-testid="career-map-starter-chips">
                 {CAREER_MAP_STARTER_CHIPS.map((chip) => (
                   <button
@@ -700,7 +701,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
             <span data-testid="career-map-input-hint">
               {touched && !check.ok
                 ? check.message
-                : (shortHint ?? (mode === "describe" ? "1–2 lines or bullet points work. Specific beats polished." : "Even 1–2 lines about what you did works."))}
+                : (shortHint ?? (mode === "describe" ? "Mention a task you did often." : "A sentence or two is enough."))}
             </span>
             <span className={counterClass} aria-live="polite">
               {formatCharacterCount(check.chars)}
@@ -711,7 +712,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
 
       <div className={styles.formFooter}>
         <button type="submit" className={`rm-btn rm-btn--primary rm-btn--lg ${styles.submitBtn}`} disabled={!showTextarea || phase === "extracting" || waiting} data-testid="career-map-submit" data-agent-action="generate-career-map">
-          Remap my résumé — free
+          Get my free map
         </button>
         <p className={styles.privacy}>Free. No account needed. {privacyLine}</p>
       </div>

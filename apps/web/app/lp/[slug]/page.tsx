@@ -1,4 +1,6 @@
 import React from "react";
+import { CampaignExample } from "@/components/ad-landing/campaign-example";
+import campaign from "@/components/ad-landing/campaign.module.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HomePageTracking } from "@/components/home-page-tracking";
@@ -277,7 +279,7 @@ export default async function AdLandingPage({
         primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? CAREER_MAP_OFFER_NAME : "Start free", testId: "cta-lp-nav" }}
       />
       <main>
-        <section className="rm-section">
+        <section className={campaign.hero}>
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 20 }}>
               <span className="rm-chip rm-chip--green" style={{ alignSelf: "flex-start" }}>{landing.chip}</span>
@@ -303,16 +305,15 @@ export default async function AdLandingPage({
                   : "No coding. The Career Map is free and needs no account."}
               </p>
             </div>
-            {landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard threeSteps={landing.id === "three_steps"} />}
+            <CampaignExample slug={landing.slug}>{landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard threeSteps={landing.id === "three_steps"} />}</CampaignExample>
           </div>
         </section>
 
         <section className="rm-band rm-section">
           <div className="rm-container rm-split">
-            <h2 className="rm-h2">Real fine-tuning, not a prompt trick.</h2>
+            <h2 className="rm-h2">How your model learns from examples</h2>
             <p className="rm-lede">
-              Most &quot;custom AI&quot; demos paste your examples into a prompt. Here you change the model&apos;s weights: train a LoRA adapter on an
-              open model, then test it against the untuned base, so you can explain every step in an interview.
+              Train a small set of weights called a LoRA adapter on an open model. Then give the original and tuned models the same task. Compare what changed and save both answers to show in an interview.
             </p>
           </div>
         </section>

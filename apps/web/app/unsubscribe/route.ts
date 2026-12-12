@@ -38,16 +38,20 @@ function page(status: number, title: string, body: string) {
 <meta name="robots" content="noindex, nofollow" />
 <title>${escapeHtml(title)} | ${escapeHtml(BRAND_NAME)}</title>
 <style>
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#0f172a;padding:32px 16px}
-.card{max-width:520px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px}
-.brand{font-size:14px;font-weight:700;color:#047857;margin:0 0 12px}
-h1{font-size:22px;line-height:1.3;margin:0 0 12px}
-p{font-size:15px;line-height:1.6;color:#475569;margin:0 0 16px}
-button{background:#047857;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer}
-a{color:#047857}
+@font-face{font-family:"DM Sans";src:url(/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage-grotesque.woff2) format("woff2");font-weight:200 800;font-display:swap}
+body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:#f1f4fb;color:#13172b;padding:32px 16px}
+.card{max-width:500px;margin:6vh auto;background:#fff;border:1px solid #dde3f2;border-radius:16px;padding:clamp(22px,5vw,44px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px/1.1 "Bricolage Grotesque",Arial,sans-serif;letter-spacing:-.03em;color:#13172b;margin:0 0 36px}
+h1{font:710 clamp(31px,6vw,42px)/1.04 "Bricolage Grotesque",Arial,sans-serif;letter-spacing:-.04em;margin:0 0 16px}
+p{font-size:17px;line-height:1.55;color:#4a5268;margin:0 0 20px}
+button{background:#2245e8;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:16px;font-weight:700;line-height:1.25;font-family:inherit;cursor:pointer}
+a{color:#2245e8}
+button:hover{background:#1932aa}
+:focus-visible{outline:3px solid #2245e8;outline-offset:3px}
 </style>
 </head>
-<body><main class="card"><p class="brand">${escapeHtml(BRAND_NAME)}</p>${body}</main></body>
+<body><main class="card"><p class="brand"><img src="/assets/branding/icon-192.png" width="36" height="36" alt="">${escapeHtml(BRAND_NAME)}</p>${body}</main></body>
 </html>`;
   return new Response(html, {
     status,

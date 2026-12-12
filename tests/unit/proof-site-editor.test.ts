@@ -154,10 +154,10 @@ describe("private cheat sheet and style", () => {
     expect(html.match(/type="radio"/g)).toHaveLength(12);
   });
 
-  test("a missing or unknown saved style falls back to Plain and green", () => {
+  test("a missing or unknown saved style falls back to Plain and blue", () => {
     const html = render({ site: SITE, style: "neon" as never, accent: undefined });
     expect(html).toMatch(/data-testid="site-style-plain" data-selected="true"/);
-    expect(html).toMatch(/data-testid="site-accent-green" data-selected="true"/);
+    expect(html).toMatch(/data-testid="site-accent-blue" data-selected="true"/);
   });
 
   test("the map prefill uses the posted title", () => {

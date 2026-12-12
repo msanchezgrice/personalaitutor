@@ -1,14 +1,52 @@
+/* Both variable fonts are served from the product origin. */
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/dm-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque.woff2") format("woff2");
+}
+:root {
+  --paper: #fff;
+  --ink: #13172b;
+  --graphite: #4a5268;
+  --quiet: #59647c;
+  --line: #e0e4ee;
+  --edge: #c3cadb;
+  --cobalt: #2245e8;
+  --cobalt-pressed: #1932aa;
+  --cobalt-light: #dce5ff;
+  --tracing: #eff3ff;
+  --sun: #ffbd17;
+  --heading: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --reading: "DM Sans", system-ui, "Segoe UI", sans-serif;
+}
+::selection { color: var(--ink); background: #ffe094; }
+html { scroll-padding-top: 88px; }
+html body { font-family: var(--reading); background-color: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+:where(input, textarea, select, button) { font: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
 html,
 body {
   margin: 0;
   padding: 0;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
 * {
@@ -37,7 +75,7 @@ html {
   min-height: 100svh;
   background: #f8fafc;
   color: #0f172a;
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: var(--reading);
 }
 
 [data-shell-loader="1"] .dash-skel {
@@ -173,7 +211,7 @@ html {
   left: 0;
   height: 3px;
   width: 40%;
-  background: #0f766e;
+  background: var(--cobalt);
   animation: first-paint-slide 1.1s ease-in-out infinite;
 }
 
@@ -234,7 +272,7 @@ html[data-runtime-ready="0"][data-path^="/dashboard"] [data-shell-loader="1"] {
 
 /* Agent/accessibility: visible keyboard focus indicator */
 :focus-visible {
-  outline: 2px solid var(--accent, #00F0FF);
+  outline: 2px solid var(--cobalt);
   outline-offset: 2px;
   border-radius: 2px;
 }

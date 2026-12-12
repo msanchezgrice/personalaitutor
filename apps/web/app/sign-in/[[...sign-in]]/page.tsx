@@ -38,11 +38,11 @@ export default async function SignInPage({
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
 
   return (
-    <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] flex items-center justify-center px-6 py-10">
+    <main className="min-h-screen bg-[#f3f6ff] text-[#0f172a] flex items-center justify-center px-6 py-10">
       <div className="w-full flex flex-col items-center">
         <a href="/" className="mb-6 inline-flex items-center gap-2.5 text-slate-900" aria-label={`${BRAND_NAME} home`}>
           <img src="/assets/branding/logo-mark.svg" alt="" width={32} height={32} className="h-8 w-8" />
-          <span className="font-[Outfit] text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
+          <span className="font-display text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
         </a>
         {/* Reserve the widget's height so the page doesn't jump when Clerk mounts. */}
         <div className="flex min-h-[440px] w-full max-w-[400px] justify-center">
@@ -54,7 +54,7 @@ export default async function SignInPage({
           appearance={{
             baseTheme: clerkSimple,
             variables: {
-              colorPrimary: "#10b981",
+              colorPrimary: "#2245e8",
               colorBackground: "#f8fafc",
               colorInputBackground: "#ffffff",
               colorText: "#0f172a",

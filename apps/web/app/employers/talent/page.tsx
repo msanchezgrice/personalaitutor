@@ -80,18 +80,30 @@ export default async function TalentPage({
   const tool = readParam(params.tool).trim();
   const status = readParam(params.status).trim();
 
-  const [rows, facets] = await Promise.all([
-    runtimeListTalent({
+  const rows = await runtimeListTalent({
       q: q || undefined,
       role: role || undefined,
       skill: skill || undefined,
       tool: tool || undefined,
       status: (status as "not_started" | "in_progress" | "built" | "verified" | "") || undefined,
       realOnly: true,
-    }),
-    Promise.resolve(getEmployerFacets()),
-  ]);
-  const skillFilters = (facets.skills?.length ? facets.skills : facets.modules).slice(0, 8);
+  });
+  const facets = getEmployerFacets(rows);
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    for (const label of row.topSkills) counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  const skillFilters = (facets.skills?.length ? facets.skills : facets.modules)
+    .filter(label => counts.has(label))
+    .sort((a, b) => Number(b === skill) - Number(a === skill) || (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
+    .slice(0, 8);
+  function skillHref(entry: string) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q, role, tool, status, skill: entry === skill ? "" : entry })) {
+      if (value) query.set(key, value);
+    }
+    return query.size ? `/employers/talent?${query.toString()}` : "/employers/talent";
+  }
 
   return (
     <div className="rm">
@@ -105,11 +117,10 @@ export default async function TalentPage({
             </a>
             <h1 className={`rm-h1 ${styles.title}`}>Browse the talent pool</h1>
             <p className="rm-lede">Filter public proof profiles by role, toolset, and skill signals.</p>
-            {/* UX audit F6: the pool is currently seeded with example profiles. */}
-            <p className={styles.note}>
+            {rows.length > 0 && rows.every(row => /^candidate-\d+$/.test(row.handle)) && <p className={styles.note}>
               <span className={`${styles.badge} ${styles.badgeExample}`}>Example candidates</span>
-              <span>The live talent pool is opening soon.</span>
-            </p>
+              <span>Explore the search with sample profiles.</span>
+            </p>}
           </div>
         </div>
 
@@ -132,7 +143,7 @@ export default async function TalentPage({
               <span className="rm-label">Skill</span>
               <select name="skill" defaultValue={skill} className="rm-select">
                 <option value="">All skills</option>
-                {facets.modules.map((entry) => (
+                {facets.skills.map((entry) => (
                   <option key={entry} value={entry}>{entry}</option>
                 ))}
               </select>
@@ -166,7 +177,7 @@ export default async function TalentPage({
         <div className={styles.sectionHead}>
           <div>
             <p className="rm-kicker">Results</p>
-            <h2 className="rm-h3">{rows.length} candidate{rows.length === 1 ? "" : "s"} match your criteria</h2>
+            <h2 className="rm-h3">{rows.length} candidate{rows.length === 1 ? "" : "s"} {rows.length === 1 ? "matches" : "match"} your criteria</h2>
           </div>
           {(q || role || skill || tool || status) ? (
             <div className={styles.activeFilters}>
@@ -184,17 +195,17 @@ export default async function TalentPage({
             <aside className={`rm-card ${styles.card}`}>
               <h2 className={styles.label}>Filter by skill</h2>
               <ul className={styles.quickFilters}>
-                {skillFilters.map((entry, index) => (
+                {skillFilters.map((entry) => (
                   <li key={entry}>
-                    <label htmlFor={`skill-filter-${index}`}>
-                      <input id={`skill-filter-${index}`} type="checkbox" defaultChecked={skill === entry} />
+                    <a href={skillHref(entry)} data-skill={entry} aria-current={skill === entry ? "true" : undefined}>
                       <span>{entry}</span>
-                    </label>
+                      <span aria-hidden="true" className={styles.count}>{skill === entry ? "×" : counts.get(entry)}</span>
+                    </a>
                   </li>
                 ))}
               </ul>
               <p className={styles.muted}>
-                Use the form above for exact role and tool filters. These quick filters mirror the most common skill signals employers scan first.
+                {skillFilters.length ? "Select a skill to filter these results. Select it again to clear it." : "Use the search above to change your criteria."}
               </p>
             </aside>
 

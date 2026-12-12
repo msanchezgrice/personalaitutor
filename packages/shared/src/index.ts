@@ -26,3 +26,4 @@ export * from "./resume-update";
 export * from "./proof-studio";
 export * from "./curriculum-types";
 export * from "./curriculum";
+export * from "./email-layout";

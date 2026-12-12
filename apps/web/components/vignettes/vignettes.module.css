@@ -627,3 +627,14 @@
 .notes {
   list-style: disc;
 }
+
+.hero:has(> svg) { position:relative; }
+.hero > svg { position:absolute; width:23%; right: 5%; top: 9%; }
+.hero:has(> svg) :is(h1,p) { max-width: 66%; }
+.hero:has(> svg) .howStep { border-top-color:var(--cobalt-light); }
+@media (max-width:740px) {
+  .hero > svg { width: 76px; top: 18px; }
+  .hero:has(> svg) :is(h1,p) { max-width:none; }
+  .hero:has(> svg) > p:first-child { padding-right:72px; }
+  .hero:has(> svg) .howRow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

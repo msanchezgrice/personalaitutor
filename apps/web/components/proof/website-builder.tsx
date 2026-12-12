@@ -80,6 +80,9 @@ export function WebsiteBuilder({
   const [config, setConfig] = useState<ProofWebsiteConfig>(initialConfig);
   const [lastSaved, setLastSaved] = useState<ProofWebsiteConfig | null>(initiallySaved ? initialConfig : null);
   const [device, setDevice] = useState<WebsitePreviewDevice>("desktop");
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 640px)").matches) setDevice("mobile");
+  }, []);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -239,14 +242,20 @@ export function WebsiteBuilder({
     <div className={styles.builder} data-testid="website-builder">
       <div className={styles.intro}>
         <p className="rm-kicker">Proof Studio · Website builder</p>
-        <h2 className="rm-h2">Design the site hiring managers land on</h2>
+        <h2 className="rm-h2">Make your work easy to explore</h2>
         <p className="rm-p">
-          Pick a style, sharpen your positioning and add case studies. The preview on the right is your real page at true desktop and phone widths.
+          Choose a design, introduce yourself and add your best work. Preview the page on desktop and phone before publishing.
         </p>
       </div>
 
+      <nav className={styles.jump} aria-label="Website builder">
+        <a href="#site-edit">Edit</a>
+        <a href="#site-cases">Projects</a>
+        <a href="#site-preview">Preview</a>
+        <a href="#site-save">Publish</a>
+      </nav>
       <div className={styles.layout}>
-        <div className={styles.editor}>
+        <div className={styles.editor} id="site-edit">
           <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-theme-h`}>
             <h3 id={`${formId}-theme-h`} className="rm-h3">
               Style
@@ -266,11 +275,11 @@ export function WebsiteBuilder({
 
           <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-hero-h`}>
             <h3 id={`${formId}-hero-h`} className="rm-h3">
-              Hero & positioning
+              Introduction
             </h3>
             <div className={styles.field}>
               <label className="rm-label" htmlFor={`${formId}-headline`}>
-                Positioning headline
+                Headline
               </label>
               <textarea
                 id={`${formId}-headline`}
@@ -279,7 +288,7 @@ export function WebsiteBuilder({
                 maxLength={PROOF_WEBSITE_LIMITS.heroHeadline}
                 value={config.heroHeadline}
                 onChange={(e) => update("heroHeadline", e.target.value)}
-                placeholder="e.g. Seven years of running clinics, rebuilt as AI workflows you can test on this page."
+                placeholder="I help clinics schedule shifts and spot coverage gaps."
                 data-testid="website-hero-headline"
               />
               <span className={styles.count}>
@@ -288,7 +297,7 @@ export function WebsiteBuilder({
             </div>
             <div className={styles.field}>
               <label className="rm-label" htmlFor={`${formId}-title`}>
-                Target AI-era title
+                Target job title
               </label>
               <input
                 id={`${formId}-title`}
@@ -308,7 +317,7 @@ export function WebsiteBuilder({
                 placeholder={pageData.newTitle}
                 data-testid="website-target-title"
               />
-              <span className={styles.count}>Leave empty to use “{pageData.newTitle}”.</span>
+              <span className={styles.count}>{pageData.newTitle ? `Leave empty to use “${pageData.newTitle}”.` : "Leave blank to show just your name."}</span>
             </div>
             <div className={styles.field}>
               <label className="rm-label" htmlFor={`${formId}-story`}>
@@ -350,7 +359,7 @@ export function WebsiteBuilder({
             ) : null}
           </section>
 
-          <section className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-cases-h`}>
+          <section id="site-cases" className={`rm-card ${styles.panel}`} aria-labelledby={`${formId}-cases-h`}>
             <div className={styles.panelHead}>
               <h3 id={`${formId}-cases-h`} className="rm-h3">
                 Case studies
@@ -473,11 +482,23 @@ export function WebsiteBuilder({
                 onClick={() => setStarterOpen((open) => !open)}
                 disabled={caseCount >= PROOF_WEBSITE_LIMITS.caseStudies}
               >
-                Start from an example
+                Use a project or prompt
               </button>
             </div>
             {starterOpen ? (
               <ul className={styles.starterList}>
+                {pageData.built.map((item) => (
+                  <li key={item.href || item.title}>
+                    <button
+                      type="button"
+                      className={styles.starter}
+                      onClick={() => addCase({ title: item.title, context: item.description ?? "", approach: "", outcome: "", metric: "" })}
+                    >
+                      <strong>{item.title}</strong>
+                      <span>From your portfolio</span>
+                    </button>
+                  </li>
+                ))}
                 {CASE_STUDY_STARTERS.map((starter) => (
                   <li key={starter.title}>
                     <button type="button" className={styles.starter} onClick={() => addCase(starter)}>
@@ -514,7 +535,7 @@ export function WebsiteBuilder({
             </ul>
           </section>
 
-          <section className={`rm-card ${styles.panel} ${styles.publishPanel}`} aria-label="Publish website">
+          <section className={`rm-card ${styles.panel} ${styles.publishPanel}`} aria-label="Publish website" id="site-save">
             <div className={styles.status}>
               <span className={pageLive ? "rm-chip rm-chip--green" : "rm-chip"}>{pageLive ? "Page is live" : "Page not public yet"}</span>
               {!lastSaved && sameConfig(config, initialConfig) ? (
@@ -558,7 +579,7 @@ export function WebsiteBuilder({
           </section>
         </div>
 
-        <div className={styles.previewCol}>
+        <div className={styles.previewCol} id="site-preview">
           <div className={styles.previewSticky}>
             <div className={styles.previewBar}>
               <span className={styles.previewLabel}>Live preview</span>

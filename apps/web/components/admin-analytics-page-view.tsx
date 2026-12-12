@@ -30,7 +30,7 @@ function MetricCard({ label, value, detail }: MetricCardProps) {
   return (
     <div className="glass rounded-2xl border border-white/10 p-5">
       <p className="text-xs uppercase tracking-[0.18em] text-gray-400">{label}</p>
-      <p className="mt-3 text-3xl font-[Outfit] text-white">{value}</p>
+      <p className="mt-3 text-3xl font-display text-white">{value}</p>
       {detail ? <p className="mt-2 text-sm text-gray-400">{detail}</p> : null}
     </div>
   );
@@ -48,7 +48,7 @@ function BreakdownTable({
   return (
     <div className="glass overflow-hidden rounded-2xl border border-white/10">
       <div className="border-b border-white/10 px-6 py-5">
-        <h3 className="text-xl font-[Outfit] text-white">{title}</h3>
+        <h3 className="text-xl font-display text-white">{title}</h3>
         <p className="mt-2 text-sm text-gray-400">{description}</p>
       </div>
       <div className="overflow-x-auto">

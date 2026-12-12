@@ -42,7 +42,7 @@
   flex-direction: column;
   gap: 14px;
   background: var(--rm-surface, #ffffff);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   border-radius: var(--rm-radius, 18px);
   padding: 20px;
   min-width: 0;
@@ -50,7 +50,7 @@
 }
 
 .stripCard:hover {
-  border-color: var(--rm-green, #10b981);
+  border-color: var(--rm-green, #2245e8);
 }
 
 .stripCardTop {
@@ -67,9 +67,9 @@
   gap: 7px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: var(--rm-green-wash, #ecfdf5);
-  border: 1px solid var(--rm-green-tint, #d1fae5);
-  color: var(--rm-green-ink, #065f46);
+  background: var(--rm-green-wash, #eff3ff);
+  border: 1px solid var(--rm-green-tint, #dce5ff);
+  color: var(--rm-green-ink, #1932aa);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -80,7 +80,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--rm-green, #10b981);
+  background: var(--rm-green, #2245e8);
   flex: none;
 }
 
@@ -105,7 +105,7 @@
 
 :global(.rm) a.stripSkillLink:hover,
 .stripSkillLink:hover {
-  color: var(--rm-green-deep, #047857);
+  color: var(--rm-green-deep, #2245e8);
   text-decoration: underline;
 }
 
@@ -122,7 +122,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid var(--rm-hairline, #e2e8e5);
+  border-top: 1px solid var(--rm-hairline, #e0e4ee);
   margin-top: auto;
   flex-wrap: wrap;
 }
@@ -139,13 +139,13 @@
 .stripVerifyLink {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--rm-green-deep, #047857);
+  color: var(--rm-green-deep, #2245e8);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .stripVerifyLink:hover {
-  color: var(--rm-green-ink, #065f46);
+  color: var(--rm-green-ink, #1932aa);
   text-decoration: underline;
 }
 
@@ -180,7 +180,7 @@
 }
 
 .darkCard:hover {
-  border-color: rgba(16, 185, 129, 0.65);
+  border-color: rgba(34, 69, 232, 0.65);
 }
 
 .darkCard .stripSkillLink {
@@ -188,7 +188,7 @@
 }
 
 .darkCard .stripSkillLink:hover {
-  color: #34d399;
+  color: #2245e8;
 }
 
 .darkCard .stripMeta {
@@ -205,18 +205,18 @@
 }
 
 .darkCard .stripVerifyLink {
-  color: #34d399;
+  color: #2245e8;
 }
 
 .darkCard .statusPill {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #6ee7b7;
+  background: rgba(34, 69, 232, 0.14);
+  border-color: rgba(34, 69, 232, 0.35);
+  color: #6b85ff;
 }
 
 /* === Public Verification Page (/verify/[badgeId]) === */
 .topbar {
-  border-bottom: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border-bottom: 1.5px solid var(--rm-hairline, #e0e4ee);
   background: var(--rm-surface, #ffffff);
 }
 
@@ -260,15 +260,15 @@
 }
 
 .demoBanner {
-  background: var(--rm-green-wash, #ecfdf5);
-  border-bottom: 1.5px solid var(--rm-green-tint, #d1fae5);
+  background: var(--rm-green-wash, #eff3ff);
+  border-bottom: 1.5px solid var(--rm-green-tint, #dce5ff);
 }
 
 .demoBannerText {
   margin: 0;
   padding-block: 10px;
   font-size: 0.875rem;
-  color: var(--rm-green-ink, #065f46);
+  color: var(--rm-green-ink, #1932aa);
   line-height: 1.5;
 }
 
@@ -281,8 +281,8 @@
 
 .heroCard {
   background: var(--rm-surface, #ffffff);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
-  border-top: 6px solid var(--rm-green-deep, #047857);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
+  border-top: 6px solid var(--rm-green-deep, #2245e8);
   border-radius: var(--rm-radius, 18px);
   box-shadow: var(--rm-shadow, 0 24px 60px rgba(15, 23, 42, 0.1));
   padding: clamp(20px, 3.5vw, 36px);
@@ -305,9 +305,9 @@
   gap: 10px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: var(--rm-green-wash, #ecfdf5);
-  border: 1.5px solid var(--rm-green-tint, #d1fae5);
-  color: var(--rm-green-ink, #065f46);
+  background: var(--rm-green-wash, #eff3ff);
+  border: 1.5px solid var(--rm-green-tint, #dce5ff);
+  color: var(--rm-green-ink, #1932aa);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -325,7 +325,7 @@
   padding: 6px 12px;
   border-radius: 10px;
   background: #f8fafc;
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875rem;
   font-weight: 700;
@@ -365,13 +365,13 @@
   font-weight: 700;
   color: var(--rm-ink, #0f172a);
   text-decoration: underline;
-  text-decoration-color: var(--rm-green, #10b981);
+  text-decoration-color: var(--rm-green, #2245e8);
   text-underline-offset: 3px;
 }
 
 :global(.rm) a.learnerLink:hover,
 .learnerLink:hover {
-  color: var(--rm-green-deep, #047857);
+  color: var(--rm-green-deep, #2245e8);
 }
 
 .handleTag {
@@ -387,8 +387,8 @@
 }
 
 .metaItem {
-  background: var(--rm-ground, #f6f8f7);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  background: var(--rm-ground, #f5f7fc);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   border-radius: 12px;
   padding: 14px 16px;
   min-width: 0;
@@ -455,7 +455,7 @@ a.linkedinBtn:active,
   padding: 12px 14px;
   border-radius: 12px;
   background: #f8fafc;
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
 }
 
 .verifyUrlLabel {
@@ -482,7 +482,7 @@ a.linkedinBtn:active,
 
 .panelCard {
   background: var(--rm-surface, #ffffff);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   border-radius: var(--rm-radius, 18px);
   padding: clamp(20px, 3vw, 28px);
   display: flex;
@@ -530,8 +530,8 @@ a.linkedinBtn:active,
   gap: 6px;
   padding: 7px 12px;
   border-radius: 10px;
-  background: var(--rm-ground, #f6f8f7);
-  border: 1px solid var(--rm-hairline, #e2e8e5);
+  background: var(--rm-ground, #f5f7fc);
+  border: 1px solid var(--rm-hairline, #e0e4ee);
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--rm-ink, #0f172a);
@@ -548,21 +548,21 @@ a.linkedinBtn:active,
   gap: 4px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: var(--rm-green-wash, #ecfdf5);
-  border: 1.5px solid var(--rm-green-tint, #d1fae5);
+  background: var(--rm-green-wash, #eff3ff);
+  border: 1.5px solid var(--rm-green-tint, #dce5ff);
   text-decoration: none;
   color: var(--rm-ink, #0f172a);
 }
 
 :global(.rm) a.projectLinkCard:hover,
 .projectLinkCard:hover {
-  border-color: var(--rm-green, #10b981);
+  border-color: var(--rm-green, #2245e8);
   color: var(--rm-ink, #0f172a);
 }
 
 .projectLinkTitle {
   font-weight: 700;
-  color: var(--rm-green-ink, #065f46);
+  color: var(--rm-green-ink, #1932aa);
   font-size: 1rem;
 }
 
@@ -572,8 +572,8 @@ a.linkedinBtn:active,
 }
 
 .svgPreviewFrame {
-  background: var(--rm-ground, #f6f8f7);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  background: var(--rm-ground, #f5f7fc);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -609,15 +609,15 @@ a.linkedinBtn:active,
   margin: 0;
   padding: 14px 16px;
   border-radius: 12px;
-  background: var(--rm-ground, #f6f8f7);
-  border: 1.5px solid var(--rm-hairline, #e2e8e5);
+  background: var(--rm-ground, #f5f7fc);
+  border: 1.5px solid var(--rm-hairline, #e0e4ee);
   font-size: 0.875rem;
   color: var(--rm-muted, #475569);
   line-height: 1.55;
 }
 
 .footer {
-  border-top: 1.5px solid var(--rm-hairline, #e2e8e5);
+  border-top: 1.5px solid var(--rm-hairline, #e0e4ee);
   background: var(--rm-surface, #ffffff);
   margin-top: auto;
 }

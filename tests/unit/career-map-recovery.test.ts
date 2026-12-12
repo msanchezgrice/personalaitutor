@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   CAREER_MAP_RECOVERY_SCHEDULE,
   CAREER_MAP_STARTER_CHIPS,
@@ -203,7 +203,13 @@ function harness(candidates: CareerMapRecoveryCandidate[], options: { profiles?:
 }
 
 describe("follow-up sweep", () => {
-  beforeEach(() => undefined);
+  // Delivery timestamps are the actual completion time. Keep the simulated
+  // clock and sweep time in sync, even when running days after the fixture.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => { vi.useRealTimers(); });
 
   test("sends touch 1 once with link and headers; running twice sends nothing new", async () => {
     const h = harness([candidate()]);
@@ -221,6 +227,7 @@ describe("follow-up sweep", () => {
     const h = harness([candidate()]);
     await runCareerMapRecoverySweep({ now: NOW, deps: h.deps });
     const later = new Date(NOW.getTime() + 72 * HOUR);
+    vi.setSystemTime(later);
     const t2 = await runCareerMapRecoverySweep({ now: later, deps: h.deps });
     expect(t2).toMatchObject({ sent: 1, touch2Sent: 1 });
     const again = await runCareerMapRecoverySweep({ now: new Date(later.getTime() + 24 * HOUR), deps: h.deps });

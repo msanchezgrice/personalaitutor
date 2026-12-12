@@ -47,7 +47,7 @@ export default async function DashboardProfilePage() {
     >
       <div className="p-10 max-w-3xl mx-auto w-full pb-24 space-y-8">
         <section className="glass p-5 rounded-xl border border-emerald-500/20 bg-emerald-500/10">
-          <h2 className="text-white font-[Outfit] text-lg mb-2">Welcome to your profile</h2>
+          <h2 className="text-white font-display text-lg mb-2">Welcome to your profile</h2>
           <p className="text-sm text-gray-300">
             Complete your profile first, then publish when you are ready. Your public site does not go live until you choose to publish.
           </p>
@@ -82,7 +82,7 @@ export default async function DashboardProfilePage() {
           </div>
         </section>
         <div className="glass p-8 w-full rounded-2xl">
-          <h2 className="text-white font-[Outfit] text-lg mb-6 border-b border-white/10 pb-2">Basic Information</h2>
+          <h2 className="text-white font-display text-lg mb-6 border-b border-white/10 pb-2">Basic Information</h2>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-8">
             <button type="button" data-avatar-trigger="1" className="relative group cursor-pointer inline-block bg-transparent border-0 p-0">

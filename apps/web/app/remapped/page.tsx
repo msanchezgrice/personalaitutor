@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { MethodLine } from "@/components/roles/roles-parts";
@@ -77,10 +78,11 @@ export default async function RemappedIndexPage() {
               One new career, remapped every week
             </h1>
             <p className="rm-lede">
-              Each week we take one job that is shrinking and draw its route: which skills carry over, what the new title is, and what to build first.
+              Follow one career change each week. See which skills carry over, what to search for and a project you could build first.
             </p>
-            <p className="rm-small">A new route goes up every Monday. Each one is a starting point drawn from the everyday work of the old job, not a promise of a role.</p>
+            <p className="rm-small">New examples on Mondays. Each route is a starting point based on the everyday work of the first job.</p>
           </div>
+          <StudioPrint kind="route" />
         </section>
 
         <section className={`rm-container ${styles.indexList}`} aria-label="Published routes, newest first">

@@ -228,36 +228,18 @@ export function defaultProofWebsiteConfig(): ProofWebsiteConfig {
 
 /** Case-study starters for the builder's "Add from a starter" menu. Plain, non-tech examples with no invented employers. */
 export const CASE_STUDY_STARTERS: ReadonlyArray<Omit<ProofWebsiteCaseStudy, "id">> = [
-  {
-    title: "Weekly ops log triage",
-    context: "Every Monday I sorted 40+ maintenance and support tickets by hand to decide what the crew tackled first.",
-    approach: "Built an AI-assisted triage sheet that scores each ticket by cost and urgency, with me approving the top five before they go out.",
-    outcome: "The Monday sort became a 15-minute review instead of a morning, and nothing high-cost slipped to the next week.",
-    metric: "3 h/week back",
-  },
-  {
-    title: "Policy exception audit",
-    context: "Exception requests arrived by email with missing sign-offs, so audits found gaps months later.",
-    approach: "Wrote a rubric-driven AI checker that flags missing evidence and drafts the follow-up, with a human sign-off step before anything is approved.",
-    outcome: "Every exception now has a complete evidence trail before approval, and the follow-ups go out the same day.",
-    metric: "",
-  },
-  {
-    title: "Shift coverage planner",
-    context: "Call-outs left gaps across six locations and rebalancing took a string of phone calls.",
-    approach: "Prototyped a coverage planner that suggests swaps from the roster rules, then routes the final call to the shift lead.",
-    outcome: "Coverage gaps get a proposed fix in minutes, and the lead still makes the final decision.",
-    metric: "",
-  },
+  { title: "Weekly operations review", context: "Decide which requests need attention first.", approach: "", outcome: "", metric: "" },
+  { title: "Policy exception audit", context: "Identify missing evidence before a reviewer signs off.", approach: "", outcome: "", metric: "" },
+  { title: "Shift coverage planner", context: "Find gaps in a schedule and compare possible changes.", approach: "", outcome: "", metric: "" },
 ];
 
 /** The public demo page's website design (Jordan Ellis, fictional showcase persona). */
 export const DEMO_PROOF_WEBSITE_CONFIG: ProofWebsiteConfig = normalizeProofWebsiteConfig({
-  theme: "warm-editorial",
-  style: "ledger",
-  accent: "red",
-  heroHeadline: "Seven years of running stores, rebuilt as AI workflows you can test on this page.",
-  targetTitle: "AI Operations Specialist",
+  theme: "executive-clean",
+  style: "studio",
+  accent: "blue",
+  heroHeadline: "Which ticket should we fix first?",
+  targetTitle: "Operations Manager",
   story: "",
   sections: { tool: true, sandbox: true, badges: true, translations: true },
   caseStudies: [

@@ -1,0 +1,13 @@
+{
+  "name": "My AI Skill Tutor",
+  "short_name": "Skill Tutor",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/assets/branding/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/assets/branding/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/assets/branding/maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

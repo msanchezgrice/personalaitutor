@@ -26,9 +26,9 @@ export function demoProofSiteData(): ProofSitePageData {
   return {
     handle: DEMO_PROOF_SITE_HANDLE,
     name: "Jordan Ellis",
-    newTitle: "AI Operations Specialist",
-    tagline: "I turn weekly ops logs, policy exceptions and shift rosters into working tools with a person reviewing each step.",
-    bio: "I spent seven years running retail and fulfillment operations across several sites. The tools on this page are ones I built from that work, and you can try them here.",
+    newTitle: "Operations Manager",
+    tagline: "After seven years running stores, I built tools to decide which maintenance requests need attention first and which invoices need a closer look.",
+    bio: "Try the tools below with sample data or your own numbers.",
     translations: [],
     contactEmail: null,
     linkedinUrl: null,
@@ -52,7 +52,7 @@ export function exampleFooterFor(name: string): string {
 
 export const EXAMPLE_PROOF_SITE_FOOTER = exampleFooterFor("Maya Ortiz");
 
-const FICTIONAL_META = "Fictional example, nothing to open";
+
 
 export type ExampleProfile = {
   handle: string;
@@ -89,14 +89,14 @@ export function exampleProofSiteData(): ProofSitePageData {
         title: "Launch-day agent workflow",
         description: "One launch brief goes in. Store copy, patch notes and three email drafts come out for me to review. Built in n8n with an approval step before anything is sent.",
         href: null,
-        meta: FICTIONAL_META,
+        sample: {"title": "See a launch handoff", "lines": [{"label": "Launch brief", "text": "The Harbor update adds two-player co-op on Friday. The new map is still in testing."}, {"label": "Store listing", "text": "Bring a friend to Harbor this Friday. Start a two-player run from the main menu."}, {"label": "Review before release", "text": "Confirm the co-op menu label in the release build. Keep the unannounced map out of every draft."}]},
         steps: [],
       },
       {
-        title: "Voice model trained on my launch emails",
-        description: "A small model tuned on emails I wrote, so first drafts sound like the studio and not like a press release.",
+        title: "Launch emails in our studio’s voice",
+        description: "I tuned the assistant in context with emails I wrote. Here’s what changed in a draft about a new feature.",
         href: null,
-        meta: FICTIONAL_META,
+        sample: {"title": "Compare two drafts", "lines": [{"label": "First draft", "text": "We’re excited to announce an exciting new way to play Harbor together!"}, {"label": "With my writing samples", "text": "Two seats in the boat. Friday, bring a friend to Harbor."}, {"label": "My edit", "text": "I kept the short opening and added where to start. Players can find co-op in the main menu."}]},
         steps: [],
       },
     ],
@@ -119,13 +119,13 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
     style: "studio",
     accent: "violet",
     titleId: "product-marketing-manager",
-    summary: "Games marketing. Launch workflow and a voice model trained on her own emails.",
+    summary: "Games marketing. Launch workflow and a writing assistant tuned with her own emails.",
     data: exampleProofSiteData,
   },
   {
     handle: "renee-alvarez",
     style: "ledger",
-    accent: "green",
+    accent: "red",
     titleId: "accounts-payable-specialist",
     summary: "Accounts payable. An invoice exception checker and a statement reconciliation sheet.",
     data: () => ({
@@ -142,14 +142,14 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
           title: "Invoice exception checker",
           description: "A spreadsheet that flags invoices whose price or quantity does not match the purchase order or the receipt, with a short note on each one for review.",
           href: null,
-          meta: FICTIONAL_META,
+          sample: {"title": "Review an invoice exception", "lines": [{"label": "Purchase order 482", "text": "12 cartons ordered at $25 each. The receiving team signed for 10."}, {"label": "Invoice 761", "text": "The supplier billed $300. The receipt supports $250."}, {"label": "Exception note", "text": "Two cartons are missing from the receipt. Ask receiving to confirm the remaining $50 before approving the full amount."}]},
           steps: [],
         },
         {
           title: "Vendor statement reconciliation sheet",
           description: "Lines up a vendor statement against our ledger and lists the open items to chase, oldest first.",
           href: null,
-          meta: FICTIONAL_META,
+          sample: {"title": "Open a reconciliation example", "lines": [{"label": "Statement", "text": "Invoice 418 for $240 and invoice 421 for $90 are still marked open."}, {"label": "Ledger", "text": "Invoice 418 was paid on May 7. Invoice 421 is awaiting a receipt."}, {"label": "Next actions", "text": "Send the vendor the reference for the $240 payment. Ask the warehouse for the receipt for invoice 421."}]},
           steps: [],
         },
       ],
@@ -170,7 +170,7 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
     style: "signal",
     accent: "blue",
     titleId: "customer-support-specialist",
-    summary: "Call centre to support. A reply library and a call note summarizer.",
+    summary: "Customer support. A reply library and a call note summarizer.",
     data: () => ({
       handle: "marcus-bell",
       name: "Marcus Bell",
@@ -185,14 +185,14 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
           title: "Reply library for common questions",
           description: "Replies to the questions I heard most, drafted with an AI assistant from my call notes and then edited by hand. Each one has a chat version and an email version.",
           href: null,
-          meta: FICTIONAL_META,
+          sample: {"title": "Read the reply pair", "lines": [{"label": "Customer", "text": "I changed my shipping address. Will the package go there?"}, {"label": "Chat", "text": "A profile change only affects future orders. Let me check whether your package has left the warehouse."}, {"label": "Email", "text": "Thanks for the heads-up. I’ve asked the warehouse to check this order. I’ll confirm the address before we make any changes."}]},
           steps: [],
         },
         {
           title: "Call note summarizer",
           description: "Turns rough call notes into a short ticket summary with the next step and who owns it.",
           href: null,
-          meta: FICTIONAL_META,
+          sample: {"title": "Read the ticket handoff", "lines": [{"label": "Call notes", "text": "Two boxes ordered. One arrived. Customer leaves town Thursday. No tracking number on the second box."}, {"label": "Ticket", "text": "One of two cartons is missing. The customer needs an update before Thursday."}, {"label": "Owner and next step", "text": "Marcus will check the second shipment with dispatch and call back Wednesday. No replacement promised."}]},
           steps: [],
         },
       ],
@@ -227,7 +227,7 @@ export const EXAMPLE_PROFILES: readonly ExampleProfile[] = [
           title: "Preventive maintenance checklist builder",
           description: "Turns a machine manual into a weekly checklist with the parts and tools each task needs. I check every step against the manual before it goes on the route.",
           href: null,
-          meta: FICTIONAL_META,
+          sample: {"title": "Review a sample checklist", "lines": [{"label": "Weekly route", "text": "Packaging line 3 · Label printer. Reference the current operator manual and the site’s approved service procedure."}, {"label": "Review flag", "text": "The draft called for a weekly part change. The manual specifies an inspection only. I removed the replacement step."}, {"label": "Sign-off", "text": "Record the manual revision, the inspection result and the name of the technician who reviewed it."}]},
           steps: [],
         },
       ],

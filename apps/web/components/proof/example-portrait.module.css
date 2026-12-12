@@ -1,0 +1,32 @@
+.portrait {
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e6d9ff;
+  border-radius: 50% 50% 8px 8px;
+}
+.portrait::before {
+  content: "";
+  position: absolute;
+  inset: 24% 13% 0;
+  background: #ffbb23;
+  border-radius: 50%;
+}
+.portrait span {
+  position: absolute;
+  inset: 4% 3% -2%;
+  background-image: image-set(url("/assets/studio/examples-800.webp") 1x, url("/assets/studio/examples-1240.webp") 2x);
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+}
+.portrait[data-portrait="renee-alvarez"] { border-radius: 50%; background: #efb494; }
+.portrait[data-portrait="renee-alvarez"] span { background-position: 100% 0; }
+.portrait[data-portrait="renee-alvarez"]::before { background: #fff3cf; inset: 7%; }
+.portrait[data-portrait="marcus-bell"] { background: #ffcf43; border-radius: 50% 8px 50% 8px; }
+.portrait[data-portrait="marcus-bell"] span { background-position: 0 100%; }
+.portrait[data-portrait="marcus-bell"]::before { background: #fff5c1; inset: 22% -10% 14% 24%; border-radius: 0; transform: rotate(-16deg); }
+.portrait[data-portrait="dana-kowalski"] { background: #ece6dd; border-radius: 0; }
+.portrait[data-portrait="dana-kowalski"] span { background-position: 100% 100%; }
+.portrait[data-portrait="dana-kowalski"]::before { background: #ffb925; inset: 12%; border-radius: 0; }

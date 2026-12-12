@@ -31,7 +31,7 @@ const impactStyles: Record<string, { label: string; className: string }> = {
 
 // Text colours pass AA on white; the ring uses the lighter fill colour.
 function scoreBand(score: number) {
-  if (score >= 70) return { label: "AI-ready", color: "#047857", fill: "#10b981" };
+  if (score >= 70) return { label: "AI-ready", color: "#2245e8", fill: "#2245e8" };
   if (score >= 45) return { label: "Building", color: "#b45309", fill: "#f59e0b" };
   return { label: "At risk", color: "#b91c1c", fill: "#ef4444" };
 }

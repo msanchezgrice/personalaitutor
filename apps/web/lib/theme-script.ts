@@ -37,7 +37,7 @@ export const themeBootScript = `
     root.setAttribute("data-style-ready", "1");
     root.setAttribute("data-theme", "light");
     root.style.colorScheme = "light";
-    root.style.backgroundColor = "#f8fafc";
+    root.style.backgroundColor = "#ffffff";
 
     function syncBodyPath() {
       if (!document.body) {
@@ -57,7 +57,7 @@ export const themeBootScript = `
   } catch (e) {
     document.documentElement.setAttribute("data-theme", "light");
     document.documentElement.style.colorScheme = "light";
-    document.documentElement.style.backgroundColor = "#f8fafc";
+    document.documentElement.style.backgroundColor = "#ffffff";
     document.documentElement.setAttribute("data-runtime-ready", "1");
     document.documentElement.setAttribute("data-style-ready", "1");
   }

@@ -159,12 +159,13 @@ export function DashboardShell({
   const displayName = initialUser?.name?.trim() || "Learner";
   // Pages resolve the role label (never the legacy "AI Builder" persona — UX audit F7).
   const displayHeadline = initialUser?.headline?.trim() || "Learner";
-  const avatarUrl = initialUser?.avatarUrl?.trim() || "/assets/avatar.png";
+  const avatarUrl = initialUser?.avatarUrl?.trim();
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   // Published learners get /u/{handle}; without one the link is hidden, never "#".
   const publicProfileUrl = initialUser?.publicProfileUrl?.trim().replace(/\/+$/, "") || null;
   const levelLabel = initialUser?.levelLabel?.trim() || "Level 1";
   const levelSubtitle = initialUser?.levelSubtitle?.trim() || "Starter Builder";
-  const levelProgressPct = Math.max(0, Math.min(100, Number(initialUser?.levelProgressPct ?? 20)));
+  const levelProgressPct = Math.max(0, Math.min(100, Number(initialUser?.levelProgressPct ?? 0)));
   const levelProgressText = initialUser?.levelProgressText?.trim() || "Start building to level up";
   const passExpiryLabel =
     runtimeBootstrap?.billing?.planType === CAREER_SWITCH_90D_PLAN &&
@@ -197,10 +198,15 @@ export function DashboardShell({
             suppressHydrationWarning
           >
             <aside
+              aria-label="Workspace"
               id="dashboard-sidebar"
               className="w-full lg:w-72 glass border-y-0 border-l-0 rounded-none flex flex-col lg:h-full bg-black/20 flex-shrink-0 z-20 relative"
             >
               <div className="p-6">
+                <button type="button" data-mobile-nav-close="1" aria-label="Close menu"
+                  className="lg:hidden absolute right-2 top-3 h-11 w-11 text-lg">
+                  <span aria-hidden="true">×</span>
+                </button>
                 <Link
                   href="/"
                   className="flex items-center gap-2 mb-8"
@@ -209,7 +215,7 @@ export function DashboardShell({
                   data-analytics-destination="/"
                 >
                   <img src="/assets/branding/logo-mark.svg" alt="" width={32} height={32} className="w-8 h-8 rounded-lg" />
-                  <span className="font-[Outfit] font-bold text-lg tracking-tight text-white">My AI Skill Tutor</span>
+                  <span className="font-display font-bold text-lg tracking-tight text-white">My AI Skill Tutor</span>
                 </Link>
 
                 <DashboardNavLink
@@ -219,17 +225,18 @@ export function DashboardShell({
                       ? "flex items-center gap-3 p-3 rounded-lg border border-white/20 bg-white/5 mb-8 cursor-pointer shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                       : "flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 transition border border-transparent hover:border-white/10 mb-8 cursor-pointer"
                   }
+                  aria-current={activeTab === "profile" ? "page" : undefined}
                   data-sidebar-profile="1"
                   data-analytics-event="dashboard_nav_clicked"
                   data-analytics-location="sidebar_profile"
                   data-analytics-tab="profile"
                   data-analytics-destination="/dashboard/profile"
                 >
-                  <img
-                    src={avatarUrl}
-                    className="w-10 h-10 rounded-full object-cover border border-white/20"
-                    alt={displayName}
-                  />
+                  {avatarUrl ? (
+                    <img src={avatarUrl} width={40} height={40} className="w-10 h-10 rounded-full object-cover" alt="" />
+                  ) : (
+                    <span className="w-10 h-10 shrink-0 font-semibold rounded-full bg-cobalt-100 text-cobalt-700 grid place-items-center" aria-hidden="true">{initials}</span>
+                  )}
                   <div className="overflow-hidden">
                     <div data-sidebar-profile-name="1" className="font-medium text-white truncate min-h-[1.25rem]">
                       {displayName}
@@ -240,7 +247,7 @@ export function DashboardShell({
                   </div>
                 </DashboardNavLink>
 
-                <nav className="space-y-1">
+                <nav aria-label="Dashboard" className="space-y-1">
                   {navItems.map((item) => {
                     const active = activeTab === item.key;
                     return (
@@ -248,12 +255,13 @@ export function DashboardShell({
                         key={item.href}
                         href={item.href}
                         className={navLinkClassName(active, item.activeClassName)}
+                        aria-current={active ? "page" : undefined}
                         data-analytics-event="dashboard_nav_clicked"
                         data-analytics-location="sidebar_nav"
                         data-analytics-tab={item.key}
                         data-analytics-destination={item.href}
                       >
-                        <i className={navIconClassName(item, active)}></i>
+                        <i className={navIconClassName(item, active)} aria-hidden="true" />
                         <span>{item.label}</span>
                       </DashboardNavLink>
                     );
@@ -265,21 +273,20 @@ export function DashboardShell({
                 <div
                   data-sidebar-level-card="1"
                   data-sidebar-level-source={initialUser?.levelSource ?? undefined}
-                  className="bg-gradient-to-br from-emerald-900/40 to-teal-900/40 border border-emerald-500/20 p-4 rounded-xl relative overflow-hidden"
+                  className="p-4 rounded-xl relative overflow-hidden bg-cobalt-50"
                 >
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/20 blur-2xl rounded-full translate-x-1/2 -translate-y-1/2"></div>
                   <div data-sidebar-level-label="1" className="flex items-center gap-2 text-white font-medium mb-1">
-                    <img src="/assets/badge.png" className="w-5 h-5" alt="badge" /> {levelLabel}
+                    {levelLabel}
                   </div>
                   <p data-sidebar-level-subtitle="1" className="text-xs text-gray-400 mb-3">{levelSubtitle}</p>
                   <div className="w-full bg-black/40 h-1.5 rounded-full">
                     <div
                       data-sidebar-level-progress="1"
-                      className="bg-gradient-to-r from-emerald-500 to-cyan-400 h-full rounded-full shadow-[0_0_5px_rgba(79,70,229,0.5)]"
+                      className="bg-cobalt-500 h-full rounded-full"
                       style={{ width: `${levelProgressPct}%` }}
                     ></div>
                   </div>
-                  <p data-sidebar-level-progress-text="1" className="text-[10px] text-gray-500 mt-2 text-right">{levelProgressText}</p>
+                  <p data-sidebar-level-progress-text="1" className="text-xs text-gray-500 mt-2">{levelProgressText}</p>
                 </div>
 
                 {passExpiryLabel ? (
@@ -321,7 +328,7 @@ export function DashboardShell({
             </aside>
 
             <main className="flex-1 flex flex-col lg:h-full relative overflow-y-auto w-full min-w-0">
-              {decor ?? <div className="absolute top-0 left-1/4 w-[500px] h-[200px] bg-emerald-500/20 blur-[100px] pointer-events-none"></div>}
+              {decor}
               <header
                 data-dashboard-header="1"
                 className="h-20 flex items-center px-4 md:px-8 lg:px-10 border-b border-white/5 sticky top-0 bg-[#0f111a]/80 backdrop-blur-xl z-10 flex-shrink-0"
@@ -338,7 +345,7 @@ export function DashboardShell({
                   <i className="fa-solid fa-bars text-sm"></i>
                 </button>
                 <div data-dashboard-header-title="1" className="min-w-0 flex-1">
-                  <h1 className="text-xl font-[Outfit] font-semibold break-words">{headerTitle}</h1>
+                  <h1 className="text-xl font-display font-semibold break-words">{headerTitle}</h1>
                   {headerSubtitle ? <p className="text-xs text-gray-400">{headerSubtitle}</p> : null}
                 </div>
                 {headerActions ? (

@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata } from "@/components/roles/metadata";
@@ -25,20 +26,22 @@ export default async function CareersAfterIndexPage() {
     <div className="rm">
       <RemapSiteHeader />
       <main id="main">
-        <header className="rm-container rm-catalog-hero">
+        <header className="rm-container rm-catalog-hero rm-catalog-hero--print">
           <Crumbs items={[{ href: "/roles", label: "Job titles" }, { label: "Careers after" }]} />
           <h1 className="rm-h1">Careers after your current job</h1>
-          <p className="rm-lede">Pick the job you have now. See the posted job titles that list it as a background in our catalog, with counts.</p>
+          <p className="rm-lede">Choose a starting role to see job titles that draw on similar skills and how often they appeared in US postings.</p>
+          <StudioPrint kind="route" />
         </header>
         <section className="rm-container rm-catalog-section" aria-label="Starting jobs">
           {origins.length ? (
-            <ul className="rm-catalog-grid">
+            <ul className="rm-catalog-grid rm-origins-grid">
               {origins.map((origin) => (
-                <li key={origin.slug} className="rm-card rm-catalog-card">
+                <li key={origin.slug} className="rm-catalog-card">
                   <h2 className="rm-h4 rm-catalog-title">
                     <a href={`/careers-after/${origin.slug}`}>{capitalize(origin.label)}</a>
                   </h2>
                   <p className="rm-small">{careersAfterFamilies(origin).length} posted job titles</p>
+                  <span aria-hidden="true">→</span>
                 </li>
               ))}
             </ul>

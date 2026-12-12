@@ -1,3 +1,4 @@
+import { StudioPortrait } from "@/components/studio-portrait";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { runtimeListTalent } from "@/lib/runtime";
@@ -70,17 +71,18 @@ export default async function EmployersPage() {
       />
 
       <main id="main" className={`rm-container ${styles.page}`}>
-        <section className={styles.hero} aria-labelledby="employers-title">
+        <section className={styles.employerLead} aria-labelledby="employers-title">
+          <div className={styles.hero}>
           <span className={`rm-chip rm-chip--green ${styles.chip}`}>For employers</span>
           <h1 id="employers-title" className={`rm-h1 ${styles.title}`}>
-            Hire talent that <span className="rm-accent">can show the work.</span>
+            See a candidate’s <span className="rm-accent">work in action.</span>
           </h1>
           <p className="rm-lede">
-            Review skill progression, shipped AI projects, and public proof pages before you spend time on interviews.
+            Open a portfolio, try a working tool and see how a candidate used AI to solve a problem.
           </p>
           <div className={styles.ctaRow}>
             <a href="/employers/talent" className="rm-btn rm-btn--primary rm-btn--lg">
-              Browse the talent pool
+              Browse example profiles
             </a>
             <a href="#how" className="rm-btn rm-btn--secondary rm-btn--lg">
               See how it works
@@ -92,6 +94,8 @@ export default async function EmployersPage() {
               The talent pool is opening soon. <a href="/map">Join as a candidate</a>
             </span>
           </p>
+          </div>
+          <StudioPortrait name="ops" className={styles.employerPortrait} />
         </section>
 
         <section className={styles.block} aria-label="What employers see">

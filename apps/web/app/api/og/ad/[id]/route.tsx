@@ -19,7 +19,8 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
   const legacy = landing ? adCreativeElement(landing) : null;
   if (landing && legacy) {
     const { width, height } = adCreativeSize(landing);
-    return new ImageResponse(legacy, { width, height, headers });
+    const fonts = await loadCareerMapOgFonts();
+    return new ImageResponse(legacy, { width, height, fonts: fonts.length ? fonts : undefined, headers });
   }
 
   const requested = new URL(req.url).searchParams.get("format");

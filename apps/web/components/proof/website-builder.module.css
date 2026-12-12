@@ -394,3 +394,30 @@
   border: 1.5px solid var(--rm-hairline);
   background: var(--rm-surface);
 }
+
+.jump {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-evenly;
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+  gap: 6px;
+}
+.jump a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  color: var(--cobalt-pressed);
+  font-size: .91rem;
+  text-decoration: none;
+}
+.jump a:hover { text-decoration: underline; }
+.builder :is(.panel,.editor,.previewCol) { scroll-margin-top: 66px; }
+@media (min-width:1120px) { .jump {display: none;} }
+@media (max-width: 520px) {
+  .builder .panel { padding: 16px; }
+  .builder h2 { font-size: 1.85rem; }
+}

@@ -135,6 +135,13 @@ describe("website config normalizer", () => {
     expect(cleanWebsiteText(42, 40)).toBe("");
   });
 
+  test("starter projects do not publish invented results for a learner", () => {
+    for (const starter of CASE_STUDY_STARTERS) {
+      expect(starter.metric).toBe("");
+      expect(starter.outcome).toBe("");
+    }
+  });
+
   test("starters and the demo design are valid configs with no personal names", () => {
     expect(CASE_STUDY_STARTERS.length).toBeGreaterThanOrEqual(3);
     expect(DEMO_PROOF_WEBSITE_CONFIG.caseStudies).toHaveLength(3);
@@ -243,11 +250,11 @@ describe("/api/proof/website", () => {
 });
 
 describe("themed ProofSitePage", () => {
-  test("without a website design the page uses the default style (Plain, green)", () => {
+  test("without a website design the page uses the default style (Plain, blue)", () => {
     const html = renderToStaticMarkup(createElement(ProofSitePage, { data: baseData, variant: "public", footerNote: "Footer" }));
     expect(html).toContain('data-testid="proof-site-page"');
     expect(html).toContain('data-site-style="plain"');
-    expect(html).toContain('data-site-accent="green"');
+    expect(html).toContain('data-site-accent="blue"');
     expect(html).not.toContain("proof-site-case-studies");
   });
 
@@ -316,10 +323,15 @@ describe("builder UI shells (SSR)", () => {
       }),
     );
     expect(html).toContain('data-testid="website-builder"');
+    expect(html).toContain('aria-label="Website builder"');
+    expect(html).toContain('href="#site-preview"');
+    expect(html).toContain('id="site-preview"');
+    expect(html).toContain('href="#site-edit"');
+    expect(html).toContain('id="site-edit"');
     for (const style of ["plain", "ledger", "night", "signal", "grid", "studio"]) expect(html).toContain(`data-testid="site-style-${style}"`);
     for (const accent of ["green", "blue", "violet", "red", "amber", "slate"]) expect(html).toContain(`data-testid="site-accent-${accent}"`);
-    // The demo design is Ledger with a red accent.
-    expect(html).toMatch(/data-testid="site-style-ledger" data-selected="true"/);
+    // The demo uses the Studio design with a blue accent.
+    expect(html).toMatch(/data-testid="site-style-studio" data-selected="true"/);
     expect(html).not.toContain('data-testid="website-section-translations"');
     expect(html).toContain('data-testid="website-hero-headline"');
     expect(html).toContain('data-testid="website-target-title"');

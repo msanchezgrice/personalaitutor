@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 const PATH = "/train-your-own-model";
 const TITLE = `Train an AI model on your own work | ${BRAND_NAME}`;
 const DESCRIPTION =
-  "Learn what fine-tuning really is, then train a small open model on your own work and show the result. Not sure what to train? A free Career Map picks the model worth building.";
+  "Fine-tune a small open model on writing you own. Compare its answers with the original using the same prompt, then explain what changed.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -42,7 +42,7 @@ const MAP_HREF = "/map?from=model_lab";
 const STEPS = [
   {
     title: "Pick a target job (optional, free)",
-    body: "Not sure what to train? The free Career Map reads your résumé and names the AI-era title your work fits, and the model worth building for it.",
+    body: "The free Career Map suggests four job titles based on your experience. Pick a role, then choose a task you would like to practice.",
   },
   {
     title: "Bring your samples",
@@ -101,7 +101,7 @@ export default async function TrainYourOwnModelPage() {
         signedIn={signedIn}
         primaryAction={{ href: trialHref, label: signedIn ? "Open studio" : CAREER_MAP_OFFER_NAME, testId: "cta-train-model-nav" }}
       />
-      <main>
+      <main id="main">
         <section className="rm-section">
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 20 }}>
@@ -110,8 +110,7 @@ export default async function TrainYourOwnModelPage() {
               </span>
               <h1 className="rm-h1">Train a real AI model on your own work.</h1>
               <p className="rm-lede">
-                Saying you&apos;ve fine-tuned a model beats saying you&apos;ve read about it. Train one in our hands-on AI studio on your own emails, briefs or
-                specs, then test it against the untuned base. Not sure what to train? A free Career Map picks the model worth building.
+                Start with examples you own, like sample emails or project briefs. Fine-tune a small model, give both versions the same prompt and compare the answers.
               </p>
               <div className="rm-row" style={{ flexWrap: "wrap", gap: 12 }}>
                 <a

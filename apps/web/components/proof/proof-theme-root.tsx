@@ -40,12 +40,25 @@ export function ProofThemeRoot({
             Preview this page in another style
           </span>
           <div className={styles.themeBarOptions} role="radiogroup" aria-labelledby="proof-theme-switcher-label">
-            {SITE_STYLES.map((entry) => (
+            {SITE_STYLES.map((entry, index) => (
               <button
                 key={entry.id}
                 type="button"
                 role="radio"
                 aria-checked={style === entry.id}
+                tabIndex={style === entry.id ? 0 : -1}
+                onKeyDown={(event) => {
+                  const count = SITE_STYLES.length;
+                  const positions: Record<string, number> = {
+                    ArrowLeft: (index + count - 1) % count, ArrowUp: (index + count - 1) % count,
+                    ArrowRight: (index + 1) % count, ArrowDown: (index + 1) % count, Home: 0, End: count - 1,
+                  };
+                  const next = positions[event.key];
+                  if (typeof next !== "number") return;
+                  event.preventDefault();
+                  setStyle(SITE_STYLES[next].id);
+                  event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                }}
                 className={styles.themeOption}
                 data-testid={`proof-theme-option-${entry.id}`}
                 onClick={() => {

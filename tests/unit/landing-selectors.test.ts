@@ -78,18 +78,13 @@ describe("landing page selectors", () => {
     expect(attr(monthly, "href")).toContain("plan=month");
   });
 
-  test("the launch film is off the page (it shows retired titles); the stats band follows the trust line", () => {
+  test("the new tour is reachable without loading either retired film", () => {
     const html = render();
-    expect(tagFor(html, "launch-film")).toBeNull();
-    expect(tagFor(html, "cta-play-film")).toBeNull();
-    expect(html).not.toContain('id="film-heading"');
-    expect(html).not.toContain(LAUNCH_FILM_SRC);
-    const trust = html.indexOf('data-testid="landing-trust-strip"');
-    const stats = html.indexOf('data-testid="landing-stats"');
-    expect(trust).toBeGreaterThan(-1);
-    expect(stats).toBeGreaterThan(trust);
-    // No section between them: the only <section in the slice is the stats band's own tag.
-    expect(html.slice(trust, stats).match(/<section/g) ?? []).toHaveLength(1);
+    expect(tagFor(html, "cta-play-film")).toContain('type="button"');
+    expect(tagFor(html, "launch-film")).toContain('preload="none"');
+    expect(html).toContain(LAUNCH_FILM_SRC);
+    expect(html).not.toContain("the-missing-map");
+    expect(html.indexOf('data-testid="hero-map-form"')).toBeLessThan(html.indexOf("<video"));
   });
 
   test("hero network map is inline SVG with an accessible description", () => {
@@ -97,11 +92,11 @@ describe("landing page selectors", () => {
     const svg = tagFor(html, "hero-network-map")!;
     expect(svg.startsWith("<svg")).toBe(true);
     expect(attr(svg, "role")).toBe("img");
-    expect(attr(svg, "aria-label")).toContain("A green route connects Senior Marketing Manager to Product Marketing Manager.");
+    expect(attr(svg, "aria-label")).toContain("A blue route connects Senior Marketing Manager to Product Marketing Manager.");
     for (const station of ["QA Tester", "Senior Marketing Manager", "Copywriter", "Product Marketing Manager", "AI Trainer", "AI Product Manager", "No route, until now", "Maya"]) {
       expect(html).toContain(`>${station}</text>`);
     }
-    // Every green station is a real posted title, never a coined one.
+    // Every blue station is a real posted title, never a coined one.
     for (const coined of ["Go-to-Market Engineer", "Model Evaluator", "Agent Ops", "Lifecycle Automation"]) expect(html).not.toContain(`>${coined}</text>`);
   });
 

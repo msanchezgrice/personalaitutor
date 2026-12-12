@@ -36,6 +36,9 @@ describe("site footer", () => {
       "/gallery",
       "/privacy",
       "/terms",
+      "https://www.facebook.com/1060401100483308",
+      "https://www.linkedin.com/company/myaiskilltutor",
+      "https://x.com/myaiskilltutor",
     ];
     const found = hrefs(html);
     expect([...found].sort()).toEqual([...expected].sort());
@@ -85,11 +88,19 @@ describe("site header", () => {
     expect(main).toMatch(/<a href="\/roles" aria-current="page">Job titles<\/a>/);
   });
 
-  test("the phone menu lists the same six links once each, then log in", () => {
+  test("a signed-in visitor gets a dashboard link on guide and catalog pages too", async () => {
+    const { NavigationSession } = await import("@/components/remap/navigation-client");
+    const html = renderToStaticMarkup(createElement(NavigationSession, { signedIn: true }, createElement(RemapSiteHeader)));
+    expect(html).toContain('data-testid="nav-dashboard"');
+    expect(html).not.toContain('href="/sign-in?');
+    expect(html).toContain('aria-label="Menu"');
+  });
+
+  test("the phone menu offers the same six links, the map, and log in", () => {
     const html = renderToStaticMarkup(createElement(RemapSiteHeader));
     const panel = html.slice(html.indexOf("rm-mobile-nav__panel"));
     const labels = Array.from(panel.matchAll(/<a [^>]*>([^<]+)<\/a>/g), (m) => m[1]);
-    expect(labels).toEqual([...NAV.map((item) => item.label), "Log in"]);
+    expect(labels).toEqual([...NAV.map((item) => item.label), "Get my free map", "Log in"]);
   });
 
   test("no internal names as labels in the header or the footer; proof and weekly routes keep their URLs in the footer", () => {
@@ -163,6 +174,14 @@ describe("roles index", () => {
     expect(html).toContain('id="roles-filter-input"');
   });
 
+  test("job search comes before methodology, with the source and downloads still available", () => {
+    expect(html.indexOf('id="roles-filter-input"')).toBeLessThan(html.indexOf('data-testid="roles-method"'));
+    expect(html).toMatch(/<details[^>]*>[^]*?How these numbers are counted/);
+    expect(html.match(/data-role-jump="/g)).toHaveLength(index.groups.length);
+    expect(html).toContain("Hirebase");
+    expect(html).toContain('href="/roles.csv"');
+  });
+
   test("the filter narrows the list", () => {
     const rows = index.groups.flatMap((group) =>
       group.families.map((family) => ({
@@ -192,4 +211,13 @@ describe("roles index", () => {
     expect(roleMatches(search, "resume nurse")).toBe(false);
     expect(roleMatches(search, "   ")).toBe(true);
   });
+});
+
+
+test("free tools describe the four matches and avoid a broad no-storage promise", async () => {
+  const ToolsPage = (await import("@/app/tools/page")).default;
+  const html = renderToStaticMarkup(await ToolsPage());
+  expect(html).toMatch(/four (matching )?job titles/i);
+  expect(html).not.toMatch(/two alternates|nothing you type is stored/i);
+  expect(html.match(/data-print="/g)).toHaveLength(6);
 });

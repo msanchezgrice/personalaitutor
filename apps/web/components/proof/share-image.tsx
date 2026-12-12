@@ -1,3 +1,4 @@
+import { StudioMark } from "@/lib/og/studio-identity";
 import React from "react";
 import { ImageResponse } from "next/og";
 import { loadCareerMapOgFonts } from "@/components/career-map/og-image";
@@ -12,12 +13,12 @@ import { BRAND_NAME } from "@/lib/site";
 
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 
-const INK = "#0F172A";
-const MUTED = "#475569";
-const GREEN = "#10B981";
-const GREEN_DEEP = "#047857";
-const GROUND = "#F6F8F7";
-const HAIRLINE = "#E2E8E5";
+const INK = "#13172B";
+const MUTED = "#4A5268";
+const COBALT = "#2245e8";
+const COBALT_DEEP = "#1932aa";
+const GROUND = "#f5f7fe";
+const HAIRLINE = "#e0e4ee";
 
 export function clipShareText(value: string, max: number) {
   const clean = value.replace(/\s+/g, " ").trim();
@@ -36,8 +37,8 @@ function Brand({ label }: { label: string }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <div style={{ display: "flex", width: 30, height: 30, borderRadius: 15, background: GREEN }} />
-        <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: 30, letterSpacing: -0.6, color: INK }}>{BRAND_NAME}</div>
+        <StudioMark />
+        <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: 30, letterSpacing: -0.6, color: INK }}>{BRAND_NAME}</div>
       </div>
       <div style={{ display: "flex", fontWeight: 600, fontSize: 24, color: MUTED }}>{label}</div>
     </div>
@@ -47,7 +48,7 @@ function Brand({ label }: { label: string }) {
 function Footer({ url }: { url: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 24, borderTop: `2px solid ${HAIRLINE}`, paddingTop: 26 }}>
-      <div style={{ display: "flex", height: 10, width: 120, borderRadius: 5, background: GREEN, flexShrink: 0 }} />
+      <div style={{ display: "flex", height: 10, width: 120, borderRadius: 5, background: COBALT, flexShrink: 0 }} />
       <div style={{ display: "flex", flexGrow: 1 }} />
       <div style={{ display: "flex", fontSize: 22, fontWeight: 600, color: MUTED }}>{url}</div>
     </div>
@@ -58,14 +59,14 @@ export function profileShareImageElement(input: { name: string; title: string; u
   const name = clipShareText(input.name, 48);
   const title = clipShareText(input.title, 80);
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "Inter", padding: "56px 72px 52px" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "DM Sans", padding: "56px 72px 52px" }}>
       <Brand label="Proof of work" />
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 22 }}>
-        <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: headingSize(name, { short: 96, medium: 80, long: 64, longest: 56 }), lineHeight: 1.04, letterSpacing: -2, color: INK, maxWidth: 1056 }}>
+        <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: headingSize(name, { short: 96, medium: 80, long: 64, longest: 56 }), lineHeight: 1.04, letterSpacing: -2, color: INK, maxWidth: 1056 }}>
           {name}
         </div>
         {title ? (
-          <div style={{ display: "flex", fontWeight: 600, fontSize: title.length > 48 ? 34 : 42, lineHeight: 1.2, color: GREEN_DEEP, maxWidth: 1056 }}>{title}</div>
+          <div style={{ display: "flex", fontWeight: 600, fontSize: title.length > 48 ? 34 : 42, lineHeight: 1.2, color: COBALT_DEEP, maxWidth: 1056 }}>{title}</div>
         ) : null}
       </div>
       <Footer url={clipShareText(input.url, 70)} />
@@ -77,15 +78,15 @@ export function projectShareImageElement(input: { title: string; line: string; b
   const title = clipShareText(input.title, 90);
   const line = clipShareText(input.line, 150);
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "Inter", padding: "56px 72px 52px" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: GROUND, fontFamily: "DM Sans", padding: "56px 72px 52px" }}>
       <Brand label="Project" />
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 22 }}>
-        <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 700, fontSize: headingSize(title, { short: 84, medium: 72, long: 60, longest: 50 }), lineHeight: 1.06, letterSpacing: -1.5, color: INK, maxWidth: 1056 }}>
+        <div style={{ display: "flex", fontFamily: "Bricolage Grotesque", fontWeight: 700, fontSize: headingSize(title, { short: 84, medium: 72, long: 60, longest: 50 }), lineHeight: 1.06, letterSpacing: -1.5, color: INK, maxWidth: 1056 }}>
           {title}
         </div>
         {line ? <div style={{ display: "flex", fontSize: 30, lineHeight: 1.35, color: MUTED, maxWidth: 1000 }}>{line}</div> : null}
         {input.builder ? (
-          <div style={{ display: "flex", fontSize: 28, fontWeight: 600, color: GREEN_DEEP, maxWidth: 1056 }}>{clipShareText(input.builder, 70)}</div>
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 600, color: COBALT_DEEP, maxWidth: 1056 }}>{clipShareText(input.builder, 70)}</div>
         ) : null}
       </div>
       <Footer url={clipShareText(input.url, 70)} />

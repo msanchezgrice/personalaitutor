@@ -1,13 +1,14 @@
 export const BRAND_NAME = "My AI Skill Tutor";
 export const BRAND_DOMAIN = "myaiskilltutor.com";
 export const DEFAULT_CANONICAL_URL = "https://www.myaiskilltutor.com";
-export const BRAND_X_HANDLE = "@myaiskilltu";
+export const BRAND_X_HANDLE = "@myaiskilltutor";
 export const BRAND_X_URL = "https://x.com/myaiskilltutor";
+export const BRAND_FACEBOOK_URL = "https://www.facebook.com/1060401100483308";
 export const BRAND_LINKEDIN_URL = "https://www.linkedin.com/company/myaiskilltutor";
-export const DEFAULT_OG_IMAGE_PATH = "/assets/og_default_1200x630.png";
+export const DEFAULT_OG_IMAGE_PATH = "/assets/branding/career-map-1200x630.png";
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
-export const DEFAULT_OG_IMAGE_ALT = `${BRAND_NAME} platform preview`;
+export const DEFAULT_OG_IMAGE_ALT = `${BRAND_NAME} — Find your next job title with a free Career Map`;
 /** For pages that define their own `openGraph`: a page's openGraph replaces the root one whole, image included. */
 export const DEFAULT_OG_IMAGES = [
   { url: DEFAULT_OG_IMAGE_PATH, width: DEFAULT_OG_IMAGE_WIDTH, height: DEFAULT_OG_IMAGE_HEIGHT, alt: DEFAULT_OG_IMAGE_ALT, type: "image/png" },

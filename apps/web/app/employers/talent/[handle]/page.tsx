@@ -69,7 +69,7 @@ export default async function TalentDetailPage({ params }: { params: Promise<{ h
             <div className={styles.person}>
               <img src={candidate.avatarUrl || "/assets/avatar.png"} alt="" className={`${styles.avatar} ${styles.avatarLg}`} />
               <div>
-                <p className="rm-kicker rm-kicker--muted">Talent detail</p>
+                <p className="rm-kicker rm-kicker--muted">{!profileHref && /^candidate-\d+$/.test(candidate.handle) ? "Example candidate" : "Talent detail"}</p>
                 <h1 id="talent-name" className="rm-h2">{candidate.name}</h1>
                 <p className={styles.role}>{candidate.role}</p>
                 <p className={styles.muted}>{candidate.careerType}</p>

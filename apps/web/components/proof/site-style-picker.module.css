@@ -24,10 +24,11 @@
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
   gap: 12px;
 }
 .tile {
+  min-width: 0;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -160,4 +161,21 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
+}
+
+.tile[data-selected="true"], .swatch[data-selected="true"] {
+  outline-color: var(--cobalt);
+  border-color: var(--cobalt);
+  background: var(--tracing);
+}
+.tile[data-selected="true"] .tileLabel::after { content: "  ✓"; color: var(--cobalt); }
+@media (max-width: 520px) {
+  .tiles { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; }
+  .tile { gap: 4px; padding: 8px; }
+  .sample { height: 84px; padding: 8px; gap: 6px; }
+  .sampleBand { margin: -8px -8px 0; padding: 8px 8px 0; }
+  .sampleName { font-size: 14px; }
+  .sampleTitle { font-size: 12px; }
+  .tileDesc { font-size: 12px; }
+  .swatch { font-size: 14px; min-height: 44px; }
 }

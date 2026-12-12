@@ -95,7 +95,7 @@ test("unknown URLs fall through to the 404 page instead of a sign-in wall", asyn
 });
 
 test("private areas still need a session", async () => {
-  for (const path of ["/dashboard", "/dashboard/settings", "/emails/daily-update", "/emails/fail-state-alert"]) {
+  for (const path of ["/dashboard", "/dashboard/settings", "/emails/previews", "/emails/daily-update", "/emails/fail-state-alert"]) {
     const response = await request(async () => ({ userId: null }), makeRequest(path));
     expect(response.headers.get("location"), path).toContain("/sign-in");
   }

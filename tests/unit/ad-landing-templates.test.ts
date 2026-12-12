@@ -75,6 +75,14 @@ describe("new ad landing entries", () => {
     expect(landing?.template).toBe(template);
   });
 
+  test.each(AD_LANDINGS)("$slug has a clear action, product example and fast-loading branded artwork", async ({ slug }) => {
+    const html = await render(slug);
+    expect(html).toContain('data-testid="campaign-art"');
+    expect(html).toContain('data-testid="cta-lp-hero"');
+    expect(html).toContain('data-testid="campaign-example"');
+    expect(html).not.toContain("autoplay");
+  });
+
   test("the five Model Lab pages keep their template", () => {
     for (const id of ["interview", "base_vs_yours", "marketers", "not_obsolete", "three_steps"]) {
       expect(AD_LANDINGS.find((l) => l.id === id)?.template ?? "model_lab").toBe("model_lab");

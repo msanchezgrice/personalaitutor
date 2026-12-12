@@ -21,7 +21,7 @@ export function AdminSupportPageView({
     <>
       <div className="max-w-4xl">
         <p className="text-sm uppercase tracking-[0.28em] text-emerald-300">Customer Service</p>
-        <h2 className="mt-3 text-4xl font-[Outfit] text-white md:text-5xl">Customer Service</h2>
+        <h2 className="mt-3 text-4xl font-display text-white md:text-5xl">Customer Service</h2>
         <p className="mt-4 text-lg text-gray-400">
           A support inbox for real learners: source, onboarding state, billing state, recent messages, and a shortcut
           into the full signup timeline.
@@ -30,7 +30,7 @@ export function AdminSupportPageView({
 
       <div className="glass mt-10 overflow-hidden rounded-2xl border border-white/10">
         <div className="border-b border-white/10 px-6 py-5">
-          <h3 className="text-xl font-[Outfit] text-white">Open customer inbox</h3>
+          <h3 className="text-xl font-display text-white">Open customer inbox</h3>
           <p className="mt-2 text-sm text-gray-400">
             Use this to triage stuck learners, identify who needs help, and jump into the existing operator history.
           </p>

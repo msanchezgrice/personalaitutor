@@ -66,9 +66,9 @@ export function SignOutClient() {
   }, [clerk]);
 
   return (
-    <main className="min-h-screen bg-[#eef3f2] text-[#0f172a] flex items-center justify-center px-6 py-10">
+    <main className="min-h-screen bg-[#f3f6ff] text-[#0f172a] flex items-center justify-center px-6 py-10">
       <div className="glass p-8 rounded-2xl w-full max-w-md text-center border border-slate-300/60 bg-white">
-        <h1 className="font-[Outfit] text-2xl font-semibold mb-2">Signing you out…</h1>
+        <h1 className="font-display text-2xl font-semibold mb-2">Signing you out…</h1>
         <p className="text-sm text-slate-600">You will be redirected to home automatically.</p>
       </div>
     </main>

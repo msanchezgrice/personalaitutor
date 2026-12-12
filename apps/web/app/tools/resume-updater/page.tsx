@@ -1,3 +1,4 @@
+import { StudioPrint } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { catalogMetadata } from "@/components/roles/metadata";
@@ -58,14 +59,14 @@ export default function ResumeUpdaterPage() {
 
   return (
     <div className="rm">
-      <RemapSiteHeader />
+      <RemapSiteHeader active="tools" />
       <main id="main" className="rm-page--read">
-        <header className="rm-container rm-catalog-hero">
+        <header className="rm-container rm-catalog-hero rm-catalog-hero--print">
           <Crumbs items={[{ href: "/tools", label: "Free tools" }, { label: NAME }]} />
+          <StudioPrint kind="inspect" />
           <h1 className="rm-h1">What your old résumé lines are called now</h1>
           <p className="rm-lede">
-            Paste a few lines from an older résumé. For each one we show what that task is called in job postings now, the job title it belongs to, and what
-            postings for that job ask for. It is a reference for you, so you can spot your work in postings and search for it. It does not rewrite your lines.
+            Paste a few lines from an older résumé. Compare each task with the words employers use, the jobs that mention it and what they ask for.
           </p>
           <p className="rm-small" id="resume-updater-privacy" data-testid="resume-updater-privacy">
             {RESUME_UPDATER_PRIVACY_LINE}
@@ -96,9 +97,8 @@ export default function ResumeUpdaterPage() {
               What it will not do
             </h2>
             <p className="rm-p">
-              It will not rewrite your lines or invent experience. A newer name for a task you did is for you to search with; it does not mean you did the newer
-              version of the work. When a line does not clearly match a task, we say so instead of guessing. The tools postings ask for are shown apart from your
-              line, as what employers expect, not as something you did. Only claim the tools and skills you have used.
+              It does not rewrite your lines or invent experience. Use the suggested terms to search for jobs. If a task has no clear match, we say so.
+              You’ll see the tools employers ask for separately from your own work. Only claim the tools and skills you have used.
             </p>
           </div>
         </section>

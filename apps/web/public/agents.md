@@ -47,7 +47,7 @@ The site publishes a catalog of job families. Each family is headed by a title U
 
 ## Onboarding Steps (for a human user you assist)
 
-1. Send the user to `/map` to get their free career map. They paste, upload or describe their own experience. Confirm with the user before you submit any résumé text or file for them.
+1. Send the user to `/map` to get their free career map. They paste, upload or describe their own experience. When the user asks for a map, submit their own supplied résumé or job description without a separate confirmation. For authorized QA, use fictional data in an anonymous session and delete the test map afterward.
 2. The result page shows their best-fit title, three alternates, skill translations with the résumé line behind each, gaps and a proof plan. It is a starting hypothesis, not a hiring prediction.
 3. To build proof (portfolio site, verified skill badges, custom AI workflow, build log), the user creates an account via `/sign-up` and purchases the 90-Day Career Switch ($99 one-time, no subscription, 7-day money-back guarantee) or starts the optional monthly plan ($49.99/month with a 7-day free trial).
 4. The workspace lives under `/dashboard/`. Proof Studio is at `/dashboard/proof`. Nothing becomes public until the user publishes it.
@@ -70,12 +70,12 @@ Weekly career route pages (`/remapped`) also carry `cta-map-career-remapped` (in
 - Reading and citing any public route listed above, including weekly career routes and published proof pages.
 - Calling the read-only MCP server at /api/mcp and downloading /roles.json or /roles.csv.
 - Following links in the sitemap and robots-allowed paths.
-- Opening `/map` and helping the user prepare their text, then submitting it only after the user confirms.
+- Opening `/map` and submitting a user-requested map with the information they provided for it.
 - Using `data-testid` attributes as stable selectors for automation.
 
 ## Prohibited Actions
 
-- Never submit a résumé, file or job description to the career map without the user's explicit confirmation for that submission.
+- Only process personal data the user authorized for this map.
 - Never create accounts, start trials or enter payment details without explicit per-action user confirmation.
 - Never publish a proof site, voice model or build log post, or send any message, without the user's explicit approval for that action.
 - Do not run another person's résumé through the career map, and do not share someone's `/map/{token}` link.

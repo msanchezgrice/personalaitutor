@@ -1,42 +1,22 @@
-/*
- * "Remap" design system: the look of every public page (and the rm- pieces of
- * the signed-in course and proof screens).
- *
- * Every class is prefixed `rm-` and every page that uses it wraps its content
- * in an element with class `rm` (which sets ground, ink and type). Nothing here
- * depends on Tailwind or on the legacy light/dark overrides in public/styles.css,
- * so do not mix legacy utility classes (text-white, bg-black/..) into rm pages.
- *
- * Tokens (2026-12-10 layout pass). Use these, not raw numbers:
- *  - Type: Outfit for headings, Inter for text. Scale 13 / 15 / 17 / 20 / 24 / 32 / 44.
- *    H1 44 (32 on phones), H2 28 (24), H3 20, H4 17. Body 17, dense lists 15, captions 13.
- *    Headings 1.15 line height, text 1.55. Text columns at most 680px.
- *  - Space: 4 8 12 16 24 32 48 72 96. Sections 96 apart (56 on phones). Card padding 24.
- *    Gutter 24 on phones, 32 from 768px. Content at most 1120px wide.
- *  - Colour: greens unchanged. Green means "new". #10B981 is for lines, dots and fills
- *    only (it fails contrast as text). Flat: no gradients, no glass, and no shadow except
- *    on menus and dialogs (--rm-shadow-menu).
- *  - Radius 8 on controls, 12 on cards. Controls are 44px high. One primary and one
- *    secondary button across the site.
- */
-
+/* The shared site, catalog, course and proof workspace all inherit the same
+ * print palette. Keep the old route variable names as aliases for existing
+ * lessons, saved templates and the runtime. */
 .rm {
-  /* Colour */
-  --rm-ground: #fbfbf8;
-  --rm-surface: #ffffff;
-  --rm-ink: #14201b;
-  --rm-ink-2: #1f2d27;
-  --rm-body: #44524b;
-  --rm-muted: #6b7770;
-  --rm-faint: #6b7770;
-  --rm-hairline: #e3e7e2;
-  --rm-border: #c9d1cb;
-  --rm-green: #10b981; /* lines and fills only */
-  --rm-green-deep: #047857; /* buttons, links, green text */
-  --rm-green-ink: #065f46;
-  --rm-green-tint: #d1fae5;
-  --rm-green-wash: #ecfdf5;
-  --rm-teal: #0d9488;
+  --rm-ground: var(--paper);
+  --rm-surface: var(--paper);
+  --rm-ink: var(--ink);
+  --rm-ink-2: #242a40;
+  --rm-body: var(--graphite);
+  --rm-muted: var(--quiet);
+  --rm-faint: var(--quiet);
+  --rm-hairline: var(--line);
+  --rm-border: var(--edge);
+  --rm-green: #385bff;
+  --rm-green-deep: var(--cobalt);
+  --rm-green-ink: var(--cobalt-pressed);
+  --rm-green-tint: var(--cobalt-light);
+  --rm-green-wash: var(--tracing);
+  --rm-teal: var(--cobalt);
   --rm-old-1: #7c8794;
   --rm-old-2: #98a2ad;
   --rm-old-3: #b3bbc4;
@@ -45,25 +25,25 @@
   --rm-danger-wash: #fef2f2;
 
   /* Shape */
-  --rm-radius: 12px; /* cards */
-  --rm-radius-sm: 8px; /* controls */
+  --rm-radius: 18px; /* cards */
+  --rm-radius-sm: 10px; /* controls */
   --rm-control: 44px;
   --rm-line: 1px;
   /* Decorative shadows are off. Menus and dialogs use --rm-shadow-menu. */
   --rm-shadow: none;
-  --rm-shadow-menu: 0 12px 32px rgba(20, 32, 27, 0.12);
+  --rm-shadow-menu: 0 12px 32px rgba(19, 23, 43, 0.12);
 
   /* Type */
-  --rm-display: Outfit, "Helvetica Neue", Arial, sans-serif;
-  --rm-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rm-display: var(--heading);
+  --rm-text: var(--reading);
   --rm-fs-caption: 0.8125rem; /* 13 */
   --rm-fs-small: 0.9375rem; /* 15 */
   --rm-fs-body: 1.0625rem; /* 17 */
   --rm-fs-lede: 1.25rem; /* 20 */
   --rm-fs-h4: 1.0625rem; /* 17 */
   --rm-fs-h3: 1.25rem; /* 20 */
-  --rm-fs-h2: 1.75rem; /* 28 */
-  --rm-fs-h1: 2.75rem; /* 44 */
+  --rm-fs-h2: clamp(1.875rem, 2.6vw, 2.375rem);
+  --rm-fs-h1: clamp(2.75rem, 4vw, 3.625rem);
   --rm-fs-display: 2rem; /* 32: big numbers and prices */
   --rm-lh-heading: 1.15;
   --rm-lh-text: 1.55;
@@ -82,7 +62,7 @@
   --rm-section: 96px;
   --rm-card-pad: 24px;
   --rm-gutter: 32px;
-  --rm-max: 1120px;
+  --rm-max: 1200px;
   --rm-read: 760px;
 
   background: var(--rm-ground);
@@ -95,11 +75,11 @@
 }
 @media (max-width: 767px) {
   .rm {
-    --rm-fs-h1: 2rem; /* 32 */
+    --rm-fs-h1: clamp(2.125rem, 9vw, 2.75rem);
     --rm-fs-h2: 1.5rem; /* 24 */
     --rm-fs-lede: 1.0625rem; /* 17 */
     --rm-section: 56px;
-    --rm-gutter: 24px;
+    --rm-gutter: clamp(16px,5vw,28px);
     --rm-card-pad: 20px;
   }
 }
@@ -202,12 +182,12 @@
   font-weight: 700;
   font-size: var(--rm-fs-h1);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.042em;
 }
 .rm-h2 {
   font-weight: 700;
   font-size: var(--rm-fs-h2);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.033em;
 }
 .rm-h3 {
   font-weight: 600;
@@ -532,7 +512,7 @@
   display: flex;
   align-items: center;
   gap: var(--rm-space-6);
-  min-height: 64px;
+  min-height: 76px;
 }
 .rm .rm-brand {
   display: inline-flex;
@@ -543,9 +523,9 @@
   color: var(--rm-ink);
   font-family: var(--rm-display);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   line-height: 1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.033em;
 }
 .rm-brand img {
   width: 32px;
@@ -555,6 +535,7 @@
   display: flex;
   align-items: center;
   gap: var(--rm-space-5);
+  justify-content: center;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -693,22 +674,58 @@
     display: block;
   }
 }
-@media (max-width: 400px) {
-  /* Keep the brand's accessible name, show only the icon. */
-  .rm .rm-brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+/* A recognizable wordmark at every width. The action is repeated in the menu. */
+.rm-header .rm-header__actions a.rm-btn--secondary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--rm-ink);
+}
+.rm-header .rm-header__actions a.rm-btn--secondary:hover {
+  color: var(--cobalt);
+}
+.rm a.rm-skip {
+  position: fixed;
+  z-index: 80;
+  top: 8px;
+  left: 12px;
+  transform: translateY(-160%);
+  padding: 10px 18px;
+  border-radius: 10px;
+  color: white;
+  background: var(--cobalt);
+}
+.rm a.rm-skip:focus { transform: none; }
+.rm-header .rm-mobile-nav__trigger {
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.rm-mobile-nav__trigger::after {
+  content: "";
+  width: 20px;
+  height: 8px;
+  border-block: 2px solid currentColor;
+}
+.rm-mobile-nav[open] .rm-mobile-nav__trigger { color: var(--cobalt); }
+@media (max-width: 540px) {
+  .rm .rm-header__actions > .rm-btn--primary { display: none; }
+  .rm .rm-brand { font-size: 1.17rem; }
+  .rm-header .rm-mobile-nav__trigger { padding-left: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rm-btn:active { transform: translateY(1px); }
+  .rm-mobile-nav[open] .rm-mobile-nav__panel {
+    animation: rm-menu-in .16s ease-out;
+  }
+  @keyframes rm-menu-in {
+    from { opacity: 0; transform: translateY(-6px); }
   }
 }
 
 /* Site footer: brand, grouped link columns, then a legal row. */
 .rm-footer {
   border-top: 1px solid var(--rm-hairline);
-  background: var(--rm-surface);
+  background: #f6f8fc;
   color: var(--rm-muted);
   font-size: var(--rm-fs-small);
 }
@@ -764,6 +781,25 @@
   color: var(--rm-green-deep);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.rm-footer__social {
+  display: flex;
+  align-items: center;
+  gap: var(--rm-space-4);
+  margin-inline-start: auto;
+}
+.rm-footer__social a {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 32px;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .rm-footer__social {
+    flex-basis: 100%;
+    margin-top: .5rem;
+  }
 }
 .rm-footer__bottom {
   display: flex;
@@ -900,6 +936,81 @@ main:has(> article > .rm-catalog-hero) {
   flex-direction: column;
   gap: var(--rm-space-3);
   min-width: 0;
+}
+/* Small paper illustrations identify each tool without adding a client bundle. */
+.rm-catalog-hero--print { position: relative; }
+.rm-catalog-hero--print > svg {
+  position: absolute;
+  width: min(26%, 280px);
+  top: 38px;
+  right: var(--rm-gutter);
+  pointer-events: none;
+}
+.rm-catalog-hero--print > :is(.rm-h1, .rm-lede) { max-width: 68%; }
+.rm-page--read .rm-catalog-hero--print > svg { width: min(23%, 185px); top: 72px; }
+.rm-page--read .rm-catalog-hero--print > :is(.rm-h1, .rm-lede) { max-width: 73%; }
+.rm-page--read .rm-catalog-hero--print .rm-catalog-form {
+  border-radius: var(--rm-radius);
+  padding: var(--rm-card-pad);
+  background: #f5f7fe;
+  margin-top: var(--rm-space-3);
+}
+.rm-tools-grid .rm-catalog-card,
+.rm-origins-grid .rm-catalog-card {
+  position: relative;
+  isolation: isolate;
+  transition: background .16s, border-color .16s;
+}
+.rm-tools-grid .rm-catalog-card:is(:hover, :focus-within),
+.rm-origins-grid .rm-catalog-card:is(:hover, :focus-within) {
+  background: #f5f7fe;
+  border-color: #98aeff;
+}
+.rm-tools-grid .rm-catalog-card { gap: 10px; }
+.rm-tools-grid .rm-p { font-size: 1rem; margin-bottom: 10px; }
+.rm-tools-grid .rm-h3 { font-size: 1.45rem; }
+.rm-tool-print { width: 116px; margin: 0 0 7px -8px; }
+.rm-tool-print svg { width: 100%; display: block; }
+.rm .rm-tool-action {
+  display:inline-flex;
+  align-items:center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.rm-tool-action span { font-size: 1.28em; }
+.rm .rm-tool-action::after,
+.rm-origins-grid a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--rm-radius);
+}
+.rm-origins-grid .rm-catalog-card {
+  gap: 6px;
+  padding: 16px 38px 16px 0;
+  border-block-start: 1px solid var(--rm-hairline);
+}
+.rm-origins-grid .rm-catalog-card > span {
+  position:absolute;
+  right: 8px;
+  top: 20px;
+  font-size:1.3rem;
+  color: var(--rm-green-deep);
+  pointer-events: none;
+}
+@media (max-width: 740px) {
+  .rm-catalog-hero--print > svg, .rm-page--read .rm-catalog-hero--print > svg { width: 76px; top: 10px; }
+  .rm-catalog-hero--print > nav { width: calc(100% - 66px); min-height: 34px; }
+  .rm-catalog-hero--print > :is(.rm-h1, .rm-lede),
+  .rm-page--read .rm-catalog-hero--print > :is(.rm-h1, .rm-lede) { max-width: 100%; }
+  .rm-tools-grid .rm-catalog-card { padding-block: 18px 10px; }
+  .rm-tools-grid .rm-h3 { padding-right: 68px; min-height: 37px; display: flex; align-items:center; font-size: 1.27rem; }
+  .rm-tool-print { position: absolute; width:66px; right: 12px; top: 12px; }
+  .rm-tools-grid .rm-p { margin-bottom: 0; }
+  .rm-origins-grid { row-gap: 0; }
 }
 .rm-catalog-title {
   overflow-wrap: anywhere;
@@ -1125,7 +1236,53 @@ main:has(> article > .rm-catalog-hero) {
   display: flex;
   flex-direction: column;
   gap: var(--rm-space-4);
-  padding-top: var(--rm-space-6);
+  padding-top: var(--rm-space-2);
+}
+.rm-roles-filter__box { position:relative; }
+.rm-roles-filter__box > svg {
+  position:absolute;
+  left:16px;
+  top:calc(50% - 11px);
+  color:var(--rm-green-deep);
+  pointer-events:none;
+}
+.rm-roles-filter__box .rm-input {
+  min-height:54px;
+  padding-inline-start:50px;
+  font-size:1.075rem;
+}
+.rm-roles-source {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  font-size:var(--rm-fs-small);
+  gap: 8px 22px;
+}
+.rm-roles-source details { min-width: 0; }
+.rm-roles-source summary { color:var(--rm-green-deep); font-weight:600; cursor:pointer; padding-block:8px; }
+.rm-roles-source details[open] { flex-basis:100%; }
+.rm-roles-source .rm-small { overflow-wrap:anywhere; }
+.rm-roles-source .rm-catalog-links { align-items:baseline; }
+.rm-roles-source .rm-catalog-links a { padding-block: 8px; text-underline-offset: .18em; }
+.rm-catalog-fieldnav > li[hidden] { display:none; }
+.rm-roles-tools:has([data-role-jump]):not(:has([data-role-jump]:not([hidden]))) > nav { display:none; }
+@media (max-width:760px){
+  .rm-roles-tools { gap: 12px; }
+  .rm-roles-source .rm-catalog-links { gap: 0 16px; }
+  .rm-roles-source .rm-catalog-links .rm-small { flex-basis: 100%; }
+  .rm-roles-tools .rm-roles-filter { display: block; }
+  .rm-roles-tools .rm-roles-filter__status { min-height:0; margin-top:8px; }
+  .rm-roles-tools nav { min-width:0; }
+  .rm-roles-tools .rm-catalog-fieldnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--rm-gutter));
+    padding: 6px var(--rm-gutter) 12px;
+    scroll-padding: var(--rm-gutter);
+    scrollbar-width: thin;
+  }
+  .rm-roles-tools .rm-catalog-fieldnav a { white-space: nowrap; }
 }
 #roles-list {
   padding-bottom: var(--rm-space-7);
@@ -1137,7 +1294,7 @@ main:has(> article > .rm-catalog-hero) {
   gap: var(--rm-space-2) var(--rm-space-4);
 }
 .rm-roles-filter > div {
-  flex: 0 1 420px;
+  flex: 1 1 420px;
   min-width: 0;
 }
 .rm-roles-filter__status {

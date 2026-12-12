@@ -1,3 +1,4 @@
+import { StudioPrint } from "../studio-print";
 import { VOICE_MODEL_METHOD_LABEL } from "@aitutor/shared";
 import Link from "next/link";
 import type { Route } from "next";
@@ -50,7 +51,7 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null,
           Proof Studio
         </h1>
         <p className="rm-lede">
-          Proof Studio builds three public pieces that back up {newTitle ? <strong>{newTitle}</strong> : "your new title"}: a site, a voice model tuned on your own writing, and a build log of what you made.
+          Build a portfolio for {newTitle ? <strong>{newTitle}</strong> : "your next role"}. Start with a website and add samples of your work when you’re ready.
         </p>
       </section>
 
@@ -87,7 +88,8 @@ export function ProofStudioHub({ statuses, publicUrl, mapState, newTitle = null,
                   <p className={styles.stepLabel}>Step {piece.step}</p>
                   <span className={`rm-chip ${chipClass}`}>{status ? PROOF_PIECE_STATE_LABELS[status.state] : "Status unavailable"}</span>
                 </div>
-                <h2 className="rm-h4">{piece.label}</h2>
+                <StudioPrint kind={piece.key} />
+                <h2 className="rm-h3">{piece.label}</h2>
                 <p className="rm-p">{piece.description}</p>
                 {piece.key === "model" ? <p className="rm-small">Method: {VOICE_MODEL_METHOD_LABEL}. It is not a fine-tuned model.</p> : null}
                 <p className="rm-small" style={{ color: "var(--rm-ink)" }}>

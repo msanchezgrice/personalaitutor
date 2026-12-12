@@ -7,7 +7,7 @@ import { learnerSiteCanonical } from "@/lib/learner-site-canonical";
 import { runtimeFindUserByHandle, runtimeFindUserById, runtimeListProjectsByUser } from "@/lib/runtime";
 import { getPublicProfileProof, type PublicProfileProof } from "@/lib/public-profile-proof";
 import { getLatestCareerMapForProfile } from "@/lib/career-map/store";
-import { getTutorSessionForProject } from "@/lib/tutor-session";
+import { loadModuleTitles } from "@/lib/proof/project-modules";
 import { getProofSite } from "@/lib/proof/site-store";
 import { isProofSiteLive } from "@/lib/proof/site-publication";
 import { ProofSitePage } from "@/components/proof/site-page";
@@ -31,7 +31,6 @@ import {
   findExampleProfile,
   type ExampleProfile,
 } from "@/components/proof/example-profile";
-import { SITE_FONT_CLASSNAME } from "./site-fonts";
 import { ProfileVoiceModelSection } from "@/components/proof/profile-voice-model-section";
 import { ProfileBuildLogSection } from "@/components/proof/profile-build-log-section";
 import { ProfileModelLabSection } from "@/components/proof/profile-model-lab-section";
@@ -378,26 +377,6 @@ async function loadLatestMap(profile: UserProfile): Promise<CareerMap | null> {
 }
 
 /**
- * Module chip per built project (naming clarity, external QA finding A): the
- * module a project ran comes from its tutor-session snapshot. Missing
- * session = no module, never guessed.
- */
-async function loadModuleTitles(profile: UserProfile, projects: Project[]): Promise<Map<string, string>> {
-  const titles = new Map<string, string>();
-  await Promise.all(
-    projects.map(async (project) => {
-      const session = await getTutorSessionForProject({
-        projectId: project.id,
-        learnerProfileId: profile.id,
-        includeCompleted: true,
-      }).catch(() => null);
-      if (session?.moduleTitle) titles.set(project.id, session.moduleTitle);
-    }),
-  );
-  return titles;
-}
-
-/**
  * Every real learner's page: proof site, website-only design or neither.
  * `legacy` keeps the older profile page's behaviour where it differs: its
  * Person JSON-LD (always rendered), its owner link to the profile dashboard
@@ -467,7 +446,6 @@ async function renderProofSite(
         data={data}
         variant={variant}
         website={website ? websiteRenderProps(website) : undefined}
-        fontClassName={SITE_FONT_CLASSNAME}
         previewEditHref={options.legacy ? "/dashboard/profile" : undefined}
         mapCtaTestId={options.legacy ? "cta-map-career-profile" : undefined}
         interactiveToolSection={
@@ -539,7 +517,6 @@ function renderProofSiteExample(example: ExampleProfile) {
       variant="example"
       style={example.style}
       accent={example.accent}
-      fontClassName={SITE_FONT_CLASSNAME}
       footerNote={exampleFooterFor(data.name)}
     />
   );
@@ -555,7 +532,6 @@ function renderDemoProofSite() {
       variant="example"
       website={websiteRenderProps(website)}
       themeSwitcher={true}
-      fontClassName={SITE_FONT_CLASSNAME}
       interactiveToolSection={
         <section
           id="live-project"

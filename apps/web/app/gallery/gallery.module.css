@@ -24,7 +24,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 .card {
@@ -48,20 +48,6 @@
 .tagline {
   margin: 0;
 }
-.exampleList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.exampleList a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--rm-green-deep);
-  font-weight: 600;
-}
 .visit {
   margin-top: auto;
   color: var(--rm-green-deep);
@@ -69,7 +55,7 @@
   overflow-wrap: anywhere;
 }
 .sparse {
-  margin: 18px 0 0;
+  margin: 16px 0 24px;
   color: var(--rm-muted);
 }
 .example {
@@ -80,7 +66,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  max-width: 640px;
+  width: 100%;
 }
 .cta {
   padding-bottom: var(--rm-section);
@@ -89,3 +75,23 @@
   align-items: flex-start;
   gap: 10px;
 }
+.hero { padding-top: clamp(42px, 5vw, 80px); display: grid; gap: 12px; }
+.hero :is(p,h1) { margin: 0; }
+.hero .try { width: fit-content; font-weight: 650; text-decoration: none; padding: 8px 0; }
+.portrait { background-color: #f4f3fe; margin: -22px -22px 4px; height: 206px; display: grid; justify-items: center; align-items: end; }
+.portrait > div { height: 184px; }
+.card:nth-child(2) .portrait { background-color: #faf3e8; align-items: center; }
+.card:nth-child(2) .portrait > div { height: 166px; }
+.card:nth-child(3) .portrait { background-color: var(--cobalt); align-items: center; }
+.card:nth-child(3) .portrait > div { height: 166px; }
+.card:nth-child(4) .portrait { background-color: #ebe6dd; }
+.grid .card { position: relative; overflow: hidden; padding: 22px; gap: 10px; }
+.grid .card:has(a:hover), .grid .card:focus-within { border-color: var(--cobalt); }
+.card a::after { content: ""; position: absolute; inset: 0; }
+.grid .name { font-size: 1.38rem; letter-spacing: -.02em; }
+.grid .title, .grid .tagline { font-size: 1rem; }
+.grid .tagline { margin-bottom: 12px; }
+.exampleActions a { width: 100%; }
+.cta { border-top: 1px solid var(--line); padding-top: 30px; }
+@media(max-width: 1160px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 615px) { .grid { grid-template-columns: minmax(0, 1fr); } }

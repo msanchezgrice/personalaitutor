@@ -1,5 +1,5 @@
-import { GeminiStaticPage } from "@/components/gemini-static-page";
+import { redirect } from "next/navigation";
 
-export default function FailStateEmailPreviewPage() {
-  return <GeminiStaticPage template="emails/fail-state-alert/index.html" />;
+export default function LegacyEmailPreview() {
+  redirect("/emails/previews?template=retry");
 }

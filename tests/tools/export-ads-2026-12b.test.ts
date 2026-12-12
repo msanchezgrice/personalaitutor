@@ -11,8 +11,7 @@ import { loadCareerMapOgFonts } from "@/components/career-map/og-image";
  * PNGs to apps/web/public/ads/2026-12b/<id>-feed.png and <id>-story.png,
  * through the /api/og/ad/<id>?format=... route itself. Counts and dates come from
  * the counts snapshot at run time: re-run when counts change, then re-upload.
- * Not part of `pnpm test` (tests/unit only). Needs network for Google Fonts
- * (Outfit, Inter) and stops without them.
+ * Not part of `pnpm test` (tests/unit only). Uses the same offline fonts as production.
  *
  *   pnpm ads:export-2026-12b            (all ads)
  *   ADS=count-ops-manager pnpm ads:export-2026-12b
@@ -25,7 +24,7 @@ const outDir = path.resolve(__dirname, "../../apps/web/public/ads/2026-12b");
 test("export 2026-12b ad PNGs", async () => {
   const selected = process.env.ADS ? process.env.ADS.split(",").map((id) => id.trim()) : AD_2026_12B_IDS;
   const fonts = await loadCareerMapOgFonts();
-  if (fonts.length < 3) throw new Error("FONTS_NOT_LOADED: run with network access (Google Fonts)");
+  if (fonts.length < 2) throw new Error("FONTS_NOT_LOADED: check the two .woff files in apps/web/public/fonts");
   mkdirSync(outDir, { recursive: true });
   for (const id of selected) {
     for (const format of ["feed", "story"] as AdFormat[]) {
