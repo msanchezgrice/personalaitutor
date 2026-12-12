@@ -68,6 +68,7 @@ export type LifecycleEmailContext = {
   goals?: string[];
   dashboardUrl?: string;
   dashboardTrackingUrl?: string;
+  assessmentTrackingUrl?: string;
   publicProfileUrl?: string;
   publicProfileTrackingUrl?: string;
   assessment?: LifecycleEmailAssessment | null;
@@ -132,15 +133,15 @@ function normalizeQuestionLabel(questionId: string) {
     case "daily_work_complexity":
       return "Workflow complexity";
     case "linkedin_context":
-      return "LinkedIn signal";
+      return "LinkedIn profile";
     case "resume_context":
-      return "Resume signal";
+      return "Résumé";
     default:
       if (/^assessment_q_\d+$/i.test(questionId)) {
-        return `Assessment signal ${questionId.split("_").pop()}`;
+        return `Assessment question ${questionId.split("_").pop()}`;
       }
       if (/^q_\d+$/i.test(questionId)) {
-        return `Quiz signal ${questionId.split("_").pop()}`;
+        return `Quiz question ${questionId.split("_").pop()}`;
       }
       return questionId
         .replace(/[_-]+/g, " ")
@@ -149,31 +150,11 @@ function normalizeQuestionLabel(questionId: string) {
 }
 
 function answerInsight(questionId: string, value: number) {
-  const score = clampAnswerValue(value);
-  switch (questionId) {
-    case "career_experience":
-      if (score >= 4) return "You already have enough domain depth to build practical proof quickly.";
-      if (score === 3) return "You have enough role context to turn one focused workflow into proof this week.";
-      return "Keep the first build narrow so the proof is visible fast.";
-    case "ai_comfort":
-      if (score >= 4) return "You can move straight into applied implementation without heavy theory overhead.";
-      if (score === 3) return "You have enough familiarity to learn by shipping, not by collecting more tutorials.";
-      return "Start with guided reps and one narrow workflow before expanding.";
-    case "daily_work_complexity":
-      if (score >= 4) return "Your day-to-day work has enough moving parts to justify workflow automation quickly.";
-      if (score === 3) return "There is enough process complexity here to produce a concrete before and after story.";
-      return "Pick one repeated task so the improvement is easy to measure.";
-    case "linkedin_context":
-      if (score >= 4) return "Your public profile context is strong enough to reuse when you package proof publicly.";
-      return "Tightening your public positioning will make the proof easier to understand.";
-    case "resume_context":
-      if (score >= 4) return "Your resume context gives the tutor enough signal to tailor the first build.";
-      return "Add more background signal so future recommendations can stay role-specific.";
-    default:
-      if (score >= 4) return "This answer suggests you can take a more aggressive build-first path.";
-      if (score === 3) return "This answer suggests a balanced path: one guided build and one public proof step.";
-      return "This answer suggests starting with a simpler workflow and clearer success criteria.";
-  }
+  if (questionId === "career_experience") return "Start with a task you know well enough to check the result yourself.";
+  if (questionId === "ai_comfort" && value < 3) return "Ask your tutor for a worked example before you try it yourself.";
+  if (questionId === "daily_work_complexity") return "Pick one repeated task and measure how long it takes today.";
+  if (questionId === "resume_context" || questionId === "linkedin_context") return "Describe one project and what you personally contributed.";
+  return value >= 4 ? "Try applying this skill to a sample from your field." : "Use a short practice task and ask for feedback.";
 }
 
 function summarizeAssessmentAnswers(answers: LifecycleAssessmentAnswer[]) {
@@ -191,17 +172,6 @@ function assessmentState(assessment?: LifecycleEmailAssessment | null): Assessme
   return "not_started";
 }
 
-function readinessSummary(score: number) {
-  const percent = formatScorePercent(score);
-  if (percent >= 75) {
-    return `${percent}/100 readiness. You are ready to learn by shipping visible output fast.`;
-  }
-  if (percent >= 45) {
-    return `${percent}/100 readiness. You have enough baseline signal to build momentum with one focused workflow.`;
-  }
-  return `${percent}/100 readiness. Keep the first build small and concrete so your confidence compounds quickly.`;
-}
-
 function recommendedCareerPathNames(ids: string[]) {
   return ids
     .map((id) => getCareerPath(id)?.name ?? null)
@@ -212,379 +182,84 @@ function normalizeBaseUrl(input: string) {
   return input.replace(/\/+$/, "");
 }
 
-function buildFallbackSocialDrafts(input: {
-  learnerName: string;
-  moduleTitle: string;
-  targetUrl: string;
-  project?: LifecycleEmailProject | null;
-}) {
-  const projectTitle = input.project?.title?.trim();
-  const context = projectTitle || input.moduleTitle;
-  const linkedin = [
-    `I spent this week turning ${context} into visible proof instead of another private note.`,
-    `The goal is simple: finish one concrete workflow, document what changed, and share the result publicly.`,
-    input.targetUrl,
-  ].join("\n\n");
-  const x = `I am turning ${context} into visible proof this week. One concrete workflow, one artifact, one public write-up. ${input.targetUrl}`.slice(
-    0,
-    280,
-  );
-
-  return [
-    { platform: "linkedin" as const, text: linkedin },
-    { platform: "x" as const, text: x },
-  ];
-}
-
-function moduleProgressSummary(moduleCta: LifecycleEmailModuleCta) {
-  const completed = Math.max(0, Number(moduleCta.completedStepCount ?? 0));
-  const total = Math.max(0, Number(moduleCta.totalStepCount ?? 0));
-  if (!total) return null;
-  if (moduleCta.stage === "ready_for_proof") {
-    return `All ${total} steps are complete. The next move is attaching visible proof.`;
-  }
-  if (moduleCta.stage === "proof_attached") {
-    return `${completed}/${total} steps are complete and proof is already attached. Tighten the story and publish it.`;
-  }
-  const currentStep = moduleCta.currentStepTitle?.trim();
-  if (currentStep) {
-    return `${completed}/${total} steps are complete. The current checkpoint is ${currentStep}.`;
-  }
-  return `${completed}/${total} steps are complete.`;
-}
-
-function moduleNextActionLine(moduleCta: LifecycleEmailModuleCta) {
-  if (moduleCta.stage === "ready_for_proof") {
-    return `Open ${moduleCta.title}, attach the first proof link or file, and make the work visible.`;
-  }
-  if (moduleCta.stage === "proof_attached") {
-    return `Open ${moduleCta.title}, tighten the proof story, and reuse it publicly.`;
-  }
-  if (moduleCta.currentStepTitle?.trim()) {
-    return `Open ${moduleCta.title} and focus on ${moduleCta.currentStepTitle}.`;
-  }
-  return `Open ${moduleCta.title}, complete one checkpoint, and turn it into a concrete artifact or build log update today.`;
-}
-
 function composeIntro(input: LifecycleEmailContext, state: AssessmentState) {
   switch (input.key) {
-    case "welcome":
-      return "Your workspace is live. This week is about finishing the assessment, starting the right module, and turning that work into visible proof.";
-    case "day_1_next_steps":
-      return state === "completed"
-        ? "You have enough signal to move from quiz answers into concrete execution today."
-        : "This is the right moment to finish the assessment so your next steps stop being generic.";
-    case "day_2_follow_up":
-      return state === "completed"
-        ? "Day two should translate your quiz signals into one focused build step."
-        : "You do not need more browsing time. You need the assessment finished so the plan can tighten around your real context.";
-    case "day_3_follow_up":
-      return state === "completed"
-        ? "By day three, your answers should already be turning into a visible work sample."
-        : "Three days in, the fastest way forward is still the same: finish the quiz and unlock a role-specific module path.";
-    case "week_1_digest":
-      return "One week in. Here is your progress pulse, draft social copy, relevant AI news, and the clearest next module CTA.";
+    case "welcome": return "Choose a task you already do at work. A weekly report, handoff note or customer reply makes a good first project.";
+    case "day_1_next_steps": return state === "completed"
+      ? "Your answers point to a place to start. Pick one skill to practice this week."
+      : "Tell your tutor which tasks you handle and how often you use AI. Your assessment helps you choose what to practice first.";
+    case "day_2_follow_up": return "Try the same task twice, once on your own and once with your tutor. Compare the two results.";
+    case "day_3_follow_up": return "Save one example from your work. Add a short note explaining what you changed and how you checked the result.";
+    case "week_1_digest": return "Take a few minutes to review your first week and choose one task to practice next.";
   }
 }
 
-function buildCards(input: LifecycleEmailContext, state: AssessmentState) {
-  const dashboardUrl = input.dashboardUrl ?? `${normalizeBaseUrl(input.baseUrl)}/dashboard/`;
-  const dashboardTrackingUrl = input.dashboardTrackingUrl ?? dashboardUrl;
-  const publicProfileUrl = input.publicProfileUrl ?? `${normalizeBaseUrl(input.baseUrl)}/u/${input.learnerHandle}`;
-  const publicProfileTrackingUrl = input.publicProfileTrackingUrl ?? publicProfileUrl;
-  const answerFeedback = summarizeAssessmentAnswers(input.assessment?.answers ?? []);
-  const recommendedPaths = recommendedCareerPathNames(input.assessment?.recommendedCareerPathIds ?? []);
-  const goals = (input.goals ?? []).map((goal) => goal.replace(/_/g, " "));
-  const assessmentStartedDate = formatShortDate(input.assessment?.startedAt);
-  const targetUrl = input.project?.url || publicProfileUrl;
-  const weeklySocialDrafts =
-    input.socialDrafts?.length
-      ? input.socialDrafts.slice(0, 2)
-      : buildFallbackSocialDrafts({
-          learnerName: input.learnerName,
-          moduleTitle: input.moduleCta.title,
-          targetUrl,
-          project: input.project,
-        });
-
-  const weeklyNewsItems =
-    input.newsItems?.slice(0, 3).map((entry) => {
-      const parts = [entry.title];
-      if (entry.whyRelevant) parts.push(entry.whyRelevant);
-      else if (entry.summary) parts.push(entry.summary);
-      if (entry.recommendedAction) parts.push(`Action: ${entry.recommendedAction}`);
-      if (entry.source) parts.push(`Source: ${entry.source}`);
-      parts.push(entry.url);
-      return parts.join(" ");
-    }) ?? [];
-
-  switch (input.key) {
-    case "welcome":
-      return [
-        {
-          title: "What you will get in week one",
-          paragraphs: [
-            "The email cadence is simple: a full welcome now, next-step nudges on days 1, 2, and 3, then a week-one digest with social drafts, AI news, and your current module CTA.",
-          ],
-          items: [
-            "Welcome: orient the workspace and clarify the first move.",
-            "Day 1: turn quiz signals into a concrete next step.",
-            "Day 2: tighten the plan around one workflow.",
-            "Day 3: push toward shipped public proof.",
-            "Week 1: send social drafts, relevant AI news, and a progress CTA.",
-          ],
-        },
-        {
-          title: "Best next move",
-          paragraphs: [
-            state === "completed"
-              ? `Your assessment is already complete. Move straight into ${input.moduleCta.title}.`
-              : "Finish the assessment first so the tutor can turn your current role signal into a specific module path and project direction.",
-            input.moduleCta.helperText,
-            moduleProgressSummary(input.moduleCta) ?? "The first visible checkpoint should happen inside the module, not in private notes.",
-          ],
-          cta: {
-            label: input.moduleCta.buttonLabel,
-            url: input.moduleCta.href,
-          },
-          },
-        {
-          title: "Your workspace links",
-          items: [`Dashboard: ${dashboardTrackingUrl}`, `Public profile: ${publicProfileTrackingUrl}`],
-        },
-      ] satisfies LifecycleEmailCard[];
-    case "day_1_next_steps":
-      if (state === "completed") {
-        return [
-          {
-            title: "Your quiz results",
-            paragraphs: [readinessSummary(input.assessment?.score ?? 0)],
-            items: answerFeedback.length ? answerFeedback : ["Your score is in. Start with the module below and use the first artifact as your proof anchor."],
-          },
-          {
-            title: "Recommended paths",
-            paragraphs: [
-              recommendedPaths.length
-                ? `Your strongest path matches are ${recommendedPaths.join(", ")}.`
-                : `Your primary path is ${input.careerPathName ?? "your current track"}.`,
-            ],
-            items: goals.length ? goals.map((goal) => `Goal signal: ${goal}`) : undefined,
-          },
-          {
-            title: "Do this next",
-            paragraphs: [
-              moduleNextActionLine(input.moduleCta),
-              input.moduleCta.helperText,
-            ],
-            cta: {
-              label: input.moduleCta.buttonLabel,
-              url: input.moduleCta.href,
-            },
-          },
-        ] satisfies LifecycleEmailCard[];
-      }
-
-      return [
-        {
-          title: "Finish the assessment",
-          paragraphs: [
-            state === "abandoned" && assessmentStartedDate
-              ? `You started the assessment on ${assessmentStartedDate} but did not submit it.`
-              : "You have not completed the assessment yet.",
-            "That quiz is what lets the tutor map your role context, goals, and workflow complexity into the right first module.",
-          ],
-          items: [
-            "Unlock a role-specific module path.",
-            "Get a clearer first project direction.",
-            "Receive result-based follow-up emails instead of generic nudges.",
-          ],
-          cta: {
-            label: "Finish Assessment",
-            url: dashboardTrackingUrl,
-          },
-        },
-      ] satisfies LifecycleEmailCard[];
-    case "day_2_follow_up":
-      if (state === "completed") {
-        return [
-          {
-            title: "Turn the quiz into shipped proof",
-            paragraphs: [
-              `Day two is about translation: use ${input.moduleCta.title} to produce one visible output, not just more planning.`,
-              moduleProgressSummary(input.moduleCta) ?? input.moduleCta.helperText,
-            ],
-            items: [
-              moduleNextActionLine(input.moduleCta),
-              "Document what changed before and after AI support.",
-              input.moduleCta.stage === "proof_attached"
-                ? "Reuse the finished proof in your dashboard, profile, or public updates."
-                : "Publish the result to your dashboard and public profile.",
-            ],
-            cta: {
-              label: input.moduleCta.buttonLabel,
-              url: input.moduleCta.href,
-            },
-          },
-          {
-            title: "Signals worth keeping in view",
-            items: answerFeedback.slice(0, 3),
-          },
-        ] satisfies LifecycleEmailCard[];
-      }
-
-      return [
-        {
-          title: "Your plan is still waiting on the quiz",
-          paragraphs: [
-            "Without the assessment, the tutor cannot tighten the module recommendation or the project direction around your actual role signal.",
-            state === "abandoned"
-              ? "Pick up where you left off and submit it in one pass."
-              : "Set aside ten focused minutes and complete it in one pass.",
-          ],
-          items: [
-            "Get a clearer module recommendation.",
-            "Unlock better follow-up guidance.",
-            "Start building with more specific context.",
-          ],
-          cta: {
-            label: "Complete Quiz",
-            url: dashboardTrackingUrl,
-          },
-        },
-      ] satisfies LifecycleEmailCard[];
-    case "day_3_follow_up":
-      if (state === "completed") {
-        return [
-          {
-            title: "By now, your answers should be turning into a proof story",
-            paragraphs: [
-              input.project?.title
-                ? `The clearest next move is to keep pushing ${input.project.title} and connect it back to the quiz signals that made it the right build.`
-                : `If you have not started a project yet, use ${input.moduleCta.title} to create the first visible work sample now.`,
-              moduleProgressSummary(input.moduleCta) ?? input.moduleCta.helperText,
-            ],
-            items: [
-              "State the workflow you improved.",
-              "Show what AI changed in the output or speed.",
-              input.moduleCta.stage === "ready_for_proof"
-                ? "Attach the proof so the completed checklist turns into visible evidence."
-                : "Capture the result in your build log or profile.",
-            ],
-            cta: {
-              label: input.moduleCta.buttonLabel,
-              url: input.moduleCta.href,
-            },
-          },
-          {
-            title: "Talking points to reuse publicly",
-            items: [
-              "What problem were you solving?",
-              "What did the AI system automate or accelerate?",
-              "What would you improve in the next pass?",
-            ],
-          },
-        ] satisfies LifecycleEmailCard[];
-      }
-
-      return [
-        {
-          title: "Three days in, the highest-leverage move is still the quiz",
-          paragraphs: [
-            "If the assessment stays unfinished, the tutor has to guess instead of working from your actual signal.",
-            "Finish it now, then move directly into the first module while the context is fresh.",
-          ],
-          items: [
-            "Assessment first.",
-            `Then start ${input.moduleCta.title}.`,
-            "Then capture one visible proof step.",
-          ],
-          cta: {
-            label: "Finish Assessment",
-            url: dashboardTrackingUrl,
-          },
-        },
-      ] satisfies LifecycleEmailCard[];
-    case "week_1_digest":
-      return [
-        {
-          title: "Week 1 momentum",
-          paragraphs: [
-            input.project?.title
-              ? `Your current build is ${input.project.title}. Keep pushing it until the output is public and inspectable.`
-              : `Your clearest next module is ${input.moduleCta.title}. Use it to produce the first visible work sample this week.`,
-            input.moduleCta.helperText,
-            moduleProgressSummary(input.moduleCta) ?? "No checklist progress was available at send time.",
-          ],
-          items: [
-            recommendedPaths.length
-              ? `Recommended path signal: ${recommendedPaths.join(", ")}`
-              : `Career path: ${input.careerPathName ?? "Current learner track"}`,
-            goals.length ? `Current goals: ${goals.join(", ")}` : "Current goals: keep building visible proof.",
-          ],
-          cta: {
-            label: input.moduleCta.buttonLabel,
-            url: input.moduleCta.href,
-          },
-        },
-        {
-          title: "Draft social posts",
-          paragraphs: [
-            "Use these as starting points. Tighten the wording around your actual artifact before you publish.",
-          ],
-          snippets: weeklySocialDrafts.map((draft) => ({
-            label: draft.platform === "linkedin" ? "LinkedIn draft" : "X draft",
-            text: draft.text,
-          })),
-        },
-        {
-          title: "AI news worth watching",
-          items: weeklyNewsItems.length
-            ? weeklyNewsItems
-            : ["No fresh personalized news was available at send time. Open your dashboard to refresh the latest AI signal set."],
-        },
-      ] satisfies LifecycleEmailCard[];
+function buildCards(input: LifecycleEmailContext, state: AssessmentState): LifecycleEmailCard[] {
+  const module = input.moduleCta;
+  const total = module.totalStepCount ?? 0;
+  const done = module.completedStepCount ?? 0;
+  const next = module.currentStepTitle?.split(/\r?\n|\.\s+(?=[A-Z])/)[0]?.trim();
+  const progress = total > 0 ? (done === total ? `All ${total} steps are complete.` : `${done} of ${total} steps complete.`) : "";
+  const action = module.stage === "ready_for_proof"
+    ? "Open your project and attach the first proof link or file. Check that it contains no private information."
+    : module.stage === "proof_attached" ? "Review your attached work and add a note about what changed."
+    : next && next.length < 128 ? next
+    : module.helperText.length <= 150 ? module.helperText : "Open your project to see the next step.";
+  const practice = {
+    title: module.title,
+    paragraphs: [progress, action].filter(Boolean),
+    cta: {label: module.buttonLabel, url: module.href},
+  };
+  if (input.key === "welcome") return [practice];
+  if (input.key === "day_1_next_steps") {
+    if (state !== "completed") {
+      const started = formatShortDate(input.assessment?.startedAt);
+      return [{
+        title: "Your skills assessment",
+        paragraphs: [started ? `You started on ${started}. Finish the questions to see your results.` : "See your strengths, your next skill to practice and a 30-day plan."],
+        cta: { label: "Open my assessment", url: input.assessmentTrackingUrl ?? normalizeBaseUrl(input.baseUrl)+"/assessment" },
+      }];
+    }
+    const paths = recommendedCareerPathNames(input.assessment?.recommendedCareerPathIds ?? []);
+    return [
+      {title: "Your quiz results", paragraphs: [`Readiness score: ${formatScorePercent(input.assessment?.score ?? 0)}/100.`],
+        items: summarizeAssessmentAnswers(input.assessment?.answers ?? [])},
+      {title: "Recommended paths", paragraphs: [paths.join(", ") || input.careerPathName || "Choose a role you’d like to explore in your dashboard."]},
+      practice,
+    ];
   }
+  if (input.key === "day_2_follow_up") return [
+    {title: "Compare your drafts", items: ["Which version is easier to use?", "What did the AI miss or invent?", "What would you keep from your original?"]},
+    practice,
+  ];
+  if (input.key === "day_3_follow_up") return [
+    {title: "Write a project note", items: ["What problem did you start with?", "What did you ask the AI to do?", "How did you decide the result was ready?"]},
+    practice,
+  ];
+  const publicLink = input.publicProfileUrl && input.project?.state === "published" && input.project.url
+    ? input.project.url : input.publicProfileUrl;
+  const topic = input.project?.title || module.title;
+  const drafts = input.socialDrafts?.length ? input.socialDrafts.slice(0, 2) : [
+    {platform: "linkedin", text: [`I’m exploring ${topic}. What’s the first thing you’d check before using an AI draft for this task?`, publicLink].filter(Boolean).join("\n\n")},
+    {platform: "x", text: [`How do you check AI output for ${topic}?`,publicLink].filter(Boolean).join(" ")},
+  ];
+  const news = input.newsItems?.slice(0, 3).map(entry =>
+    [entry.title, entry.whyRelevant || entry.summary, entry.recommendedAction, entry.source, entry.url].filter(Boolean).join(" "));
+  return [
+    practice,
+    {title: "Draft social posts", paragraphs: ["Edit these examples to reflect your experience. Only share work you have permission to publish."],
+      snippets: drafts.map(draft => ({label:draft.platform === "linkedin" ? "LinkedIn draft" : "X draft", text:draft.text}))},
+    ...(news?.length ? [{ title: "AI news for your field", items: news }] : []),
+  ];
 }
 
 function stageSubject(input: LifecycleEmailContext, state: AssessmentState) {
   switch (input.key) {
-    case "welcome":
-      return `Welcome to ${EMAIL_PRODUCT_NAME}, ${input.learnerName}`;
-    case "day_1_next_steps":
-      return state === "completed"
-        ? `Your quiz results and first step inside ${EMAIL_PRODUCT_NAME}`
-        : `Finish your ${EMAIL_PRODUCT_NAME} assessment`;
-    case "day_2_follow_up":
-      return state === "completed"
-        ? `Day 2 plan: turn your results into shipped proof`
-        : `Your personalized plan is waiting on the quiz`;
-    case "day_3_follow_up":
-      return state === "completed"
-        ? `Day 3: turn your answers into visible proof`
-        : `Three days in: complete the quiz and unlock the path`;
-    case "week_1_digest":
-      return `Week 1 digest: social drafts, AI news, and your next module`;
-  }
-}
-
-function stagePreviewText(input: LifecycleEmailContext, state: AssessmentState) {
-  switch (input.key) {
-    case "welcome":
-      return "Your workspace is ready, your first-week cadence is set, and the next move is clear.";
-    case "day_1_next_steps":
-      return state === "completed"
-        ? "Your quiz signals are in. Start the right module and ship the first proof step."
-        : "Complete the assessment so the tutor can stop guessing and start personalizing.";
-    case "day_2_follow_up":
-      return state === "completed"
-        ? "Move from result summary into one focused workflow build."
-        : "Finish the quiz and unlock a tighter plan.";
-    case "day_3_follow_up":
-      return state === "completed"
-        ? "Convert your answers into a project, artifact, or public proof update."
-        : "Finish the quiz, then move straight into the first module.";
-    case "week_1_digest":
-      return "Your week-one digest includes drafts, AI news, and a clear CTA.";
+    case "welcome": return `Welcome to ${EMAIL_PRODUCT_NAME}, ${input.learnerName}`;
+    case "day_1_next_steps": return state === "completed" ? "Your quiz results and a first project" : "Which AI skill should you practice first?";
+    case "day_2_follow_up": return "Try one task with and without AI";
+    case "day_3_follow_up": return "Three questions to explain your project";
+    case "week_1_digest": return "Week 1 digest: your project and two ideas to share";
   }
 }
 
@@ -635,7 +310,7 @@ function renderHtmlTemplate(input: {
 
   return tutorEmail({
     category: "Your learning plan",
-    title: `${input.learnerName}, here is your next move.`,
+    title: `${input.learnerName}, here’s what to try next.`,
     preview: input.previewText,
     contentHtml: emailParagraph(input.intro) + cardsHtml + `
       <p style="margin:18px 0 0;color:#515c75;font-size:13px;line-height:1.6;">${footerLinks}<br>
@@ -664,7 +339,7 @@ function renderTextTemplate(input: {
 
   const footer = input.footerLinks.map((link) => `${link.label}: ${link.url}`).join("\n");
 
-  return [`${input.learnerName}, here is your next move.`, input.intro, sections, footer].filter(Boolean).join("\n\n");
+  return [`${input.learnerName}, here’s what to try next.`, input.intro, sections, footer].filter(Boolean).join("\n\n");
 }
 
 export function resolveLifecycleEmailKey(input: {
@@ -693,16 +368,16 @@ export function resolveLifecycleEmailKey(input: {
 export function buildLifecycleEmail(input: LifecycleEmailContext): LifecycleEmailTemplate {
   const state = assessmentState(input.assessment);
   const subject = stageSubject(input, state);
-  const previewText = stagePreviewText(input, state);
   const intro = composeIntro(input, state);
+  const previewText = intro;
   const cards = buildCards(input, state);
   const dashboardUrl = input.dashboardUrl ?? `${normalizeBaseUrl(input.baseUrl)}/dashboard/`;
   const dashboardTrackingUrl = input.dashboardTrackingUrl ?? dashboardUrl;
-  const publicProfileUrl = input.publicProfileUrl ?? `${normalizeBaseUrl(input.baseUrl)}/u/${input.learnerHandle}`;
+  const publicProfileUrl = input.publicProfileUrl;
   const publicProfileTrackingUrl = input.publicProfileTrackingUrl ?? publicProfileUrl;
   const footerLinks = [
     { label: "Dashboard", url: dashboardTrackingUrl },
-    { label: "Public profile", url: publicProfileTrackingUrl },
+    ...(publicProfileUrl && publicProfileTrackingUrl ? [{ label: "Public profile", url: publicProfileTrackingUrl }] : []),
   ];
 
   return {

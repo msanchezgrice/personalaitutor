@@ -4,10 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 function formatRefreshTime(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  // The first client render must match the server in every time zone.
+  return new Date(value).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 
 export function SignupAuditRefreshControls({

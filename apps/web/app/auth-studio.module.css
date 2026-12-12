@@ -1,0 +1,68 @@
+.page {
+  min-height: 100dvh;
+  background: #f4f6fd;
+  color: var(--ink);
+  padding: 26px clamp(22px, 5vw, 92px) 46px;
+}
+.wrap { width: min(100%, 1114px); margin-inline: auto; }
+.page .brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 730 21px/1.08 var(--heading); letter-spacing: -.035em; text-decoration: none; color: var(--ink);
+}
+.brand img { width:34px; height:34px; }
+.columns {
+  display:grid; grid-template-columns: minmax(0, 1.15fr) minmax(365px, 1fr); gap:clamp(40px,6vw,105px);
+  align-items: center; min-height: calc(100dvh - 120px); padding:40px 0 22px;
+}
+.intro { min-width:0; position:relative; }
+.intro h1 {
+  font: 710 clamp(41px, 4.6vw, 66px)/1.01 var(--heading);
+  letter-spacing: -.054em; text-wrap: balance; margin: 17px 0;
+}
+.intro p { font: 440 18px/1.52 var(--reading); color:var(--graphite); max-width:46ch; margin:12px 0; }
+.intro section > span, .intro .eyebrow {
+  display:inline-block; border:0; border-radius:0; background:transparent; padding:0;
+  font: 700 15px/1.4 var(--reading); text-transform:none; color:var(--cobalt-pressed); letter-spacing:0;box-shadow:none;
+}
+.intro ol { display:grid; grid-template-columns:1fr; gap:0; margin-top:26px; padding:0; list-style:none; }
+.intro ol li {
+  display:grid; grid-template-columns: 132px 1fr; gap:12px; padding:14px 0; border:0; border-top:1px solid var(--edge);
+  border-radius:0; background:transparent; box-shadow:none;
+}
+.intro ol li > div { margin:0; font:460 15px/1.45 var(--reading); color:var(--graphite); }
+.intro ol li > div:first-child { text-transform:none; font-weight:700; color:var(--ink); letter-spacing:-.01em; }
+.intro section > p:last-child:not(:first-child):not(:nth-child(3)) { font-size:14px; }
+.intro .art { width:min(80%, 330px); height:auto; margin:28px auto 0 2%; }
+.signIn .intro { display:flex;flex-direction:column; }
+.signIn .intro h1 {margin:0; font-size:clamp(45px,5.1vw,74px)}
+.signIn .portrait {display:block; margin:24px auto 0 0;width:min(90%, 385px, 43vh);object-fit:contain}
+.widget { display:flex; flex-direction:column; align-items:center; min-width:0; width:100%; }
+.mount { display:flex; justify-content:center; min-height:485px; width:100%; max-width:420px; }
+.signIn .mount { min-height:408px; align-items:center; }
+.widget :global(.cl-rootBox), .widget :global(.cl-cardBox) { max-width:100%; }
+.widget :global(.cl-cardBox) { border-radius:19px; background:white; box-shadow:0 8px 30px rgba(32,43,99,.065),0 1px 2px rgba(32,43,99,.04); border:1px solid var(--line); }
+.widget :global(.cl-headerTitle) { font:700 24px/1.1 var(--heading);letter-spacing:-.035em; }
+.widget :global(.cl-socialButtonsBlockButton),.widget :global(.cl-formFieldInput),.widget :global(.cl-formButtonPrimary) { min-height:44px; }
+.widget :global(.cl-formButtonPrimary) { background:var(--cobalt); color:white; font-size:15px; box-shadow:none; }
+.widget :global(.cl-formButtonPrimary:hover) { background:var(--cobalt-pressed); }
+.widget .legal { max-width:365px; margin:16px 0 0; text-align:center; font-size:13px; line-height:1.6; color:var(--quiet); }
+.widget .legal a { color:var(--cobalt-pressed); text-decoration:underline; text-underline-offset:2px; }
+@media (max-width: 870px) {
+  .page { padding:20px 16px 34px; }
+  .wrap { max-width:470px; }
+  .columns { display:flex; flex-direction:column; gap:15px; padding:23px 0 0; align-items:center; min-height:0; }
+  .intro { padding:0 4px; width:min(100%,400px); }
+  .intro h1 { font-size:clamp(28px,7.5vw,37px); margin:6px 0 8px; }
+  .intro p, .intro section > p { font-size:15px; margin:6px 0; line-height:1.43; }
+  .intro section > span,.intro .eyebrow{font-size:14px}
+  .intro section > div { margin-top:6px; }
+  .intro ol,.intro .art,.signIn .intro { display:none; }
+  .signIn .columns { min-height:calc(100svh - 122px);justify-content:center; }
+  .signIn .mount { min-height:0; }
+  .page .brand { font-size:19px; }
+  .page .brand img { width:29px; height:29px; }
+}
+@media (max-width:420px) {
+  .widget :global(.cl-card) {padding-inline:20px}
+  .widget :global(.cl-headerTitle) {font-size:21px}
+}

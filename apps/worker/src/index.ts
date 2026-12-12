@@ -411,6 +411,7 @@ async function incrementTokens(userId: string, delta: number) {
 }
 
 type LifecycleProfileRow = {
+  published: boolean;
   id: string;
   external_user_id: string | null;
   handle: string;
@@ -1637,8 +1638,8 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
     });
   const dashboardUrl = `${baseUrl}/dashboard/?welcome=1`;
   const dashboardTrackingUrl = trackedLink(dashboardUrl, "dashboard");
-  const publicProfileUrl = `${baseUrl}/u/${profile.handle}`;
-  const publicProfileTrackingUrl = trackedLink(publicProfileUrl, "public_profile");
+  const publicProfileUrl = profile.published ? `${baseUrl}/u/${profile.handle}` : undefined;
+  const publicProfileTrackingUrl = publicProfileUrl ? trackedLink(publicProfileUrl, "public_profile") : undefined;
   const careerPathName = CAREER_PATHS.find((entry) => entry.id === profile.career_path_id)?.name ?? null;
   const trackedModuleCta = {
     ...moduleCta,
@@ -1659,6 +1660,7 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
     dashboardTrackingUrl,
     publicProfileUrl,
     publicProfileTrackingUrl,
+    assessmentTrackingUrl: trackedLink(`${baseUrl}/assessment`, "assessment"),
     assessment,
     moduleCta: trackedModuleCta,
     project,
@@ -1811,7 +1813,7 @@ async function sendDueLifecycleEmails() {
   const supabase = supabaseAdmin();
   const { data: profiles } = await supabase
     .from("learner_profiles")
-    .select("id,external_user_id,handle,full_name,contact_email,career_path_id,goals,acquisition,created_at,updated_at,welcome_email_sent_at")
+    .select("id,external_user_id,handle,full_name,contact_email,career_path_id,goals,acquisition,created_at,updated_at,welcome_email_sent_at,published")
     .not("contact_email", "is", null)
     .order("updated_at", { ascending: false })
     .limit(lifecycleProfileScanLimit());

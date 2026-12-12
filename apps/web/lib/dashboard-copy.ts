@@ -36,8 +36,18 @@ export function sanitizeDashboardCopy(value: string | null | undefined): string 
   return normalized;
 }
 
+/** A title can include an entire exercise, including its copyable prompt. */
+function briefStep(value: string): string {
+  const firstLine = value.trim().split(/\r?\n/, 1)[0].trim();
+  const headline = firstLine.split(/\.\s+(?=[A-Z0-9“"])/, 1)[0];
+  if (headline.length <= 96) return headline;
+  const excerpt = headline.slice(0, 96);
+  const boundary = excerpt.lastIndexOf(" ");
+  return (boundary > 44 ? excerpt.slice(0, boundary) : excerpt).trimEnd() + "…";
+}
+
 /** Ordered module steps are the same ones shown in the workbench. */
 export function nextProjectStep(steps: readonly { title: string; status: string }[]): string {
   const next = steps.find((step) => step.status === "in_progress") ?? steps.find((step) => step.status === "not_started");
-  return sanitizeDashboardCopy(next?.title);
+  return briefStep(sanitizeDashboardCopy(next?.title));
 }

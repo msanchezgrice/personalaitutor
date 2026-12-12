@@ -1,4 +1,4 @@
-import { emailButton, emailParagraph, tutorEmail } from "./email-layout";
+import { emailButton, tutorEmail } from "./email-layout";
 /**
  * Weekly proof-of-watch email (rebuild Phase 3.4). Lifecycle emails stop
  * after week_one; this recurring campaign proves the product kept watching:
@@ -143,7 +143,7 @@ export function buildWeeklyReportEmail(context: WeeklyReportContext, now: Date |
     title: "Gaps closed this week",
     lines: context.gapsClosed.length
       ? context.gapsClosed.map((gap) => `Closed with proof: ${gap}`)
-      : ["No gap closed this week. One tutor session gets the next one done."],
+      : ["No gap closed this week. Try one practice session to get started."],
   });
 
   sections.push({
@@ -192,7 +192,7 @@ export function buildWeeklyReportEmail(context: WeeklyReportContext, now: Date |
     title: `${context.learnerName}, here’s your week in review.`,
     preview: previewText,
     contentHtml: [
-      emailParagraph(previewText),
+
     ...sections.map(
       (section) =>
         `<div style="padding:20px 0;border-top:1px solid #e0e4ee;">` +

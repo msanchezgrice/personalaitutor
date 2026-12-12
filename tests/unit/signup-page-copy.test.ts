@@ -36,3 +36,25 @@ describe("sign-up page copy (F3)", () => {
     expect(source).toContain("<SignUpMapPanel />");
   });
 });
+
+test("account creation leads with the form and keeps the selected offer visible on phones", () => {
+  const signUp = readFileSync(signUpPagePath, "utf8");
+  const signIn = readFileSync(path.resolve(process.cwd(), "apps/web/app/sign-in/[[...sign-in]]/page.tsx"), "utf8");
+  for (const page of [signUp, signIn]) {
+    expect(page).toContain("auth-studio.module.css");
+    expect(page).toContain('colorPrimary: "#2245e8"');
+    expect(page).toContain("AuthWidgetFallback");
+    expect(page).toContain("forceRedirectUrl={forceRedirectUrl}");
+  }
+  expect(signUp).toContain("styles.intro");
+  expect(signUp).toContain("styles.widget");
+  expect(signUp).toContain("SignUpPricingPanel plan={planValue}");
+});
+
+test("the product overview has only live destinations and no legacy runtime", () => {
+  const page = readFileSync(path.resolve(process.cwd(), "apps/web/app/architecture/page.tsx"), "utf8");
+  expect(page).not.toContain("GeminiStaticPage");
+  expect(page).toContain("RemapSiteHeader");
+  expect(page).toContain("index: false");
+  for (const path of ["/map", "/roles", "/gallery", "/verify"]) expect(page).toContain(`"${path}"`);
+});

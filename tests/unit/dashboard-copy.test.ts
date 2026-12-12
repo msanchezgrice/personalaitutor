@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
@@ -104,4 +105,21 @@ describe("dashboard work prompt", () => {
     expect(shell).not.toContain("/assets/avatar.png");
     expect(shell).not.toContain("/assets/badge.png");
   });
+});
+
+test("the server and hydrated dashboard keep the full exercise inside the workbench", async () => {
+  const { nextProjectStep } = await import("../../apps/web/lib/dashboard-copy");
+  const source = readFileSync(path.resolve(process.cwd(), "apps/web/public/gemini-runtime.js"), "utf8");
+  const fn = source.slice(source.indexOf("function briefStep("), source.indexOf("function isDashboardCopyNoise"));
+  const longTitle = "Compare and check ".repeat(12).trim();
+  for (const [title, expected] of [
+    ["List your real tasks (7 min). Write down 10 tasks you did. Paste this prompt: ...", "List your real tasks (7 min)"],
+    ["Ask a colleague for feedback\nUse this prompt: ...", "Ask a colleague for feedback"],
+    ["Set a $49.99 price, then compare it with the U.S. average", "Set a $49.99 price, then compare it with the U.S. average"],
+    ["Write an action plan", "Write an action plan"],
+    [longTitle, "Compare and check ".repeat(5).trim() + "…"],
+  ]) {
+    expect(nextProjectStep([{title, status:"in_progress"}])).toBe(expected);
+    expect(vm.runInNewContext(fn + "\nbriefStep(title)", {title})).toBe(expected);
+  }
 });

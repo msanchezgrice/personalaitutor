@@ -1,3 +1,5 @@
+import styles from "@/app/auth-studio.module.css";
+import { StudioPortrait } from "@/components/studio-portrait";
 import type { Metadata } from "next";
 import { SignIn } from "@clerk/nextjs";
 import { experimental__simple as clerkSimple } from "@clerk/themes";
@@ -38,14 +40,20 @@ export default async function SignInPage({
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
 
   return (
-    <main className="min-h-screen bg-[#f3f6ff] text-[#0f172a] flex items-center justify-center px-6 py-10">
-      <div className="w-full flex flex-col items-center">
-        <a href="/" className="mb-6 inline-flex items-center gap-2.5 text-slate-900" aria-label={`${BRAND_NAME} home`}>
-          <img src="/assets/branding/logo-mark.svg" alt="" width={32} height={32} className="h-8 w-8" />
-          <span className="font-display text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
+    <main className={`${styles.page} ${styles.signIn}`}>
+      <div className={styles.wrap}>
+        <a href="/" className={styles.brand} data-testid="sign-in-home-link" aria-label={`${BRAND_NAME} home`}>
+          <img src="/assets/branding/logo-mark.svg" alt="" width={34} height={34} />
+          {BRAND_NAME}
         </a>
-        {/* Reserve the widget's height so the page doesn't jump when Clerk mounts. */}
-        <div className="flex min-h-[440px] w-full max-w-[400px] justify-center">
+        <div className={styles.columns}>
+          <div className={styles.intro}>
+            <h1>Welcome back.</h1>
+            <p>Pick up your next lesson, ask your tutor a question or put the finishing touches on your portfolio.</p>
+            <StudioPortrait name="ops" className={styles.portrait} />
+          </div>
+          <div className={styles.widget}>
+            <div className={styles.mount}>
         <SignIn
           routing="path"
           path="/sign-in"
@@ -55,13 +63,17 @@ export default async function SignInPage({
             baseTheme: clerkSimple,
             variables: {
               colorPrimary: "#2245e8",
-              colorBackground: "#f8fafc",
+              colorBackground: "#ffffff",
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                borderRadius: "0.7rem",
               colorInputBackground: "#ffffff",
-              colorText: "#0f172a",
-              colorTextSecondary: "#475569",
+              colorText: "#13172b",
+              colorTextSecondary: "#4a5268",
             },
           }}
         />
+            </div>
+          </div>
         </div>
         <AuthPageTracking mode="sign-in" />
         <AuthWidgetFallback mode="sign-in" />

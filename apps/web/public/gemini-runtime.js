@@ -2618,6 +2618,15 @@
     // Chat/event-log bookkeeping must never surface as hero copy (live E2E
     // fix 2026-07-07 finding #3: "start here: AI Tutor reply generated for:
     // hey"). Mirrors sanitizeDashboardCopy in apps/web/lib/dashboard-copy.ts.
+    // Mirrors briefStep in lib/dashboard-copy.ts.
+    function briefStep(value) {
+      var firstLine = value.trim().split(/\r?\n/, 1)[0].trim();
+      var headline = firstLine.split(/\.\s+(?=[A-Z0-9“"])/, 1)[0];
+      if (headline.length <= 96) return headline;
+      var excerpt = headline.slice(0, 96);
+      var boundary = excerpt.lastIndexOf(" ");
+      return (boundary > 44 ? excerpt.slice(0, boundary) : excerpt).trimEnd() + "…";
+    }
     function isDashboardCopyNoise(value) {
       var lowered = normalizeInlineText(value).toLowerCase();
       if (!lowered) return false;
@@ -2645,7 +2654,7 @@
     var nextStep = projectSteps.find(function (step) { return step.status === "in_progress"; }) ||
       projectSteps.find(function (step) { return step.status === "not_started"; });
     var continuationText = nextStep && nextStep.title && !isDashboardCopyNoise(nextStep.title)
-      ? "Next up · " + nextStep.title.trim()
+      ? "Next up · " + briefStep(nextStep.title)
       : todayUpdateText;
 
     // Self-healing render (same pattern as hydrateAiNewsPage): every DOM

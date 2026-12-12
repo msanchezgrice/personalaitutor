@@ -152,12 +152,12 @@ describe("sign-up page: from=map", () => {
     expect(source).toContain("const fromMap = isSignUpFromMap(params?.from);");
     expect(source).toContain("{offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (");
     // The score panel is only for people arriving from their assessment report.
-    expect(source).toContain("Your score is saved. Create your account to start raising it.");
+    expect(source).toContain("Your score is saved. Now raise it.");
     expect(source).toContain("AI-readiness score");
     expect(read("apps/web/app/assessment/report/[token]/page.tsx")).toContain("from=assessment");
     // Everyone else sees the general panel with honest pass price line.
-    expect(source).toContain("Let&apos;s map it.");
-    expect(source).toContain("Free Career Map · $99 for 90 days when you&apos;re ready");
+    expect(source).toContain("Keep your next step in sight.");
+    expect(source).toContain("Free Career Map · $99 for 90 days when you’re ready");
   });
 });
 

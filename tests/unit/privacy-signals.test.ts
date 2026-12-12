@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { buildPosthogInitScript } from "@/lib/posthog-init";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("next/server", () => ({ NextRequest: Request }), { virtual: true });
@@ -93,4 +94,20 @@ describe("Global Privacy Control signal", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
+});
+
+test.each([
+  ["pb_traffic_type=qa", "", true],
+  ["", "?pb_traffic_type=qa", true],
+  ["", "", false],
+] as const)("before the library loads, queue only actual QA traffic (%s %s)", (cookie, search, qa) => {
+  const window: { posthog?: unknown[] } = {};
+  const document = {
+    cookie,
+    createElement: () => ({}),
+    getElementsByTagName: () => [{ parentNode: { insertBefore: () => undefined } }],
+  };
+  vm.runInNewContext(buildPosthogInitScript("test-key", "https://example.com"), { window, document, location: { search } });
+  const queue = Array.from(window.posthog ?? []);
+  expect(queue).toEqual(qa ? [["register", {traffic_type: "qa"}]] : []);
 });

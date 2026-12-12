@@ -72,3 +72,22 @@ test("email previews use the actual messages, with inactive sample links", () =>
     expect(preview.text.length).toBeGreaterThan(30);
   }
 });
+
+test("first-week messages avoid internal instructions and unpublished portfolio links",()=>{
+  for (const key of LIFECYCLE_EMAIL_KEYS) {
+    const mail=buildLifecycleEmail({...person, key, moduleCta, project: {
+      title: "Launch brief", url: baseUrl+"/u/ari/projects/not-public", state:"planned",
+    }});
+    expect(mail.text).not.toMatch(/\bCTA\b|cadence|nudge|signal|\/u\/ari|public proof|at send time|keep pushing/i);
+    expect(mail.html).not.toMatch(/\/u\/ari|javascript:/);
+    if(key==="day_1_next_steps") expect(mail.html).toContain(baseUrl+"/assessment");
+  }
+});
+
+test("only a published project belongs in an example social draft",()=>{
+  const mail = buildLifecycleEmail({...person,key:"week_1_digest",moduleCta,
+    publicProfileUrl:baseUrl+"/u/ari",project:{title:"Launch",state:"planned",url:baseUrl+"/u/ari/projects/draft"}});
+  expect(mail.text).toContain(baseUrl+"/u/ari");
+  expect(mail.text).not.toContain("/projects/draft");
+  expect(mail.text).not.toContain("I spent this week");
+});

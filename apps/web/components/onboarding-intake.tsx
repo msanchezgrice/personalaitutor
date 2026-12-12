@@ -1310,7 +1310,7 @@ export function OnboardingIntake() {
             </a>
           </div>
           <div className="bg-white p-8 md:p-10 rounded-2xl border border-slate-200 shadow-sm">
-            <h2 className="text-3xl font-display font-semibold text-[#0f172a]">Sign in to set up your tutor</h2>
+            <h1 className="text-3xl font-display font-semibold tracking-tight text-[#13172b]">Sign in to set up your tutor</h1>
             <p className="mt-3 text-slate-600">
               Use {recommendedAuthSource} to open your workspace. Already took the free assessment? Your score and
               report will be waiting inside — no re-entering your answers.

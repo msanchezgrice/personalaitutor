@@ -81,6 +81,8 @@ describe("browser: guarded tags and ad events", () => {
 
   test("the PostHog init registers traffic_type for QA browsers so autocaptured events carry it", () => {
     const layout = readFileSync(path.resolve(process.cwd(), "apps/web/app/layout.tsx"), "utf8");
-    expect(layout).toContain('register({traffic_type:"qa"})');
+    expect(layout).toContain('buildPosthogInitScript(posthogProjectApiKey, posthogHost)');
+    const init = readFileSync(path.resolve(process.cwd(), "apps/web/lib/posthog-init.ts"), "utf8");
+    expect(init).toContain('register({traffic_type:"qa"})');
   });
 });
