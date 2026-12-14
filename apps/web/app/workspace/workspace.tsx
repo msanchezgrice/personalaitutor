@@ -348,7 +348,20 @@ export default function WorkspaceApp() {
       if (imported) F("Your work is here. Review it before sharing.");
       if (sync || entry || params.get("from") === "home" || email)
         history.replaceState(null, "", "/workspace#" + next);
-      if (email) track("email_return", { step: next });
+      if (email) {
+        const campaign = params.get("utm_campaign") || "";
+        track("email_return", {
+          step: next,
+          signed_in: !!b.user,
+          resumed_project: !!initial.items[initial.active],
+          email_campaign:
+            /^(workspace_(return|day1|day2|welcome)|welcome|day_1_next_steps|day_2_follow_up|career_map_ready)$/.test(
+              campaign,
+            )
+              ? campaign
+              : "other",
+        });
+      }
       if (initial.items.length) track("returned", { step: next });
       if (next === "experience") track("started");
       show(next);

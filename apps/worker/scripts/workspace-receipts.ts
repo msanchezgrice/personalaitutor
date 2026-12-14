@@ -1,13 +1,18 @@
-import "server-only";
-import { getSupabaseAdminClient } from "./supabase-admin";
-import { deliveryObservation } from "./workspace";
+// Run from a trusted management environment with pnpm --filter @aitutor/worker exec tsx scripts/workspace-receipts.ts.
+// Dry run by default. Use --record to save verified observations. No email is sent.
+import { createClient } from "@supabase/supabase-js";
+import { deliveryObservation } from "../../web/lib/workspace";
 
 // This is a shared Resend management account. Fetch only message IDs in this
 // product's own ledger. Keep the observation time explicit. Never retain the body.
 export async function observeWorkspaceMail() {
-  const key = process.env.RESEND_API_KEY?.trim();
+  const key = process.env.RESEND_MANAGEMENT_KEY?.trim();
   if (!key) throw Error("Missing email service");
-  const db = getSupabaseAdminClient();
+  const url = process.env.SUPABASE_URL,
+    apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !apiKey) throw Error("Missing product database credentials");
+  const db = createClient(url, apiKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  let verified = 0;
   const { data, error } = await db
     .from("learner_email_deliveries")
     .select(
@@ -44,6 +49,8 @@ export async function observeWorkspaceMail() {
       }
       const kind = deliveryObservation(await res.json(), id);
       if (!kind) continue;
+      verified++;
+      if (!process.argv.includes("--record")) continue;
       const observed = new Date().toISOString();
       const result = await db.from("learner_email_events").insert({
         delivery_id: row.id,
@@ -65,5 +72,15 @@ export async function observeWorkspaceMail() {
       errors++;
     }
   }
-  return { checked, recorded, errors };
+  return { checked, verified, recorded, errors };
 }
+
+observeWorkspaceMail()
+  .then((summary) => {
+    console.log(summary);
+    if (summary.errors) process.exitCode = 1;
+  })
+  .catch(() => {
+    console.error("Could not verify workspace email deliveries");
+    process.exitCode = 1;
+  });
