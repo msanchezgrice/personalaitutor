@@ -109,6 +109,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
   const [dragging, setDragging] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const reminder=useRef(false);
   const [waitEmail, setWaitEmail] = useState("");
   const [waitEmailBusy, setWaitEmailBusy] = useState(false);
   const [waitEmailError, setWaitEmailError] = useState<string | null>(null);
@@ -152,16 +153,17 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email: trimmedEmail, intent: "map_only" }),
+        body: JSON.stringify({ email: trimmedEmail, reminder:reminder.current, intent: "map_only" }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; emailed?: boolean; error?: { code?: string } };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; mapId?:string; emailed?: boolean; error?: { code?: string } };
       if (!res.ok || !body.ok) {
         setWaitEmailError(describeCareerMapEmailError({ code: body.error?.code ?? null, status: res.status }));
         return;
       }
       setWaitEmailSaved(trimmedEmail);
       captureAnalyticsEvent("career_map_email_captured", {
-        career_map_id: targetToken,
+        career_map_id: body.mapId,
+        reminder:reminder.current,
         emailed: Boolean(body.emailed),
         placement: "generating_wait",
         intent: "map_only",
@@ -542,6 +544,7 @@ export function CareerMapInput({ from = null, startWithUpload = false, lp = null
                     {waitEmailBusy ? "Saving…" : "Email my map"}
                   </button>
                 </div>
+                <label className="rm-small"><input type="checkbox" disabled={waitEmailBusy} onChange={e=>{reminder.current=e.target.checked}} /> Email me one more free task in a day or two.</label>
                 {waitEmailError ? (
                   <p className="rm-small" style={{ color: "var(--rm-danger)" }} role="alert">
                     {waitEmailError}

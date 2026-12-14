@@ -83,6 +83,11 @@ describe("copy", () => {
     for (const email of emails) {
       const all = `${email.subject}\n${email.text}\n${email.html}`;
       expect(all).toContain("My AI Skill Tutor");
+      if(email.touch===1){
+        expect(all).not.toMatch(/90-Day Career Switch|billing_resume|\$99/);
+        expect(all).toContain("Try the second task");
+        continue;
+      }
       expect(all).toContain("90-Day Career Switch");
       expect(all).toContain("$99 one-time for 90 days");
       expect(all).toMatch(/no auto-renew/i);
@@ -133,7 +138,8 @@ describe("copy", () => {
     expect(redirect.searchParams.get("plan")).toBe("career_switch_90d");
     expect(redirect.searchParams.get("billing_resume")).toBe("1");
     expect(redirect.searchParams.get("return_to")).toBe("/dashboard/proof");
-    expect(t1.text).toContain(offer.toString());
+    expect(t1.text).not.toContain(offer.toString());
+    expect(t1.text).toContain("/practice?role=");
     expect(`${t1.text}${t2.text}`).not.toContain("pass_90d");
   });
 
@@ -223,16 +229,16 @@ describe("follow-up sweep", () => {
     expect(h.ledger).toHaveLength(1);
   });
 
-  test("touch 2 three days later, then never again", async () => {
+  test("one reminder only, even at the legacy second-touch boundary", async () => {
     const h = harness([candidate()]);
     await runCareerMapRecoverySweep({ now: NOW, deps: h.deps });
     const later = new Date(NOW.getTime() + 72 * HOUR);
     vi.setSystemTime(later);
     const t2 = await runCareerMapRecoverySweep({ now: later, deps: h.deps });
-    expect(t2).toMatchObject({ sent: 1, touch2Sent: 1 });
+    expect(t2).toMatchObject({ sent: 0, touch2Sent: 0 });
     const again = await runCareerMapRecoverySweep({ now: new Date(later.getTime() + 24 * HOUR), deps: h.deps });
     expect(again.sent).toBe(0);
-    expect(h.sends.map((s) => s.idempotencyKey)).toEqual(["career-map-recovery/map-1/1", "career-map-recovery/map-1/2"]);
+    expect(h.sends.map((s) => s.idempotencyKey)).toEqual(["career-map-recovery/map-1/1"]);
   });
 
   test("exclusions: account holders, QA traffic, test addresses, starter sample text, opted out", async () => {

@@ -5,6 +5,7 @@
 My AI Skill Tutor (https://www.myaiskilltutor.com) helps working professionals move into AI-era jobs. The promise: your experience isn't obsolete, it's unmapped.
 
 - **Career map** (free, no account): paste or upload a résumé, or describe your last job, and get one new title from a fixed catalog, three alternates, 3-6 skill translations each backed by a verbatim quote from the input, the gaps to close, and a three-piece proof plan. Every map has a shareable page at `/map/{token}`. A map is a starting hypothesis, not a hiring prediction.
+- **Free practice** (`/practice`): check a fictional AI draft, revise and download without a login. Saving privately across devices needs a free account. The optional AI writing review is capped. Emailing the map is separate from the one opt-in practice reminder. The legacy second reminder is archived.
 - **Proof Studio** (paid): three public pieces that back up the new title: a **site** (`/u/{handle}`), a **voice model** tuned *in context* on the learner's own writing (voice profile + examples in context, not fine-tuned; visitors compare it with the untuned model), and a **build log** of short public posts.
 - **Remapped** (public): a library of career routes (old job -> new title), one new route each week.
 - The existing product keeps working: role-based weekly plan and modules, a 24/7 AI tutor, daily AI news filtered to the user's field, and the anonymous AI-readiness assessment.

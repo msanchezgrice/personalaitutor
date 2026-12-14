@@ -145,6 +145,7 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
     heading: "Free, no account",
     items: [
       { name: "Career Map", href: "/map", body: "4 job titles US employers post for your work, with the résumé lines behind each, dated posting counts and job searches." },
+      { name: "AI practice", href: "/practice", body: "check an AI draft against fictional work notes, fix it and keep a brief." },
       { name: "Job-title catalog", href: "/roles", body: "{families} job families with the titles they are posted under and about how many US postings used each in the last 30 days." },
       { name: "Careers after… pages", href: "/careers-after", body: "the posted jobs that list your old job (teacher, paralegal, cashier and more) as a background in our catalog." },
       {
@@ -201,6 +202,7 @@ export const LANDING_PRICING = {
       "Your best-fit job title as employers post it, and three alternates (4 matched roles total)",
       "Quoted lines from your résumé behind every role card, plus recent US posting counts and job searches for each title",
       "The gaps to close first and a plan for your public portfolio site",
+      "Three free practice tasks per work area and private saves with a free account",
       "A private link to your map you can keep, share, or delete any time",
     ],
     cta: "Get my free map",

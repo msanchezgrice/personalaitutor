@@ -67,14 +67,15 @@ export function tutorEmail(input: { category: string; title: string; preview: st
 
 export function buildWorkspaceWelcome(input: {name: string; dashboardUrl: string}) {
   const title = `Welcome, ${input.name.trim() || "there"}.`;
-  const message = "Your workspace is ready. Open your dashboard to choose a job goal and see where to start. Your work stays private until you choose to publish it.";
+  const practice = new URL("/practice?utm_source=email&utm_medium=lifecycle&utm_campaign=workspace_welcome",input.dashboardUrl).toString();
+  const message = "Your free workspace is ready. Check an AI draft against a short set of facts, fix the mistake and save a private brief. If you already saved one, choose your next task.";
   return {
     subject: `Welcome to ${EMAIL_BRAND}`,
     html: tutorEmail({
-      category: "Getting started", title, preview: "Choose a job goal and see your next step.",
-      contentHtml: emailParagraph(message) + emailButton("Open my dashboard", input.dashboardUrl),
+      category: "Getting started", title, preview: "Keep practicing with a 90-second task.",
+      contentHtml: emailParagraph(message) + emailButton("Open free practice", practice),
     }),
-    text: [title, message, `Open my dashboard: ${input.dashboardUrl}`].join("\n\n"),
+    text: [title, message, `Open free practice: ${practice}`].join("\n\n"),
   };
 }
 

@@ -81,6 +81,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
           <div className={styles.inputPanel}>
             <CareerMapInput from={from} startWithUpload={startWithUpload} lp={first(params.lp)} chip={first(params.chip)} placeholder={from === "lp" ? adLandingMapPlaceholder(getAdLandingById(first(params.lp))) : null} />
             <p className="rm-small" style={{ marginTop: 12 }} data-testid="career-map-privacy-link">
+              <a href="/practice" className={styles.privacyLink}>Try a free task without a résumé →</a><br />
               Learn how we handle your information in the{" "}
               <a href="/privacy#career-map" className={styles.privacyLink}>
                 Privacy Policy
@@ -113,7 +114,7 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
                 </span>
                 <span>
                   <span className={styles.stepTitle}>What to practice next</span>
-                  Choose a project to build a missing skill. Try a{" "}
+                  <a href="/practice">Try a free 90-second task</a> to check an AI draft. Explore a{" "}
                   <a href="/u/demo">sample project</a> or see a{" "}
                   <a href="/verify/demo-ai-workflow-ops">verified skill badge</a>.
                 </span>

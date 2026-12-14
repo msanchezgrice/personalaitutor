@@ -371,7 +371,7 @@ describe("career map email trigger", () => {
 
     const res = await postEmail(map.token, map.ownerKey, EMAIL);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, captured: true, emailed: false, mapPath: `/map/${map.token}`, intent: "trial" });
+    expect(await res.json()).toEqual({ ok: true, captured: true, mapId: expect.any(String), emailed: false, mapPath: `/map/${map.token}`, intent: "trial" });
     await runAfterQueue();
     expect(calls).toHaveLength(0);
     expect(await getContactEnrichmentByEmail(EMAIL)).toBeNull();

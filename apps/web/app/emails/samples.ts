@@ -47,9 +47,11 @@ export function studioMailPreviews() {
     })),
     sample("map", "Career Map", buildCareerMapEmail({map, mapUrl:baseUrl + "/map/example"}), true),
     sample("retry", "Map retry", buildMapRetryMessage(baseUrl + "/map")),
-    ...([1,2] as const).map(touch => sample("map-"+touch, "Map follow-up "+touch, buildCareerMapRecoveryEmail({
+    ...([1,2] as const).map(touch => sample("map-"+touch, touch===1?"Requested practice reminder":"Archived · former sales reminder", buildCareerMapRecoveryEmail({
       map, touch, baseUrl, mapToken:"example", unsubscribeUrl:unsubscribe,
     }))),
+    ...(["welcome","day_1_next_steps","day_2_follow_up"] as const).map((key,i)=>sample("free-"+key,["Free welcome","Free day one","Free day two"][i],
+      buildLifecycleEmail({...learner,key,moduleCta,freePracticeUrl:baseUrl+"/practice?task="+(i+1)}),true)),
     ...LIFECYCLE_EMAIL_KEYS.map((key, index) => sample("plan-"+key, ["Learning plan","Day one","Day two","Day three","First week"][index],
       buildLifecycleEmail({...learner, key, moduleCta}), true)),
     sample("weekly", "Weekly report", buildWeeklyReportEmail({

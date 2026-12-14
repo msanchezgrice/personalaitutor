@@ -1641,6 +1641,25 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
   const publicProfileUrl = profile.published ? `${baseUrl}/u/${profile.handle}` : undefined;
   const publicProfileTrackingUrl = publicProfileUrl ? trackedLink(publicProfileUrl, "public_profile") : undefined;
   const careerPathName = CAREER_PATHS.find((entry) => entry.id === profile.career_path_id)?.name ?? null;
+  // Preserve the existing schedule and eligibility. Avoid directing a free
+  // learner to a module that requires a subscription or an active pass.
+  let freePracticeUrl: string | undefined;
+  if (["welcome","day_1_next_steps","day_2_follow_up"].includes(nextKey)) {
+    const db=supabaseAdmin();
+    const [subscription,pass,work,map]=await Promise.all([
+      db.from("billing_subscriptions").select("status").eq("learner_profile_id",profile.id).in("status",["trialing","active"]).limit(1),
+      db.from("billing_passes").select("id").eq("learner_profile_id",profile.id).eq("status","active").gt("pass_expires_at",nowIso()).limit(1),
+      db.from("practice_work").select("role").eq("learner_profile_id",profile.id).order("updated_at",{ascending:false}).limit(1),
+      db.from("career_maps").select("primary_title_id").eq("learner_profile_id",profile.id).eq("status","completed").order("created_at",{ascending:false}).limit(1),
+    ]);
+    if(!subscription.data?.length && !pass.data?.length){
+      const role=work.data?.[0]?.role ?? map.data?.[0]?.primary_title_id;
+      const url=new URL("/practice",baseUrl);
+      if(role) url.searchParams.set("role",role);
+      if(nextKey!=="welcome") url.searchParams.set("task",nextKey==="day_1_next_steps"?"2":"3");
+      freePracticeUrl=trackedLink(url.toString(),"free_practice");
+    }
+  }
   const trackedModuleCta = {
     ...moduleCta,
     href: trackedLink(moduleCta.href, "module_cta"),
@@ -1663,6 +1682,7 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
     assessmentTrackingUrl: trackedLink(`${baseUrl}/assessment`, "assessment"),
     assessment,
     moduleCta: trackedModuleCta,
+    freePracticeUrl,
     project,
     socialDrafts,
     newsItems: trackedNewsItems,

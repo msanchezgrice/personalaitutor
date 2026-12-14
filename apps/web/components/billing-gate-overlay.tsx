@@ -251,6 +251,7 @@ export function BillingGateOverlay({
             {backLabel}
           </button>
         </div>
+        <p className="mt-4"><a className="underline" href="/practice" data-testid="billing-continue-free">Continue practicing for free →</a></p>
         <p data-billing-gate-footnote="1" className="mt-5 text-sm text-slate-300">
           {selectedPlan === "career_switch_90d"
             ? "$99 once for 90 days. No auto-renewal. Full refund on request within 7 days of purchase."

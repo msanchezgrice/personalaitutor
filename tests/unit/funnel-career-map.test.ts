@@ -155,9 +155,9 @@ describe("sign-up page: from=map", () => {
     expect(source).toContain("Your score is saved. Now raise it.");
     expect(source).toContain("AI-readiness score");
     expect(read("apps/web/app/assessment/report/[token]/page.tsx")).toContain("from=assessment");
-    // Everyone else sees the general panel with honest pass price line.
+    // Everyone else sees the general panel with a free entry point.
     expect(source).toContain("Keep your next step in sight.");
-    expect(source).toContain("Free Career Map · $99 for 90 days when you’re ready");
+    expect(source).toContain("Free Career Map and practice · No card");
   });
 });
 

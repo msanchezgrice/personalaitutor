@@ -31,7 +31,7 @@ describe("sign-up page copy (F3)", () => {
     expect(source).not.toContain("Create your account to see which AI roles fit");
     expect(source).toContain("free and needs no account");
     expect(source).toMatch(/save your map/i);
-    expect(source).toMatch(/paid tools/i);
+    expect(source).toMatch(/practice briefs privately/i);
     // The ?from=map panel is untouched.
     expect(source).toContain("<SignUpMapPanel />");
   });

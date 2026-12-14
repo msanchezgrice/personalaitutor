@@ -198,6 +198,7 @@ function render(blocks: Block[], unsubscribeUrl: string, title: string) {
  * person's own résumé; no implied career moves, no fixed role count, no urgency.
  */
 export function buildCareerMapRecoveryEmail(input: {
+  practiceRef?: string;
   touch: CareerMapRecoveryTouch;
   map: CareerMap;
   baseUrl: string;
@@ -221,25 +222,22 @@ export function buildCareerMapRecoveryEmail(input: {
   const offerCta = { kind: "cta" as const, label: "Start the 90-Day Career Switch ($99)", url: offerUrl };
 
   if (touch === 1) {
-    const countLine = primary?.count
-      ? `${primary.postedTitle}: ${primary.count.count.toLocaleString("en-US")} US postings, last 30 days, checked ${formatIsoDate(primary.count.checkedAt)}.`
-      : null;
+    const task = siteUrl(input.baseUrl,"/practice");
+    task.searchParams.set("role",primary?.familyId??map.primary.titleId);
+    task.searchParams.set("task","2");
+    if(input.practiceRef)task.searchParams.set("ref",input.practiceRef);
+    const taskUrl = withUtm(task,campaignKey,"task_2");
     const blocks: Block[] = [
-      { kind: "p", text: greeting },
-      {
-        kind: "p",
-        text: `Your Career Map from ${BRAND} is saved at its own link, so you can open it again any time. It holds ${mapContentsLine(alternateCount)}: job titles employers post, matched to your own résumé.`,
-      },
-      ...(primaryTitle
-        ? [{ kind: "p" as const, text: `Your strongest match: ${primaryTitle}${fitLabel ? ` (${fitLabel.toLowerCase()})` : ""}.` }]
-        : []),
-      ...(countLine ? [{ kind: "p" as const, text: countLine }] : []),
-      { kind: "cta", label: "Open your Career Map", url: mapUrl },
-      { kind: "p", text: `If you want help building toward ${primaryTitle ?? "one of those titles"}, that is the next step. ${offerLine}` },
-      offerCta,
-      { kind: "p", text: "A Career Map is a starting point, not a hiring prediction." },
+      {kind:"p",text:greeting},
+      {kind:"p",text:`Here’s the extra practice task you requested.${primaryTitle ? " Try it as a "+primaryTitle+"." : ""} Compare a short AI draft with the original notes. Which claim would you change before a colleague relies on it?`},
+      {kind:"cta",label:"Try the second task",url:taskUrl},
+      {kind:"p",text:"Start here even if you skipped the first one. It’s free and takes about 90 seconds. No account needed."},
+      {kind:"link",label:"Open your Career Map",url:mapUrl},
+      {kind:"p",text:`Your map has ${mapContentsLine(alternateCount)} drawn from job titles employers post.`},
+      ...(primary?.count?[{kind:"p" as const,text:`${primary.postedTitle}: ${primary.count.count.toLocaleString("en-US")} US postings, last 30 days, checked ${formatIsoDate(primary.count.checkedAt)}.`}]:[]),
+      {kind:"p",text:"This is your only practice reminder for this map."}
     ];
-    const subject = primaryTitle ? `Your Career Map is saved: ${primaryTitle}` : "Your Career Map is saved";
+    const subject = primaryTitle ? `Another 90-second task for ${primaryTitle}` : "Try a second 90-second task";
     return { touch, campaignKey, subject, primaryTitle, ...render(blocks, input.unsubscribeUrl, subject) };
   }
 

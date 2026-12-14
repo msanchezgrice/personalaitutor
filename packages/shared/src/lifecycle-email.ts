@@ -73,6 +73,7 @@ export type LifecycleEmailContext = {
   publicProfileTrackingUrl?: string;
   assessment?: LifecycleEmailAssessment | null;
   moduleCta: LifecycleEmailModuleCta;
+  freePracticeUrl?: string;
   project?: LifecycleEmailProject | null;
   newsItems?: LifecycleEmailNewsItem[];
   socialDrafts?: LifecycleEmailSocialDraft[];
@@ -367,10 +368,18 @@ export function resolveLifecycleEmailKey(input: {
 
 export function buildLifecycleEmail(input: LifecycleEmailContext): LifecycleEmailTemplate {
   const state = assessmentState(input.assessment);
-  const subject = stageSubject(input, state);
-  const intro = composeIntro(input, state);
+  const starter = input.freePracticeUrl && (
+    input.key === "welcome" ? {title:"Try a 90-second task", text:"Compare a fictional AI draft with the original notes. Pick the correction you can prove and keep a private brief."} :
+    input.key === "day_1_next_steps" ? {title:"Can you catch the second mistake?",text:"Try the second case. Look for a promise or conclusion the notes don’t support. You can jump straight in."} :
+    input.key === "day_2_follow_up" ? {title:"Write a handoff someone can use",text:"In the third case, correct the draft and add a next step. Who should do what, and what should they check?"} : null
+  );
+  const subject = starter ? starter.title : stageSubject(input, state);
+  const intro = starter ? starter.text : composeIntro(input, state);
   const previewText = intro;
-  const cards = buildCards(input, state);
+  const cards = starter && input.freePracticeUrl ? [{
+    title:"Your practice workspace",paragraphs:["These cases are free. Your saved work is private. No card needed."],
+    cta:{label:"Open free practice",url:input.freePracticeUrl},
+  }] : buildCards(input, state);
   const dashboardUrl = input.dashboardUrl ?? `${normalizeBaseUrl(input.baseUrl)}/dashboard/`;
   const dashboardTrackingUrl = input.dashboardTrackingUrl ?? dashboardUrl;
   const publicProfileUrl = input.publicProfileUrl;

@@ -27,6 +27,7 @@ import {
 } from "@/lib/career-map/constants";
 import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import {
+  PracticeLaunch,
   CareerMapAutoRefresh,
   CareerMapCtaLink,
   CareerMapEmailForm,
@@ -255,6 +256,10 @@ export function CareerMapResult({
   const evidenceLabel = careerMapEvidenceLabel(primaryWhatCounted, words.noun);
   const firstGap = map.gaps[0] ?? null;
   const totalRolesCount = 1 + alternates.length;
+  const choices = [primary, ...alternates.map(a=>a.role)].map(r=>({ id:r.familyId, title:r.postedTitle }));
+  const practiceLink = (location:"header"|"mobile_bar") => (
+    <a href="#practice" className="rm-btn rm-btn--primary rm-btn--sm" data-testid={location==="header"?"career-map-cta-header":"career-map-mobile-pass"}>Try a free task</a>
+  );
 
   return (
     <div className={`rm ${styles.pageRoot} ${styles.resultPageRoot} ${styles.narrowFooter}`} data-testid="career-map-result">
@@ -262,17 +267,7 @@ export function CareerMapResult({
       <MapHeader
         shareUrl={shareUrl}
         showSave={showEmailForm}
-        cta={
-          <CareerMapCtaLink
-            href={ctaHref}
-            label={signedIn ? signedInCtaLabel : CAREER_MAP_OFFER_NAME}
-            mapId={mapId}
-            titleId={primary.titleId}
-            placement="header"
-            className="rm-btn rm-btn--primary rm-btn--sm"
-            testId="career-map-cta-header"
-          />
-        }
+        cta={practiceLink("header")}
       />
 
       <main>
@@ -292,6 +287,7 @@ export function CareerMapResult({
             </span>
             {evidenceLabel ? <span className={`rm-chip ${styles.chipQuiet}`}>{evidenceLabel}</span> : null}
           </div>
+          <PracticeLaunch roles={choices} mapId={mapId} viewer={viewer} />
           <nav className={styles.mapLinks} aria-label="Explore your map">
             <a href="#career-map-roles">Job matches →</a>
             {showTranslations && <a href="#career-map-translations">Experience →</a>}
@@ -317,32 +313,6 @@ export function CareerMapResult({
             />
           </section>
         ) : null}
-
-        <section className={`rm-container ${styles.wrap} ${styles.verdictPassSection}`} aria-label="Next step: build live proof">
-          <div className={styles.verdictPassCard} data-testid="career-map-verdict-pass-cta">
-            <div className={styles.verdictPassCopy}>
-              <p className={styles.verdictPassTitle}>
-                {signedIn
-                  ? `Ready to build proof for ${primary.postedTitle}?`
-                  : `Build live proof for ${primary.postedTitle} in 90 days`}
-              </p>
-              <p className="rm-small">
-                {signedIn
-                  ? "Build your portfolio site, live proof tool and verified LinkedIn badges, with an AI coach that knows your map."
-                  : `Portfolio site, live proof tool and verified LinkedIn badges. ${CAREER_MAP_OFFER_PRICE_SENTENCE}`}
-              </p>
-            </div>
-            <CareerMapCtaLink
-              href={ctaHref}
-              label={signedIn ? signedInCtaLabel : OFFER_CTA}
-              mapId={mapId}
-              titleId={primary.titleId}
-              placement="verdict"
-              className="rm-btn rm-btn--primary rm-btn--sm"
-              testId="career-map-cta-verdict"
-            />
-          </div>
-        </section>
 
         <section className={`rm-container ${styles.wrap} ${styles.routeSection}`} aria-label="Your route">
           <div className={styles.routeCard}>
@@ -559,18 +529,19 @@ export function CareerMapResult({
           </ol>
 
           <div className={styles.ctaRow}>
+            <a href="#practice" className="rm-btn rm-btn--primary">Try a free task</a>
             <CareerMapCtaLink
               href={ctaHref}
               label={signedIn ? signedInCtaLabel : OFFER_CTA}
               mapId={mapId}
               titleId={primary.titleId}
               placement="proof_plan"
-              className="rm-btn rm-btn--primary rm-btn--lg"
+              className="rm-btn rm-btn--secondary rm-btn--sm"
               testId="career-map-cta-proof"
             />
             <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
               {signedIn
-                ? "Your public portfolio site, live proof tools, verified skill badges, guided skill modules, and build logs are ready in your dashboard."
+                ? "Publishing, verified badges and the full course require a paid plan. Your practice briefs stay private."
                 : CAREER_MAP_OFFER_PRICE_SENTENCE}
             </span>
           </div>
@@ -609,15 +580,7 @@ export function CareerMapResult({
             Save my map
           </a>
         ) : null}
-        <CareerMapCtaLink
-          href={ctaHref}
-          label={signedIn ? signedInCtaLabel : CAREER_MAP_OFFER_NAME}
-          mapId={mapId}
-          titleId={primary.titleId}
-          placement="mobile_bar"
-          className="rm-btn rm-btn--primary rm-btn--sm"
-          testId="career-map-mobile-pass"
-        />
+        {practiceLink("mobile_bar")}
       </CareerMapMobileBar>
       <RemapSiteFooter />
     </div>

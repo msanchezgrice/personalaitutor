@@ -421,7 +421,7 @@ export const CAREER_MAP_EMAIL_LOCKED = "CAREER_MAP_EMAIL_LOCKED";
  * The write is conditional in the database, so two concurrent requests cannot
  * both set an address.
  */
-export async function captureCareerMapEmail(input: { token: string; email: string }): Promise<CareerMapRecord | null> {
+export async function captureCareerMapEmail(input: { token: string; email: string; reminder?:boolean }): Promise<CareerMapRecord | null> {
   const email = normalizeCareerMapEmail(input.email);
   if (!email) return null;
   const existing = await findCareerMapByToken(input.token);
@@ -448,7 +448,7 @@ export async function captureCareerMapEmail(input: { token: string; email: strin
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase
     .from(TABLE)
-    .update({ email, email_captured_at: existing.emailCapturedAt ?? now, updated_at: now })
+    .update({ email, practice_reminder: input.reminder===true, email_captured_at: existing.emailCapturedAt ?? now, updated_at: now })
     .eq("id", existing.id)
     .is("email", null)
     .is("learner_profile_id", null)

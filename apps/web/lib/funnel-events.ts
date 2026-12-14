@@ -42,7 +42,33 @@ export type ModelLabFunnelEventKey = (typeof MODEL_LAB_FUNNEL_EVENTS)[number];
 
 export type CareerMapFunnelEventKey = (typeof CAREER_MAP_FUNNEL_EVENTS)[number];
 
+export const PRACTICE_EVENTS = [
+  "practice_offered",
+  "practice_role_changed",
+  "practice_launched",
+  "practice_viewed",
+  "practice_started",
+  "practice_answered",
+  "practice_feedback",
+  "practice_revised",
+  "practice_completed",
+  "practice_downloaded",
+  "practice_copied",
+  "practice_save_clicked",
+  "practice_saved",
+  "practice_returned",
+  "practice_upgrade_clicked",
+  "practice_email_landed",
+  "practice_email_engaged",
+  "practice_deleted",
+  "practice_error",
+  "practice_account_return",
+  "practice_tutor",
+  "practice_next",
+] as const;
+
 export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
+  ...PRACTICE_EVENTS,
   "landing_page_viewed",
   "landing_cta_clicked",
   "learn_page_viewed",
@@ -119,6 +145,7 @@ export type PersistedFunnelEventKey =
   | "voice_model_public_run"
   | "build_log_published"
   | "remapped_route_viewed"
+  | (typeof PRACTICE_EVENTS)[number]
   | ModelLabFunnelEventKey;
 
 export type PersistedFunnelEventRecord = {

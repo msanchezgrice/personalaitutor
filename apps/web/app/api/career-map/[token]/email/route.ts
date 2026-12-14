@@ -19,6 +19,7 @@ const RESEND_WINDOW_MS = 10 * 60 * 1000;
 
 const schema = z.object({
   email: z.string().trim().email().max(320),
+  reminder: z.boolean().optional(),
   intent: z.enum(["trial", "map_only"]).optional(),
 });
 
@@ -64,7 +65,7 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
 
     let captured;
     try {
-      captured = await captureCareerMapEmail({ token: existing.token, email: parsed.data.email });
+      captured = await captureCareerMapEmail({ token: existing.token, email: parsed.data.email, reminder:parsed.data.reminder });
     } catch (error) {
       if (error instanceof Error && error.message === CAREER_MAP_EMAIL_LOCKED) {
         return jsonError("CAREER_MAP_EMAIL_LOCKED", "This map is already saved", 409, {
@@ -132,7 +133,7 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
       },
     });
 
-    return jsonOk({ captured: true, emailed, mapPath, intent });
+    return jsonOk({ captured: true, mapId:captured.id, emailed, mapPath, intent });
   } catch (error) {
     return jsonError("CAREER_MAP_EMAIL_FAILED", "We could not save your email right now", 500, {
       reason: error instanceof Error ? error.message.slice(0, 300) : "UNKNOWN",

@@ -170,11 +170,11 @@ export default async function AssessmentReportPage({ params }: { params: Promise
           <section className={styles.center} style={{ paddingBlock: 16 }}>
             <h2 className="rm-h3">This score can move.</h2>
             <p className="rm-p" style={{ maxWidth: "32em" }}>
-              Create a free account to save your score, track it over time, and get a tutor that closes one gap per
-              week — with proof you can show.
+              Check a short AI draft against the facts. Fix the mistake and keep a brief in about 90 seconds.
             </p>
-            <a href="/sign-up?redirect_url=/dashboard/&from=assessment" className="rm-btn rm-btn--primary rm-btn--lg">
-              Start raising your score
+            <a href="/practice?from=assessment" className="rm-btn rm-btn--primary rm-btn--lg">Try a free task →</a>
+            <a href="/sign-up?redirect_url=/dashboard/&from=assessment" className="rm-btn rm-btn--secondary rm-btn--lg">
+              Save my score with a free account
             </a>
             <p className="rm-small">
               Report generated {new Date(latest.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })} · {BRAND_NAME}

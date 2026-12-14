@@ -9,7 +9,6 @@ import {
   trackAdPrivatePageView,
 } from "@/lib/ad-conversions";
 import { captureAnalyticsEvent } from "@/lib/analytics";
-import { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE, careerMapSignupHref } from "@/lib/career-map/constants";
 import { suppressPixelAutoPageViews, takeDeferredPixelPageView } from "@/lib/fb-pixel";
 import {
   careerMapProgressMessage,
@@ -76,7 +75,7 @@ export function CareerMapCtaLink({
       data-testid={testId}
       data-agent-action="start-proof-studio"
       onClick={() => {
-        captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, title_id: titleId, placement, href });
+        captureAnalyticsEvent("career_map_signup_clicked", { career_map_id: mapId, title_id: titleId, placement });
         trackAdCareerMapSignupClicked({ placement });
       }}
     >
@@ -86,7 +85,7 @@ export function CareerMapCtaLink({
 }
 
 /**
- * The fixed purchase bar on phones. It stays hidden (data-visible="false",
+ * The fixed practice bar on phones. It stays hidden (data-visible="false",
  * CSS slides it off-screen) until the element `revealAfterId` has scrolled
  * fully above the viewport, so the first screens show evidence, not a price.
  * Fixed position, so showing it never shifts the layout.
@@ -203,19 +202,12 @@ export type CareerMapEmailFormProps = {
   buttonVariant?: "primary" | "ink";
 };
 
-/**
- * Strict two-step save block:
- *  Step 1: Email alone first ("Send my Career Map" — zero card, zero contact lookups).
- *  Step 2: After email is saved, show confirmation plus a separate, transparent
- *          7-day trial offer ("Free for 7 days, then $49.99/mo (card required, cancel anytime)").
- */
+/** Map delivery and a separate, optional practice reminder. */
 export function CareerMapEmailForm({
   token,
   mapId,
-  topRoleId = "",
   topRoleTitle = "your target role",
   totalRolesCount = 4,
-  signupHref = careerMapSignupHref(),
   placement = "top",
   inputId = "save-email",
   testId = "career-map-email-form",
@@ -223,6 +215,7 @@ export function CareerMapEmailForm({
   description,
   buttonVariant = "primary",
 }: CareerMapEmailFormProps) {
+  const [reminder,setReminder]=useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -262,7 +255,7 @@ export function CareerMapEmailForm({
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email: trimmed, intent: "map_only" }),
+        body: JSON.stringify({ email: trimmed, reminder, intent: "map_only" }),
       });
       const data = (await res.json().catch(() => ({}))) as EmailResponse;
       if (!res.ok || !data.ok) {
@@ -274,7 +267,7 @@ export function CareerMapEmailForm({
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent(syncEventName, { detail: { emailed, savedEmail: trimmed } }));
       }
-      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement, intent: "map_only" });
+      captureAnalyticsEvent("career_map_email_captured", { career_map_id: mapId, emailed, placement, reminder, intent: "map_only" });
       trackAdCareerMapEmailSaved({ emailed });
     } catch {
       setError(describeCareerMapEmailError({ code: "NETWORK_ERROR" }));
@@ -310,32 +303,7 @@ export function CareerMapEmailForm({
               : "We saved your email with this map, though the email could not go out just now. Bookmark this page so you keep the link."}
           </p>
         </div>
-        {placement === "top" ? (
-          <div className={styles.trialStep2Box} data-testid="career-map-trial-offer">
-            <div className={styles.trialStep2Copy}>
-              <h3 className={styles.trialStep2Heading}>
-                Optional next step: build live proof for {topRoleTitle}
-              </h3>
-              <p className="rm-small">
-                Start your {CAREER_MAP_OFFER_NAME} to launch your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool, verified skill badges anyone can check, and guided skill modules with an AI coach.
-              </p>
-            </div>
-            <div className={styles.trialStep2Actions}>
-              <CareerMapCtaLink
-                href={signupHref}
-                label={`Get the ${CAREER_MAP_OFFER_NAME} — $99 →`}
-                mapId={mapId}
-                titleId={topRoleId}
-                placement="save_card_step2"
-                className="rm-btn rm-btn--primary"
-                testId="career-map-trial-step2-cta"
-              />
-              <p className="rm-small" data-testid="career-map-save-trial-terms">
-                {CAREER_MAP_OFFER_PRICE_SENTENCE}
-              </p>
-            </div>
-          </div>
-        ) : null}
+        {placement === "top" && <a href="#practice" className="rm-btn rm-btn--primary">Try a free task</a>}
       </div>
     );
   }
@@ -345,8 +313,9 @@ export function CareerMapEmailForm({
       <div className={styles.saveCopy}>
         <h2 className={styles.h3}>{resolvedHeading}</h2>
         <p className="rm-p">{resolvedDescription}</p>
+        <label className="rm-small" style={{display:"block",marginBlock:10}}><input type="checkbox" checked={reminder} onChange={e=>setReminder(e.target.checked)} /> Email me one more free task in a day or two.</label>
         <p className="rm-small" data-testid={placement === "top" ? "career-map-email-note" : "career-map-email-note-proof"}>
-          We use your email only to send your Career Map link. No card required, no outside contact lookups run, and we don&apos;t sell or share your email.{" "}
+          We send your map and any reminder you request. No card required, no outside contact lookups run, and we don&apos;t sell or share your email.{" "}
           <a href="/privacy#career-map" className={styles.privacyLink}>
             Privacy Policy
           </a>
@@ -492,4 +461,28 @@ export function CareerMapAutoRefresh({ intervalMs = 4000, maxMs = 150000 }: { in
       </p>
     </div>
   );
+}
+
+export function PracticeLaunch({roles,mapId,viewer}:{roles:{id:string;title:string}[];mapId:string;viewer:CareerMapViewer}) {
+  const [role,setRole]=useState(roles[0].id);
+  const offered=useRef(false);
+  useEffect(()=>{
+    if(offered.current)return;
+    offered.current=true;
+    captureAnalyticsEvent("practice_offered",{career_map_id:mapId,viewer,title_id:roles[0].id});
+  },[mapId,viewer,roles]);
+  return <div className={styles.practice} id="practice">
+    <div>
+      <strong>Can you spot the mistake in an AI draft?</strong>
+      <p className="rm-small">Try a sample from work. Free, no signup or card.</p>
+      <label>Practice as{" "}
+        <select value={role} onChange={e=>{
+          setRole(e.target.value);
+          captureAnalyticsEvent("practice_role_changed",{career_map_id:mapId,title_id:e.target.value,suggested:roles[0].id,viewer});
+        }}>{roles.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select>
+      </label>
+    </div>
+    <a href={"/practice?role="+encodeURIComponent(role)+"&task=1&from=map"} className="rm-btn rm-btn--primary" data-testid="career-map-cta-verdict" data-agent-action="practice"
+      onClick={()=>captureAnalyticsEvent("practice_launched",{career_map_id:mapId,viewer,title_id:role,changed:role!==roles[0].id})}>Try a 90-second task →</a>
+  </div>;
 }

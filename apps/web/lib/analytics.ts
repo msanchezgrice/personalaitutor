@@ -206,8 +206,7 @@ function relayPersistedFunnelEvent(event: string, properties: PosthogCaptureProp
   try {
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
       const blob = new Blob([body], { type: "application/json" });
-      navigator.sendBeacon("/api/analytics/funnel", blob);
-      return;
+      if (navigator.sendBeacon("/api/analytics/funnel", blob)) return;
     }
   } catch {
     // Fallback to fetch below.

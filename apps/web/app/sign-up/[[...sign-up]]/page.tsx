@@ -51,7 +51,15 @@ export default async function SignUpPage({
   const fromValue = signUpFromValue(params?.from);
   const planValue = signUpFromValue(params?.plan);
   const offerPanel =
-    fromValue === "model_lab" ? (
+    fromValue === "practice" ? (
+      <section data-testid="practice-signup">
+        <span className={styles.eyebrow}>Free workspace · No card</span>
+        <h1>Keep your brief private.</h1>
+        <p>Sign up to save your work across devices. You can keep practicing for free without an account.</p>
+        <p><a href="/practice">Back to free practice</a></p>
+        <div className={styles.art}><StudioPrint kind="course" /></div>
+      </section>
+    ) : fromValue === "model_lab" ? (
       <SignUpModelLabPanel />
     ) : fromValue === "pricing" ? (
       <SignUpPricingPanel plan={planValue} />
@@ -75,9 +83,9 @@ export default async function SignUpPage({
               </section>
             ) : (
               <section>
-                <span className={styles.eyebrow} data-testid="sign-up-price-line">Free Career Map · $99 for 90 days when you’re ready</span>
+                <span className={styles.eyebrow} data-testid="sign-up-price-line">Free Career Map and practice · No card</span>
                 <h1>Keep your next step in sight.</h1>
-                <p>Your <a href="/map" className="underline">Career Map</a> is free and needs no account. Create one to save your map. The paid tools help you practice with a tutor and build a portfolio.</p>
+                <p>Your <a href="/map" className="underline">Career Map</a> is free and needs no account. Create one to save your map. Save your practice briefs privately and pick up where you left off.</p>
                 <div className={styles.art}><StudioPrint kind="route" /></div>
               </section>
             )}

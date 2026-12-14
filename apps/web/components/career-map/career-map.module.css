@@ -1391,3 +1391,15 @@
   .mapLinks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   .mapLinks a { font-size: .875rem; }
 }
+
+.practice {
+  margin: 20px 0 12px; display:flex; align-items:center; justify-content:space-between;
+  gap:16px; flex-wrap:wrap; padding:clamp(16px,3vw,26px); text-align:left;
+  border:1px solid var(--rm-border); background:var(--rm-green-wash); border-radius:16px; scroll-margin-top:96px;
+}
+.practice > div {min-width:0; flex:1 1 290px}
+.practice strong {font-size:clamp(18px,2.2vw,23px); line-height:1.18; letter-spacing:-.035em}
+.practice p {margin:6px 0 12px}
+.practice label {display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--rm-muted)}
+.practice select {max-width:100%;min-width:0;font:inherit;font-size:16px;padding:8px;background:white;border:1px solid var(--rm-border);border-radius:8px;color:var(--rm-ink)}
+@media(max-width:620px){.practice > a,.practice select {width:100%}}

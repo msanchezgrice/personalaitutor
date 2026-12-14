@@ -188,7 +188,7 @@ describe("career map result view", () => {
     expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
     expect(html).not.toContain(escapeHref(CAREER_MAP_SIGNUP_HREF));
     expect(html).toContain("Open Proof Studio");
-    expect(html).toContain("ready in your dashboard");
+    expect(html).toContain("require a paid plan");
     expect(html).not.toContain("Career Builder");
   });
 
@@ -285,14 +285,15 @@ describe("career map result view", () => {
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$99/);
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$49\.99/);
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\.$/);
-    // Every paid CTA on the page uses the same name.
+    // Only the optional proof plan is paid.
     for (const testId of ["career-map-cta-header", "career-map-cta-verdict", "career-map-cta-proof", "career-map-mobile-pass"]) {
       const at = html.indexOf(`data-testid="${testId}"`);
       expect(at).toBeGreaterThan(-1);
       const tagStart = html.lastIndexOf("<a", at);
       const label = html.slice(html.indexOf(">", at) + 1, html.indexOf("</a>", at));
       expect(tagStart).toBeGreaterThan(-1);
-      expect(label).toContain(CAREER_MAP_OFFER_NAME);
+      if(testId==="career-map-cta-proof") expect(label).toContain(CAREER_MAP_OFFER_NAME);
+      else expect(label).toMatch(/Try a (free|90-second) task/);
     }
   });
 

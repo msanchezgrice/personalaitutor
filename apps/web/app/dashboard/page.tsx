@@ -133,6 +133,9 @@ export default async function DashboardPage({
   // this does not add a round trip. It includes the career map link, so the
   // route card below always reads a linked map.
   const billingGate = await getDashboardBillingGateState(stateOptions);
+  // Opening the workspace is free. Preserve explicit premium destinations and Stripe returns.
+  if (!billingGate.accessAllowed && !billingIntent && !readQueryParam(params.plan) &&
+      !autoStartBillingCheckout && returnTo === "/dashboard") redirect("/practice");
   const cardsProfile = billingGate.accessAllowed ? billingGate.profile : null;
   // Started before the summary is awaited, so the cards load alongside it.
   const homeCards = cardsProfile?.id ? loadHomeCards(cardsProfile.id, Boolean(cardsProfile.published)) : null;

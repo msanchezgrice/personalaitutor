@@ -43,7 +43,7 @@ export const CONTACT_ENRICHMENT_SECTION: LegalSection = {
     },
     {
       kind: "p",
-      text: "When you save a career map without an account, we use your email to send your map link. If you create an account, we also use your email to sign you in and to send the product emails described in the Emails we send section below (such as weekly progress emails, trial reminders, and checkout reminders). We do not sell your email or résumé text.",
+      text: "When you save a career map without an account, we use your email to send your map link and, only if you request it, one extra practice task. If you create an account, we also use your email to sign you in and to send the product emails described in the Emails we send section below (such as weekly progress emails, trial reminders, and checkout reminders). We do not sell your email or résumé text.",
     },
     {
       kind: "p",
@@ -88,12 +88,13 @@ const sections: LegalSection[] = [
           "Cookies named mast_cm and mast_cm_owner remember your latest career map and ownership key for 30 days so only the browser that created it can save an email or delete the map.",
           "You can delete your career map and stored résumé text at any time from your map page.",
           "To stop abuse, we limit how many maps can be drawn from one network address. We do not store your IP address for this. We store a salted hash of it (a scrambled value that cannot easily be turned back into the address). File uploads are limited the same way, in memory only.",
+          "Free practice remembers your next exercise in this browser. When you choose to save, we may hold your brief in this tab while you sign in and store it privately in your account. You can delete saved briefs in practice. If you ask for an AI suggestion, we send that draft to OpenAI. Use fictional details only.",
           "We also store a random visitor id from your browser with the map, so we can count how people move through the site.",
         ],
       },
       {
         kind: "p",
-        text: 'If you ask us to email your map, we store your email address with the map and send it through our email provider Resend, without looking up third-party contact details. If you start a trial in the same browser, the map is attached to your account.',
+        text: 'If you ask us to email your map, we store your email address with the map and send it through our email provider Resend, without looking up third-party contact details. You can ask for one extra task by email and unsubscribe from the link in the message. If you sign in using the same browser, your map can be attached to your account.',
       },
       {
         kind: "p",
@@ -198,7 +199,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We send email through Resend. Besides the emails you ask for (a map link, an assessment report), account holders get product emails: for example a welcome email, weekly progress emails, reminders to finish starting a trial, and emails if you stop using the product. Resend tells us whether each email was delivered, opened or clicked.",
+        text: "We send email through Resend. Besides the emails you ask for (a map link, an assessment report), account holders get product emails: for example a welcome email, weekly progress emails, reminders to finish starting a trial, and emails if you stop using the product. Resend reports delivery status. We use tagged links to measure visits and activity after you follow a link.",
       },
       {
         kind: "p",

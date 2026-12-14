@@ -1,4 +1,5 @@
 import "server-only";
+import {createHash} from "node:crypto";
 
 import {
   CAREER_MAP_RECOVERY_CAMPAIGN_KEYS,
@@ -23,7 +24,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 /**
  * Career Map follow-up sweep (cron GET /api/scheduler/career-map-recovery,
- * once a day). Schedule and copy: packages/shared/src/career-map-recovery.ts.
+ * once a day). Only explicitly opted-in maps, one reminder at most. Schedule and copy: packages/shared/src/career-map-recovery.ts.
  *
  * Who: a completed map with a captured address, not linked to an account,
  * whose address belongs to no learner profile (so nobody who signed up or
@@ -134,6 +135,7 @@ async function listCandidatesDb(sinceIso: string): Promise<CareerMapRecoveryCand
     .from("career_maps")
     .select("id,token,email,email_captured_at,input_text")
     .eq("status", "completed")
+    .eq("practice_reminder", true)
     .not("email", "is", null)
     .is("learner_profile_id", null)
     .gte("email_captured_at", sinceIso)
@@ -346,7 +348,9 @@ export async function runCareerMapRecoverySweep(
       skip(candidate.id, decision.reason);
       continue;
     }
-    const touch = decision.touch;
+    // One opt-in permits one reminder. Never enqueue the legacy sales follow-up.
+    if (decision.touch === 2) { skip(candidate.id, "one_reminder_only"); continue; }
+    const touch: CareerMapRecoveryTouch = decision.touch;
 
     if (addressesThisRun.has(candidate.email)) {
       skip(candidate.id, "address_cap");
@@ -383,6 +387,7 @@ export async function runCareerMapRecoverySweep(
         map,
         baseUrl: deps.baseUrl,
         mapToken: candidate.token,
+        practiceRef:createHash("sha256").update(candidate.token).digest("hex").slice(0,24),
         unsubscribeUrl: prepared.unsubscribeUrl,
       });
       addressesThisRun.add(candidate.email);
