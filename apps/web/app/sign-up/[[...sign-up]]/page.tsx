@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 // New accounts with nowhere else to go start with the career map, the same first step the homepage offers.
-const fallbackRedirect = "/map";
+const fallbackRedirect = "/workspace";
 
 function safeRedirect(input?: string) {
   if (!input || typeof input !== "string") return fallbackRedirect;
@@ -59,8 +59,13 @@ export default async function SignUpPage({
         <p><a href="/practice">Back to free practice</a></p>
         <div className={styles.art}><StudioPrint kind="course" /></div>
       </section>
-    ) : fromValue === "model_lab" ? (
-      <SignUpModelLabPanel />
+    ) : fromValue === "model_lab" || fromValue === "workspace" ? (
+      <section>
+        <span className={styles.eyebrow}>Your free workspace</span>
+        <h1>Pick up where you left off.</h1>
+        <p>Save your projects across devices. Your drafts and samples stay private. You choose what goes on your portfolio.</p>
+        <div className={styles.art}><StudioPrint kind="course" /></div>
+      </section>
     ) : fromValue === "pricing" ? (
       <SignUpPricingPanel plan={planValue} />
     ) : null;

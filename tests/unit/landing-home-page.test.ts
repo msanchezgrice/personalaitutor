@@ -80,7 +80,7 @@ describe("home page", () => {
     mockListRemappedRoutes.mockReturnValue([]);
     const html = renderToStaticMarkup(await HomePage());
     expect(html).toContain('href="/dashboard/?welcome=1"');
-    expect(html).toContain('href="/dashboard/proof" class="rm-btn rm-btn--primary');
+    expect(html).toContain('href="/workspace?step=new"');
   });
 
   test("Remapped routes show posted titles, skip unknown and retired ids and stop at five", () => {

@@ -6,7 +6,6 @@ import { ExamplePortrait } from "@/components/proof/example-portrait";
 import { HeroForm } from "./hero-form";
 import { landingCatalogFacts, landingCatalogStat } from "./landing-catalog-stat";
 import { HeroNetworkMap } from "./hero-network-map";
-import { PricingPlans } from "./pricing-plans";
 import {
   LANDING_EXAMPLE,
   LANDING_FAQ_HEADING,
@@ -116,7 +115,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
                 <span className={styles.exampleNewTitleLabel}>{LANDING_EXAMPLE.newTitleLabel}</span>
                 <span className={styles.exampleNewTitleValue}>{LANDING_EXAMPLE.newTitle}</span>
               </div>
-              <a href="/map" className="rm-btn rm-btn--primary" data-testid="cta-map-career-example" data-agent-action="start-career-map" data-cta-location="example">
+              <a href="/workspace?step=new" className="rm-btn rm-btn--primary" data-testid="cta-map-career-example" data-agent-action="start-career-map" data-cta-location="example">
                 {LANDING_EXAMPLE.cta}
               </a>
             </div>
@@ -265,14 +264,6 @@ export function LandingPage({ signedIn }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Pricing */}
-        <section id="pricing" className={`rm-container ${styles.section} ${styles.pricing}`} aria-labelledby="pricing-heading" data-testid="landing-pricing">
-          <h2 id="pricing-heading" className="rm-h2">
-            {LANDING_PRICING.heading}
-          </h2>
-          <PricingPlans signedIn={signedIn} />
-        </section>
-
         {/* FAQ */}
         <section className="rm-band" aria-labelledby="faq-heading" data-testid="landing-faq">
           <div className={`rm-container ${styles.section} ${styles.faq}`}>
@@ -298,7 +289,7 @@ export function LandingPage({ signedIn }: LandingPageProps) {
             {LANDING_FINAL.heading}
           </h2>
           <p className="rm-lede">{LANDING_FINAL.body}</p>
-          <a href="/map" className={`rm-btn rm-btn--primary rm-btn--lg ${styles.finalCta}`} data-testid="cta-map-career-bottom" data-agent-action="start-career-map" data-cta-location="bottom">
+          <a href="/workspace?step=new" className={`rm-btn rm-btn--primary rm-btn--lg ${styles.finalCta}`} data-testid="cta-map-career-bottom" data-agent-action="start-career-map" data-cta-location="bottom">
             {LANDING_FINAL.cta}
           </a>
           </div>

@@ -67,15 +67,15 @@ export function tutorEmail(input: { category: string; title: string; preview: st
 
 export function buildWorkspaceWelcome(input: {name: string; dashboardUrl: string}) {
   const title = `Welcome, ${input.name.trim() || "there"}.`;
-  const practice = new URL("/practice?utm_source=email&utm_medium=lifecycle&utm_campaign=workspace_welcome",input.dashboardUrl).toString();
-  const message = "Your free workspace is ready. Check an AI draft against a short set of facts, fix the mistake and save a private brief. If you already saved one, choose your next task.";
+  const practice = new URL("/workspace?utm_source=email&utm_medium=lifecycle&utm_campaign=workspace_welcome",input.dashboardUrl).toString();
+  const message = "Your free workspace is ready. Start with a task you know. Course teaches you a skill, Projects holds your drafts and Chat tutor gives feedback. Your work stays private until you choose to publish.";
   return {
     subject: `Welcome to ${EMAIL_BRAND}`,
     html: tutorEmail({
-      category: "Getting started", title, preview: "Keep practicing with a 90-second task.",
-      contentHtml: emailParagraph(message) + emailButton("Open free practice", practice),
+      category: "Getting started", title, preview: "Start a project or continue a saved draft.",
+      contentHtml: emailParagraph(message) + emailButton("Open my workspace", practice),
     }),
-    text: [title, message, `Open free practice: ${practice}`].join("\n\n"),
+    text: [title, message, `Open my workspace: ${practice}`].join("\n\n"),
   };
 }
 

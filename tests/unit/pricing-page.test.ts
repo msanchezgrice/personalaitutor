@@ -52,7 +52,7 @@ describe("/pricing page", () => {
     expect(html).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
     expect(html).toContain(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
     expect(html).toContain(PRICING_MONTHLY_SIGNUP_HREF.replace(/&/g, "&amp;"));
-    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('href="/workspace"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain('"@type":"FAQPage"');
     expect(html).not.toMatch(/Miguel\s+Sanchez/i);
@@ -79,8 +79,8 @@ describe("/pricing page", () => {
     expect(proxy).toContain('"/pricing"');
 
     const chrome = readFileSync(path.resolve(process.cwd(), "apps/web/components/remap/site-chrome.tsx"), "utf8");
-    expect(chrome).toContain('href: "/pricing"');
-    expect(chrome).toContain('{ href: "/pricing", label:'); // footer group link
+    expect(chrome).not.toContain('href: "/pricing"');
+    expect(chrome).toContain('{ href: "/workspace", label:'); // footer group link
   });
 });
 

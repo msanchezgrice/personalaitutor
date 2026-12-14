@@ -44,6 +44,11 @@ const isPublicRoute = createRouteMatcher([
   // under /api/career-map and /api/voice-models/public enforce their own
   // limits; anything owner-only checks auth inside the handler.
   "/map(.*)",
+  "/workspace",
+  "/portfolio/(.*)",
+  "/api/workspace",
+  "/api/workspace/(.*)",
+  "/api/scheduler/workspace-emails",
   "/practice",
   "/api/practice/(.*)",
   // Interactive workplace vignettes (2026-12-09): free practice for visitors and learners.

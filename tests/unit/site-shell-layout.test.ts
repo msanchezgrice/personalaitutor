@@ -26,7 +26,7 @@ describe("site footer", () => {
       "/map",
       "/#proof",
       "/assessment",
-      "/pricing",
+      "/workspace",
       "/employers",
       "/tools",
       "/roles",
@@ -79,7 +79,6 @@ describe("site header", () => {
       ["Job titles", "/roles"],
       ["Free tools", "/tools"],
       ["Examples", "/gallery"],
-      ["Pricing", "/pricing"],
       ["Guides", "/learn"],
     ]);
     const html = renderToStaticMarkup(createElement(RemapSiteHeader, { active: "roles" }));

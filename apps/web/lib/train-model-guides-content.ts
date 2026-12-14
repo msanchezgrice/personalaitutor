@@ -141,7 +141,7 @@ export const trainModelGuideArticles: LearnArticle[] = [
       href: "/train-your-own-model",
       label: "Try it in Model Lab",
       description:
-        "Model Lab fine-tunes a real open model on your own writing samples, then shows its answers next to the untuned base so you can see what changed. It comes with the 7-day trial.",
+        "Model Lab fine-tunes a real open model on your own writing samples, then shows its answers next to the untuned base so you can see what changed. You can prepare samples for free.",
     },
     relatedSlugs: ["best-ai-certifications-2026", "how-to-become-an-ai-trainer", "how-to-build-an-ai-portfolio"],
   },

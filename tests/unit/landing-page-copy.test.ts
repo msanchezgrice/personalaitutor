@@ -69,8 +69,7 @@ describe("landing page copy", () => {
       "A project journal",
       "Badges anyone can check",
       "Free, no account",
-      "In the 90-Day Career Switch ($99 once)",
-      "Start with a free Career Map",
+      "Inside your free workspace",
       "Common questions",
       "Find your new title Paste your résumé",
     ];
@@ -79,32 +78,11 @@ describe("landing page copy", () => {
     expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
   });
 
-  test("pricing leads with free map + $99 90-Day Career Switch one-time pass + secondary monthly link", () => {
+  test("the first visit describes useful free work without pricing", () => {
     const html = render();
-    const body = text(html);
-    const pricingHtml = html.slice(html.indexOf('data-testid="landing-pricing"'), html.indexOf('data-testid="landing-faq"'));
-    const pricingBody = text(pricingHtml);
-    expect(body).toContain("Career map Free");
-    expect(body).toContain("4 matched roles total");
-    expect(pricingBody).toContain("90-Day Career Switch");
-    expect(pricingBody).toContain("$99");
-    expect(pricingBody).toContain("one-time · no subscription · 7-day money-back guarantee");
-    expect(pricingBody).toContain("Get the 90-Day Career Switch — $99");
-    expect(pricingBody).not.toContain("90-Day Access");
-    expect(pricingBody).not.toContain("90-Day Pass");
-    expect(pricingBody).toContain("Prefer monthly? $49.99/mo with a 7-day trial");
-    expect(pricingBody).toContain("Your own site at yourname.myaiskilltutor.app, with a live proof tool hiring managers can try");
-    expect(pricingBody).toContain("Verified skill badges anyone can check, ready for LinkedIn");
-    expect(pricingBody).toContain("Guided modules with an AI tutor that knows your Career Map");
-    // Owner-approved 2026-12-10: the two model tools are named, each for what it is.
-    expect(pricingBody).toContain("A voice model visitors can try, and Model Lab to train a small model on your own writing");
-    expect(pricingBody).toContain("A weekly build log your tutor helps you draft");
-    expect(pricingBody).toContain("After 90 days, your earned badges stay verifiable and your site stays live, read-only");
-    expect(pricingBody).not.toContain("forever");
-    expect(pricingBody).not.toContain("AI coach");
-    expect(pricingBody).not.toContain("/u/[handle]");
-    expect(pricingBody).not.toContain("/verify/[id]");
-    expect(pricingBody).not.toContain("299");
+    expect(text(html)).toContain("five free replies a day");
+    expect(text(html)).toContain("portfolio");
+    expect(html).not.toMatch(/landing-pricing|\$99|\$49\.99|billing_resume/);
   });
 
   test("shows the two sourced statistics and the catalog line computed from the job-title catalog", () => {
@@ -231,9 +209,8 @@ describe("landing page copy", () => {
     for (const title of ["1. Map your work", "2. Get the titles and the searches", "3. Build the proof", "4. Publish"]) expect(body).toContain(title);
     expect(body).toContain("The first two steps are free and need no account.");
     expect(body).toContain("Your old title and how your map got there are never on it.");
-    expect(body).toContain("Voice model: a model tuned in context on your writing that visitors can compare with the base model.");
-    expect(body).toContain("Model Lab: train a small open model on your own writing (a real LoRA fine-tune)");
-    expect(body).toContain("it stays in your account.");
+    expect(body).toContain("Model training");
+    expect(body).toContain("Prepare samples for free");
     expect(body).toContain("Job-title connector: a free connector you add to your AI assistant yourself, answered from the same catalog.");
     expect(body).not.toMatch(/directory|Claude|ChatGPT/);
     expect(body).not.toMatch(/open jobs|in demand|demand for/i);

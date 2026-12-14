@@ -10,18 +10,9 @@ export function isSignUpFromMap(from: string | string[] | undefined | null) {
 }
 
 const PIECES = [
-  {
-    title: "Your portfolio site",
-    copy: "Your own public portfolio site (yourname.myaiskilltutor.app) with a live, interactive proof tool.",
-  },
-  {
-    title: "Verified skill badges",
-    copy: "Verified skill badges anyone can check — add them straight to LinkedIn.",
-  },
-  {
-    title: "Coach & build log",
-    copy: "Guided skill modules, an AI coach that knows your Career Map, and weekly build logs.",
-  },
+  {title:"Course",copy:"Learn a skill with a short example and a task to try."},
+  {title:"Projects",copy:"Save your drafts across devices and ask the tutor what to improve."},
+  {title:"Proof Studio",copy:"Preview selected work on a free portfolio. Publish only when you’re ready."},
 ] as const;
 
 export function SignUpMapPanel() {
@@ -35,7 +26,7 @@ export function SignUpMapPanel() {
           Your map is saved. Now build the proof.
         </h1>
         <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
-          Create your account and your Career Map comes with you. Start your 90-Day Career Switch to build live proof hiring managers can test.
+          Create your account and your Career Map comes with you. Choose a lesson and start a project for the role you want.
         </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">
@@ -49,7 +40,7 @@ export function SignUpMapPanel() {
         ))}
       </ol>
       <p className="text-sm leading-6 text-slate-600" data-testid="sign-up-from-map-pricing">
-        Free Career Map · $99 for 90 days when you&apos;re ready (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.
+        Free workspace · No card needed
       </p>
     </section>
   );

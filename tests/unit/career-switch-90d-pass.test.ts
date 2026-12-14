@@ -645,19 +645,13 @@ describe("90-Day Career Switch one-time pass ($99)", () => {
     const landingHtml = renderToStaticMarkup(
       createElement(LandingPage, { signedIn: false, remappedRoutes: [], guides: [] }),
     );
-    const pricingSection = landingHtml.slice(
-      landingHtml.indexOf('data-testid="landing-pricing"'),
-      landingHtml.indexOf('data-testid="landing-faq"'),
-    );
+    const pricingSection = landingHtml;
+    expect(landingHtml).not.toContain("landing-pricing");
     expect(pricingSection).not.toContain("/u/[handle]");
     expect(pricingSection).not.toContain("/verify/[id]");
     expect(pricingSection).not.toMatch(/Miguel\s+Sanchez/i);
-    // Owner-approved site copy (2026-12-10): the landing page names both model
-    // tools, each for what it is. The voice model is the one visitors can try;
-    // Model Lab is a LoRA fine-tune that stays in the account.
-    expect(pricingSection).toContain("A voice model visitors can try, and Model Lab to train a small model on your own writing");
-    expect(landingHtml).toContain("a real LoRA fine-tune");
-    expect(landingHtml).toContain("it stays in your account");
+    expect(landingHtml).toContain("Model training");
+    expect(landingHtml).toContain("Prepare samples for free");
     expect(landingHtml).not.toMatch(/try (my|their|her|his) Model Lab|Model Lab[^.]*visitors can/i);
     expect(landingHtml).toContain("voice model works in context");
 

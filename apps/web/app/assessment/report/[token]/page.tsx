@@ -172,7 +172,7 @@ export default async function AssessmentReportPage({ params }: { params: Promise
             <p className="rm-p" style={{ maxWidth: "32em" }}>
               Check a short AI draft against the facts. Fix the mistake and keep a brief in about 90 seconds.
             </p>
-            <a href="/practice?from=assessment" className="rm-btn rm-btn--primary rm-btn--lg">Try a free task →</a>
+            <a href="/workspace?from=assessment" className="rm-btn rm-btn--primary rm-btn--lg">Start a free project →</a>
             <a href="/sign-up?redirect_url=/dashboard/&from=assessment" className="rm-btn rm-btn--secondary rm-btn--lg">
               Save my score with a free account
             </a>

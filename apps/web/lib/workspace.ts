@@ -1,0 +1,90 @@
+import { z } from "zod";
+import type { CareerMap } from "@aitutor/shared";
+
+const base = z.string().max(240);
+const chat = z.object({ q: z.string().max(1200), a: z.string().max(2500) });
+export const projectSchema = z.object({
+  title: base,
+  body: z.string().max(16000).default(""),
+  included: z.boolean().default(false),
+  role: base.default(""),
+  task: z.string().max(1800).default(""),
+  module: base.default(""),
+  notes: z.array(z.string().max(3500)).max(40).default([]),
+  chat: z.array(chat).max(30).default([]),
+});
+export const workspaceSchema = z
+  .object({
+    name: z.string().max(75).default(""),
+    intro: z.string().max(450).default(""),
+    items: z.array(projectSchema).max(40).default([]),
+    active: z.number().int().min(0).max(39).default(0),
+    samples: z.array(z.string().max(3000)).max(20).default([]),
+    done: z.array(base).max(150).default([]),
+    checked: z.array(base).max(800).default([]),
+    social: z.string().max(8000).default(""),
+    answers: z.array(z.number().int().min(1).max(5)).max(5).default([]),
+    goal: base.default(""),
+    focus: base.default(""),
+    dismissed: z.boolean().default(false),
+    theme: z.enum(["paper", "blue", "night"]).default("paper"),
+    activity: z
+      .array(z.object({ label: base, when: base }))
+      .max(50)
+      .default([]),
+  })
+  .strict();
+export type Workspace = z.infer<typeof workspaceSchema>;
+export type WorkProject = z.infer<typeof projectSchema>;
+export function publicSnapshot(w: Workspace) {
+  return {
+    name: w.name.trim(),
+    intro: w.intro.trim(),
+    theme: w.theme,
+    items: w.items.filter((p) => p.included && p.body.trim()).map((p) => ({ title: p.title, body: p.body })),
+  };
+}
+export type Portfolio = ReturnType<typeof publicSnapshot>;
+export function firstLesson(a: number[]) {
+  if (a.length !== 5) return 4;
+  if (a[3] <= 2) return 2;
+  if (a[0] <= 2) return 0;
+  if (a[1] <= 2) return 1;
+  if (a[2] <= 2 && a[4] >= 3) return 3;
+  return 4;
+}
+export function learnerMatch(map: CareerMap) {
+  return [map.primary, ...map.alternates].map((r, i) => ({
+    id: r.titleId,
+    title: r.postedTitle || r.titleId.replaceAll("-", " "),
+    why: "summary" in r ? r.summary : r.reason,
+    quote: r.whatCounted?.[0] || (!i ? map.translations?.[0]?.before : "") || "",
+    gap: !i ? map.gaps?.[0]?.gap || "" : "",
+    action: !i ? map.gaps?.[0]?.closeWith || "" : "",
+    same: r.moveType === "same-title",
+  }));
+}
+export type Match = ReturnType<typeof learnerMatch>[number];
+export const gates = {
+  domain: {
+    action: "Connect custom domain",
+    title: "Use your own web address",
+    text: "Your published site and future edits stay free. A plan lets you request help connecting a domain you own.",
+  },
+  training: {
+    action: "Train my model",
+    title: "Train a model on your writing",
+    text: "A training run uses dedicated computing time. You can keep your samples and explore the comparison for free.",
+  },
+  verification: {
+    action: "Request verification",
+    title: "Have your work reviewed",
+    text: "A plan lets you request a review of the evidence behind your project. Your project and build notes stay available.",
+  },
+  tutor: {
+    action: "More replies",
+    title: "You’ve used today’s five replies",
+    text: "Keep editing for free. Replies reset at midnight UTC, or you can choose a plan for more today.",
+  },
+};
+export type Gate = keyof typeof gates;

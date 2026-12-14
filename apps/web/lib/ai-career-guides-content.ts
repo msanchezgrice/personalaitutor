@@ -547,7 +547,7 @@ export const aiCareerGuideArticles: LearnArticle[] = [
       { question: "Is fine-tuning expensive?", answer: "Not for small open models. A LoRA fine-tune of an 8 to 9 billion parameter model on a few hundred examples costs less than a coffee on hosted services. Large models, full fine-tuning and around-the-clock hosting are where costs climb." },
       { question: "Is fine-tuning cheaper than using a bigger model?", answer: "Often, for narrow repeated jobs. A small tuned model can match a larger general model on one task and costs less per answer. Test both on the same held-out cases before you decide." },
       { question: "Can I fine-tune for free?", answer: "Some notebooks and free cloud tiers let you run small LoRA jobs on your own, which takes some code. Hosted no-code services usually charge per run, with a small minimum." },
-      { question: "What does Model Lab cost?", answer: "Model Lab is included in the 90-Day Career Switch ($99 one-time for 90 days) and in the monthly plan ($49.99/month with a 7-day trial), with a monthly limit on training runs. There is no separate charge per run." },
+      { question: "What does Model Lab cost?", answer: "Preparing samples is free. A plan is required to run training jobs." },
     ],
     relatedSlugs: ["how-to-train-your-own-ai-model", "lora-vs-full-fine-tuning", "fine-tuning-vs-prompt-engineering-vs-rag"],
   },

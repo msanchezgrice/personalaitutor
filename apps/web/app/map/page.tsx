@@ -5,8 +5,7 @@ import { CareerMapInput } from "@/components/career-map/career-map-input";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { adLandingMapPlaceholder, getAdLandingById } from "@/lib/ad-landings";
 import { getAuthSeed } from "@/lib/auth";
-import { CAREER_MAP_OFFER_CTA, MODEL_LAB_SIGNED_IN_LABEL } from "@/lib/career-map/constants";
-import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF, isModelLabFrom } from "@/lib/model-lab/intent";
+import { isModelLabFrom } from "@/lib/model-lab/intent";
 import { buildBreadcrumbLd, buildWebApplicationLd, toSafeJsonLd } from "@/lib/seo-schema";
 import { BRAND_NAME, DEFAULT_OG_IMAGES, getSiteUrl } from "@/lib/site";
 import styles from "@/components/career-map/career-map.module.css";
@@ -71,8 +70,8 @@ export default async function CareerMapInputPage({ searchParams }: { searchParam
             {fromModelLab ? (
               <p className="rm-p" data-testid="career-map-model-lab-note" style={{ marginTop: 12 }}>
                 Your map includes a project idea for your new role. Already have one?{" "}
-                <a href={signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF} data-testid="career-map-model-lab-skip">
-                  {signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA}
+                <a href="/workspace#model" data-testid="career-map-model-lab-skip">
+                  Explore model training
                 </a>
                 .
               </p>

@@ -17,17 +17,12 @@ import { RouteMap } from "@/components/remap/route-map";
 import { ResumeUpdateBlock, ResumeUpdateIntro, hasResumeUpdate } from "@/components/remap/resume-update";
 import { RemapBrand, RemapSiteFooter } from "@/components/remap/site-chrome";
 import {
-  CAREER_MAP_OFFER_CTA,
   CAREER_MAP_OFFER_NAME,
   CAREER_MAP_OFFER_PRICE_SENTENCE,
   CAREER_MAP_SIGNED_IN_HREF,
-  CAREER_MAP_SIGNED_IN_LABEL,
-  MODEL_LAB_SIGNED_IN_LABEL,
   careerMapSignupHref,
 } from "@/lib/career-map/constants";
-import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import {
-  PracticeLaunch,
   CareerMapAutoRefresh,
   CareerMapCtaLink,
   CareerMapEmailForm,
@@ -68,8 +63,6 @@ export function primaryFitSentence(fit: CareerMapFit, role: { moveType: string |
 
 export { CAREER_MAP_OFFER_NAME, CAREER_MAP_OFFER_PRICE_SENTENCE };
 
-/** Paid call-to-action label: the offer's one name, with the price where there is room. */
-const OFFER_CTA = CAREER_MAP_OFFER_CTA;
 
 /** id of the top-match card; the mobile purchase bar appears once the reader has scrolled past it. */
 const TOP_MATCH_CARD_ID = "career-map-primary-card";
@@ -240,10 +233,8 @@ export function CareerMapResult({
   const canDelete = viewer === "owner";
   // The "then → posted as" rows show how the person's own work is worded now: private to the owner.
   const showTranslations = viewer === "owner";
-  const labHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  // A claim is only honoured for the owner; never put one in a visitor's links.
-  const ctaHref = modelLabIntent ? labHref : signupHref(signedIn, viewer === "owner" ? claim : null);
-  const signedInCtaLabel = modelLabIntent ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_SIGNED_IN_LABEL;
+  const ctaHref = modelLabIntent ? "/workspace#model" : viewer === "owner" ? "/workspace?step=goal" : "/workspace?step=new";
+  const ctaLabel = modelLabIntent ? "Explore model training" : viewer === "owner" ? "Choose my first lesson" : "Make my own map";
   // The person's own plan names their old field and role: private to the owner. Visitors see the general plan.
   const plan = viewer === "owner" ? map.proofPlan : CAREER_MAP_VISITOR_PROOF_PLAN;
   const words = careerMapSourceWords(source);
@@ -256,9 +247,8 @@ export function CareerMapResult({
   const evidenceLabel = careerMapEvidenceLabel(primaryWhatCounted, words.noun);
   const firstGap = map.gaps[0] ?? null;
   const totalRolesCount = 1 + alternates.length;
-  const choices = [primary, ...alternates.map(a=>a.role)].map(r=>({ id:r.familyId, title:r.postedTitle }));
   const practiceLink = (location:"header"|"mobile_bar") => (
-    <a href="#practice" className="rm-btn rm-btn--primary rm-btn--sm" data-testid={location==="header"?"career-map-cta-header":"career-map-mobile-pass"}>Try a free task</a>
+    <a href={ctaHref} className="rm-btn rm-btn--primary rm-btn--sm" data-testid={location==="header"?"career-map-cta-header":"career-map-mobile-pass"}>{ctaLabel}</a>
   );
 
   return (
@@ -287,7 +277,10 @@ export function CareerMapResult({
             </span>
             {evidenceLabel ? <span className={`rm-chip ${styles.chipQuiet}`}>{evidenceLabel}</span> : null}
           </div>
-          <PracticeLaunch roles={choices} mapId={mapId} viewer={viewer} />
+          <section className={styles.ctaRow}>
+            <p className="rm-p">Use your map to choose a short lesson and start a project. Get feedback on your draft for free.</p>
+            <a href={ctaHref} data-testid="career-map-cta-verdict" className="rm-btn rm-btn--primary">{ctaLabel}</a>
+          </section>
           <nav className={styles.mapLinks} aria-label="Explore your map">
             <a href="#career-map-roles">Job matches →</a>
             {showTranslations && <a href="#career-map-translations">Experience →</a>}
@@ -529,21 +522,9 @@ export function CareerMapResult({
           </ol>
 
           <div className={styles.ctaRow}>
-            <a href="#practice" className="rm-btn rm-btn--primary">Try a free task</a>
-            <CareerMapCtaLink
-              href={ctaHref}
-              label={signedIn ? signedInCtaLabel : OFFER_CTA}
-              mapId={mapId}
-              titleId={primary.titleId}
-              placement="proof_plan"
-              className="rm-btn rm-btn--secondary rm-btn--sm"
-              testId="career-map-cta-proof"
-            />
-            <span className={styles.ctaNote} data-testid="career-map-trial-clarity">
-              {signedIn
-                ? "Publishing, verified badges and the full course require a paid plan. Your practice briefs stay private."
-                : CAREER_MAP_OFFER_PRICE_SENTENCE}
-            </span>
+            <CareerMapCtaLink href={ctaHref} label={ctaLabel} mapId={mapId} titleId={primary.titleId}
+              placement="proof_plan" className="rm-btn rm-btn--primary" testId="career-map-cta-proof" />
+            <span className={styles.ctaNote}>Start free. Your work stays private until you publish it.</span>
           </div>
           {showEmailForm ? (
             <div className={styles.proofEmailWrap}>

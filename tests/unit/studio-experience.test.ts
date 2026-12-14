@@ -24,7 +24,7 @@ describe("career discovery", () => {
   test("the matching example and pricing are one click away without JavaScript", () => {
     expect(home).toMatch(/href="#example"/);
     expect(home).toMatch(/id="example"/);
-    expect(home).toContain('href="/pricing"');
+    expect(home).toContain('href="/workspace"');
     expect(home).toContain('href="#film"');
     expect(home).toContain('id="film"');
   });

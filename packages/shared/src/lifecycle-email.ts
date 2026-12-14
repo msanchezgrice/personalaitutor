@@ -369,16 +369,16 @@ export function resolveLifecycleEmailKey(input: {
 export function buildLifecycleEmail(input: LifecycleEmailContext): LifecycleEmailTemplate {
   const state = assessmentState(input.assessment);
   const starter = input.freePracticeUrl && (
-    input.key === "welcome" ? {title:"Try a 90-second task", text:"Compare a fictional AI draft with the original notes. Pick the correction you can prove and keep a private brief."} :
-    input.key === "day_1_next_steps" ? {title:"Can you catch the second mistake?",text:"Try the second case. Look for a promise or conclusion the notes don’t support. You can jump straight in."} :
-    input.key === "day_2_follow_up" ? {title:"Write a handoff someone can use",text:"In the third case, correct the draft and add a next step. Who should do what, and what should they check?"} : null
+    input.key === "welcome" ? {title:"Your project workspace is ready", text:"Choose a role, take a short lesson and put it to work in a draft. The tutor can help you decide what to change."} :
+    input.key === "day_1_next_steps" ? {title:"Start with one decision",text:"Who will use this work, and what do they need to decide? Write one sentence in your draft, then ask the tutor what is missing."} :
+    input.key === "day_2_follow_up" ? {title:"Show what you improved",text:"Check one claim against your notes. Save the change in Revision notes and preview how your work will look to a reader."} : null
   );
   const subject = starter ? starter.title : stageSubject(input, state);
   const intro = starter ? starter.text : composeIntro(input, state);
   const previewText = intro;
   const cards = starter && input.freePracticeUrl ? [{
-    title:"Your practice workspace",paragraphs:["These cases are free. Your saved work is private. No card needed."],
-    cta:{label:"Open free practice",url:input.freePracticeUrl},
+    title:"Your free workspace",paragraphs:["Find your drafts in Projects. Only work you choose to publish goes on your site."],
+    cta:{label:"Open my workspace",url:input.freePracticeUrl},
   }] : buildCards(input, state);
   const dashboardUrl = input.dashboardUrl ?? `${normalizeBaseUrl(input.baseUrl)}/dashboard/`;
   const dashboardTrackingUrl = input.dashboardTrackingUrl ?? dashboardUrl;

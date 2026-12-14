@@ -1,5 +1,4 @@
 import "server-only";
-import {createHash} from "node:crypto";
 
 import {
   CAREER_MAP_FIT_LABELS,
@@ -59,15 +58,12 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
   const translations = map.translations.slice(0, 4);
   const alternatesCount = alternates.length;
   const mapLink=new URL(input.mapUrl,getSiteUrl());
-  const practice=new URL("/practice",mapLink);
-  practice.searchParams.set("role",roles.primary?.familyId??map.primary.titleId);
-  practice.searchParams.set("task","1");
-  practice.searchParams.set("ref",createHash("sha256").update(mapLink.pathname.split("/").filter(Boolean).pop()??"").digest("hex").slice(0,24));
+  const practice=new URL("/workspace",mapLink);
   for(const link of [mapLink,practice]){
     link.searchParams.set("utm_source","email");
     link.searchParams.set("utm_medium","lifecycle");
     link.searchParams.set("utm_campaign","career_map_ready");
-    link.searchParams.set("utm_content",link===practice?"task_1":"open_map");
+    link.searchParams.set("utm_content",link===practice?"workspace":"open_map");
   }
   const url = escapeHtml(mapLink.toString());
   const deleteUrl = `${url}#delete-map`;
@@ -107,8 +103,8 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
           countLabel ? `\n        <p style="margin:0 0 12px;font-size:13px;color:#475569;">${escapeHtml(countLabel)}.</p>` : ""
         }
         <p style="margin:0 0 18px;line-height:1.6;color:#334155;">${escapeHtml(map.primary.summary)}</p>
-        ${emailParagraph("Try a 90-second task. Check a short AI draft against the facts, fix the mistake and keep the brief. Free, no signup.")}
-        ${emailButton("Try the first task",practice.toString())}
+        ${emailParagraph("Choose a role, take a short lesson and use it to start a project. The tutor can review your first draft for free. Open on the device where you made your map, or sign in to resume saved work.")}
+        ${emailButton("Open my workspace",practice.toString())}
         ${emailButton("Open your Career Map",mapLink.toString())}
         <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px;">
           <tr>
@@ -134,7 +130,7 @@ export function buildCareerMapEmail(input: { map: CareerMap; mapUrl: string }) {
     newTitle ? `${oldTitle} -> ${newTitle} (${fitLabel})` : `${oldTitle} (${fitLabel})`,
     ...(countLabel ? [`${countLabel}.`] : []),
     map.primary.summary,
-    `Try a 90-second task for free, no signup. Check an AI draft against the facts and keep your brief. ${practice.toString()}`,
+    `Choose a lesson and get free feedback on a project. Open your workspace on the same device or sign in to resume saved work. ${practice.toString()}`,
     "",
     ...translations.map((entry) => `- ${entry.before} -> ${entry.now}`),
     "",

@@ -64,7 +64,7 @@ export const LANDING_STEPS = [
   },
   {
     title: "3. Build the proof",
-    body: "With the 90-Day Career Switch ($99 once), close the gaps your map names in short modules with an AI tutor, build a live proof tool, earn verified skill badges, and train a model on your own writing.",
+    body: "Take a short lesson for your chosen role. Try it in a project, get feedback from the tutor and choose what to share on your portfolio.",
     dot: "new",
   },
   {
@@ -157,19 +157,13 @@ export const LANDING_FEATURES: { free: { heading: string; items: readonly Landin
     ],
   },
   paid: {
-    heading: "In the 90-Day Career Switch ($99 once)",
+    heading: "Inside your free workspace",
     items: [
-      { name: "Guided modules with an AI tutor", body: "short lessons for your new title, in the order your map needs them, with a tutor that knows your background and what you built." },
-      { name: "Live proof tool", body: "a working tool on your site that a hiring manager can try with their own data." },
-      { name: "Your site", body: "yourname.myaiskilltutor.app, with style choices and generated cover pictures." },
-      { name: "Verified skill badges", body: "checkable proof of each module you finish, ready for LinkedIn." },
-      { name: "Voice model", body: "a model tuned in context on your writing that visitors can compare with the base model." },
-      {
-        name: "Model Lab",
-        body: "train a small open model on your own writing (a real LoRA fine-tune), test it against the base, and keep the results to walk through in an interview; it stays in your account.",
-      },
-      { name: "Build log", body: "short weekly posts your tutor drafts from your notes and you publish." },
-      { name: "News for your field", body: "AI news filtered to the work you do." },
+      { name: "Course", href: "/workspace#course", body: "learn one skill at a time with examples you can try." },
+      { name: "Projects", href: "/workspace#projects", body: "apply the lesson to a task from your field and keep your revisions." },
+      { name: "Chat tutor", body: "ask for feedback on your draft, with five free replies a day." },
+      { name: "Proof Studio", href: "/workspace#proof", body: "turn selected projects into a free portfolio. You decide when to publish." },
+      { name: "Model training", href: "/workspace#model", body: "see how AI can learn your writing style. Prepare samples for free and decide later whether to run a training job." },
     ],
   },
 };

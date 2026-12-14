@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDashboardBillingGateState } from "@/app/dashboard/_lib";
-import { buildBillingGateRedirect, shouldRedirectBlockedDashboardPath } from "@/lib/billing";
+import { shouldRedirectBlockedDashboardPath } from "@/lib/billing";
 import { BRAND_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const billing = await getDashboardBillingGateState();
 
   if (!pathname.startsWith("/dashboard/admin") && shouldRedirectBlockedDashboardPath(pathname, billing.status)) {
-    redirect(buildBillingGateRedirect(pathname) as Parameters<typeof redirect>[0]);
+    redirect((pathname.startsWith("/dashboard/proof") ? "/workspace#proof" : "/workspace") as Parameters<typeof redirect>[0]);
   }
 
   return <>{children}</>;

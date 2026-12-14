@@ -303,7 +303,7 @@ export function CareerMapEmailForm({
               : "We saved your email with this map, though the email could not go out just now. Bookmark this page so you keep the link."}
           </p>
         </div>
-        {placement === "top" && <a href="#practice" className="rm-btn rm-btn--primary">Try a free task</a>}
+        {placement === "top" && <a href="/workspace?step=goal" className="rm-btn rm-btn--primary">Choose my first lesson</a>}
       </div>
     );
   }

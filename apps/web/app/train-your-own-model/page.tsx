@@ -2,10 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
 import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-marker";
-import { MODEL_LAB_SIGNED_IN_HREF, MODEL_LAB_TRIAL_HREF } from "@/lib/model-lab/intent";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
-import { LANDING_PRICING } from "@/components/landing/landing-content";
-import { CAREER_MAP_OFFER_CTA, CAREER_MAP_OFFER_NAME, MODEL_LAB_SIGNED_IN_LABEL } from "@/lib/career-map/constants";
 import { getAuthSeed } from "@/lib/auth";
 import { BRAND_NAME, getSiteUrl } from "@/lib/site";
 
@@ -69,7 +66,7 @@ const FAQS = [
   {
     question: "Can I train a model today?",
     answer:
-      "Yes. Get the 90-Day Career Switch ($99 one-time for 90 days), open the fine-tuning studio, add at least five samples of your own writing, and train.",
+      "Start with five examples of your own writing. Preparing samples is free. Review the plan before running a training job.",
   },
   {
     question: "Do I need to know how to code?",
@@ -89,9 +86,8 @@ const FAQS = [
 export default async function TrainYourOwnModelPage() {
   const seed = await getAuthSeed().catch(() => null);
   const signedIn = Boolean(seed?.userId);
-  const paid = LANDING_PRICING.paid;
-  const trialHref = signedIn ? MODEL_LAB_SIGNED_IN_HREF : MODEL_LAB_TRIAL_HREF;
-  const trialLabel = signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA;
+  const trialHref = "/workspace#model";
+  const trialLabel = "Explore model training";
 
   return (
     <div className="rm" data-testid="train-model-landing">
@@ -99,14 +95,14 @@ export default async function TrainYourOwnModelPage() {
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: trialHref, label: signedIn ? "Open studio" : CAREER_MAP_OFFER_NAME, testId: "cta-train-model-nav" }}
+        primaryAction={{ href: trialHref, label: trialLabel, testId: "cta-train-model-nav" }}
       />
       <main id="main">
         <section className="rm-section">
           <div className="rm-container rm-split" style={{ alignItems: "center" }}>
             <div className="rm-stack" style={{ gap: 20 }}>
               <span className="rm-chip rm-chip--green" style={{ alignSelf: "flex-start" }}>
-                90-Day Career Switch · $99 one-time
+                Model Lab
               </span>
               <h1 className="rm-h1">Train a real AI model on your own work.</h1>
               <p className="rm-lede">
@@ -118,7 +114,7 @@ export default async function TrainYourOwnModelPage() {
                   className="rm-btn rm-btn--primary rm-btn--lg"
                   data-testid="cta-train-model-hero"
                   data-cta-location="hero"
-                  data-agent-action="start-pass-90d"
+                  data-agent-action="explore-model-training"
                 >
                   {trialLabel}
                 </a>
@@ -127,7 +123,7 @@ export default async function TrainYourOwnModelPage() {
                 </a>
               </div>
               <p className="rm-small">
-                No coding. $99 one-time for 90 days (no subscription, 7-day money-back guarantee). The Career Map is free and needs no account.
+                Prepare your samples for free. No coding or card needed.
               </p>
             </div>
 
@@ -202,7 +198,7 @@ export default async function TrainYourOwnModelPage() {
                 </li>
               ))}
             </ol>
-            <p className="rm-small">Step 1 is free and needs no account. Steps 2 to 4 are included in your 90-Day Career Switch ($99 one-time).</p>
+            <p className="rm-small">Explore the examples and prepare your samples before deciding whether to run a job.</p>
           </div>
         </section>
 
@@ -224,27 +220,6 @@ export default async function TrainYourOwnModelPage() {
           </div>
         </section>
 
-        <section id="pricing" className="rm-section">
-          <div className="rm-container rm-split" style={{ alignItems: "center" }}>
-            <div className="rm-stack" style={{ gap: 10 }}>
-              <p className="rm-kicker">Pricing</p>
-              <h2 className="rm-h2">The map is free. 90-Day Career Switch is one payment.</h2>
-              <p className="rm-lede">
-                Includes your own public portfolio site, verified skill badges, guided skill modules with an AI coach, weekly build logs, and custom model training for 90 days.
-              </p>
-            </div>
-            <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>
-              <p className="rm-h1" style={{ margin: 0 }}>
-                {paid.price} <span className="rm-p">{paid.cadence}</span>
-              </p>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.guaranteeNote}</p>
-              <a href={trialHref} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-train-model-pricing" data-cta-location="pricing">
-                {trialLabel}
-              </a>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.monthlyFallback}</p>
-            </div>
-          </div>
-        </section>
 
         <section id="faq" className="rm-section">
           <div className="rm-container rm-container--narrow rm-stack" style={{ gap: 12 }}>

@@ -31,12 +31,10 @@ describe("landing page selectors", () => {
   test("every primary CTA has its stable test id and an agent action", () => {
     const html = render();
     const expected: Array<[string, string, string | null]> = [
-      ["cta-map-career-nav", "a", "/map"],
+      ["cta-map-career-nav", "a", "/workspace?step=new"],
       ["cta-map-career-hero", "button", null],
       ["cta-upload-resume-hero", "a", "/map?upload=1"],
-      ["cta-map-career-pricing", "a", "/map"],
-      ["cta-start-trial-pricing", "a", PRICING_SIGNUP_HREF.replace(/&/g, "&amp;")],
-      ["cta-map-career-bottom", "a", "/map"],
+      ["cta-map-career-bottom", "a", "/workspace?step=new"],
     ];
     for (const [testId, element, href] of expected) {
       const tag = tagFor(html, testId);
@@ -51,7 +49,7 @@ describe("landing page selectors", () => {
   test("hero submit is a real submit button inside a form that falls back to /map without JS", () => {
     const html = render();
     const form = tagFor(html, "hero-map-form")!;
-    expect(attr(form, "action")).toBe("/map");
+    expect(attr(form, "action")).toBe("/workspace?step=new");
     expect(attr(form, "method")).toBe("get");
     expect(attr(tagFor(html, "cta-map-career-hero")!, "type")).toBe("submit");
     // The textarea has no name, so résumé text never lands in a URL.
@@ -61,21 +59,12 @@ describe("landing page selectors", () => {
     expect(html).toContain('<label for="hero-background"');
   });
 
-  test("pricing pass CTA goes to sign-up when signed out and to Proof Studio when signed in", () => {
-    const signedOut = tagFor(render({ signedIn: false }), "cta-start-trial-pricing")!;
-    expect(attr(signedOut, "href")).toBe(PRICING_SIGNUP_HREF.replace(/&/g, "&amp;"));
-    // Sign-up returns to the billing gate with the 90-day plan picked, then on to Proof Studio.
-    const redirect = new URL(`http://x${PRICING_SIGNUP_HREF}`).searchParams.get("redirect_url")!;
-    expect(redirect).toBe("/dashboard?return_to=%2Fdashboard%2Fproof&plan=career_switch_90d");
-
-    const signedInHtml = render({ signedIn: true });
-    const signedIn = tagFor(signedInHtml, "cta-start-trial-pricing")!;
-    expect(attr(signedIn, "href")).toBe(CAREER_MAP_SIGNED_IN_HREF);
-    expect(signedInHtml).toContain("Open Proof Studio");
-    expect(signedInHtml).not.toContain("Career Builder");
-    expect(signedInHtml).toContain("nav-dashboard");
-    const monthly = tagFor(render({ signedIn: false }), "cta-monthly-pricing")!;
-    expect(attr(monthly, "href")).toContain("plan=month");
+  test("visitors and members can both start without an upgrade prompt", () => {
+    for (const signedIn of [true, false]) {
+      const html = render({ signedIn });
+      expect(html).not.toMatch(/cta-start-trial-pricing|cta-monthly-pricing/);
+      expect(html).toContain("/workspace?step=new");
+    }
   });
 
   test("the new tour is reachable without loading either retired film", () => {
@@ -124,10 +113,10 @@ describe("hero draft hand-off to /map", () => {
     return { data, setItem: (key: string, value: string) => void data.set(key, value) };
   }
 
-  test("stores the trimmed draft and goes to /map?from=home", () => {
+  test("stores the trimmed draft and goes to /workspace?from=home", () => {
     const storage = memoryStorage();
     expect(submitHeroDraft("  Senior marketing manager at a game studio  ", storage)).toBe(HERO_MAP_FROM_HOME_PATH);
-    expect(HERO_MAP_FROM_HOME_PATH).toBe("/map?from=home");
+    expect(HERO_MAP_FROM_HOME_PATH).toBe("/workspace?from=home");
     // One line of prose is a description; a multi-line résumé is a paste.
     expect(JSON.parse(storage.data.get(CAREER_MAP_DRAFT_STORAGE_KEY)!)).toEqual({ text: "Senior marketing manager at a game studio", source: "describe" });
     const resume = ["Maya Ortiz", "Senior Marketing Manager", "- Planned 4 launches", "- Wrote player emails", "- Grew a Discord community"].join("\n");
@@ -142,9 +131,9 @@ describe("hero draft hand-off to /map", () => {
   });
 
   test("blocked storage still reaches /map, without the auto-start", () => {
-    expect(submitHeroDraft("Some text", null)).toBe("/map");
+    expect(submitHeroDraft("Some text", null)).toBe("/workspace?step=new");
     const throwing = { setItem: () => { throw new Error("QuotaExceededError"); } };
-    expect(submitHeroDraft("Some text", throwing)).toBe("/map");
+    expect(submitHeroDraft("Some text", throwing)).toBe("/workspace?step=new");
   });
 });
 

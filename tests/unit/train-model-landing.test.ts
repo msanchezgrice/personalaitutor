@@ -26,9 +26,9 @@ describe("train-your-own-model landing variant", () => {
     expect(sitemap).not.toContain("train-your-own-model");
   });
 
-  test("leads with 90-Day Career Switch ($99 one-time) with zero Model Lab / $299 jargon", () => {
-    expect(page).toContain("90-Day Career Switch · $99 one-time");
-    expect(page).toContain("CAREER_MAP_OFFER_CTA");
+  test("starts with free sample preparation", () => {
+    expect(page).toContain("Prepare your samples for free");
+    expect(page).toContain("/workspace#model");
     expect(page).not.toContain("90-Day Access");
     expect(page).not.toContain("voice model");
     expect(page).not.toContain("$299");
@@ -38,9 +38,9 @@ describe("train-your-own-model landing variant", () => {
     expect(page).not.toMatch(/\[(OPEN MODEL|MIN|N\])/);
   });
 
-  test("every main call to action goes to the trial, with the free map as the second choice", () => {
+  test("the model introduction keeps the free map as the second choice", () => {
     const ctas = [...page.matchAll(/data-testid="(cta-train-model-[a-z]+)"/g)].map((match) => match[1]);
-    expect(ctas.sort()).toEqual(["cta-train-model-footer", "cta-train-model-hero", "cta-train-model-pricing"]);
+    expect(ctas.sort()).toEqual(["cta-train-model-footer", "cta-train-model-hero"]);
     expect(page).toContain('const MAP_HREF = "/map?from=model_lab"');
     expect(page).toContain("Or map my career, free");
   });

@@ -20,8 +20,8 @@ describe("anonymous assessment routing", () => {
 
     expect(source).not.toContain("/sign-up?redirect_url=/onboarding/");
     expect(landing).not.toContain("/sign-up?redirect_url=/onboarding/");
-    expect(landing).toContain('href="/map"');
-    expect(hero).toContain('"/map?from=home"');
+    expect(landing).toContain('href="/workspace?step=new"');
+    expect(hero).toContain('"/workspace?from=home"');
     expect(hero).toContain('"/map?upload=1"');
   });
 

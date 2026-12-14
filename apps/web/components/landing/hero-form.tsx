@@ -7,8 +7,8 @@ import { CAREER_MAP_DRAFT_STORAGE_KEY } from "@/lib/career-map/constants";
 import { LANDING_HERO } from "./landing-content";
 import styles from "./landing.module.css";
 
-export const HERO_MAP_PATH = "/map";
-export const HERO_MAP_FROM_HOME_PATH = "/map?from=home";
+export const HERO_MAP_PATH = "/workspace?step=new";
+export const HERO_MAP_FROM_HOME_PATH = "/workspace?from=home";
 export const HERO_UPLOAD_PATH = "/map?upload=1";
 
 /**

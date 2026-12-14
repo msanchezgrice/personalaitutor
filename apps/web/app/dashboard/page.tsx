@@ -135,7 +135,7 @@ export default async function DashboardPage({
   const billingGate = await getDashboardBillingGateState(stateOptions);
   // Opening the workspace is free. Preserve explicit premium destinations and Stripe returns.
   if (!billingGate.accessAllowed && !billingIntent && !readQueryParam(params.plan) &&
-      !autoStartBillingCheckout && returnTo === "/dashboard") redirect("/practice");
+      !autoStartBillingCheckout) redirect("/workspace");
   const cardsProfile = billingGate.accessAllowed ? billingGate.profile : null;
   // Started before the summary is awaited, so the cards load alongside it.
   const homeCards = cardsProfile?.id ? loadHomeCards(cardsProfile.id, Boolean(cardsProfile.published)) : null;
@@ -231,7 +231,7 @@ export default async function DashboardPage({
       ) : null}
       <DashboardShell
         activeTab="home"
-        headerTitle={<DashboardGreeting greeting={state.greeting} />}
+        headerTitle={<><DashboardGreeting greeting={state.greeting} />{state.billing.accessAllowed && <a className="text-sm underline" href="/workspace">Open guided workspace</a>}</>}
         headerSubtitle="Your learning plan and projects"
         operatorToolsHref={state.operatorToolsUrl}
         billingPortalEnabled={Boolean(state.billing.subscription)}

@@ -133,9 +133,8 @@ describe("career map result view", () => {
     expect(html).toContain("3. Build log");
     expect(html).toContain(EXAMPLE_CAREER_MAP.proofPlan.buildLog.firstPostTitle);
     expect(html).toContain("4. Verified skill badge");
-    expect(html).toContain(`Get the ${CAREER_MAP_OFFER_NAME} — $99`);
-    expect(html).toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
-    expect(html).toContain(`href="${escapeHref(CAREER_MAP_SIGNUP_HREF)}"`);
+    expect(html).not.toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
+    expect(html).toContain('href="/workspace?step=goal"');
     expect(html).not.toContain("/u/[handle]");
     expect(html).not.toContain("/verify/[id]");
     expect(html).not.toContain("Model Lab");
@@ -174,21 +173,21 @@ describe("career map result view", () => {
     expect(html).toContain('data-testid="career-map-cta-header"');
   });
 
-  test("an owner's claim goes into the sign-up link; a visitor's links never carry one", () => {
+  test("workspace links keep private claims out of URLs", () => {
     const ownerHtml = render({ claim: "payload.sig" });
-    expect(ownerHtml).toContain(`href="${escapeHref(careerMapSignupHref("payload.sig"))}"`);
+    expect(ownerHtml).not.toContain("payload.sig");
     expect(careerMapSignupHref("payload.sig")).toBe("/sign-up?redirect_url=%2Fapi%2Fcareer-map%2Fclaim%3Fclaim%3Dpayload.sig&from=map");
     const visitorHtml = render({ claim: "payload.sig", viewer: "visitor" });
     expect(visitorHtml).not.toContain("payload.sig");
   });
 
-  test("signed-in viewers get the Proof Studio href and no email form", () => {
+  test("signed-in owners continue to their lesson without an email form", () => {
     const html = render({ signedIn: true });
     expect(html).not.toContain("Send my Career Map");
-    expect(html).toContain(`href="${CAREER_MAP_SIGNED_IN_HREF}"`);
+    expect(html).toContain("/workspace?step=goal");
     expect(html).not.toContain(escapeHref(CAREER_MAP_SIGNUP_HREF));
-    expect(html).toContain("Open Proof Studio");
-    expect(html).toContain("require a paid plan");
+    expect(html).toContain("Choose my first lesson");
+    expect(html).not.toContain("require a paid plan");
     expect(html).not.toContain("Career Builder");
   });
 
@@ -274,14 +273,14 @@ describe("career map result view", () => {
     expect(card).toContain(EXAMPLE_CAREER_MAP.gaps[0].closeWith.replace(/'/g, "&#x27;"));
   });
 
-  test("the offer has one name and one price sentence on the result page", () => {
+  test("the result page offers a lesson at each entry point before prices", () => {
     expect(CAREER_MAP_OFFER_NAME).toBe(LANDING_PRICING.paid.title);
     const html = render({ hasEmail: true });
     const text = html.replace(/<[^>]+>/g, " ");
     for (const stale of ["Start building", "Get 90-Day Access", "90-Day Pass", "Prefer monthly?"]) {
       expect(text).not.toContain(stale);
     }
-    expect(html).toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
+    expect(html).not.toContain(CAREER_MAP_OFFER_PRICE_SENTENCE);
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$99/);
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\$49\.99/);
     expect(CAREER_MAP_OFFER_PRICE_SENTENCE).toMatch(/\.$/);
@@ -292,8 +291,7 @@ describe("career map result view", () => {
       const tagStart = html.lastIndexOf("<a", at);
       const label = html.slice(html.indexOf(">", at) + 1, html.indexOf("</a>", at));
       expect(tagStart).toBeGreaterThan(-1);
-      if(testId==="career-map-cta-proof") expect(label).toContain(CAREER_MAP_OFFER_NAME);
-      else expect(label).toMatch(/Try a (free|90-second) task/);
+      expect(label).toContain("Choose my first lesson");
     }
   });
 

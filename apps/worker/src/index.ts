@@ -1646,18 +1646,18 @@ async function maybeSendLifecycleEmailForProfile(profile: LifecycleProfileRow) {
   let freePracticeUrl: string | undefined;
   if (["welcome","day_1_next_steps","day_2_follow_up"].includes(nextKey)) {
     const db=supabaseAdmin();
-    const [subscription,pass,work,map]=await Promise.all([
+    const [subscription,pass,workspace]=await Promise.all([
       db.from("billing_subscriptions").select("status").eq("learner_profile_id",profile.id).in("status",["trialing","active"]).limit(1),
       db.from("billing_passes").select("id").eq("learner_profile_id",profile.id).eq("status","active").gt("pass_expires_at",nowIso()).limit(1),
-      db.from("practice_work").select("role").eq("learner_profile_id",profile.id).order("updated_at",{ascending:false}).limit(1),
-      db.from("career_maps").select("primary_title_id").eq("learner_profile_id",profile.id).eq("status","completed").order("created_at",{ascending:false}).limit(1),
+      db.from("learner_workspaces").select("learner_profile_id").eq("learner_profile_id",profile.id).maybeSingle(),
     ]);
+    if(subscription.error || pass.error || workspace.error) return false;
     if(!subscription.data?.length && !pass.data?.length){
-      const role=work.data?.[0]?.role ?? map.data?.[0]?.primary_title_id;
-      const url=new URL("/practice",baseUrl);
-      if(role) url.searchParams.set("role",role);
-      if(nextKey!=="welcome") url.searchParams.set("task",nextKey==="day_1_next_steps"?"2":"3");
-      freePracticeUrl=trackedLink(url.toString(),"free_practice");
+      // Workspace reminders use explicit per-learner consent and their own scheduler.
+      if(workspace.data && nextKey !== "welcome") return false;
+      const url=new URL("/workspace",baseUrl);
+      if(nextKey!=="welcome") url.searchParams.set("next",nextKey==="day_1_next_steps"?"draft":"notes");
+      freePracticeUrl=trackedLink(url.toString(),"free_workspace");
     }
   }
   const trackedModuleCta = {

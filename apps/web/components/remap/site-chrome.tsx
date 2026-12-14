@@ -32,7 +32,6 @@ export const NAV: ReadonlyArray<{ key: Exclude<RemapNavKey, null>; href: string;
   { key: "roles", href: "/roles", label: "Job titles" },
   { key: "tools", href: "/tools", label: "Free tools" },
   { key: "gallery", href: "/gallery", label: "Examples" },
-  { key: "pricing", href: "/pricing", label: "Pricing" },
   { key: "guides", href: "/learn", label: "Guides" },
 ];
 
@@ -47,7 +46,7 @@ export function RemapBrand({ href = "/" }: { href?: string }) {
 
 export function RemapSiteHeader({ active = null, signedIn = false, primaryAction, hidePrimaryAction = false }: RemapSiteHeaderProps) {
   const primary: NonNullable<RemapSiteHeaderProps["primaryAction"]> = primaryAction ?? {
-    href: "/map",
+    href: "/workspace?step=new",
     label: "Get my free map",
     testId: "cta-map-career-nav",
   };
@@ -103,7 +102,7 @@ export const FOOTER_GROUPS: ReadonlyArray<{
       { href: "/map", label: "Career map" },
       { href: "/#proof", label: "Show employers your work", testId: "footer-proof" },
       { href: "/assessment", label: "AI skills assessment" },
-      { href: "/pricing", label: "Pricing" },
+      { href: "/workspace", label: "Workspace" },
       { href: "/employers", label: "For employers" },
     ],
   },

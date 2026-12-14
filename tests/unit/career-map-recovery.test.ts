@@ -79,7 +79,7 @@ describe("copy", () => {
     buildCareerMapRecoveryEmail({ touch, map: MAP, baseUrl: BASE, mapToken: "tok123", unsubscribeUrl }),
   );
 
-  test("brand, offer and prices are the real ones", () => {
+  test("map follow-ups use the brand and point back to work", () => {
     for (const email of emails) {
       const all = `${email.subject}\n${email.text}\n${email.html}`;
       expect(all).toContain("My AI Skill Tutor");
@@ -88,13 +88,12 @@ describe("copy", () => {
         expect(all).toContain("Try the second task");
         continue;
       }
-      expect(all).toContain("90-Day Career Switch");
-      expect(all).toContain("$99 one-time for 90 days");
-      expect(all).toMatch(/no auto-renew/i);
+      expect(all).not.toMatch(/90-Day Career Switch|billing_resume|\$99/);
+      expect(all).toContain("/workspace");
       expect(all).not.toMatch(/Career Builder|\$299|annual|yearly|per year|\/yr/i);
       expect(all).not.toMatch(/\$49\.99(?!\/month)/);
     }
-    expect(emails[1].text).toContain("$49.99/month with a 7-day free trial");
+    expect(emails[1].text).not.toContain("free trial");
   });
 
   test("posting counts: 'US postings, last 30 days, checked <date>', never demand/open jobs/refresh", () => {

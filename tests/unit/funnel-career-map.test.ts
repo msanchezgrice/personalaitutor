@@ -132,14 +132,12 @@ describe("sign-up page: from=map", () => {
     expect(isSignUpFromMap(null)).toBe(false);
   });
 
-  test("the map panel says the map is saved and what the paid plan includes, with honest pass & monthly pricing", () => {
+  test("the map panel explains the free workspace before signup", () => {
     const html = renderToStaticMarkup(createElement(SignUpMapPanel));
     expect(html).toContain("Your map is saved");
-    expect(html).toContain("90-Day Career Switch");
-    expect(html).toContain("Your portfolio site");
-    expect(html).toContain("Verified skill badges");
-    expect(html).toContain("Coach &amp; build log");
-    expect(html).toContain("Free Career Map · $99 for 90 days when you&#x27;re ready (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.");
+    expect(html).toContain("Choose a lesson");
+    expect(html).toContain("Free workspace");
+    expect(html).not.toContain("$99");
     expect(html).not.toContain("/u/[handle]");
     expect(html).not.toContain("/verify/[id]");
     expect(html).not.toContain("voice model");

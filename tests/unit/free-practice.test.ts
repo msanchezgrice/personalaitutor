@@ -4,7 +4,7 @@ import { EXAMPLE_CAREER_MAP, buildCareerMapRecoveryEmail } from "@aitutor/shared
 import { shouldPersistClientFunnelEvent } from "../../apps/web/lib/funnel-events";
 import { buildCareerMapEmail } from "../../apps/web/lib/career-map/email";
 const read = (p: string) => readFileSync("apps/web/" + p, "utf8");
-test("first and next email send guests to two different free tasks", () => {
+test("both emails open the workspace and the reminder keeps the promised exercise", () => {
   const first = buildCareerMapEmail({ map: EXAMPLE_CAREER_MAP, mapUrl: "https://www.myaiskilltutor.com/map/example" });
   const next = buildCareerMapRecoveryEmail({
     map: EXAMPLE_CAREER_MAP,
@@ -14,8 +14,8 @@ test("first and next email send guests to two different free tasks", () => {
     touch: 1,
   });
   for (const [i, message] of [first, next].entries()) {
-    expect(message.text.includes("/practice?")).toBe(true);
-    expect(message.html).toContain("task=" + (i + 1));
+    expect(message.text).toContain("/workspace?");
+    if (i === 1) expect(message.html).toContain("task=2");
     expect(message.text).toContain("utm_source=email");
     expect(message.text).not.toMatch(/billing_resume|\$99/);
   }
@@ -41,9 +41,9 @@ test("all practice steps persist without draft text", () => {
   ])
     expect(shouldPersistClientFunnelEvent("practice_" + name), name).toBe(true);
 });
-test("practice is the first action and unpaid home, with follow-up by permission", () => {
-  expect(read("components/career-map/career-map-result.tsx").includes("PracticeLaunch")).toBe(true);
-  expect(read("app/dashboard/page.tsx")).toContain('redirect("/practice")');
+test("the workspace is the unpaid home and practice reminders require permission", () => {
+  expect(read("components/career-map/career-map-result.tsx")).toContain("/workspace?step=goal");
+  expect(read("app/dashboard/page.tsx")).toContain('redirect("/workspace")');
   expect(read("lib/career-map/recovery.ts")).toContain('eq("practice_reminder", true)');
 });
 test("each job family has three answer-key tasks and rejects invalid submissions", async () => {
@@ -75,10 +75,10 @@ test("free onboarding emails always lead to a real exercise, with paid emails se
         helperText: "Start here",
         href: "https://www.myaiskilltutor.com/dashboard",
       },
-      freePracticeUrl: "https://www.myaiskilltutor.com/practice?task=" + (i + 1),
+      freePracticeUrl: "https://www.myaiskilltutor.com/workspace?step=" + (i + 1),
     });
-    expect(mail.text.includes("/practice?task=" + (i + 1))).toBe(true);
-    expect(mail.html).toContain("free practice");
+    expect(mail.text.includes("/workspace?step=" + (i + 1))).toBe(true);
+    expect(mail.html).toContain("Open my workspace");
   }
 });
 test("work is scoped to the account and can be removed", async () => {
@@ -102,5 +102,5 @@ test("a cosmetic edit cannot count as a completed revision", async () => {
 });
 test("assessment offers practice before the account ask", () => {
   const page = read("app/assessment/report/[token]/page.tsx");
-  expect(page.includes('href="/practice?from=assessment"')).toBe(true);
+  expect(page.includes('href="/workspace?from=assessment"')).toBe(true);
 });

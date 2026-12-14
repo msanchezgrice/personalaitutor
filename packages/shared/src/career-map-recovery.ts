@@ -216,10 +216,7 @@ export function buildCareerMapRecoveryEmail(input: {
   const firstName = map.person?.displayName?.trim().split(/\s+/)[0] ?? null;
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
   const mapUrl = buildCareerMapRecoveryMapUrl({ baseUrl: input.baseUrl, mapToken: input.mapToken, campaignKey });
-  const offerUrl = buildCareerMapRecoveryOfferUrl({ baseUrl: input.baseUrl, campaignKey });
-  const offerLine =
-    "The 90-Day Career Switch is $99 one-time for 90 days: no subscription, no auto-renew, and a 7-day money-back guarantee. You get guided modules with an AI tutor that knows your Career Map, your own portfolio site with a proof tool hiring managers can try, and skill badges anyone can check.";
-  const offerCta = { kind: "cta" as const, label: "Start the 90-Day Career Switch ($99)", url: offerUrl };
+  const workspace = withUtm(siteUrl(input.baseUrl,"/workspace"),campaignKey,"workspace");
 
   if (touch === 1) {
     const task = siteUrl(input.baseUrl,"/practice");
@@ -230,7 +227,9 @@ export function buildCareerMapRecoveryEmail(input: {
     const blocks: Block[] = [
       {kind:"p",text:greeting},
       {kind:"p",text:`Here’s the extra practice task you requested.${primaryTitle ? " Try it as a "+primaryTitle+"." : ""} Compare a short AI draft with the original notes. Which claim would you change before a colleague relies on it?`},
-      {kind:"cta",label:"Try the second task",url:taskUrl},
+      {kind:"cta",label:"Open my workspace",url:workspace},
+      {kind:"p",text:"Try that question on a project in your workspace. Or use a short example with fictional notes."},
+      {kind:"link",label:"Try the second task",url:taskUrl},
       {kind:"p",text:"Start here even if you skipped the first one. It’s free and takes about 90 seconds. No account needed."},
       {kind:"link",label:"Open your Career Map",url:mapUrl},
       {kind:"p",text:`Your map has ${mapContentsLine(alternateCount)} drawn from job titles employers post.`},
@@ -241,16 +240,14 @@ export function buildCareerMapRecoveryEmail(input: {
     return { touch, campaignKey, subject, primaryTitle, ...render(blocks, input.unsubscribeUrl, subject) };
   }
 
-  const pricingUrl = buildPricingUrl({ baseUrl: input.baseUrl, campaignKey });
   const blocks: Block[] = [
     { kind: "p", text: greeting },
     {
       kind: "p",
       text: `A few days ago you made a Career Map at ${BRAND}.${primaryTitle ? ` Your strongest match was ${primaryTitle}, one of the job titles employers post that fit your résumé.` : " It lists job titles employers post that fit your résumé."}`,
     },
-    { kind: "p", text: `If you want to work toward it with help, here is what that looks like. ${offerLine}` },
-    offerCta,
-    { kind: "link", label: "Prefer to pay monthly? $49.99/month with a 7-day free trial. Compare both on the pricing page", url: pricingUrl },
+    { kind: "p", text: "Pick one role, try a lesson and save your first draft. You can ask the tutor for feedback as you go." },
+    { kind: "cta", label: "Open my workspace", url: workspace },
     { kind: "link", label: "Or just look at your map again", url: mapUrl },
     { kind: "p", text: "This is the last email we will send about this map." },
   ];

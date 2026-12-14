@@ -3,7 +3,6 @@ import { CampaignExample } from "@/components/ad-landing/campaign-example";
 import campaign from "@/components/ad-landing/campaign.module.css";
 import { CAREER_MAP_TYPICAL_TIME_SENTENCE, VOICE_MODEL_METHOD_LABEL, formatIsoDate, formatPostingCount, getTitleCount } from "@aitutor/shared";
 import { LANDING_PROOF } from "@/components/landing/landing-content";
-import { PricingPlans } from "@/components/landing/pricing-plans";
 import landingStyles from "@/components/landing/landing.module.css";
 import { COUNT_METHOD_LINE } from "@/lib/career-catalog/pages";
 import { fillAdLandingCopy, type AdLanding, type AdLandingProof } from "@/lib/ad-landings";
@@ -25,12 +24,12 @@ const STEPS: Record<"career_map" | "offer" | "connector", Array<{ title: string;
       title: "Get 4 posted titles",
       body: "Your best fit and three alternates, each with the résumé lines behind it, a dated US posting count and job searches.",
     },
-    { title: "Build the proof (optional)", body: "The 90-Day Career Switch adds your own site, a live proof tool and verified badges. $99 once." },
+    { title: "Build the proof (optional)", body: "Use a short lesson to start a project. Ask the tutor for feedback on your draft." },
   ],
   offer: [
-    { title: "Create your account", body: "Then checkout for the 90-Day Career Switch: $99 once, no subscription." },
-    { title: "Build for 90 days", body: "Guided modules, an AI coach that knows your Career Map, your own site and a live proof tool." },
-    { title: "Keep what you earned", body: "Your verified badges and a read-only site stay live after the 90 days." },
+    { title: "Pick a direction", body: "Describe your experience and choose a role from your Career Map." },
+    { title: "Make a project", body: "Turn one lesson into a draft and ask your tutor for feedback." },
+    { title: "Share your work", body: "Choose which projects to publish on a free portfolio." },
   ],
   connector: [
     { title: "Add the connector", body: "Point your AI assistant at our read-only server. No account and no key." },
@@ -53,13 +52,13 @@ const FAQS: Record<"career_map" | "offer" | "connector", Array<{ question: strin
   ],
   offer: [
     {
-      question: "Is it a subscription?",
-      answer: "No. The 90-Day Career Switch is $99 once for 90 days, with a 7-day money-back guarantee. Prefer monthly? $49.99/mo with a 7-day trial.",
+      question: "Can I try this for free?",
+      answer: "Yes. Explore the course, build a project and ask the tutor for feedback without a card.",
     },
     { question: "Do I need to code?", answer: "No. Guided steps and an AI coach walk you through every stage in plain language." },
     {
-      question: "What stays public after 90 days?",
-      answer: "Your earned badges and a read-only version of your site. Your Career Map stays private unless you share its link.",
+      question: "What will people see?",
+      answer: "Only the name, introduction and project drafts you choose to publish. Your other work stays private.",
     },
   ],
   connector: [
@@ -158,7 +157,7 @@ function PrivacyProof() {
 function OfferProof() {
   return (
     <div className="rm-card rm-card--raised rm-stack" style={{ gap: 12 }} data-testid="lp-proof-offer">
-      <p className="rm-kicker rm-kicker--muted">See it before you pay</p>
+      <p className="rm-kicker rm-kicker--muted">See a finished example</p>
       <a href={LANDING_PROOF.liveDemoHref} className="rm-p">Try a live proof tool →</a>
       <a href={LANDING_PROOF.badgeDemoHref} className="rm-p">Inspect a verified badge →</a>
       <p className="rm-small" style={{ margin: 0 }}>Both are public demos. No sign-in needed.</p>
@@ -302,12 +301,6 @@ export function AdLandingTemplateBody({
         </div>
       </section>
 
-      <section id="pricing" className="rm-section">
-        <div className="rm-container rm-stack" style={{ gap: 20 }}>
-          <h2 className="rm-h2">The map is free. Building the proof is one payment.</h2>
-          <PricingPlans signedIn={signedIn} ctaLocation="lp_pricing" headingLevel="h3" />
-        </div>
-      </section>
 
       <section id="faq" className="rm-section">
         <div className="rm-container rm-container--narrow rm-stack" style={{ gap: 12 }}>

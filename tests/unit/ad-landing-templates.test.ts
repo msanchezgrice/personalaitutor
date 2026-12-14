@@ -42,8 +42,8 @@ const NEW_PAGES = [
   { id: "map-route-csr-csm", slug: "map-customer-success", template: "career_map", cta: "/map?from=lp&lp=map-route-csr-csm&chip=sales-cs", h1: "Years on the phones? Your work has a posted title." },
   { id: "count-ops-manager", slug: "count-operations-manager", template: "career_map", cta: "/map?from=lp&lp=count-ops-manager&chip=ops-logistics", h1: "Operations Manager: about 8,290 US postings in the last 30 days." },
   { id: "privacy-title-stays-yours", slug: "title-stays-yours", template: "career_map", cta: "/map?from=lp&lp=privacy-title-stays-yours", h1: "Your public page shows your new title. How you got there stays yours." },
-  { id: "offer-career-switch-99", slug: "career-switch-99", template: "offer", cta: "/sign-up?redirect_url=%2Fdashboard%3Freturn_to%3D%252Fdashboard%252Fproof%26billing_resume%3D1&from=pricing", h1: "$99 once. 90 days to build proof a hiring manager can open." },
-  { id: "voice-model-try-my-model", slug: "voice-model", template: "offer", cta: "/sign-up?redirect_url=%2Fdashboard%3Freturn_to%3D%252Fdashboard%252Fproof%26billing_resume%3D1&from=pricing", h1: "A model that writes like you, on your own public page." },
+  { id: "offer-career-switch-99", slug: "career-switch-99", template: "offer", cta: "/workspace?step=new", h1: "Give hiring managers a sample of your work." },
+  { id: "voice-model-try-my-model", slug: "voice-model", template: "offer", cta: "/workspace?next=model", h1: "A model that writes like you, on your own public page." },
   { id: "ask-your-ai-connector", slug: "ask-your-ai", template: "career_map", cta: "/mcp", h1: "Ask your AI what your job is called now." },
 ] as const;
 

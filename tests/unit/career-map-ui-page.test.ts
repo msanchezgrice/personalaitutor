@@ -114,16 +114,8 @@ describe("/map/[token] page", () => {
     const html = await renderPage(TOKEN);
     expect(html).toContain("Marketing Manager");
     expect(html).toContain("Send my Career Map");
-    // The owner's sign-up link returns through the claim route with a signed claim for this map.
-    const claimHref = /href="(\/sign-up\?redirect_url=%2Fapi%2Fcareer-map%2Fclaim%3Fclaim%3D[^"]+)"/.exec(html);
-    expect(claimHref, "owner sign-up link carries a claim").not.toBeNull();
-    expect(claimHref![1]).toContain("&amp;from=map");
-    // The claim names the map id, never the share token that opens the map.
-    expect(claimHref![1]).not.toContain(TOKEN);
-    const redirect = new URL(`http://x${claimHref![1]!.replace(/&amp;/g, "&")}`).searchParams.get("redirect_url")!;
-    const claim = new URL(`http://x${redirect}`).searchParams.get("claim");
-    const { verifyCareerMapClaim } = await import("../../apps/web/lib/career-map/claim-token");
-    expect(verifyCareerMapClaim(claim)).toBe("map-1");
+    expect(html).toContain('href="/workspace?step=goal"');
+    expect(html).not.toContain("career-map%2Fclaim");
     expect(html).not.toContain(EXAMPLE_CAREER_MAP_INPUT.split("\n")[2]); // never leaks raw input beyond quotes
   });
 
@@ -132,7 +124,7 @@ describe("/map/[token] page", () => {
     mockCookieMap.current = {};
     const visitorHtml = await renderPage(TOKEN);
     expect(visitorHtml).not.toContain("career-map%2Fclaim");
-    expect(visitorHtml).toContain("/sign-up?redirect_url=%2Fdashboard%2Fproof&amp;from=map");
+    expect(visitorHtml).toContain("/workspace?step=new");
 
     mockCookieMap.current = { mast_cm: TOKEN };
     mockFind.mockResolvedValue(record({ learnerProfileId: "profile-9" }));
@@ -271,7 +263,7 @@ describe("/map/[token] page", () => {
     mockGetAuthSeed.mockResolvedValue({ userId: "user_1" });
     const html = await renderPage(TOKEN);
     expect(html).not.toContain("Send my Career Map");
-    expect(html).toContain('href="/dashboard/proof"');
+    expect(html).toContain('href="/workspace?step=new"');
   });
 
   test("hides the email form when the map already has an email", async () => {

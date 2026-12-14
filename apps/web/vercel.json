@@ -7,6 +7,7 @@
     }
   },
   "crons": [
+    { "path": "/api/scheduler/workspace-emails", "schedule": "12 * * * *" },
     {
       "path": "/api/scheduler/career-title-counts",
       "schedule": "30 8 * * *"

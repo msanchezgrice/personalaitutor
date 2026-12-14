@@ -8,21 +8,9 @@ import { ModelLabIntentMarker } from "@/components/model-lab/model-lab-intent-ma
 import { ModelLabIntentClear } from "@/components/model-lab/model-lab-intent-clear";
 import { AdLandingTemplateBody } from "@/components/ad-landing/ad-landing-template";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
-import { LANDING_PRICING } from "@/components/landing/landing-content";
-import {
-  CAREER_MAP_OFFER_CTA,
-  CAREER_MAP_OFFER_NAME,
-  MODEL_LAB_SIGNED_IN_LABEL,
-  PRICING_MONTHLY_SIGNED_IN_HREF,
-  PRICING_MONTHLY_SIGNUP_HREF,
-} from "@/lib/career-map/constants";
 import {
   AD_LANDINGS,
   AD_LANDING_CONNECTOR_HREF,
-  AD_LANDING_OFFER_HREF,
-  AD_LANDING_OFFER_SIGNED_IN_HREF,
-  AD_LANDING_SIGNED_IN_HREF,
-  AD_LANDING_TRIAL_HREF,
   adLandingCareerMapHref,
   adLandingCountsOk,
   adLandingMapHref,
@@ -103,7 +91,7 @@ const FAQS = [
   {
     question: "Can I really train a model today?",
     answer:
-      "Yes. Get the 90-Day Career Switch ($99 one-time for 90 days), open the fine-tuning studio, add at least five samples of your own writing, and train.",
+      "Start with five examples of your own writing. Preparing samples is free. Review the plan before running a training job.",
   },
   {
     question: "Do I need to code?",
@@ -116,7 +104,7 @@ const FAQS = [
   },
   {
     question: "What does it cost?",
-    answer: `The Career Map is free. Full access is ${LANDING_PRICING.paid.price} one-time for 90 days (no subscription, 7-day money-back guarantee). Prefer monthly? $49.99/mo with a 7-day trial.`,
+    answer: "Explore the workspace and prepare samples for free. Running a training job requires a plan.",
   },
   {
     question: "What can I upload?",
@@ -197,13 +185,8 @@ function templateActions(landing: AdLanding, signedIn: boolean, query: SearchPar
   const mapHref = carry(adLandingCareerMapHref({ id: landing.id }));
   if (landing.primaryCta === "offer") {
     return {
-      primary: {
-        href: carry(signedIn ? AD_LANDING_OFFER_SIGNED_IN_HREF : AD_LANDING_OFFER_HREF),
-        label: landing.ctaLabel ?? (signedIn ? "Continue to checkout" : CAREER_MAP_OFFER_CTA),
-        agent: "start-pass-90d",
-      },
-      secondary: { href: mapHref, label: "Start with the free Career Map" },
-      monthly: { href: carry(signedIn ? PRICING_MONTHLY_SIGNED_IN_HREF : PRICING_MONTHLY_SIGNUP_HREF), label: LANDING_PRICING.paid.monthlyFallback },
+      primary: { href: carry(landing.slug==="voice-model"?"/workspace?next=model":"/workspace?step=new"), label: landing.slug==="voice-model"?"Explore model training":"Choose my first project", agent: "start-career-map" },
+      secondary: null, monthly: null,
     };
   }
   if (landing.primaryCta === "connector") {
@@ -248,19 +231,18 @@ export default async function AdLandingPage({
         <ModelLabIntentClear />
         <RemapSiteHeader
           signedIn={signedIn}
-          primaryAction={{ href: actions.primary.href, label: landing.template === "offer" ? CAREER_MAP_OFFER_NAME : "Start free", testId: "cta-lp-nav" }}
+          primaryAction={{ href: actions.primary.href, label: actions.primary.label, testId: "cta-lp-nav" }}
         />
         <AdLandingTemplateBody landing={landing} primary={actions.primary} secondary={actions.secondary} monthly={actions.monthly} signedIn={signedIn} />
         <RemapSiteFooter />
       </div>
     );
   }
-  const paid = LANDING_PRICING.paid;
   const mapHref = withCarriedQuery(adLandingMapHref(landing), query);
-  const trialHref = withCarriedQuery(signedIn ? AD_LANDING_SIGNED_IN_HREF : AD_LANDING_TRIAL_HREF, query);
+  const trialHref = withCarriedQuery("/workspace?next=model", query);
   const primary =
     landing.primaryCta === "trial"
-      ? { href: trialHref, label: signedIn ? MODEL_LAB_SIGNED_IN_LABEL : CAREER_MAP_OFFER_CTA, agent: "start-pass-90d" }
+      ? { href: trialHref, label: "Explore model training", agent: "explore-model-training" }
       : { href: mapHref, label: "Map my career, free", agent: "start-career-map" };
   const secondary =
     landing.primaryCta === "trial"
@@ -276,7 +258,7 @@ export default async function AdLandingPage({
       <ModelLabIntentMarker />
       <RemapSiteHeader
         signedIn={signedIn}
-        primaryAction={{ href: primary.href, label: landing.primaryCta === "trial" && !signedIn ? CAREER_MAP_OFFER_NAME : "Start free", testId: "cta-lp-nav" }}
+        primaryAction={{ href: primary.href, label: primary.label, testId: "cta-lp-nav" }}
       />
       <main>
         <section className={campaign.hero}>
@@ -300,9 +282,7 @@ export default async function AdLandingPage({
                 </a>
               </div>
               <p className="rm-small">
-                {landing.primaryCta === "trial"
-                  ? "$99 one-time for 90 days · no subscription · 7-day money-back guarantee. The Career Map is free and needs no account."
-                  : "No coding. The Career Map is free and needs no account."}
+                Prepare your writing samples for free. No coding needed.
               </p>
             </div>
             <CampaignExample slug={landing.slug}>{landing.showExample ? <ExampleCard landing={landing} /> : <StepsCard threeSteps={landing.id === "three_steps"} />}</CampaignExample>
@@ -334,9 +314,7 @@ export default async function AdLandingPage({
               ))}
             </ol>
             <p className="rm-small">
-              {landing.id === "three_steps"
-                ? "All three are included in your 90-Day Career Switch ($99 one-time, 7-day money-back guarantee)."
-                : "Step 1 is free and needs no account. Steps 2 to 4 are included in the 90-Day Career Switch ($99 one-time for 90 days)."}
+              Learn how training works and prepare samples before deciding whether to run a job.
             </p>
           </div>
         </section>
@@ -361,27 +339,6 @@ export default async function AdLandingPage({
           </div>
         </section>
 
-        <section id="pricing" className="rm-section">
-          <div className="rm-container rm-split" style={{ alignItems: "center" }}>
-            <div className="rm-stack" style={{ gap: 10 }}>
-              <p className="rm-kicker">Pricing</p>
-              <h2 className="rm-h2">The map is free. 90-Day Career Switch is one payment.</h2>
-              <p className="rm-lede">
-                Get your own public portfolio site, verified skill badges, guided skill modules with an AI coach, weekly build logs, and custom model training for 90 days.
-              </p>
-            </div>
-            <div className="rm-card rm-card--raised rm-stack" style={{ gap: 14 }}>
-              <p className="rm-h1" style={{ margin: 0 }}>
-                {paid.price} <span className="rm-p">{paid.cadence}</span>
-              </p>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.guaranteeNote}</p>
-              <a href={primary.href} className="rm-btn rm-btn--primary" style={{ alignSelf: "flex-start" }} data-testid="cta-lp-pricing" data-cta-location="pricing">
-                {primary.label}
-              </a>
-              <p className="rm-small" style={{ margin: 0 }}>{paid.monthlyFallback}</p>
-            </div>
-          </div>
-        </section>
 
         <section id="faq" className="rm-section">
           <div className="rm-container rm-container--narrow rm-stack" style={{ gap: 12 }}>
