@@ -89,3 +89,17 @@ test("recommend checking output when judgment is weak, and map evidence to a rea
   expect(roles[0]?.quote).toContain("launches");
   expect(roles).toHaveLength(4);
 });
+
+import { applySuggestion, deliveryObservation } from "../../apps/web/lib/workspace";
+test("tutor edits preserve the draft and cannot add a suggestion twice", () => {
+  expect(applySuggestion("Before", "After", "replace")).toBe("After");
+  expect(applySuggestion("Before", "After", "append")).toBe("Before\n\nAfter");
+  expect(applySuggestion("Before\n\nAfter", "After", "append")).toBeNull();
+});
+test("email receipts count only observed delivery states for the correct sending domain and message", () => {
+  const msg = { id: "abc", last_event: "delivered", from: "Tutor <hello@myaiskilltutor.com>" };
+  expect(deliveryObservation(msg, "abc")).toBe("delivered");
+  expect(deliveryObservation({ ...msg, last_event: "sent" }, "abc")).toBeNull();
+  expect(deliveryObservation({ ...msg, from: "X <hello@other.test>" }, "abc")).toBeNull();
+  expect(deliveryObservation(msg, "different")).toBeNull();
+});

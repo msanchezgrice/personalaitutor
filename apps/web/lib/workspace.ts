@@ -88,3 +88,18 @@ export const gates = {
   },
 };
 export type Gate = keyof typeof gates;
+
+// Keep the previous version in the editor until the learner makes a further edit.
+export function applySuggestion(before: string, line: string, mode: "append" | "replace") {
+  const clean = line.trim();
+  if (!clean || before.trim() === clean || (mode === "append" && before.includes(clean))) return null;
+  const after = mode === "append" && before ? before + "\n\n" + clean : clean;
+  return after.length <= 16000 ? after : null;
+}
+
+export function deliveryObservation(data: { id?: string; from?: string; last_event?: string }, id: string) {
+  if (data.id !== id || !/@myaiskilltutor\.com>?\s*$/i.test(data.from || "")) return null;
+  return (
+    ["delivered", "opened", "clicked", "bounced", "complained"].find((key) => key === data.last_event) ?? null
+  );
+}

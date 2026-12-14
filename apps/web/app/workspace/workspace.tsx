@@ -11,6 +11,7 @@ import { recordCareerMapCompleted } from "@/components/career-map/completion-tra
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
 import { ASSESSMENT_QUIZ_QUESTIONS as quiz } from "@/lib/assessment-quiz";
 import {
+  applySuggestion,
   workspaceSchema,
   projectSchema,
   learnerMatch,
@@ -177,6 +178,7 @@ function Icon({ id }: { id: string }) {
   );
 }
 export default function WorkspaceApp() {
+  const [undo, setUndo] = useState<{ index: number; before: string; after: string } | null>(null);
   const [w, set] = useState<Workspace>(() => workspaceSchema.parse({})),
     [boot, B] = useState<Boot | null>(null);
   const [page, show] = useState("loading"),
@@ -1389,6 +1391,18 @@ export default function WorkspaceApp() {
               onChange={(e) => captureDraft(e.target.value)}
             />
             <div className="flex">
+              {undo && undo.index === w.active && undo.after === current.body && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    edit({ body: undo.before }, "Undid tutor edit");
+                    setUndo(null);
+                    track("edit_undone");
+                  }}
+                >
+                  Undo tutor edit
+                </button>
+              )}
               {jump("tutor", "Ask my tutor", "btn")}
               <Action
                 soft
@@ -1456,28 +1470,42 @@ export default function WorkspaceApp() {
             </p>
             {current.chat.map(({ q, a }, i) => {
               const parts = a.split(/SUGGESTION:\s*/i);
-              const line = parts[1] || a;
+              const line = parts[1]?.trim();
+              const useSuggestion = (mode: "append" | "replace") => {
+                if (!line) return;
+                const after = applySuggestion(current.body, line, mode);
+                if (!after) return E("That text is already there or the draft is full.");
+                setUndo({ index: w.active, before: current.body, after });
+                edit({ body: after }, "Applied tutor feedback");
+                track("applied", { mode });
+                go("draft");
+              };
               return (
                 <div className="stack" key={i}>
                   <div className="bubble mine">{q}</div>
                   <div className="bubble stack">
                     <p className="pre">{parts[0]}</p>
-                    {parts[1] && <b>{parts[1]}</b>}
-                    <button
-                      className="link"
-                      onClick={() => {
-                        if (current.body.length + line.length > 15998)
-                          return E("Shorten the draft before adding more text.");
-                        edit(
-                          { body: current.body + (current.body ? "\n\n" : "") + line },
-                          "Applied tutor feedback",
-                        );
-                        track("applied");
-                        go("draft");
-                      }}
-                    >
-                      Add to draft +
-                    </button>
+                    {line && (
+                      <>
+                        <span className="label">Suggested wording</span>
+                        <b>{line}</b>
+                        {current.body.includes(line) ? (
+                          <small>Already in your draft</small>
+                        ) : (
+                          <div className="flex">
+                            <button className="link" onClick={() => useSuggestion("append")}>
+                              {current.body ? "Add at the end" : "Use in draft"}
+                            </button>
+                            {current.body && (
+                              <button className="link" onClick={() => useSuggestion("replace")}>
+                                Replace draft
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        <small>Review the result in Write. You can undo this edit there.</small>
+                      </>
+                    )}
                   </div>
                 </div>
               );

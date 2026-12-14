@@ -1,3 +1,4 @@
+import { observeWorkspaceMail } from "@/lib/workspace-receipts";
 import { NextRequest } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { addressHash, deliver } from "@/lib/workspace-mail";
@@ -59,5 +60,6 @@ export async function GET(req: NextRequest) {
       } else if (result === "sent") sent++;
     }
   }
-  return Response.json({ sent, failed }, { status: failed ? 503 : 200 });
+  const receipts = await observeWorkspaceMail().catch(() => ({ errors: 1 }));
+  return Response.json({ sent, failed, receipts }, { status: failed || receipts.errors ? 503 : 200 });
 }
