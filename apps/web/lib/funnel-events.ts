@@ -84,6 +84,8 @@ export const WORKSPACE_EVENTS = [
   "workspace_help_dismissed",
   "workspace_created",
   "workspace_outline",
+  "workspace_starter_opened",
+  "workspace_starter_edited",
   "workspace_draft_saved",
   "workspace_returned",
   "workspace_tutor_asked",

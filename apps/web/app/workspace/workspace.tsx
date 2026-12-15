@@ -13,6 +13,8 @@ import { goals, experienceYears, levels, recs } from "@/lib/workspace-onboarding
 import { ASSESSMENT_QUIZ_QUESTIONS as quiz } from "@/lib/assessment-quiz";
 import {
   applySuggestion,
+  firstProject,
+  hasDraft,
   workspaceSchema,
   projectSchema,
   learnerMatch,
@@ -35,6 +37,7 @@ type Boot = {
   reminders: boolean;
   used: number;
   roles: Match[];
+  preferences?: Pick<Workspace, "goal" | "focus" | "answers">;
   mapPath: string | null;
 };
 type Course = { modules: Lesson[]; title: string; domain: string };
@@ -43,6 +46,7 @@ const phases = ["Experience", "Goal", "AI skills", "Career map"];
 const routes = [
   "home",
   "course",
+  "starter",
   "lesson",
   "steps",
   "route",
@@ -65,6 +69,7 @@ const formatName = (key: string) =>
     ({
       ...sections,
       ...proofTabs,
+      starter: "First lesson",
       lesson: "Read",
       steps: "Try it",
       draft: "Write",
@@ -102,7 +107,8 @@ async function api<T>(path: string, data?: object) {
     );
   return value as T;
 }
-const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((v) => v !== id) : [...list, id]);
+const toggle = (list: string[], id: string) =>
+  list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
 function Brand() {
   return (
     <a className="brand" href="/">
@@ -124,15 +130,23 @@ function Action({
   onClick,
   soft,
   disabled,
+  title,
 }: {
   control?: string;
   children: ReactNode;
   onClick: () => void;
   soft?: boolean;
   disabled?: boolean;
+  title?: string;
 }) {
   return (
-    <button data-control={control} disabled={disabled} className={"btn" + (soft ? " light" : "")} onClick={onClick}>
+    <button
+      title={title}
+      data-control={control}
+      disabled={disabled}
+      className={"btn" + (soft ? " light" : "")}
+      onClick={onClick}
+    >
       {children}
     </button>
   );
@@ -205,7 +219,10 @@ export default function WorkspaceApp() {
     roleId = current?.role || selected?.id || "operations-manager";
   const lesson = course?.modules[lessonIndex],
     guided = firstLesson(w.answers),
-    projectLesson = course?.modules.find((m) => m.id === current?.module) || course?.modules[guided];
+    starter = current?.starter,
+    projectLesson = starter
+      ? undefined
+      : course?.modules.find((m) => m.id === current?.module) || course?.modules[guided];
   const go = (where: string) => {
     E("");
     U(false);
@@ -263,7 +280,11 @@ export default function WorkspaceApp() {
           params.get("utm_medium") === "email" ||
           params.get("utm_medium") === "lifecycle" ||
           params.get("utm_source") === "email";
-      const imported = !!(sync && b.user && (draft.items.length || draft.samples.length || draft.done.length));
+      const imported = !!(
+        sync &&
+        b.user &&
+        (draft.items.length || draft.samples.length || draft.done.length)
+      );
       syncing.current = imported;
       const cloud = b.work ? workspaceSchema.parse(b.work) : null;
       if (email && !b.user && params.get("utm_source") === "workspace") {
@@ -274,11 +295,17 @@ export default function WorkspaceApp() {
         return;
       }
       const initial: Workspace = cloud || (!b.user || imported ? draft : workspaceSchema.parse({}));
+      if (b.preferences && !imported && (entry === "results" || !initial.items.length)) {
+        Object.assign(initial, b.preferences);
+      }
       if (imported && cloud) {
         const added = draft.items.filter(
           (item) => !cloud.items.some((other) => other.body === item.body && other.title === item.title),
         );
-        if (added.length + cloud.items.length > 40 || new Set([...cloud.samples, ...draft.samples]).size > 20) {
+        if (
+          added.length + cloud.items.length > 40 ||
+          new Set([...cloud.samples, ...draft.samples]).size > 20
+        ) {
           F("Your account is full. Device work is still here when you sign out.");
           show("dashboard");
           set(cloud);
@@ -351,6 +378,7 @@ export default function WorkspaceApp() {
         });
       }
       if (initial.items.length) track("returned", { step: next });
+      if (b.roles.length) C(roleChoice(b.roles, initial));
       if (next === "experience") track("started");
       show(next);
     }
@@ -409,7 +437,9 @@ export default function WorkspaceApp() {
             syncing.current &&
             localStorage.getItem(localKey) &&
             getGuest().samples.every((s) => w.samples.includes(s)) &&
-            getGuest().items.every((item) => w.items.some((x) => item.title === x.title && x.body === item.body))
+            getGuest().items.every((item) =>
+              w.items.some((x) => item.title === x.title && x.body === item.body),
+            )
           )
             localStorage.removeItem(localKey);
         })
@@ -448,12 +478,16 @@ export default function WorkspaceApp() {
   }, [roleId, boot?.user?.id, !!boot]);
   useEffect(() => {
     if (!boot) return;
+    if (page === "draft" && starter && !seen.current.has("opened:" + current.module)) {
+      seen.current.add("opened:" + current.module);
+      track("starter_opened");
+    }
     if (page === "tutor") document.getElementById("askBox")?.scrollIntoView({ block: "nearest" });
     if (page === "dashboard" && !seen.current.has("dashboard")) {
       seen.current.add("dashboard");
       track("opened", { project_count: w.items.length });
     }
-  }, [page, !!boot, current?.chat.length]);
+  }, [page, !!boot, current?.module, current?.chat.length]);
   useEffect(() => {
     if (!boot || page === "loading") return;
     track("screen", { step: page, signed_in: !!member });
@@ -499,21 +533,27 @@ export default function WorkspaceApp() {
     D("");
     E("");
   }
-  function roleChoice(roles: Match[]) {
-    const same = w.goal === goals[1],
-      terms = w.focus
+  function roleChoice(roles: Match[], preferences = w) {
+    const same = preferences.goal === goals[1],
+      terms = preferences.focus
         .toLowerCase()
         .split(/\W+/)
         .filter((s) => s.length > 3);
     const scores = roles.map(
       (r) =>
-        (same && r.same ? 5 : 0) + terms.filter((s) => (r.title + " " + r.why).toLowerCase().includes(s)).length,
+        (same && r.same ? 5 : 0) +
+        terms.filter((s) => (r.title + " " + r.why).toLowerCase().includes(s)).length,
     );
     return Math.max(0, scores.indexOf(Math.max(...scores)));
   }
   async function mapNow(skipped = false) {
     const answers = skipped ? [] : w.answers;
-    const quiz = { goal: w.goal || goals[0], focus: w.focus, answers: skipped ? w.answers.slice(0, q) : w.answers, skipped };
+    const quiz = {
+      goal: w.goal || goals[0],
+      focus: w.focus,
+      answers: skipped ? w.answers.slice(0, q) : w.answers,
+      skipped,
+    };
     update({ answers });
     if (assigned && matches.length) {
       await run("matching", async () => {
@@ -533,13 +573,19 @@ export default function WorkspaceApp() {
     await run("matching", async () => {
       const source = text.split("\n").filter((s) => s.trim()).length >= 5 ? "paste" : "describe";
       captureAnalyticsEvent("career_map_started", { source, chars: input.length });
-      const result = await api<{ view: { map: CareerMap }; mapPath: string }>("/api/career-map", {
-        text: input,
-        onboarding: { role: job, years, quiz },
-        source,
-        visitorId: getOrCreateFunnelVisitorId(),
-      }).catch((e) => {
-        captureAnalyticsEvent("career_map_failed", { source, seconds: Math.round((Date.now() - started) / 1000) });
+      const result = await api<{ view: { map: CareerMap }; mapPath: string; roles?: Match[] }>(
+        "/api/career-map",
+        {
+          text: input,
+          onboarding: { role: job, years, quiz },
+          source,
+          visitorId: getOrCreateFunnelVisitorId(),
+        },
+      ).catch((e) => {
+        captureAnalyticsEvent("career_map_failed", {
+          source,
+          seconds: Math.round((Date.now() - started) / 1000),
+        });
         throw e;
       });
       const map = result.view.map;
@@ -551,7 +597,7 @@ export default function WorkspaceApp() {
         fit: map.primary.fit,
         seconds: Math.round((Date.now() - started) / 1000),
       });
-      const roles = learnerMatch(map);
+      const roles = result.roles || learnerMatch(map, { background: input, years });
       B((prev) => (prev ? { ...prev, mapPath: result.mapPath, roles } : prev));
       M(roles);
       C(roleChoice(roles));
@@ -562,35 +608,31 @@ export default function WorkspaceApp() {
   }
   async function enter(match: Match) {
     await run("project", async () => {
-      const c = await api<Course>("/api/workspace?course=" + encodeURIComponent(match.id));
-      const first = c.modules[guided] || c.modules[0];
-      const already = w.items.findIndex((p) => p.role === match.id);
+      const item = firstProject(match, w);
+      const already = w.items.findIndex((p) => p.module === item.module && p.role === match.id);
       if (already >= 0) {
         update({ active: already });
-        L(
-          Math.max(
-            0,
-            c.modules.findIndex((m) => m.id === w.items[already].module),
-          ),
-        );
       } else {
         if (w.items.length >= 40) throw Error("You’ve reached the 40 project limit.");
-        const item = projectSchema.parse({
-          title: projectTitle(match),
-          role: match.id,
-          module: first.id,
-          task: assignment(match, w.focus),
-        });
         update({ items: [...w.items, item], active: w.items.length }, "Started " + item.title);
-        L(guided);
       }
-      K(c);
-      track("role_selected", { role_id: match.id, rank: choice + 1, recommended_rank: roleChoice(matches) + 1, lesson_index: guided });
+      // The short lesson is part of the project. The rest of the course loads independently.
+      track("role_selected", {
+        role_id: match.id,
+        rank: choice + 1,
+        recommended_rank: roleChoice(matches) + 1,
+        lesson_index: guided,
+      });
       go("dashboard");
     });
   }
   const basic = (body: ReactNode) => (
-    <div className="ws ph-block ph-mask ph-no-capture" data-ws-screen={page} data-private="" data-clarity-mask="true">
+    <div
+      className="ws ph-block ph-mask ph-no-capture"
+      data-ws-screen={page}
+      data-private=""
+      data-clarity-mask="true"
+    >
       <main className="walk">
         <header className="walkheader">
           <div className="spread">
@@ -643,6 +685,10 @@ export default function WorkspaceApp() {
           {jump("experience", "Make my career map", "btn")}
         </div>
       );
+    const projects = matches.map((r) => firstProject(r, w));
+    const project = projects[choice];
+    const plan = project.starter!;
+    const existing = w.items.some((p) => p.module === project.module);
     return (
       <div className="stack wide">
         <div className="resultTitle stack tight">
@@ -655,45 +701,46 @@ export default function WorkspaceApp() {
             · {w.goal || "Career map"}
           </span>
           <h1>{selected.title}</h1>
-          <p>{selected.why}</p>
         </div>
         <div className="resultGrid">
           <section className="flowcard stack detailcard">
-            {selected.quote && (
-              <>
-                <span className="label">From your experience</span>
-                <p className="quote">“{selected.quote}”</p>
-                <div className="rule" />
-              </>
-            )}
-            <div className="stack tight">
-              <span className="label">What to show next</span>
-              <h3>{selected.gap || "Show how you would approach a real task in this role."}</h3>
-            </div>
             <div className="starter">
-              <span className="label">First project</span>
-              <h2>{projectTitle(selected)}</h2>
-              <p>{assignment(selected, w.focus)}</p>
+              <span className="label">First project · 5 min</span>
+              <h2>{project.title}</h2>
+              <p>{plan.question}</p>
               <div className="lessonrow">
                 <Icon id="course" />
                 <span>
-                  Starting lesson · <b>{recs[guided][0]}</b>
+                  {plan.badge} · <b>{plan.lesson}</b>
                 </span>
               </div>
             </div>
             <div className="spread">
               <Action control="start_project" disabled={!!busy} onClick={() => void enter(selected)}>
-                {busy ? "Opening…" : current ? "Open this project" : "Open my free workspace"}
+                {busy ? "Opening…" : existing ? "Open this project" : "Open my free workspace"}
               </Action>
-              <small>{current ? "Your other projects stay saved" : "No sign-up needed"}</small>
+              <small>{existing ? "Your edits are saved" : "Includes a draft · No sign-up needed"}</small>
             </div>
+            <div className="rule" />
+            <div className="stack tight">
+              <span className="label">Why this role fits</span>
+              <p>{selected.why}</p>
+              {selected.quote && <p className="quote">“{selected.quote}”</p>}
+            </div>
+            {selected.gap && (
+              <div className="stack tight">
+                <span className="label">What to show next</span>
+                <p>{selected.gap}</p>
+              </div>
+            )}
           </section>
           <div className="stack others">
             <h3>Compare {matches.length} roles</h3>
             <div className="rankgroup">
               {matches.map((r, i) => (
                 <button
-                  data-control="compare_role" className={"match " + (i === choice ? "chosen" : "")}
+                  data-control="compare_role"
+                  className={"match " + (i === choice ? "chosen" : "")}
                   key={r.id + i}
                   aria-pressed={choice === i}
                   onClick={() => {
@@ -705,7 +752,7 @@ export default function WorkspaceApp() {
                   <span className="rank">0{i + 1}</span>
                   <span>
                     <b>{r.title}</b>
-                    <small>{projectTitle(r)}</small>
+                    <small>{projects[i].title}</small>
                   </span>
                 </button>
               ))}
@@ -752,7 +799,8 @@ export default function WorkspaceApp() {
             {artwork("route")}
             <h1>Building your career map</h1>
             <p>
-              Matching your work to job titles and choosing a first project. This usually takes 10 to 30 seconds.
+              Matching your work to job titles and choosing a first project. This usually takes 10 to 30
+              seconds.
             </p>
             <progress aria-label="Matching roles" />
           </div>
@@ -800,20 +848,25 @@ export default function WorkspaceApp() {
                 />
               </label>
               <small>
-                Use 40 characters or more. Leave out contact details and confidential data. Your map has a private
-                link. Anyone you share it with can read it.
+                Use 40 characters or more. Leave out contact details and confidential data. Your map has a
+                private link. Anyone you share it with can read it.
               </small>
               <div className="spread">
                 <a href="/map?upload=1" className="link">
                   Upload a résumé instead
                 </a>
-                <Action control="submit_experience"
+                <Action
+                  control="submit_experience"
                   onClick={() => {
                     if (isUnchangedStarterText(text.trim()))
                       return E("Replace the example with a task you handled.");
                     if (invalid) return E("Describe your work in 40 to 20,000 characters.");
                     assign(false);
-                    track("experience_submitted", { role_provided: !!job.trim(), years_provided: !!years, chars: text.trim().length });
+                    track("experience_submitted", {
+                      role_provided: !!job.trim(),
+                      years_provided: !!years,
+                      chars: text.trim().length,
+                    });
                     go("goal");
                   }}
                 >
@@ -845,7 +898,8 @@ export default function WorkspaceApp() {
               {goals.map((label, i) => (
                 <button
                   key={label}
-                  data-control="select_goal" className={"pick " + ((w.goal || goals[0]) === label ? "chosen" : "")}
+                  data-control="select_goal"
+                  className={"pick " + ((w.goal || goals[0]) === label ? "chosen" : "")}
                   aria-pressed={(w.goal || goals[0]) === label}
                   onClick={() => update({ goal: label })}
                 >
@@ -878,10 +932,14 @@ export default function WorkspaceApp() {
             </label>
             <div className="spread">
               {jump(assigned ? "results" : "experience", "← Back")}
-              <Action control="submit_goal"
+              <Action
+                control="submit_goal"
                 onClick={() => {
                   update({ goal: w.goal || goals[0] });
-                  track("goal", { option: goals.findIndex((g) => g === (w.goal || goals[0])), focus_provided: !!w.focus });
+                  track("goal", {
+                    option: goals.findIndex((g) => g === (w.goal || goals[0])),
+                    focus_provided: !!w.focus,
+                  });
                   Q(0);
                   go("quiz");
                 }}
@@ -894,7 +952,8 @@ export default function WorkspaceApp() {
           <section className="flowcard stack wide">
             <div className="spread">
               <span className="label">Question {q + 1} of 5</span>
-              <button data-control="skip_quiz"
+              <button
+                data-control="skip_quiz"
                 className="previous"
                 onClick={() => {
                   track("skipped", { question: q + 1 });
@@ -906,13 +965,20 @@ export default function WorkspaceApp() {
             </div>
             <div className="stack tight">
               <h1 className="question">{quiz[q].question}</h1>
-              <p>We use your answers to pick a first lesson. We save them privately with your map when you submit it. <a href="/privacy#career-map" className="link" target="_blank" rel="noreferrer">Privacy</a></p>
+              <p>
+                We use your answers to pick a first lesson. We save them privately with your map when you
+                submit it.{" "}
+                <a href="/privacy#career-map" className="link" target="_blank" rel="noreferrer">
+                  Privacy
+                </a>
+              </p>
             </div>
             <div className="stack choices">
               {levels[q].map((value, i) => (
                 <button
                   key={q + "-" + i}
-                  data-control="quiz_option" className={"pick rate " + (w.answers[q] === i + 1 ? "chosen" : "")}
+                  data-control="quiz_option"
+                  className={"pick rate " + (w.answers[q] === i + 1 ? "chosen" : "")}
                   onClick={() => {
                     const answers = w.answers.slice();
                     answers[q] = i + 1;
@@ -950,9 +1016,13 @@ export default function WorkspaceApp() {
             <h1>Here’s where to start.</h1>
             <div className="rec">
               <div className="stack tight">
-                <span className="label">Recommended lesson</span>
-                <h2>{recs[guided][0]}</h2>
-                <p>{recs[guided][1]}</p>
+                <span className="label">First project · 5 min</span>
+                <h2>{guided === 4 ? "Put an AI draft to the test" : recs[guided][0]}</h2>
+                <p>
+                  {guided === 4
+                    ? "You’ll get a draft based on your experience. Make one decision, then ask your tutor to challenge it."
+                    : recs[guided][1]}
+                </p>
               </div>
               {artwork("course")}
             </div>
@@ -984,7 +1054,9 @@ export default function WorkspaceApp() {
             </div>
             <div className="spread">
               {jump("goal", "Edit my goal")}
-              <Action control="submit_map" onClick={() => void mapNow()}>Show my career map</Action>
+              <Action control="submit_map" onClick={() => void mapNow()}>
+                Show my career map
+              </Action>
             </div>
           </section>
         ) : (
@@ -1014,7 +1086,12 @@ export default function WorkspaceApp() {
       track("tutor_asked");
       const result = await api<{ answer: string; used: number }>("/api/workspace/tutor", {
         role: course?.title || current.role,
-        task: current.task,
+        task: starter
+          ? [current.task, starter.badge, starter.skill, starter.focus && "Learning goal — " + starter.focus]
+              .filter(Boolean)
+              .join("\n")
+              .slice(0, 1800)
+          : current.task,
         body: current.body,
         question: message,
         recent: current.chat.slice(-3),
@@ -1033,6 +1110,13 @@ export default function WorkspaceApp() {
       H("");
       track("tutor_reply", { count: result.used });
     });
+  }
+  function openStarter() {
+    track("lesson_opened", { step: "starter" });
+    go("starter");
+  }
+  function openDraft() {
+    go("draft");
   }
   function openLesson(i: number) {
     L(i);
@@ -1068,7 +1152,7 @@ export default function WorkspaceApp() {
   const group =
     page in projectTabs
       ? "project"
-      : page === "lesson" || page === "steps"
+      : page === "starter" || page === "lesson" || page === "steps"
         ? "module"
         : page in proofTabs || page === "published" || page === "portfolio"
           ? "proof"
@@ -1105,7 +1189,15 @@ export default function WorkspaceApp() {
   function captureDraft(value: string) {
     edit({ body: value });
     clearTimeout(draftTimer.current);
-    if (value.trim().length < 12) return;
+    if (value.trim().length < 12 || !hasDraft({ ...current, body: value })) return;
+    if (starter && !seen.current.has(current.module)) {
+      seen.current.add(current.module);
+      if (!w.done.includes(current.module)) {
+        track("starter_edited");
+        track("lesson_completed", { step: "starter" });
+        update({ done: [...w.done, current.module] }, "Practiced " + starter.lesson);
+      }
+    }
     draftTimer.current = window.setTimeout(() => {
       if (member)
         void pending.current.then(() => {
@@ -1117,8 +1209,11 @@ export default function WorkspaceApp() {
     }, 850);
   }
   function Dashboard() {
-    const started = !!(current?.body || current?.chat.length || w.done.length);
-    const done = course?.modules.filter((m) => w.done.includes(m.id)).length || 0;
+    const started = !!current && (hasDraft(current) || !!current.chat.length);
+    const total = course ? course.modules.length + Number(!!starter) : 0;
+    const done =
+      (course?.modules.filter((m) => w.done.includes(m.id)).length || 0) +
+      Number(!!starter && w.done.includes(current.module));
     return (
       <>
         {details(
@@ -1126,24 +1221,51 @@ export default function WorkspaceApp() {
           current
             ? started
               ? "Continue your draft, or open Projects to switch tasks."
-              : "Start with the project below. The lesson shows you how, and the tutor can review your draft."
+              : starter
+                ? "Read a short example, make one change and get feedback from your tutor."
+                : "Start with the project below. The lesson shows you how, and the tutor can review your draft."
             : "Start with your experience to find a role and a project.",
         )}
         <section className="hero">
           <div className="stack">
             <span className="label">
               {current ? (started ? "Continue your project" : "Your first project") : "Career map"}
+              {starter && " · 5 min · " + starter.badge}
             </span>
             <h2>{current?.title || "Find a project for your role"}</h2>
-            <p className="big">{current?.task || "Map your work to four roles and choose a first project."}</p>
+            <p className="big">
+              {starter?.question ||
+                current?.task ||
+                "Map your work to four roles and choose a first project."}
+            </p>
             <div className="toolbar">
-              {jump(
-                current ? "draft" : "experience",
-                current ? (started ? "Continue project" : "Start project") : "Map my experience",
-                "btn light",
+              {starter && !started ? (
+                <>
+                  <button className="btn light" data-control="open_lesson" onClick={openStarter}>
+                    Start project
+                  </button>
+                  <button className="link" data-control="go_draft" onClick={openDraft}>
+                    Go straight to my draft →
+                  </button>
+                </>
+              ) : (
+                jump(
+                  current ? "draft" : "experience",
+                  current ? (started ? "Continue project" : "Start project") : "Map my experience",
+                  "btn light",
+                )
+              )}
+              {starter && started && (
+                <button className="link" data-control="open_lesson" onClick={openStarter}>
+                  Revisit lesson →
+                </button>
               )}
               {projectLesson && (
-                <button className="link" data-control="open_lesson" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
+                <button
+                  className="link"
+                  data-control="open_lesson"
+                  onClick={() => openLesson(course!.modules.indexOf(projectLesson))}
+                >
                   Lesson · {projectLesson.title} ↗
                 </button>
               )}
@@ -1167,9 +1289,9 @@ export default function WorkspaceApp() {
             <div>
               {[
                 [
-                  current?.body.trim(),
-                  "Write a first draft",
-                  "Start with your audience and one fact you can check.",
+                  current && hasDraft(current),
+                  starter ? "Make the example yours" : "Write a first draft",
+                  starter?.coach || "Start with your audience and one fact you can check.",
                   "draft",
                 ],
                 [
@@ -1185,7 +1307,12 @@ export default function WorkspaceApp() {
                   "site",
                 ],
               ].map(([done, t, d, h], i) => (
-                <button className="row" key={i} data-control="project_step" onClick={() => go(current ? String(h) : "experience")}>
+                <button
+                  className="row"
+                  key={i}
+                  data-control="project_step"
+                  onClick={() => go(current ? String(h) : "experience")}
+                >
                   <span className="num">{done ? "✓" : i + 1}</span>
                   <span>
                     <b>{t}</b>
@@ -1199,15 +1326,15 @@ export default function WorkspaceApp() {
           <section className="panel stack">
             <span className="label">Your path</span>
             <h2>{ctx?.title || course?.title || "My course"}</h2>
-            <p>{w.focus || ctx?.gap || course?.domain}</p>
+            <p>{starter?.focus || starter?.lesson || w.focus || ctx?.gap || course?.domain}</p>
             <div className="spread">
               <b>Lessons complete</b>
               <small>
-                {done} of {course?.modules.length || "…"}
+                {done} of {total || "…"}
               </small>
             </div>
             <div className="progress">
-              <i style={{ width: (done * 100) / (course?.modules.length || 1) + "%" }} />
+              <i style={{ width: (done * 100) / (total || 1) + "%" }} />
             </div>
             <div className="spread">
               {jump("course", "Open course →")}
@@ -1225,12 +1352,71 @@ export default function WorkspaceApp() {
   const loading = <p role="status">Loading lessons…</p>;
   function content(): ReactNode {
     if (page === "route") return mapCard();
+    if (page === "starter" && starter) {
+      const [, proposal, check] = starter.original.split("\n\n");
+      return (
+        <>
+          <div className="spread">
+            {jump("course", "← All lessons")}
+            <span className="label">5 min · {starter.badge}</span>
+          </div>
+          <div className="stack tight">
+            <h1>{starter.lesson}</h1>
+            <p className="copy">
+              {current.title} · {ctx?.title || course?.title}
+            </p>
+          </div>
+          <div className="split start firstLesson">
+            <article className="panel stack">
+              <span className="label">Worked example · Fictional scenario</span>
+              <h2>{starter.question}</h2>
+              <div className="exampleNote stack">
+                <div className="stack tight">
+                  <b>A possible choice</b>
+                  <p>{proposal}</p>
+                </div>
+                <div className="stack tight">
+                  <b>How to check it</b>
+                  <p>{check}</p>
+                </div>
+              </div>
+              <small>This example is already in your draft. You can change any part of it.</small>
+            </article>
+            <section className="panel stack">
+              <span className="label">Your turn</span>
+              <h3>{starter.scope === "leadership" ? "Set a decision rule" : "Add one sentence"}</h3>
+              <p>{starter.coach}</p>
+              <button className="btn" data-control="open_starter_draft" onClick={openDraft}>
+                Open my draft
+              </button>
+              <div className="rule" />
+              <b>Then ask your tutor</b>
+              <p>{starter.skill}</p>
+              {starter.focus && <small>Your focus · {starter.focus}</small>}
+            </section>
+          </div>
+        </>
+      );
+    }
     if (page === "course")
       return (
         <>
           {details(
             "Your course",
             "Learn a skill in each module, then use it on a project. Your progress is saved as you go.",
+          )}
+          {starter && (
+            <section className="panel stack">
+              <span className="label">Your first project · {starter.badge}</span>
+              <button className="row" data-control="open_lesson" onClick={openStarter}>
+                <span className="num">{w.done.includes(current.module) ? "✓" : "1"}</span>
+                <span>
+                  <b>{starter.lesson}</b>
+                  <small>5 min · {starter.question}</small>
+                </span>
+                ›
+              </button>
+            </section>
           )}
           {course
             ? [
@@ -1243,7 +1429,12 @@ export default function WorkspaceApp() {
                   <h2>{name}</h2>
                   <div>
                     {course.modules.slice(+start, +end).map((m, j) => (
-                      <button key={m.id} className="row" data-control="open_lesson" onClick={() => openLesson(+start + j)}>
+                      <button
+                        key={m.id}
+                        className="row"
+                        data-control="open_lesson"
+                        onClick={() => openLesson(+start + j)}
+                      >
                         <span className="num">{w.done.includes(m.id) ? "✓" : j + 1}</span>
                         <span>
                           <b>{m.title}</b>
@@ -1368,7 +1559,9 @@ export default function WorkspaceApp() {
           {details(
             "Projects",
             "Choose a project to open its draft, feedback and notes.",
-            <Action control="new_project" onClick={() => D("new")}>New project</Action>,
+            <Action control="new_project" onClick={() => D("new")}>
+              New project
+            </Action>,
           )}
           <div className="pair">
             {w.items.map((it, i) => (
@@ -1382,7 +1575,9 @@ export default function WorkspaceApp() {
                   go("draft");
                 }}
               >
-                <span className="flag">{it.included ? "In portfolio" : it.body ? "Draft" : "Ready to start"}</span>
+                <span className="flag">
+                  {it.included && hasDraft(it) ? "In portfolio" : hasDraft(it) ? "Draft" : "Ready to start"}
+                </span>
                 <h2>{it.title}</h2>
                 <p>{(it.body || it.task).slice(0, 145)}</p>
                 <span className="link">Open project →</span>
@@ -1400,8 +1595,15 @@ export default function WorkspaceApp() {
               <b>Your draft</b>
               <small>{saveState}</small>
             </div>
+            {starter && (
+              <div className="starterHint">
+                <b>Make this example yours</b>
+                <p>{starter.coach}</p>
+              </div>
+            )}
             <textarea
-              data-control="draft" id="draft"
+              data-control="draft"
+              id="draft"
               aria-label="Project draft"
               value={current.body}
               maxLength={16000}
@@ -1422,9 +1624,15 @@ export default function WorkspaceApp() {
                 </button>
               )}
               {jump("tutor", "Ask my tutor", "btn")}
-              <Action control="add_to_portfolio"
+              <Action
+                control="add_to_portfolio"
                 soft
-                disabled={!current.body.trim()}
+                disabled={!hasDraft(current)}
+                title={
+                  starter && !hasDraft(current)
+                    ? "Add a sentence of your own before including this project."
+                    : undefined
+                }
                 onClick={() => {
                   edit({ included: true }, "Added to private portfolio");
                   track("added");
@@ -1434,7 +1642,7 @@ export default function WorkspaceApp() {
                 Add to portfolio
               </Action>
             </div>
-            {current.body.trim() && (
+            {hasDraft(current) && (
               <div className="spread">
                 <small>
                   {member
@@ -1449,28 +1657,57 @@ export default function WorkspaceApp() {
           </section>
           <div className="stack">
             <section className="panel stack">
-              <span className="label">Assignment</span>
-              <p>{current.task}</p>
-              <button
-                className="link"
-                onClick={() => {
-                  const body =
-                    current.body +
-                    (current.body ? "\n\n" : "") +
-                    "Audience — \n\nDecision — \n\nEvidence — \n\nWhat I’ll check — ";
-                  captureDraft(body.slice(0, 16000));
-                  track("outline");
-                }}
-              >
-                Add a starting outline +
-              </button>
+              <span className="label">{starter ? "Your lesson · 5 min" : "Assignment"}</span>
+              {starter ? (
+                <>
+                  <h3>{starter.lesson}</h3>
+                  <p>{starter.skill}</p>
+                  <button className="link" data-control="open_lesson" onClick={openStarter}>
+                    View the example →
+                  </button>
+                  <div className="rule" />
+                  <b>Ask your tutor</b>
+                  <p>{starter.prompt}</p>
+                  <button
+                    className="link"
+                    data-control="starter_prompt"
+                    onClick={() => {
+                      H(starter.prompt);
+                      go("tutor");
+                    }}
+                  >
+                    Use this question →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>{current.task}</p>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      const body =
+                        current.body +
+                        (current.body ? "\n\n" : "") +
+                        "Audience — \n\nDecision — \n\nEvidence — \n\nWhat I’ll check — ";
+                      captureDraft(body.slice(0, 16000));
+                      track("outline");
+                    }}
+                  >
+                    Add a starting outline +
+                  </button>
+                </>
+              )}
             </section>
             {projectLesson && (
               <section className="panel pale stack">
                 <span className="label">Related lesson</span>
                 <h3>{projectLesson.title}</h3>
                 <p>{projectLesson.summary}</p>
-                <button className="link" data-control="open_lesson" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
+                <button
+                  className="link"
+                  data-control="open_lesson"
+                  onClick={() => openLesson(course!.modules.indexOf(projectLesson))}
+                >
                   Open lesson →
                 </button>
               </section>
@@ -1483,8 +1720,8 @@ export default function WorkspaceApp() {
         <div className="cols start">
           <section className="panel stack">
             <p>
-              Your tutor uses this assignment and draft. Ask a specific question and check the reply before using
-              it.
+              Your tutor uses this assignment and draft. Ask a specific question and check the reply before
+              using it.
             </p>
             {current.chat.map(({ q, a }, i) => {
               const parts = a.split(/SUGGESTION:\s*/i);
@@ -1511,11 +1748,19 @@ export default function WorkspaceApp() {
                           <small>Already in your draft</small>
                         ) : (
                           <div className="flex">
-                            <button className="link" data-control="append_suggestion" onClick={() => useSuggestion("append")}>
+                            <button
+                              className="link"
+                              data-control="append_suggestion"
+                              onClick={() => useSuggestion("append")}
+                            >
                               {current.body ? "Add at the end" : "Use in draft"}
                             </button>
                             {current.body && (
-                              <button className="link" data-control="replace_draft" onClick={() => useSuggestion("replace")}>
+                              <button
+                                className="link"
+                                data-control="replace_draft"
+                                onClick={() => useSuggestion("replace")}
+                              >
                                 Replace draft
                               </button>
                             )}
@@ -1529,11 +1774,19 @@ export default function WorkspaceApp() {
               );
             })}
             <div className="flex">
-              {["Review my draft", "Suggest a first line", "What should I verify?"].map((t) => (
-                <button key={t} disabled={!!busy} className="chip" data-control="tutor_prompt" onClick={() => ask(t)}>
-                  {t}
-                </button>
-              ))}
+              {["Review my draft", starter?.prompt || "Suggest a first line", "What should I verify?"].map(
+                (t) => (
+                  <button
+                    key={t}
+                    disabled={!!busy}
+                    className="chip"
+                    data-control="tutor_prompt"
+                    onClick={() => ask(t)}
+                  >
+                    {t}
+                  </button>
+                ),
+              )}
             </div>
             <form
               className="stack tight"
@@ -1552,7 +1805,9 @@ export default function WorkspaceApp() {
                 required
               />
               <div className="spread">
-                <small>{paid ? "Tutor access" : Math.max(0, 5 - boot!.used) + " of 5 replies left today"}</small>
+                <small>
+                  {paid ? "Tutor access" : Math.max(0, 5 - boot!.used) + " of 5 replies left today"}
+                </small>
                 <button className="btn" disabled={!!busy}>
                   {busy ? "Reviewing…" : "Send"}
                 </button>
@@ -1582,7 +1837,8 @@ export default function WorkspaceApp() {
               onChange={(e) => N(e.target.value)}
               placeholder="I checked… I changed… Next time I would…"
             />
-            <Action control="save_note"
+            <Action
+              control="save_note"
               disabled={!note.trim() || current.notes.length >= 40}
               onClick={() => {
                 edit({ notes: [note.trim(), ...current.notes] }, "Saved a revision note");
@@ -1645,8 +1901,9 @@ export default function WorkspaceApp() {
                 <span className="label">Optional · For tasks you repeat</span>
                 <h2>Teach AI to write more like you</h2>
                 <p>
-                  Courses help you learn. Model training helps the AI pick up patterns from writing you choose. If
-                  you answer the same kind of customer question every day, it can draft replies in your tone.
+                  Courses help you learn. Model training helps the AI pick up patterns from writing you
+                  choose. If you answer the same kind of customer question every day, it can draft replies in
+                  your tone.
                 </p>
               </div>
               <div className="cardArt">{artwork("model")}</div>
@@ -1661,7 +1918,9 @@ export default function WorkspaceApp() {
                 <p>“Thanks for the heads-up. I’ll check the order and get back to you today.”</p>
               </div>
             </div>
-            <small>Illustrative examples. Training can change the tone. Always check facts and promises.</small>
+            <small>
+              Illustrative examples. Training can change the tone. Always check facts and promises.
+            </small>
             {question("model")}
           </section>
           {page === "lab" ? (
@@ -1671,8 +1930,8 @@ export default function WorkspaceApp() {
               <section className="panel stack">
                 <h3>Collect writing samples</h3>
                 <p>
-                  Add at least five examples of the same type of writing. Remove names, customer data and anything
-                  confidential. Saving these does not start training.
+                  Add at least five examples of the same type of writing. Remove names, customer data and
+                  anything confidential. Saving these does not start training.
                 </p>
                 <label className="field">
                   Example {w.samples.length + 1}
@@ -1683,7 +1942,8 @@ export default function WorkspaceApp() {
                     placeholder="Paste a piece of your own writing…"
                   />
                 </label>
-                <Action control="add_sample"
+                <Action
+                  control="add_sample"
                   disabled={
                     sample.trim().length < 40 || w.samples.includes(sample.trim()) || w.samples.length >= 20
                   }
@@ -1715,7 +1975,11 @@ export default function WorkspaceApp() {
                   <i style={{ width: Math.min(100, w.samples.length * 20) + "%" }} />
                 </div>
                 <p>Review your examples before starting a run in Model Lab.</p>
-                <Action disabled={w.samples.length < 5} control="train_model" onClick={() => limit("training")}>
+                <Action
+                  disabled={w.samples.length < 5}
+                  control="train_model"
+                  onClick={() => limit("training")}
+                >
                   Train my model
                 </Action>
               </section>
@@ -1742,11 +2006,18 @@ export default function WorkspaceApp() {
               </label>
               <label className="field">
                 Introduction
-                <textarea maxLength={450} value={w.intro} onChange={(e) => update({ intro: e.target.value })} />
+                <textarea
+                  maxLength={450}
+                  value={w.intro}
+                  onChange={(e) => update({ intro: e.target.value })}
+                />
               </label>
               <label className="field">
                 Style
-                <select value={w.theme} onChange={(e) => update({ theme: e.target.value as Workspace["theme"] })}>
+                <select
+                  value={w.theme}
+                  onChange={(e) => update({ theme: e.target.value as Workspace["theme"] })}
+                >
                   <option value="paper">Paper</option>
                   <option value="blue">Blue</option>
                   <option value="night">Midnight</option>
@@ -1757,8 +2028,8 @@ export default function WorkspaceApp() {
                 <label className="check" key={i}>
                   <input
                     type="checkbox"
-                    disabled={!it.body.trim()}
-                    checked={it.included}
+                    disabled={!hasDraft(it)}
+                    checked={hasDraft(it) && it.included}
                     onChange={() =>
                       update({
                         items: w.items.map((row, j) => (j === i ? { ...row, included: !row.included } : row)),
@@ -1766,7 +2037,7 @@ export default function WorkspaceApp() {
                     }
                   />
                   {it.title}
-                  {!it.body.trim() ? " · Add a draft first" : ""}
+                  {!hasDraft(it) ? (it.starter ? " · Edit the example first" : " · Add a draft first") : ""}
                 </label>
               ))}
               {jump("projects", "My projects →")}
@@ -1789,7 +2060,8 @@ export default function WorkspaceApp() {
                 ? "Add your name and select a project with a draft in Edit website."
                 : "You can update or unpublish your site later."}
             </p>
-            <Action control="publish"
+            <Action
+              control="publish"
               disabled={!snapshot.name || !snapshot.items.length}
               onClick={() => {
                 track("publish_requested");
@@ -1840,7 +2112,7 @@ export default function WorkspaceApp() {
         </section>
       );
     if (page === "credentials") {
-      const ready = w.items.some((p) => p.body.trim() && p.included && p.notes.length);
+      const ready = w.items.some((p) => hasDraft(p) && p.included && p.notes.length);
       return (
         <section className="panel stack">
           <h2>Show how you made it</h2>
@@ -1854,14 +2126,14 @@ export default function WorkspaceApp() {
               key={i}
               onClick={() => {
                 update({ active: i });
-                go(!p.body.trim() ? "draft" : !p.included ? "site" : "notes");
+                go(!hasDraft(p) ? "draft" : !p.included ? "site" : "notes");
               }}
             >
               <span className="num">{i + 1}</span>
               <span>
                 <b>{p.title}</b>
                 <small>
-                  {!p.body.trim()
+                  {!hasDraft(p)
                     ? "Write the draft"
                     : !p.included
                       ? "Select in portfolio"
@@ -1884,8 +2156,8 @@ export default function WorkspaceApp() {
         <section className="panel stack">
           <h2>Tell the story of your work</h2>
           <p>
-            Describe a problem you solved, how you checked your answer and what you would do next. Only you can see
-            this draft.
+            Describe a problem you solved, how you checked your answer and what you would do next. Only you
+            can see this draft.
           </p>
           <textarea
             rows={8}
@@ -1999,8 +2271,8 @@ export default function WorkspaceApp() {
   const account = (
     <>
       <p>
-        Use a free account to keep control of your published work and open your drafts on another device. You’ll
-        review the page again before publishing.
+        Use a free account to keep control of your published work and open your drafts on another device.
+        You’ll review the page again before publishing.
       </p>
       <a className="btn" href={authLink("publish")}>
         Save and continue
@@ -2034,8 +2306,8 @@ export default function WorkspaceApp() {
           helpTopic,
           <div className="stack" key="help">
             <p>
-              Workspace navigation changes tools. The tabs under a lesson or project title change only what you’re
-              doing inside it.
+              Workspace navigation changes tools. The tabs under a lesson or project title change only what
+              you’re doing inside it.
             </p>
             {question(helpName)}
             {w.dismissed && (
@@ -2080,8 +2352,8 @@ export default function WorkspaceApp() {
               member ? (
                 <div key="publish" className="stack">
                   <p>
-                    Your display name, introduction and the following drafts will be visible to anyone with your
-                    link. Check for sensitive details first.
+                    Your display name, introduction and the following drafts will be visible to anyone with
+                    your link. Check for sensitive details first.
                   </p>
                   {snapshot.items.map((p, i) => (
                     <b key={i}>{p.title}</b>
@@ -2133,7 +2405,8 @@ export default function WorkspaceApp() {
                       <input type="checkbox" checked={optIn} onChange={() => O(!optIn)} />
                       Send me two optional progress reminders over the next 48 hours.
                     </label>
-                    <Action control="send_link"
+                    <Action
+                      control="send_link"
                       disabled={!!busy || !current}
                       onClick={() =>
                         void run("email", async () => {
@@ -2156,8 +2429,8 @@ export default function WorkspaceApp() {
                     "Clear private work?",
                     <div key="clear" className="stack">
                       <p>
-                        This removes the drafts, samples and course progress stored in this browser. Delete the
-                        career map separately on its full map page.
+                        This removes the drafts, samples and course progress stored in this browser. Delete
+                        the career map separately on its full map page.
                       </p>
                       <Action
                         onClick={() => {
@@ -2190,8 +2463,8 @@ export default function WorkspaceApp() {
                         "Compare plans",
                         <div key="plans" className="stack">
                           <p>
-                            Includes personal model training, extra tutor use, domain setup assistance and review
-                            requests.
+                            Includes personal model training, extra tutor use, domain setup assistance and
+                            review requests.
                           </p>
                           {(["career_switch_90d", "month"] as const).map((plan, i) => (
                             <section key={plan} className="panel stack tight">
@@ -2237,7 +2510,8 @@ export default function WorkspaceApp() {
                           <Action control="keep_free" soft onClick={close}>
                             Keep working free
                           </Action>
-                          <button data-control="compare_plans"
+                          <button
+                            data-control="compare_plans"
                             className="link"
                             onClick={() => {
                               track("plans_viewed", { feature: gate });
@@ -2256,7 +2530,12 @@ export default function WorkspaceApp() {
     );
   }
   return (
-    <div className="ws ph-block ph-mask ph-no-capture" data-ws-screen={page} data-private="" data-clarity-mask="true">
+    <div
+      className="ws ph-block ph-mask ph-no-capture"
+      data-ws-screen={page}
+      data-private=""
+      data-clarity-mask="true"
+    >
       {menu && <button className="scrim" aria-label="Close navigation" onClick={() => U(false)} />}
       <aside className={menu ? "open" : ""}>
         <div className="spread">
@@ -2316,7 +2595,12 @@ export default function WorkspaceApp() {
                   Save across devices
                 </a>
               )}
-              <button className="mob avatar" aria-label="Profile" data-control="profile" onClick={() => go("profile")}>
+              <button
+                className="mob avatar"
+                aria-label="Profile"
+                data-control="profile"
+                onClick={() => go("profile")}
+              >
                 {member?.name?.[0] || "M"}
               </button>
             </div>
@@ -2328,11 +2612,15 @@ export default function WorkspaceApp() {
             {group === "project" && current && (
               <div className="moduleScope">
                 <div className="spread">
-                  <span className="label">Current project · {course?.title}</span>
+                  <span className="label">Current project · {ctx?.title || course?.title}</span>
                   {jump("projects", "Switch project")}
                 </div>
                 <h1>{current.title}</h1>
-                <p>These tools use this project’s draft. Change projects to work on something else.</p>
+                <p>
+                  {starter
+                    ? "Write your decision, get feedback and record what changed. These tabs stay with this project."
+                    : "These tools use this project’s draft. Change projects to work on something else."}
+                </p>
                 {tabs(projectTabs, "Current project")}
               </div>
             )}
@@ -2372,25 +2660,4 @@ export default function WorkspaceApp() {
       )}
     </div>
   );
-}
-function projectTitle(m: Match, lesson?: Lesson) {
-  if (/product-marketing/.test(m.id)) return "Launch brief";
-  if (/lifecycle|email marketing/i.test(m.title)) return "Win-back sequence";
-  if (/store-manager|retail|store-supervisor/.test(m.id)) return "Shift handoff";
-  return (m.title + " · " + (lesson?.title || "Work sample")).slice(0, 170);
-}
-function assignment(m: Match, focus: string) {
-  if (/product-marketing/.test(m.id))
-    return "Write a one-page launch brief. Choose an audience, a message and one way to test whether it worked.";
-  if (/lifecycle|email marketing/i.test(m.title))
-    return "Draft two messages for customers who stopped returning. Decide when to send each one and when to stop.";
-  if (/store-manager|retail|store-supervisor/.test(m.id))
-    return "Turn shift notes into a handoff. Identify what’s confirmed, which numbers need checking and who takes the next step.";
-  return (
-    (focus.trim() ? "Work on " + focus.trim() + ". " : "") +
-    (m.action ||
-      "Describe one decision a " +
-        m.title +
-        " makes. Draft a recommendation, explain the evidence and show how you checked it.")
-  ).slice(0, 1500);
 }

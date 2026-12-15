@@ -23,7 +23,7 @@ export const help: Record<string, string[][]> = {
   dashboard: [
     [
       "Where do I start?",
-      "Open your first project. Write one sentence about the task, ask the tutor for feedback, then decide what to keep. You can return from Projects.",
+      "Start project opens a five-minute lesson. Edit the example in Write, ask the tutor for feedback, then decide what to keep. You can return from Projects.",
     ],
     [
       "How do I get around?",
@@ -45,7 +45,7 @@ export const help: Record<string, string[][]> = {
   course: [
     [
       "How does a module work?",
-      "Each module covers one skill. Read the example, use Try it to work through the steps, then apply the skill in a project. Check off your work as you go.",
+      "Your first lesson includes an editable example. Make a change to practice that skill. Each longer module covers one skill. Read the example, use Try it to work through the steps, then apply the skill in a project. Check off your work as you go.",
     ],
     [
       "What does completing a lesson do?",

@@ -1,4 +1,5 @@
 import "server-only";
+import { practiceExample, practiceScope, type PracticeExample } from "@/lib/first-project";
 
 import {
   CAREER_MAP_FITS,
@@ -65,7 +66,7 @@ const REQUIRED_ALTERNATES = 3;
 /**
  * Output budget: 4 roles + up to 6 translations with the two résumé lookup
  * fields (postedAs, expectedTool). Was 3400 before those fields and 4500 while a
- * reworded line (up to 160 characters per translation) was also asked for.
+ * reworded line was requested. Keep the short practice examples within this budget.
  */
 export const CAREER_MAP_MAX_OUTPUT_TOKENS = 4100;
 
@@ -124,7 +125,10 @@ const JSON_SHAPE = `{
     "site": { "headline": string, "summary": string },                          // headline 8-90; summary 12-240, starts with "A page that shows"
     "model": { "name": string, "sampleType": string, "summary": string },       // name 3-40, sampleType 3-60; summary 12-240, starts with "Paste"
     "buildLog": { "firstPostTitle": string, "summary": string }                 // firstPostTitle 8-110, summary 12-240
-  }
+  },
+  "practice": [ // one five-minute exercise for each chosen role, keyed by titleId
+    { "titleId": string, "title": string, "question": string, "proposal": string, "check": string }
+  ]
 }`;
 
 /** proofPlan.site.summary must describe the page to come, never the person. */
@@ -138,14 +142,23 @@ const ROLE_RULES = [
   "- Never state salaries, pay ranges, openings or demand.",
 ].join("\n");
 
-export function buildCareerMapPrompt(input: { inputText: string; problems?: string[] }): string {
+// Only an allowlisted topic may steer practice. Keep the learner's private free text out of the map prompt.
+function practiceTopic(focus = "") {
+  const topics = ["onboarding", "retention", "experiments", "scheduling", "handoffs", "forecasting",
+    "reporting", "research", "communication", "hiring", "planning", "inventory", "automation", "analysis",
+    "customer support", "emails", "writing", "compliance", "quality", "sales", "design", "coaching", "safety"];
+  return topics.filter(word => focus.toLowerCase().includes(word)).slice(0, 3).join(" and ");
+}
+export function buildCareerMapPrompt(input: { inputText: string; problems?: string[]; focus?: string }): string {
+  const topic = practiceTopic(input.focus);
+  const scope = practiceScope("", null, { background: input.inputText });
   const resume = prepareCareerMapInput(input.inputText);
   const context = buildMatchContext(resume);
   const candidates = selectCareerMapCandidates(resume, context);
   const candidateBlock = buildCandidateFamiliesPromptBlock(candidates, resume);
   const ownTitle = context.ownTitleFamilyId ? candidates.find((entry) => entry.family.id === context.ownTitleFamilyId) : undefined;
   const ownTitleNote = ownTitle
-    ? `\nSAME TITLE: the person's title is still posted as "${displayHeadline(ownTitle.family) ?? ownTitle.family.headline}" ([${ownTitle.family.id}]). That family MUST be one of the four roles. Do not rename a job that has not been renamed; a product manager is usually still a Product Manager. When most of their work is that job, make it the primary: the card says the title is still the title and the work under it changed.\n`
+    ? `\nSAME TITLE: the person's title is still posted as "${displayHeadline(ownTitle.family) ?? ownTitle.family.headline}" ([${ownTitle.family.id}]). That family MUST be one of the four roles. Do not rename a job that has not been renamed; a product manager is usually still a Product Manager. When most of their work is that job, make it the primary: lead with the specific work that carries over and the next decision worth practising. Do not comment on the wording or availability of the title.\n`
     : "";
   const retryBlock = input.problems?.length
     ? [
@@ -211,6 +224,9 @@ export function buildCareerMapPrompt(input: { inputText: string; problems?: stri
     "13. gaps are what the chosen titles need that the text does not show yet, usually missing proof (something public, something built, a tool postings expect). closeWith is one concrete thing they can do. Never list as a gap something the text already shows the person doing: if they wrote requirements documents, writing one is not a gap; if they name a tool, that tool is not a gap. When the top match is the title they already hold, gaps are what postings for that title now expect that the text does not show (a current tool, a newer way of doing the task, or proof a stranger can open), not the basics of the job.",
     `14. proofPlan: site.headline is their title plus who they would do it for, based on their old field. site.summary describes what the page WILL show and starts with "${CAREER_MAP_SITE_SUMMARY_PREFIX}"; the page shows their title, what they build and their checked skills, never the translations, which stay private to them. model.name is a short lowercase slug ending in -voice, from their first name when given, else from their old role (e.g. "maya-voice", "qa-voice"). The model is a voice model tuned on the person's own WRITING, so model.sampleType is always a kind of written text their old job produced, per the text (e.g. "launch emails", "bug reports", "incident reports", "shift handoff notes"); never images, designs, audio or code. model.summary starts with "Paste" and tells them what to paste: 10 or more samples of that writing. The model is tuned in context from those samples; never say it is trained, retrained or fine-tuned. buildLog.firstPostTitle is a first-person title for a first project that closes their biggest gap.`,
     "",
+    "15. In practice, write a distinct fictional, editable decision note for EACH of the four titleIds. Use a specific task, audience and industry from the resume through the lens of each role. No names, employers, locations, personal information, links, figures, invented achievements or actual results. Never quote resume lines. Use hypothetical language. Choose a concrete decision someone can improve in five minutes without outside data. For regulated work keep to administrative workflows and human review.",
+    "Each title is 3-6 words naming the actual decision. The question is a short choice between two realistic alternatives. The proposal is one first-person conditional sentence choosing one and explaining why. The check is one sentence describing a specific signal to verify and a reason to reconsider. No labels. Leave room for the learner to improve it. Under 60 words per role. For leaders use investment, resource allocation or cross-team priorities. For experienced specialists use exceptions and trade-offs. For novices use one task and a check with a colleague.",
+    `Practice scope suggested by the background: ${scope}. Follow the actual responsibilities in the resume. ${topic ? "For practice only, focus where relevant on " + topic + ". This is a learning preference, never a fact or a matching signal." : ""}`,
     "VOICE: plain, short sentences. Speak to the person as \"you\" in summary, reasons, gaps and the proof plan. No hype words (unlock, seamless, supercharge, game-changer, leverage, synergy). No emoji.",
     "LANGUAGE: quotes (evidence) stay exactly as written, in the original language of the text. Everything else is written in English, even when the text is in another language.",
     "",
@@ -937,27 +953,43 @@ async function callModel(prompt: string, model: string, temperature: number, dea
   }
 }
 
+// Parse separately after the evidence checks and title promotion. Never attach these to CareerMap.
+function examplesFor(raw: string, map: CareerMap) {
+  const data = unwrap(parseJsonLoose(raw));
+  if (!isRecord(data) || !Array.isArray(data.practice)) return [];
+  const allowed = new Set([map.primary, ...map.alternates].map(r => r.titleId));
+  const examples: PracticeExample[] = [];
+  for (const item of data.practice) {
+    const parsed = practiceExample.safeParse(item);
+    if (!parsed.success) continue;
+    const titleId = resolveCareerMapTitleId(parsed.data.titleId);
+    if (typeof titleId !== "string" || !allowed.delete(titleId)) continue;
+    examples.push({ ...parsed.data, titleId });
+  }
+  return examples;
+}
 export async function generateCareerMap(input: {
+  focus?: string;
   inputText: string;
   /** The request's deadline (epoch ms) for both prompts; see aiDeadlineFor. */
   deadlineAt?: number;
-}): Promise<{ map: GeneratedCareerMap; model: string }> {
+}): Promise<{ map: GeneratedCareerMap; model: string; examples: PracticeExample[] }> {
   // The quality tier: the map is the product's first impression and what every later screen builds on.
   const model = resolveOpenAiWritingModel();
   // Newest posting counts first, so offerable families and posted titles are current. Never throws.
   await ensureLiveTitleCounts();
 
-  const firstAnswer = await callModel(buildCareerMapPrompt({ inputText: input.inputText }), model, 0.3, input.deadlineAt);
+  const firstAnswer = await callModel(buildCareerMapPrompt({ focus: input.focus, inputText: input.inputText }), model, 0.3, input.deadlineAt);
   const first = evaluateCareerMapOutput(firstAnswer.text, input.inputText);
-  if (first.ok) return { map: first.map, model: firstAnswer.model };
+  if (first.ok) return { map: first.map, model: firstAnswer.model, examples: examplesFor(firstAnswer.text, first.map) };
   logRejectedAttempt(1, firstAnswer.model, first);
   // Not about work: a second call would only invite the model to invent a career.
   if (first.code === "NOT_WORK") throw new Error(CAREER_MAP_NOT_WORK_ERROR);
 
-  const retryPrompt = buildCareerMapPrompt({ inputText: input.inputText, problems: first.problems });
+  const retryPrompt = buildCareerMapPrompt({ focus: input.focus, inputText: input.inputText, problems: first.problems });
   const secondAnswer = await callModel(retryPrompt, model, 0.2, input.deadlineAt);
   const second = evaluateCareerMapOutput(secondAnswer.text, input.inputText);
-  if (second.ok) return { map: second.map, model: secondAnswer.model };
+  if (second.ok) return { map: second.map, model: secondAnswer.model, examples: examplesFor(secondAnswer.text, second.map) };
   logRejectedAttempt(2, secondAnswer.model, second);
 
   throw new Error(`CAREER_MAP_INVALID_OUTPUT:${second.code}`);

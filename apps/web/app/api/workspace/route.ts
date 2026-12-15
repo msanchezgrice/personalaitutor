@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FOUNDATION_MODULES, getCurriculumTrack, getCareerMapTitle, SHARED_BUILD_MODULES } from "@aitutor/shared";
 import { member, ownerMap, requestData, reply, scopeFor } from "@/lib/workspace-server";
-import { workspaceSchema, learnerMatch, publicSnapshot } from "@/lib/workspace";
+import { hasDraft, workspaceSchema, learnerMatch, publicSnapshot } from "@/lib/workspace";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +38,7 @@ export async function GET(req: Request) {
     ]);
     if (cloud?.error || usage.error) throw new Error("Read failed");
     const row = cloud?.data;
+    const quiz = record?.onboarding?.quiz;
     return reply({
       user: user ? { name: user.name, paid: user.paid, handle: user.handle, id: user.id } : null,
       work: row?.work ?? null,
@@ -45,7 +46,10 @@ export async function GET(req: Request) {
       live: row?.published_handle ?? null,
       reminders: !!row?.reminders_from,
       used: usage.data?.units || 0,
-      roles: record?.map ? learnerMatch(record.map) : [],
+      roles: record?.map ? learnerMatch(record.map, {
+        background: record.inputText, years: record.onboarding?.years, examples: record.onboarding?.examples,
+      }) : [],
+      preferences: quiz && { goal: quiz.goal, focus: quiz.focus, answers: quiz.skipped ? [] : quiz.answers.map(a => a.level) },
       mapPath: record?.map ? "/map/" + encodeURIComponent(record.token) : null,
     });
   } catch {
@@ -73,7 +77,7 @@ export async function POST(req: Request) {
         row.error ||
         !(action === "domain"
           ? row.data.published_handle
-          : workspaceSchema.parse(row.data.work).items.some((i) => i.included && i.body.trim() && i.notes.length))
+          : workspaceSchema.parse(row.data.work).items.some((i) => i.included && hasDraft(i) && i.notes.length))
       )
         return reply({ error: "Finish the project requirements first." }, 409);
       const { error } = await db

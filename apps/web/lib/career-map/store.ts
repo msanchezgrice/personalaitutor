@@ -1,10 +1,11 @@
 import "server-only";
 import { privateQuiz, type submittedOnboarding } from "@/lib/workspace-onboarding";
+import type { PracticeExample } from "@/lib/first-project";
 import type { z } from "zod";
 
 import { cache } from "react";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { withoutRewordedLines, type CareerMap, type CareerMapRecord, type CareerMapSource, type CareerMapStatus } from "@aitutor/shared";
+import { withoutRewordedLines, type CareerMap, type CareerMapRecord as BaseRecord, type CareerMapSource, type CareerMapStatus } from "@aitutor/shared";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 /**
@@ -16,6 +17,14 @@ import { getSupabaseAdminClient } from "@/lib/supabase-admin";
  * Maps are keyed by an unguessable token; the row never leaves the server
  * as-is. Public surfaces go through `toCareerMapView`.
  */
+
+type PrivateOnboarding = {
+  role?: string;
+  years?: string;
+  quiz?: ReturnType<typeof privateQuiz>;
+  examples?: PracticeExample[];
+};
+type CareerMapRecord = BaseRecord & { onboarding?: PrivateOnboarding };
 
 const TABLE = "career_maps";
 
@@ -169,6 +178,7 @@ type CareerMapRow = {
   status: string;
   source: string;
   input_text: string;
+  workspace_onboarding?: PrivateOnboarding | null;
   map: unknown;
   model: string | null;
   failure_reason: string | null;
@@ -184,7 +194,7 @@ type CareerMapRow = {
 };
 
 const SELECT_FIELDS =
-  "id,token,owner_key_hash,status,source,input_text,map,model,failure_reason,email,email_captured_at,map_email_sent_at,learner_profile_id,linked_at,visitor_id,ip_hash,created_at,updated_at";
+  "id,token,owner_key_hash,status,source,input_text,workspace_onboarding,map,model,failure_reason,email,email_captured_at,map_email_sent_at,learner_profile_id,linked_at,visitor_id,ip_hash,created_at,updated_at";
 
 function fromRow(row: CareerMapRow): CareerMapRecord {
   const status = STATUSES.includes(row.status as CareerMapStatus) ? (row.status as CareerMapStatus) : "failed";
@@ -198,6 +208,7 @@ function fromRow(row: CareerMapRow): CareerMapRecord {
     status,
     source,
     inputText: row.input_text ?? "",
+    onboarding: row.workspace_onboarding ?? undefined,
     map,
     model: row.model,
     failureReason: row.failure_reason,
@@ -238,6 +249,11 @@ export async function createCareerMapRecord(input: {
     status: "generating",
     source: SOURCES.includes(input.source) ? input.source : "paste",
     inputText: input.inputText,
+    onboarding: input.onboarding && {
+      role: input.onboarding.role,
+      years: input.onboarding.years,
+      quiz: privateQuiz(input.onboarding.quiz),
+    },
     map: null,
     model,
     failureReason: null,
@@ -267,13 +283,7 @@ export async function createCareerMapRecord(input: {
       status: record.status,
       source: record.source,
       input_text: record.inputText,
-      ...(input.onboarding ? {
-        workspace_onboarding: {
-          role: input.onboarding.role,
-          years: input.onboarding.years,
-          quiz: privateQuiz(input.onboarding.quiz),
-        },
-      } : {}),
+      ...(record.onboarding && { workspace_onboarding: record.onboarding }),
       model: record.model,
       learner_profile_id: record.learnerProfileId,
       linked_at: record.linkedAt,
@@ -324,7 +334,10 @@ export async function claimPreparedCareerMapRecord(id: string): Promise<CareerMa
   return data ? fromRow(data as CareerMapRow) : null;
 }
 
-export async function completeCareerMapRecord(input: { id: string; map: CareerMap; model: string }): Promise<CareerMapRecord> {
+export async function completeCareerMapRecord(input: {
+  id: string; map: CareerMap; model: string; onboarding?: PrivateOnboarding; examples?: PracticeExample[];
+}): Promise<CareerMapRecord> {
+  const onboarding = input.examples?.length ? { ...input.onboarding, examples: input.examples } : input.onboarding;
   const now = new Date().toISOString();
 
   if (mode() === "memory") {
@@ -334,6 +347,7 @@ export async function completeCareerMapRecord(input: { id: string; map: CareerMa
       ...record,
       status: "completed",
       map: input.map,
+      onboarding: onboarding ?? record.onboarding,
       model: input.model,
       failureReason: null,
       updatedAt: now,
@@ -349,6 +363,7 @@ export async function completeCareerMapRecord(input: { id: string; map: CareerMa
       status: "completed",
       map: input.map,
       model: input.model,
+      ...(onboarding && { workspace_onboarding: onboarding }),
       failure_reason: null,
       previous_title: input.map.person.previousTitle,
       primary_title_id: input.map.primary.titleId,

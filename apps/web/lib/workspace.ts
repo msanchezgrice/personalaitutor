@@ -1,3 +1,4 @@
+import { practiceScope, buildStarter, starterSchema, type Background } from "./first-project";
 import { z } from "zod";
 import type { CareerMap } from "@aitutor/shared";
 
@@ -5,6 +6,7 @@ const base = z.string().max(240);
 const chat = z.object({ q: z.string().max(1200), a: z.string().max(2500) });
 export const projectSchema = z.object({
   title: base,
+  starter: starterSchema.optional(),
   body: z.string().max(16000).default(""),
   included: z.boolean().default(false),
   role: base.default(""),
@@ -36,12 +38,24 @@ export const workspaceSchema = z
   .strict();
 export type Workspace = z.infer<typeof workspaceSchema>;
 export type WorkProject = z.infer<typeof projectSchema>;
+export function hasDraft(item: WorkProject) {
+  if (!item.starter) return !!item.body.trim();
+  // A punctuation change or a partial first word should not count as finishing the exercise.
+  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const before = letters(item.starter.original);
+  const after = letters(item.body);
+  let start = 0,
+    end = 0;
+  while (start < after.length && after[start] === before[start]) start++;
+  while (end < after.length - start && after.at(-1 - end) === before.at(-1 - end)) end++;
+  return after.length - start - end >= 6;
+}
 export function publicSnapshot(w: Workspace) {
   return {
     name: w.name.trim(),
     intro: w.intro.trim(),
     theme: w.theme,
-    items: w.items.filter((p) => p.included && p.body.trim()).map((p) => ({ title: p.title, body: p.body })),
+    items: w.items.filter((p) => p.included && hasDraft(p)).map((p) => ({ title: p.title, body: p.body })),
   };
 }
 export type Portfolio = ReturnType<typeof publicSnapshot>;
@@ -53,9 +67,13 @@ export function firstLesson(a: number[]) {
   if (a[2] <= 2 && a[4] >= 3) return 3;
   return 4;
 }
-export function learnerMatch(map: CareerMap) {
+export function learnerMatch(map: CareerMap, context: Background = {}) {
+  const scope = practiceScope(map.person.previousTitle, map.person.yearsExperience, context);
   return [map.primary, ...map.alternates].map((r, i) => ({
     id: r.titleId,
+    scope,
+    field: map.person.previousField,
+    example: context.examples?.find((item) => item.titleId === r.titleId),
     title: r.postedTitle || r.titleId.replaceAll("-", " "),
     why: "summary" in r ? r.summary : r.reason,
     quote: r.whatCounted?.[0] || (!i ? map.translations?.[0]?.before : "") || "",
@@ -65,6 +83,13 @@ export function learnerMatch(map: CareerMap) {
   }));
 }
 export type Match = ReturnType<typeof learnerMatch>[number];
+export function firstProject(role: Match, quiz: Pick<Workspace, "goal" | "focus" | "answers">) {
+  const starter = buildStarter(role, quiz, firstLesson(quiz.answers));
+  // A changed brief gets its own progress and draft, even in a familiar role.
+  let hash = 0;
+  for (const c of JSON.stringify(starter)) hash = (Math.imul(31, hash) + c.charCodeAt(0)) | 0;
+  return projectSchema.parse({ ...starter, module: "start-" + role.id + "-" + (hash >>> 0).toString(36) });
+}
 export const gates = {
   domain: {
     action: "Connect custom domain",
@@ -106,5 +131,7 @@ export function deliveryObservation(data: { id?: string; from?: string; last_eve
 
 // A delivered or opened message can still receive a click later.
 export function receiptPending(observed?: { event_type: string }[] | null) {
-  return !observed?.some(({ event_type }) => ["clicked", "bounced", "complained", "unsubscribed"].includes(event_type));
+  return !observed?.some(({ event_type }) =>
+    ["clicked", "bounced", "complained", "unsubscribed"].includes(event_type),
+  );
 }

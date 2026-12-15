@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { learnerMatch } from "@/lib/workspace";
 import { submittedOnboarding } from "@/lib/workspace-onboarding";
 import {
   CAREER_MAP_COOKIE_NAME,
@@ -273,7 +274,7 @@ export async function POST(req: NextRequest) {
     // the caller gets a clear reason and what to do next.
     let generated;
     try {
-      generated = await generateCareerMap({ inputText: inputTextForGeneration, deadlineAt });
+      generated = await generateCareerMap({ inputText: inputTextForGeneration, focus: record.onboarding?.quiz?.focus, deadlineAt });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "UNKNOWN";
       await failCareerMapRecord({ id: record.id, reason }).catch(() => undefined);
@@ -307,7 +308,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const completed = await completeCareerMapRecord({ id: record.id, map: generated.map, model: generated.model });
+    const completed = await completeCareerMapRecord({
+      id: record.id, map: generated.map, model: generated.model,
+      onboarding: record.onboarding, examples: generated.examples,
+    });
 
     // If the visitor submitted their email on the loading screen while the map
     // was generating (and may already have closed the tab), claim and dispatch once.
@@ -350,6 +354,10 @@ export async function POST(req: NextRequest) {
       token: completed.token,
       mapPath: `/map/${encodeURIComponent(completed.token)}`,
       view: toCareerMapView(latest ?? completed),
+      // Only the creating browser receives the workspace exercises. Shared GETs use a separate view.
+      ...(record.onboarding && { roles: learnerMatch(generated.map, {
+        background: record.inputText, years: record.onboarding.years, examples: generated.examples,
+      }) }),
     });
     if (ownerKeyToSet || parsed.data.preparedToken) {
       response.headers.append("set-cookie", careerMapCookie(completed.token));

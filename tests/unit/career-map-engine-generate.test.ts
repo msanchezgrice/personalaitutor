@@ -70,6 +70,23 @@ describe("career map generation", () => {
     vi.unstubAllGlobals();
   });
 
+  test("private five-minute examples use the same call and never enter the shareable map", async () => {
+    const one = { titleId: EXAMPLE_CAREER_MAP.primary.titleId, title: "A launch decision",
+      question: "Should we test a launch message with returning players?",
+      proposal: "I would show the new message to returning players first.",
+      check: "Compare repeat visits with the old message." };
+    const { calls } = mockOpenAi({ ...EXAMPLE_CAREER_MAP, practice: [
+      one, { ...one, titleId:"unmatched" }, { ...one, titleId:EXAMPLE_CAREER_MAP.alternates[0].titleId, proposal:"me@test.org" }
+    ] });
+    const result = await generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT, focus: "onboarding experiments for private@test.test" });
+    expect(result.examples).toEqual([one]);
+    expect(result.map).toEqual(EXAMPLE_CAREER_MAP);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body.input).toContain('"practice"');
+    expect(calls[0].body.input).toMatch(/onboarding/i);
+    expect(calls[0].body.input).not.toContain("private@test.test");
+  });
+
   test("valid output passes in one call and comes back unchanged", async () => {
     const { calls } = mockOpenAi(EXAMPLE_CAREER_MAP);
     const result = await generateCareerMap({ inputText: EXAMPLE_CAREER_MAP_INPUT });
