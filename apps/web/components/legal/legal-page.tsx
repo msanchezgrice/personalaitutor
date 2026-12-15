@@ -40,7 +40,7 @@ export function LegalPage({ doc, otherDoc }: { doc: LegalDocument; otherDoc: { h
               {doc.title}
             </h1>
             <p className="rm-small" data-testid="legal-last-updated">
-              Last updated: <time dateTime={LEGAL_LAST_UPDATED_ISO}>{doc.lastUpdated}</time>
+              Last updated: <time dateTime={doc.path === "/privacy" ? "2026-12-14" : LEGAL_LAST_UPDATED_ISO}>{doc.lastUpdated}</time>
             </p>
           </header>
 

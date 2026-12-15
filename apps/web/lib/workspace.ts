@@ -103,3 +103,8 @@ export function deliveryObservation(data: { id?: string; from?: string; last_eve
     ["delivered", "opened", "clicked", "bounced", "complained"].find((key) => key === data.last_event) ?? null
   );
 }
+
+// A delivered or opened message can still receive a click later.
+export function receiptPending(observed?: { event_type: string }[] | null) {
+  return !observed?.some(({ event_type }) => ["clicked", "bounced", "complained", "unsubscribed"].includes(event_type));
+}

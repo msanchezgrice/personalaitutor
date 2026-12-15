@@ -1,7 +1,7 @@
 // Run from a trusted management environment with pnpm --filter @aitutor/worker exec tsx scripts/workspace-receipts.ts.
 // Dry run by default. Use --record to save verified observations. No email is sent.
 import { createClient } from "@supabase/supabase-js";
-import { deliveryObservation } from "../../web/lib/workspace";
+import { deliveryObservation, receiptPending } from "../../web/lib/workspace";
 
 // This is a shared Resend management account. Fetch only message IDs in this
 // product's own ledger. Keep the observation time explicit. Never retain the body.
@@ -30,9 +30,9 @@ export async function observeWorkspaceMail() {
     checked = 0,
     errors = 0;
   const due = (data || []).filter(
-    (row) => !row.learner_email_events?.some((event: { event_type: string }) => event.event_type !== "sent"),
+    (row) => receiptPending(row.learner_email_events),
   );
-  for (const row of due.slice(0, 55)) {
+  for (const row of due) {
     const id = row.provider_message_id;
     if (!id || !/^[a-f0-9-]{36}$/i.test(id)) continue;
     if (checked++) await new Promise((resolve) => setTimeout(resolve, 550));
@@ -50,7 +50,8 @@ export async function observeWorkspaceMail() {
       const kind = deliveryObservation(await res.json(), id);
       if (!kind) continue;
       verified++;
-      if (!process.argv.includes("--record")) continue;
+      if (!process.argv.includes("--record") ||
+        row.learner_email_events?.some((event: { event_type: string }) => event.event_type === kind)) continue;
       const observed = new Date().toISOString();
       const result = await db.from("learner_email_events").insert({
         delivery_id: row.id,

@@ -149,7 +149,7 @@ export function Questions({ topic, onRead }: { topic: string; onRead: (index: nu
             if (e.currentTarget.open) onRead(i);
           }}
         >
-          <summary>{q}</summary>
+          <summary data-control="faq">{q}</summary>
           <p>{a}</p>
         </details>
       ))}
@@ -219,7 +219,7 @@ export function Orientation({ dismiss, open }: { dismiss: () => void; open: (nam
             ],
           ] as const
         ).map(([kind, name, title, desc], i) => (
-          <button className="introLink" key={name} onClick={() => open(["course", "projects", "model"][i])}>
+          <button data-control={"intro_" + kind} className="introLink" key={name} onClick={() => open(["course", "projects", "model"][i])}>
             <StudioPrint kind={kind} />
             <div>
               <b>{name} ↗</b>

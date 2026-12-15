@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { submittedOnboarding } from "@/lib/workspace-onboarding";
 import {
   CAREER_MAP_COOKIE_NAME,
   CAREER_MAP_INPUT_MAX_CHARS,
@@ -42,6 +43,7 @@ const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 const schema = z.object({
   text: z.string().max(CAREER_MAP_INPUT_MAX_CHARS, `Keep it under ${CAREER_MAP_INPUT_MAX_CHARS.toLocaleString("en-US")} characters`),
   source: z.enum(["paste", "upload", "describe"]),
+  onboarding: submittedOnboarding.optional(),
   visitorId: z.string().max(160).optional().nullable(),
   mode: z.enum(["single", "prepare"]).optional().default("single"),
   preparedToken: z.string().trim().min(8).max(200).optional(),
@@ -233,6 +235,7 @@ export async function POST(req: NextRequest) {
       record = await createCareerMapRecord({
         source: parsed.data.source,
         inputText: text,
+        onboarding: parsed.data.onboarding,
         ownerKeyHash,
         model: isPrepare ? PREPARED_CAREER_MAP_MODEL : null,
         visitorId: parsed.data.visitorId ?? null,

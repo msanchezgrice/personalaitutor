@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { InteractionTracker } from "@/components/interaction-tracker";
 import { FB_PIXEL_PAGEVIEW_SNIPPET } from "@/lib/fb-pixel";
 import { headers } from "next/headers";
 import { NavigationSession } from "@/components/remap/navigation-client";
@@ -233,6 +234,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
       </head>
       <body suppressHydrationWarning>
+        <InteractionTracker />
         <div data-shell-loader="1" aria-hidden="true">
           {pathname.startsWith("/dashboard") ? <DashboardSkeleton /> : <div className="first-paint-bar" />}
         </div>

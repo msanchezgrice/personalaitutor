@@ -74,7 +74,7 @@ export async function recordPersistedFunnelEvent(
       projectId: input.projectId,
     });
 
-    await supabase.from("learner_funnel_events").insert({
+    const { error } = await supabase.from("learner_funnel_events").insert({
       id: randomUUID(),
       event_id: cleanText(input.eventId, 160),
       event_key: input.eventKey,
@@ -105,6 +105,7 @@ export async function recordPersistedFunnelEvent(
       paid_source: cleanText(input.paidSource, 120),
       properties: cleanJsonRecord(input.properties),
     });
+    if (error && error.code !== "23505") console.warn("[analytics] insert failed", input.eventKey, error.code);
   } catch (error) {
     console.warn(
       "[analytics] persisted funnel event failed",

@@ -9,6 +9,7 @@ import {
 import { StudioPrint, type PrintKind } from "@/components/studio-print";
 import { recordCareerMapCompleted } from "@/components/career-map/completion-tracking";
 import { captureAnalyticsEvent, getOrCreateFunnelVisitorId } from "@/lib/analytics";
+import { goals, experienceYears, levels, recs } from "@/lib/workspace-onboarding";
 import { ASSESSMENT_QUIZ_QUESTIONS as quiz } from "@/lib/assessment-quiz";
 import {
   applySuggestion,
@@ -38,21 +39,6 @@ type Boot = {
 };
 type Course = { modules: Lesson[]; title: string; domain: string };
 const localKey = "mast:workspace:1";
-const goals = ["Find a new role", "Grow in my role", "Build a portfolio"];
-const levels = [
-  ["Never", "Occasionally", "Weekly", "Most days", "Every day"],
-  ["Rarely usable", "Sometimes", "About half the time", "Usually", "Almost always"],
-  ["Not yet", "Tried a few steps", "One task with help", "One runs regularly", "Several, running weekly"],
-  ["Not confident", "A little confident", "Fairly confident", "Confident", "Very confident"],
-  ["None yet", "A rough draft", "One finished piece", "Several pieces", "A portfolio of them"],
-];
-const recs = [
-  ["How AI Models Actually Work", "Give AI a familiar task and decide what to keep in your hands."],
-  ["Briefing AI Like a Colleague", "Specify an audience, a goal and a good example before you ask for a draft."],
-  ["Checking AI Output", "Check one claim against your source before sharing a draft."],
-  ["Using AI Safely at Work", "Before automating, decide what data to remove and where human review belongs."],
-  ["A project in your field", "Put your skills to work in an assignment for your chosen role."],
-];
 const phases = ["Experience", "Goal", "AI skills", "Career map"];
 const routes = [
   "home",
@@ -133,18 +119,20 @@ function Art({ kind }: { kind: PrintKind }) {
   );
 }
 function Action({
+  control,
   children,
   onClick,
   soft,
   disabled,
 }: {
+  control?: string;
   children: ReactNode;
   onClick: () => void;
   soft?: boolean;
   disabled?: boolean;
 }) {
   return (
-    <button disabled={disabled} className={"btn" + (soft ? " light" : "")} onClick={onClick}>
+    <button data-control={control} disabled={disabled} className={"btn" + (soft ? " light" : "")} onClick={onClick}>
       {children}
     </button>
   );
@@ -465,8 +453,14 @@ export default function WorkspaceApp() {
       seen.current.add("dashboard");
       track("opened", { project_count: w.items.length });
     }
-    if (routes.includes(page)) track("screen", { step: page });
   }, [page, !!boot, current?.chat.length]);
+  useEffect(() => {
+    if (!boot || page === "loading") return;
+    track("screen", { step: page, signed_in: !!member });
+  }, [page, !!boot]);
+  useEffect(() => {
+    if (page === "quiz") track("question_viewed", { step: page, question: q + 1 });
+  }, [page, q]);
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => F(""), 4000);
@@ -517,11 +511,16 @@ export default function WorkspaceApp() {
     );
     return Math.max(0, scores.indexOf(Math.max(...scores)));
   }
-  async function mapNow(answers = w.answers) {
+  async function mapNow(skipped = false) {
+    const answers = skipped ? [] : w.answers;
+    const quiz = { goal: w.goal || goals[0], focus: w.focus, answers: skipped ? w.answers.slice(0, q) : w.answers, skipped };
     update({ answers });
     if (assigned && matches.length) {
-      C(roleChoice(matches));
-      go("results");
+      await run("matching", async () => {
+        await api("/api/workspace/quiz", { quiz, mapPath: boot?.mapPath });
+        C(roleChoice(matches));
+        go("results");
+      });
       return;
     }
     const input = [job.trim(), years, text.trim()].filter(Boolean).join("\n");
@@ -536,6 +535,7 @@ export default function WorkspaceApp() {
       captureAnalyticsEvent("career_map_started", { source, chars: input.length });
       const result = await api<{ view: { map: CareerMap }; mapPath: string }>("/api/career-map", {
         text: input,
+        onboarding: { role: job, years, quiz },
         source,
         visitorId: getOrCreateFunnelVisitorId(),
       }).catch((e) => {
@@ -556,7 +556,7 @@ export default function WorkspaceApp() {
       M(roles);
       C(roleChoice(roles));
       assign(true);
-      track("matched", { count: roles.length });
+      track("matched", { count: roles.length, recommended_rank: roleChoice(roles) + 1 });
       go("results");
     });
   }
@@ -585,12 +585,12 @@ export default function WorkspaceApp() {
         L(guided);
       }
       K(c);
-      track("role_selected", { role_id: match.id, rank: choice + 1 });
+      track("role_selected", { role_id: match.id, rank: choice + 1, recommended_rank: roleChoice(matches) + 1, lesson_index: guided });
       go("dashboard");
     });
   }
   const basic = (body: ReactNode) => (
-    <div className="ws ph-block ph-mask ph-no-capture" data-private="" data-clarity-mask="true">
+    <div className="ws ph-block ph-mask ph-no-capture" data-ws-screen={page} data-private="" data-clarity-mask="true">
       <main className="walk">
         <header className="walkheader">
           <div className="spread">
@@ -630,7 +630,7 @@ export default function WorkspaceApp() {
     return <Questions topic={topic} onRead={(i) => track("help_opened", { step: topic, question: i + 1 })} />;
   }
   const jump = (where: string, label: string, cl = "link") => (
-    <button className={cl} onClick={() => go(where)}>
+    <button data-control={"go_" + where} className={cl} onClick={() => go(where)}>
       {label}
     </button>
   );
@@ -682,7 +682,7 @@ export default function WorkspaceApp() {
               </div>
             </div>
             <div className="spread">
-              <Action disabled={!!busy} onClick={() => void enter(selected)}>
+              <Action control="start_project" disabled={!!busy} onClick={() => void enter(selected)}>
                 {busy ? "Opening…" : current ? "Open this project" : "Open my free workspace"}
               </Action>
               <small>{current ? "Your other projects stay saved" : "No sign-up needed"}</small>
@@ -693,7 +693,7 @@ export default function WorkspaceApp() {
             <div className="rankgroup">
               {matches.map((r, i) => (
                 <button
-                  className={"match " + (i === choice ? "chosen" : "")}
+                  data-control="compare_role" className={"match " + (i === choice ? "chosen" : "")}
                   key={r.id + i}
                   aria-pressed={choice === i}
                   onClick={() => {
@@ -771,6 +771,7 @@ export default function WorkspaceApp() {
                 <label className="field">
                   Most recent role
                   <input
+                    data-control="job_role"
                     placeholder="e.g. Store manager"
                     maxLength={95}
                     value={job}
@@ -779,9 +780,9 @@ export default function WorkspaceApp() {
                 </label>
                 <label className="field">
                   Experience
-                  <select value={years} onChange={(e) => Y(e.target.value)}>
+                  <select data-control="years" value={years} onChange={(e) => Y(e.target.value)}>
                     <option value="">Optional</option>
-                    {["Under a year", "1–3 years", "3–5 years", "5–10 years", "10+ years"].map((v) => (
+                    {experienceYears.map((v) => (
                       <option key={v}>{v}</option>
                     ))}
                   </select>
@@ -792,6 +793,7 @@ export default function WorkspaceApp() {
                 <textarea
                   maxLength={20000}
                   rows={4}
+                  data-control="experience"
                   value={text}
                   onChange={(e) => T(e.target.value)}
                   placeholder="I planned weekly shifts for the store, checked deliveries against orders and coached new cashiers."
@@ -805,12 +807,13 @@ export default function WorkspaceApp() {
                 <a href="/map?upload=1" className="link">
                   Upload a résumé instead
                 </a>
-                <Action
+                <Action control="submit_experience"
                   onClick={() => {
                     if (isUnchangedStarterText(text.trim()))
                       return E("Replace the example with a task you handled.");
                     if (invalid) return E("Describe your work in 40 to 20,000 characters.");
                     assign(false);
+                    track("experience_submitted", { role_provided: !!job.trim(), years_provided: !!years, chars: text.trim().length });
                     go("goal");
                   }}
                 >
@@ -836,13 +839,13 @@ export default function WorkspaceApp() {
             <div className="stack tight">
               <span className="label">Your direction</span>
               <h1>What’s your next move?</h1>
-              <p>This helps us choose which kind of work to prioritize.</p>
+              <p>Your goal and focus help us suggest a project. They stay private with your map.</p>
             </div>
             <div className="stack choices">
               {goals.map((label, i) => (
                 <button
                   key={label}
-                  className={"pick " + ((w.goal || goals[0]) === label ? "chosen" : "")}
+                  data-control="select_goal" className={"pick " + ((w.goal || goals[0]) === label ? "chosen" : "")}
                   aria-pressed={(w.goal || goals[0]) === label}
                   onClick={() => update({ goal: label })}
                 >
@@ -867,6 +870,7 @@ export default function WorkspaceApp() {
               Which skill would you like to build on? (optional)
               <input
                 maxLength={120}
+                data-control="focus"
                 value={w.focus}
                 onChange={(e) => update({ focus: e.target.value })}
                 placeholder="e.g. Reporting, customer emails, project planning"
@@ -874,10 +878,10 @@ export default function WorkspaceApp() {
             </label>
             <div className="spread">
               {jump(assigned ? "results" : "experience", "← Back")}
-              <Action
+              <Action control="submit_goal"
                 onClick={() => {
                   update({ goal: w.goal || goals[0] });
-                  track("goal", { option: goals.indexOf(w.goal || goals[0]), focus_provided: !!w.focus });
+                  track("goal", { option: goals.findIndex((g) => g === (w.goal || goals[0])), focus_provided: !!w.focus });
                   Q(0);
                   go("quiz");
                 }}
@@ -890,11 +894,11 @@ export default function WorkspaceApp() {
           <section className="flowcard stack wide">
             <div className="spread">
               <span className="label">Question {q + 1} of 5</span>
-              <button
+              <button data-control="skip_quiz"
                 className="previous"
                 onClick={() => {
-                  track("skipped");
-                  void mapNow([]);
+                  track("skipped", { question: q + 1 });
+                  void mapNow(true);
                 }}
               >
                 Skip to my map
@@ -902,13 +906,13 @@ export default function WorkspaceApp() {
             </div>
             <div className="stack tight">
               <h1 className="question">{quiz[q].question}</h1>
-              <p>Your answers help us pick your first lesson.</p>
+              <p>We use your answers to pick a first lesson. We save them privately with your map when you submit it. <a href="/privacy#career-map" className="link" target="_blank" rel="noreferrer">Privacy</a></p>
             </div>
             <div className="stack choices">
               {levels[q].map((value, i) => (
                 <button
                   key={q + "-" + i}
-                  className={"pick rate " + (w.answers[q] === i + 1 ? "chosen" : "")}
+                  data-control="quiz_option" className={"pick rate " + (w.answers[q] === i + 1 ? "chosen" : "")}
                   onClick={() => {
                     const answers = w.answers.slice();
                     answers[q] = i + 1;
@@ -980,7 +984,7 @@ export default function WorkspaceApp() {
             </div>
             <div className="spread">
               {jump("goal", "Edit my goal")}
-              <Action onClick={() => void mapNow()}>Show my career map</Action>
+              <Action control="submit_map" onClick={() => void mapNow()}>Show my career map</Action>
             </div>
           </section>
         ) : (
@@ -1052,6 +1056,7 @@ export default function WorkspaceApp() {
         <button
           key={path}
           aria-current={page === path ? "page" : undefined}
+          data-control={"tab_" + path}
           className={"tab " + (page === path ? "on" : "")}
           onClick={() => go(path)}
         >
@@ -1138,7 +1143,7 @@ export default function WorkspaceApp() {
                 "btn light",
               )}
               {projectLesson && (
-                <button className="link" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
+                <button className="link" data-control="open_lesson" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
                   Lesson · {projectLesson.title} ↗
                 </button>
               )}
@@ -1180,7 +1185,7 @@ export default function WorkspaceApp() {
                   "site",
                 ],
               ].map(([done, t, d, h], i) => (
-                <button className="row" key={i} onClick={() => go(current ? String(h) : "experience")}>
+                <button className="row" key={i} data-control="project_step" onClick={() => go(current ? String(h) : "experience")}>
                   <span className="num">{done ? "✓" : i + 1}</span>
                   <span>
                     <b>{t}</b>
@@ -1238,7 +1243,7 @@ export default function WorkspaceApp() {
                   <h2>{name}</h2>
                   <div>
                     {course.modules.slice(+start, +end).map((m, j) => (
-                      <button key={m.id} className="row" onClick={() => openLesson(+start + j)}>
+                      <button key={m.id} className="row" data-control="open_lesson" onClick={() => openLesson(+start + j)}>
                         <span className="num">{w.done.includes(m.id) ? "✓" : j + 1}</span>
                         <span>
                           <b>{m.title}</b>
@@ -1348,7 +1353,7 @@ export default function WorkspaceApp() {
               {w.done.includes(lesson.id) ? "Mark incomplete" : "Mark lesson complete"}
             </Action>
             {lessonIndex + 1 < course.modules.length ? (
-              <button className="link" onClick={() => openLesson(lessonIndex + 1)}>
+              <button className="link" data-control="open_lesson" onClick={() => openLesson(lessonIndex + 1)}>
                 Next module →
               </button>
             ) : (
@@ -1363,7 +1368,7 @@ export default function WorkspaceApp() {
           {details(
             "Projects",
             "Choose a project to open its draft, feedback and notes.",
-            <Action onClick={() => D("new")}>New project</Action>,
+            <Action control="new_project" onClick={() => D("new")}>New project</Action>,
           )}
           <div className="pair">
             {w.items.map((it, i) => (
@@ -1396,7 +1401,7 @@ export default function WorkspaceApp() {
               <small>{saveState}</small>
             </div>
             <textarea
-              id="draft"
+              data-control="draft" id="draft"
               aria-label="Project draft"
               value={current.body}
               maxLength={16000}
@@ -1417,7 +1422,7 @@ export default function WorkspaceApp() {
                 </button>
               )}
               {jump("tutor", "Ask my tutor", "btn")}
-              <Action
+              <Action control="add_to_portfolio"
                 soft
                 disabled={!current.body.trim()}
                 onClick={() => {
@@ -1465,7 +1470,7 @@ export default function WorkspaceApp() {
                 <span className="label">Related lesson</span>
                 <h3>{projectLesson.title}</h3>
                 <p>{projectLesson.summary}</p>
-                <button className="link" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
+                <button className="link" data-control="open_lesson" onClick={() => openLesson(course!.modules.indexOf(projectLesson))}>
                   Open lesson →
                 </button>
               </section>
@@ -1506,11 +1511,11 @@ export default function WorkspaceApp() {
                           <small>Already in your draft</small>
                         ) : (
                           <div className="flex">
-                            <button className="link" onClick={() => useSuggestion("append")}>
+                            <button className="link" data-control="append_suggestion" onClick={() => useSuggestion("append")}>
                               {current.body ? "Add at the end" : "Use in draft"}
                             </button>
                             {current.body && (
-                              <button className="link" onClick={() => useSuggestion("replace")}>
+                              <button className="link" data-control="replace_draft" onClick={() => useSuggestion("replace")}>
                                 Replace draft
                               </button>
                             )}
@@ -1525,7 +1530,7 @@ export default function WorkspaceApp() {
             })}
             <div className="flex">
               {["Review my draft", "Suggest a first line", "What should I verify?"].map((t) => (
-                <button key={t} disabled={!!busy} className="chip" onClick={() => ask(t)}>
+                <button key={t} disabled={!!busy} className="chip" data-control="tutor_prompt" onClick={() => ask(t)}>
                   {t}
                 </button>
               ))}
@@ -1577,7 +1582,7 @@ export default function WorkspaceApp() {
               onChange={(e) => N(e.target.value)}
               placeholder="I checked… I changed… Next time I would…"
             />
-            <Action
+            <Action control="save_note"
               disabled={!note.trim() || current.notes.length >= 40}
               onClick={() => {
                 edit({ notes: [note.trim(), ...current.notes] }, "Saved a revision note");
@@ -1622,7 +1627,7 @@ export default function WorkspaceApp() {
               ["lab", "lab", "Model Lab", "See an example before preparing training data."],
             ] as const
           ).map(([h, k, t, d]) => (
-            <button key={h} className="panel stack boxlink" onClick={() => go(h)}>
+            <button key={h} className="panel stack boxlink" data-control="open_tool" onClick={() => go(h)}>
               <div className="cardArt">{artwork(k)}</div>
               <h3>{t}</h3>
               <p>{d}</p>
@@ -1678,7 +1683,7 @@ export default function WorkspaceApp() {
                     placeholder="Paste a piece of your own writing…"
                   />
                 </label>
-                <Action
+                <Action control="add_sample"
                   disabled={
                     sample.trim().length < 40 || w.samples.includes(sample.trim()) || w.samples.length >= 20
                   }
@@ -1710,7 +1715,7 @@ export default function WorkspaceApp() {
                   <i style={{ width: Math.min(100, w.samples.length * 20) + "%" }} />
                 </div>
                 <p>Review your examples before starting a run in Model Lab.</p>
-                <Action disabled={w.samples.length < 5} onClick={() => limit("training")}>
+                <Action disabled={w.samples.length < 5} control="train_model" onClick={() => limit("training")}>
                   Train my model
                 </Action>
               </section>
@@ -1784,7 +1789,7 @@ export default function WorkspaceApp() {
                 ? "Add your name and select a project with a draft in Edit website."
                 : "You can update or unpublish your site later."}
             </p>
-            <Action
+            <Action control="publish"
               disabled={!snapshot.name || !snapshot.items.length}
               onClick={() => {
                 track("publish_requested");
@@ -1821,10 +1826,10 @@ export default function WorkspaceApp() {
               {jump("site", "Edit website")}
               <div className="rule" />
               <div className="spread">
-                <button className="link" onClick={() => limit("domain")}>
+                <button className="link" data-control="custom_domain" onClick={() => limit("domain")}>
                   Connect custom domain
                 </button>
-                <button className="link" onClick={() => D("unpublish")}>
+                <button className="link" data-control="unpublish" onClick={() => D("unpublish")}>
                   Unpublish
                 </button>
               </div>
@@ -1868,7 +1873,7 @@ export default function WorkspaceApp() {
               ›
             </button>
           ))}
-          <Action disabled={!ready} onClick={() => limit("verification")}>
+          <Action disabled={!ready} control="request_verification" onClick={() => limit("verification")}>
             Request verification
           </Action>
         </section>
@@ -1975,7 +1980,7 @@ export default function WorkspaceApp() {
                 Sign out
               </a>
             ) : (
-              <button className="link" onClick={() => D("clear")}>
+              <button className="link" data-control="clear_browser" onClick={() => D("clear")}>
                 Clear work on this device
               </button>
             )}
@@ -2128,7 +2133,7 @@ export default function WorkspaceApp() {
                       <input type="checkbox" checked={optIn} onChange={() => O(!optIn)} />
                       Send me two optional progress reminders over the next 48 hours.
                     </label>
-                    <Action
+                    <Action control="send_link"
                       disabled={!!busy || !current}
                       onClick={() =>
                         void run("email", async () => {
@@ -2220,7 +2225,7 @@ export default function WorkspaceApp() {
                               </button>
                             </section>
                           ))}
-                          <Action soft onClick={close}>
+                          <Action control="keep_free" soft onClick={close}>
                             Keep working free
                           </Action>
                         </div>,
@@ -2229,10 +2234,10 @@ export default function WorkspaceApp() {
                         gates[gate].title,
                         <div key="gate" className="stack">
                           <p>{gates[gate].text}</p>
-                          <Action soft onClick={close}>
+                          <Action control="keep_free" soft onClick={close}>
                             Keep working free
                           </Action>
-                          <button
+                          <button data-control="compare_plans"
                             className="link"
                             onClick={() => {
                               track("plans_viewed", { feature: gate });
@@ -2251,7 +2256,7 @@ export default function WorkspaceApp() {
     );
   }
   return (
-    <div className="ws ph-block ph-mask ph-no-capture" data-private="" data-clarity-mask="true">
+    <div className="ws ph-block ph-mask ph-no-capture" data-ws-screen={page} data-private="" data-clarity-mask="true">
       {menu && <button className="scrim" aria-label="Close navigation" onClick={() => U(false)} />}
       <aside className={menu ? "open" : ""}>
         <div className="spread">
@@ -2265,6 +2270,7 @@ export default function WorkspaceApp() {
           {Object.entries(sections).map(([h, t]) => (
             <button
               key={h}
+              data-control={"nav_" + h}
               className={"navlink " + (active === h ? "on" : "")}
               aria-current={active === h ? "page" : undefined}
               onClick={() => go(h)}
@@ -2280,7 +2286,7 @@ export default function WorkspaceApp() {
               Member dashboard ↗
             </a>
           )}
-          <button className="user" onClick={() => go("profile")}>
+          <button className="user" data-control="profile" onClick={() => go("profile")}>
             <span className="avatar">{member?.name?.[0] || "M"}</span>
             <span>
               <b>{member?.name || "My workspace"}</b>
@@ -2297,12 +2303,12 @@ export default function WorkspaceApp() {
             <div className="crumb flex">
               {jump("dashboard", "Workspace")} › <b>{formatName(active)}</b>
             </div>
-            <button className="mob" aria-label="Open menu" onClick={() => U(!menu)}>
+            <button className="mob" aria-label="Open menu" data-control="open_menu" onClick={() => U(!menu)}>
               ☰ Menu
             </button>
             <span className="mob">{formatName(active)}</span>
             <div className="flex">
-              <button className="helpBtn" onClick={() => launchHelp(topic)}>
+              <button data-control="help" className="helpBtn" onClick={() => launchHelp(topic)}>
                 ⓘ Help
               </button>
               {!member && (
@@ -2310,7 +2316,7 @@ export default function WorkspaceApp() {
                   Save across devices
                 </a>
               )}
-              <button className="mob avatar" aria-label="Profile" onClick={() => go("profile")}>
+              <button className="mob avatar" aria-label="Profile" data-control="profile" onClick={() => go("profile")}>
                 {member?.name?.[0] || "M"}
               </button>
             </div>
@@ -2347,7 +2353,7 @@ export default function WorkspaceApp() {
             )}
             {content()}
             {page !== "dashboard" && group !== "model" && page !== "route" && (
-              <button className="link" onClick={() => launchHelp(topic)}>
+              <button className="link" data-control="help" onClick={() => launchHelp(topic)}>
                 How does this work?
               </button>
             )}

@@ -1,3 +1,6 @@
+import { externalMetrics } from "@/lib/interactions";
+import { adTrackingAllowed } from "@/lib/ad-consent";
+import { fbCustomEvent } from "@/lib/fb-pixel";
 import { browserTrafficType } from "@/lib/traffic-type";
 import { readClientAttributionEnvelope, redactPrivatePath, type AttributionEnvelope } from "@/lib/attribution";
 import { shouldPersistClientFunnelEvent } from "@/lib/funnel-events";
@@ -232,7 +235,7 @@ function forwardEventToGoogleAnalytics(event: string, properties: PosthogCapture
     const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
     if (!measurementId) return false;
     if (typeof window === "undefined" || typeof window.gtag !== "function") return false;
-    window.gtag("event", event, properties);
+    window.gtag("event", event, { ...properties, send_to: measurementId });
     return true;
   } catch {
     return false;
@@ -247,14 +250,28 @@ export function captureAnalyticsEvent(
   const client = posthogClient();
   const eventProps = buildAnalyticsEventProps(properties);
   relayPersistedFunnelEvent(event, eventProps);
-  forwardEventToGoogleAnalytics(event, eventProps);
+  const metrics = externalMetrics(event, eventProps);
+  forwardEventToGoogleAnalytics(event, metrics);
+  // Meta only needs explicit milestones. No drafts, answers, raw clicks or tokens.
+  if (event.startsWith("workspace_") && browserLocation()?.pathname === "/workspace" && adTrackingAllowed()) {
+    try {
+      if (event === "workspace_role_selected") fbCustomEvent("WorkspaceProjectStarted");
+      if (event === "workspace_published") fbCustomEvent("WorkspacePortfolioPublished");
+      if (event === "workspace_draft_saved" && !readStorageValue("mast:measured-draft:v1")) {
+        if (typeof window.fbq === "function") {
+          fbCustomEvent("WorkspaceFirstDraftSaved");
+          writeStorageValue("mast:measured-draft:v1", "1");
+        }
+      }
+    } catch { /* A blocked pixel cannot interrupt learning. */ }
+  }
   if (!client) return false;
 
   try {
     if (options) {
-      client.capture(event, eventProps, options);
+      client.capture(event, metrics, options);
     } else {
-      client.capture(event, eventProps);
+      client.capture(event, metrics);
     }
     return true;
   } catch {

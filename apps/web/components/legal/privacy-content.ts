@@ -1,5 +1,4 @@
 import {
-  LEGAL_LAST_UPDATED,
   LEGAL_OPERATING_STATE,
   LEGAL_OPERATOR_NAME,
   LEGAL_SITE_URL,
@@ -83,6 +82,8 @@ const sections: LegalSection[] = [
         kind: "list",
         items: [
           "The text you submit is stored in our database with the map. We send it to OpenAI to generate the map.",
+          "When you submit the workspace quiz, we save your role, experience range, goal, focus, answers and suggested lesson with your map. These details help us tailor your first project and evaluate the suggestions. Deleting the map deletes its quiz record. Quiz answers are not included in the shared map view.",
+          "Guest projects, tutor history and writing samples stay in this browser until you save to an account. Signed-in work is saved privately to your account. Asking for tutor feedback sends your question and draft for processing. Only work you choose to publish is displayed publicly.",
           "If you upload a file, we read it in memory on our server to pull out the text, and send the text back to your browser so you can check it. We do not store the file itself. Only the text you then submit is stored.",
           "The map is stored with a private link. Anyone who has the link can open the map, so share it only with people you choose. Map links are not listed in our sitemap and we ask search engines not to index them.",
           "Cookies named mast_cm and mast_cm_owner remember your latest career map and ownership key for 30 days so only the browser that created it can save an email or delete the map.",
@@ -199,7 +200,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We send email through Resend. Besides the emails you ask for (a map link, an assessment report), account holders get product emails: for example a welcome email, weekly progress emails, reminders to finish starting a trial, and emails if you stop using the product. Resend reports delivery status. We use tagged links to measure visits and activity after you follow a link.",
+        text: "We send email through Resend. Besides the emails you ask for (a map link, an assessment report), account holders get product emails: for example a welcome email, weekly progress emails, reminders to finish starting a trial, and emails if you stop using the product. When you request a project link, you can also choose reminders after 24 and 48 hours of inactivity. You can turn them off in your workspace. Resend records delivery, uses a small image to measure opens and redirects email links to measure clicks. We use tagged links to see whether you return to your project.",
       },
       {
         kind: "p",
@@ -217,7 +218,7 @@ const sections: LegalSection[] = [
         items: [
           "PostHog records the pages you visit, the buttons you click and product events we define (for example \"map started\"). It uses a cookie and your browser's local storage. When you are signed in, we tell PostHog your account id, name and email address so we can see how accounts use the product.",
           "Vercel Web Analytics and Speed Insights measure page views and how fast pages load.",
-          "We keep our own record of key steps (for example map started, trial started) with a random visitor id and the campaign details below.",
+          "We record feature use, screen visits, quiz progress, choices, button clicks and field changes with a random visitor id and campaign details. Click and field change events identify the control without copying the text you typed. We use this information to see where people get stuck.",
           "When you first arrive, we save how you found us (campaign tags in the link such as utm_source, ad click ids such as gclid or fbclid, the referring site and the first page you saw) in a cookie and in local storage for 30 days. If you create an account, we copy it to your profile.",
         ],
       },
@@ -242,6 +243,7 @@ const sections: LegalSection[] = [
           "Career map pages are different, because their address holds the map's private link. On those pages the Meta Pixel sends nothing; instead our server tells Meta that a map page was viewed, with the private part of the address replaced by a placeholder. The Google tag also gets the address with the private part replaced.",
           "When you view our home page, your browser and our server tell Meta.",
           "When a career map is generated, your browser and our server send Meta a Lead event, and we report a lead to Google.",
+          "Our Meta Pixel may also report when you start a workspace project, save your first draft on a device or publish a portfolio. The events do not include your answers or project contents.",
           "When you save your email address on a career map, or click the sign-up button on a map, our server sends Meta a custom event saying so. Your email address is not sent with it.",
           "When you create an account, start checkout, purchase a 90-day pass (Purchase, $99), or start a monthly free trial (sent as StartTrial, with no amount), your browser and our server tell Meta, and we tell Google.",
           "When you start onboarding, start or finish the AI readiness assessment, or finish onboarding, we tell Meta the same way. Finishing the assessment is also reported to Google as a lead.",
@@ -441,7 +443,7 @@ export const PRIVACY_POLICY: LegalDocument = {
   title: "Privacy Policy",
   metaTitle: `Privacy Policy | ${LEGAL_OPERATOR_NAME}`,
   description: `What ${LEGAL_OPERATOR_NAME} collects when you draw a career map, take the assessment or use the paid plan, who receives it, and how to see, delete or opt out.`,
-  lastUpdated: LEGAL_LAST_UPDATED,
+  lastUpdated: "December 14, 2026",
   summary: [
     "We store what you give us: résumé text, career maps, your email if you give it, and what you write in the product.",
     "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",

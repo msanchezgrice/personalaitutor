@@ -1,4 +1,6 @@
 import "server-only";
+import { privateQuiz, type submittedOnboarding } from "@/lib/workspace-onboarding";
+import type { z } from "zod";
 
 import { cache } from "react";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -216,6 +218,7 @@ function fromRow(row: CareerMapRow): CareerMapRecord {
 export const PREPARED_CAREER_MAP_MODEL = "__prepared__";
 
 export async function createCareerMapRecord(input: {
+  onboarding?: z.infer<typeof submittedOnboarding>;
   source: CareerMapSource;
   inputText: string;
   ownerKeyHash?: string | null;
@@ -264,6 +267,13 @@ export async function createCareerMapRecord(input: {
       status: record.status,
       source: record.source,
       input_text: record.inputText,
+      ...(input.onboarding ? {
+        workspace_onboarding: {
+          role: input.onboarding.role,
+          years: input.onboarding.years,
+          quiz: privateQuiz(input.onboarding.quiz),
+        },
+      } : {}),
       model: record.model,
       learner_profile_id: record.learnerProfileId,
       linked_at: record.linkedAt,

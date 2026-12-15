@@ -24,6 +24,8 @@ window.posthog.init(${safeApiKey},{
 api_host:${safeHost},
 capture_pageview:true,
 autocapture:true,
+mask_all_text:true,
+mask_all_element_attributes:true,
 capture_pageleave:true,
 persistence:"localStorage+cookie",
 person_profiles:"identified_only"

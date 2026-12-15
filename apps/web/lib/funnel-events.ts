@@ -69,6 +69,8 @@ export const PRACTICE_EVENTS = [
 
 export const WORKSPACE_EVENTS = [
   "workspace_started",
+  "workspace_experience_submitted",
+  "workspace_question_viewed",
   "workspace_goal",
   "workspace_answered",
   "workspace_skipped",
@@ -108,6 +110,8 @@ export const WORKSPACE_EVENTS = [
 ] as const;
 export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   ...WORKSPACE_EVENTS,
+  "ui_clicked",
+  "ui_field_changed",
   ...PRACTICE_EVENTS,
   "landing_page_viewed",
   "landing_cta_clicked",
@@ -185,6 +189,9 @@ export type PersistedFunnelEventKey =
   | "voice_model_public_run"
   | "build_log_published"
   | "remapped_route_viewed"
+  | "ui_clicked"
+  | "ui_field_changed"
+  | (typeof WORKSPACE_EVENTS)[number]
   | (typeof PRACTICE_EVENTS)[number]
   | ModelLabFunnelEventKey;
 
