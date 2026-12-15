@@ -390,7 +390,7 @@ export const HEALTHCARE_FAMILIES: readonly CareerRoleFamily[] = [
       "record retention",
       "legal holds",
       "master patient index",
-      "duplicate records",
+      "duplicate patient records",
       "chart corrections",
       "document imaging",
       "scanning and indexing",

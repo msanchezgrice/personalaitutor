@@ -231,3 +231,15 @@ describe("own title in a paragraph", () => {
     expect(candidates.filter((entry) => entry.reason === "match").every((entry) => entry.score >= 3)).toBe(true);
   });
 });
+
+test("a software background keeps plausible technical paths ahead of unrelated records work", () => {
+  const text = "Senior Software Engineer\n10+ years\nI am a senior software engineer working on an online ordering service. I maintain the background jobs that import orders, investigate retries and duplicate records and review deployment plans with the team.";
+  const candidates = selectCareerMapCandidates(text);
+  expect(candidates.map((c) => c.family.id)).toEqual(expect.arrayContaining(["software-engineer", "devops-engineer", "qa-analyst"]));
+  expect(candidates.filter((c) => c.family.field === "healthcare")).toHaveLength(0);
+});
+
+test("clinical evidence still brings up records work even for an engineering title", () => {
+  const candidates = selectCareerMapCandidates("Software Engineer\nI merge duplicate patient records in the hospital EHR and reconcile medical records.");
+  expect(candidates.some((c) => c.family.id === "health-information-specialist" && c.score >= 3)).toBe(true);
+});

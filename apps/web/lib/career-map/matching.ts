@@ -268,6 +268,15 @@ export function selectCareerMapCandidates(inputText: string, context: CareerMapM
 
   if (out.length < CAREER_MAP_CANDIDATE_MIN) {
     for (const anchor of [...out]) {
+      // Engineering has no open-reach families. A developer can still explore
+      // related systems, testing and data work. Keep the usual primary gates.
+      if (anchor.family.careerPathId === "software-engineering") {
+        for (const id of ["devops-engineer", "qa-analyst", "data-engineer", "systems-administrator",
+          "it-support-specialist", "data-analyst", "solutions-engineer"]) {
+          if (out.length >= CAREER_MAP_CANDIDATE_MIN) break;
+          add(getFamily(id), "related");
+        }
+      }
       for (const related of relatedFamilies(anchor.family)) {
         if (out.length >= CAREER_MAP_CANDIDATE_MIN) break;
         if (related.reach === "open") add(related, "related");
