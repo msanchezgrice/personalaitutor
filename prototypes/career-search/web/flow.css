@@ -604,3 +604,12 @@
  .quickCheck{padding:13px}
  .quickChoices button {padding-inline:10px}
 }
+
+@media(min-width:780px){.twoTracks.withSkills{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:631px) and (max-width:779px){.withSkills button:first-child{grid-column:1/-1}}
+.skillIntro{padding:4px 2px 14px;margin-bottom:12px;border-bottom:1px solid #dce3f3}
+.compareJobs .skillIntro p:first-of-type{font-size:16px;color:#273e75;font-weight:580}
+.skillIntro .edit{margin:6px 14px 0 0;font-size:14px}
+.skillNote{display:grid;gap:4px;background:#f2f6ff;color:#243c72;border-left:3px solid #3455e8;padding:12px 15px;margin:14px 0;line-height:1.45}
+.skillNote strong{font-size:14px}
+.skillNote small{font-size:14px;color:#4d5972}

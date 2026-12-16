@@ -159,12 +159,12 @@ async function click(ev) {
   if(k==="scope"||k==="radiusmore"){
     if(!s.result)return
     if(k==="radiusmore"){
-      if(!s.result.jobs.some(j=>j.track===s.viewTrack&&j.outside)){
-        s.viewTrack=s.viewTrack==="move"?"current":"move"
+      if(!s.result.jobs.some(j=>onTrack(j,s.viewTrack)&&j.outside)){
+        s.viewTrack=["move","current","skills"].find(k=>k!==s.viewTrack&&s.result.jobs.some(j=>onTrack(j,k)&&j.outside))||"move"
         s.showFarther=true
       }else s.showFarther=!s.showFarther
     }
-    else if(["current","move"].includes(v)){s.viewTrack=v;s.showFarther=false}
+    else if(["current","move","skills"].includes(v)){s.viewTrack=v;s.showFarther=false}
     go("results",true)
     const chosen=$('[data-do="'+a.dataset.do+'"]')
     chosen?.focus({preventScroll:true})
@@ -673,6 +673,7 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
+    reverse:true,
     compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
     currentTitle:s.role,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
@@ -709,7 +710,7 @@ async function loadJobs(more = false, refresh = false) {
   if(!more){
     s.showFarther=false
     const near=r.jobs.filter(j=>!j.outside)
-    s.viewTrack=r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
+    s.viewTrack=r.reverse&&near.some(j=>j.bridge&&j.availability?.status==="open")?"skills":r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
   }
   s.result = {
     ...r,transition:q.transition,
@@ -721,7 +722,7 @@ async function loadJobs(more = false, refresh = false) {
   };
   if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
-  for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||j.track===s.viewTrack)&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
+  for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||onTrack(j,s.viewTrack))&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
     if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
   }
 }

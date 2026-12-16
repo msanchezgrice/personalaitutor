@@ -138,7 +138,7 @@ export function api({
       const prefs=args.criteria||{};
       const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
       const criteria={...prefs,...routeCriteria(query,prefs),market:benchmarkFor(market,prefs)};
-      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );

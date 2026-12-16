@@ -45,7 +45,7 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
    const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"))
    const criteria={market:benchmarkFor(market,prefs),history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit,...routeCriteria(query,prefs)}
-   const result=await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria,(jobs,p)=>checkFitBatch(jobs,p,ai))
+   const result=await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria,(jobs,p)=>checkFitBatch(jobs,p,ai))
    const rows=result.jobs.map(j=>({owner,job:j.id,listing:{query,...j},checked:new Date().toISOString()}))
    if(rows.length)await run(items().upsert(rows,{onConflict:"owner,job"}))
    return {...result,jobs:result.jobs.map(summarize)}

@@ -20,6 +20,13 @@ export function startingRate(text){
 }
 export function refinePosting(job){
  const price=job.employerText&&startingRate(job.employerText)
+ // Some boards expose a structured salary and a second, unitless
+ // range in the employer's description. Never pick the larger number.
+ if(job.listed&&job.pay?.[0]&&job.employerText&&!job.program){
+  const stated=job.employerText.matchAll(/\b(?:base pay|base salary|salary|pay) range\s*(?:is|of)?\s*:?\s*\$\s*(\d[\d,]*(?:\.\d+)?)\s*(?:to|[-–—])\s*\$?\d/ig)
+  if([...stated].some(m=>Number(m[1].replaceAll(",",""))!==job.pay[0]))
+   return {...job,listed:false,pay:[],payEvidence:"",rateNote:"The posted rates differ. Ask the employer which starting rate applies."}
+ }
  if(!price||job.rateNote||job.program)return job
  const [lo,,period]=job.pay||[]
  if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2])){
@@ -31,6 +38,10 @@ export function refinePosting(job){
 // These are questions, never inferred applicant facts. Answers belong to this
 // posting. Only yes can introduce the fixed first-person statement into fit review.
 const prompts=[
+ ["domestic",/\bsix months to one year related experience in domestic operations\b/i,"Have you spent at least six months coordinating domestic shipments?","I have at least six months of domestic shipping operations experience."],
+ ["imports",/\b(?:air import experience|experience in (?:air )?import operations|experience in (?:the )?air import)\b/i,"Have you worked on air imports?","I have worked on air imports."],
+ ["clearance",/\b(?:active|current) (?:DoD )?(?:SECRET|TS\/SCI) clearance\b/i,"Do you hold the active clearance listed for this job?","I hold the active clearance listed for this job."],
+ ["civil",/\b(?:permanent (?:civil service|title|clerical associate|customer information representative)|reachable on (?:the |a )?(?:civil service |eligible )?list)\b/i,"Do you meet this posting’s civil service eligibility rule?","I meet the civil service eligibility rule in this posting."],
  ["trainingTravel",/\brequires?\s+\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?) of travel for training\b/i,"Can you spend that time away for training?","I can travel for the full training period."],
  ["degree",/\b(?:bachelor['’]?s? degree|baccalaureate degree)\b/i,"Do you hold a bachelor’s degree or higher?","I have a bachelor’s degree or higher."],
  ["executive",/\bat least (\d+) years (?:of )?serving as an assistant to executives\b/i,"Have you supported executives as their assistant?","I have supported executives as their assistant."],
@@ -59,7 +70,7 @@ const prompts=[
  ["onsite",/\b(?:on[- ]site|in[- ]office|in[- ]person|hybrid schedule)\b/i,"Can you work at this location on the days required?","I can work at the posted location on the required days."]
 ]
 export function followUps(j,p={}){
- const text=String(j.employerText||j.requirements||"").slice(0,14000)
+ const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000)
  const out=[]
  for(const [key,pattern,question,fact] of prompts){
   if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue

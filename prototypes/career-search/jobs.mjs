@@ -3,6 +3,7 @@ import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
 import {refinePosting} from "./posting.mjs"
 import {checkEmployer} from "./availability.mjs";
+import {skillPlan,sharedSkills} from "./reverse.mjs";
 import {localSearch} from "./local.mjs";
 import {programSearch,programUrl,fetchProgram} from "./programs.mjs";
 import {entryEvidence,entryTitles,unrelatedAmount} from "./entry.mjs";
@@ -445,7 +446,7 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1, entry=false,transition="" }, fresh = false) => {
+  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -455,6 +456,23 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
       page > 8
     )
       fail(400, "Check search radius and page.");
+    // Scan the local board inventory before filtering by title. The employer
+    // adapters receive only geography or controlled occupation names. There
+    // is no third metered query and no shared cache of applicant evidence.
+    if(Array.isArray(discovery)){
+      const {terms,routes}=skillPlan(discovery)
+      const calls=[extras({p,r,queries:null,fresh})]
+      if(local&&p.abbr){
+        for(const title of terms.slice(0,2))calls.push(localSearch({title,p,r,token:null,fresh,expand:true}))
+        for(const id of routes)calls.push(employerSearch({transition:id,p,r,fresh}))
+      }
+      const settled=await Promise.allSettled(calls)
+      const parts=settled.flatMap(v=>v.value?[v.value]:[])
+      const jobs=mergeOpenings(parts.flatMap(part=>part.jobs).filter(j=>sharedSkills(j,discovery).length))
+      return {jobs,place:p.label,queries:terms,more:false,requireLive:true,refresh:fresh,
+        sources:[...new Set(parts.flatMap(part=>part.sources))],
+        partial:parts.length!==calls.length||parts.some(part=>part.partial)}
+    }
     transition=page===1?routeId(transition):""
     const q = clean(title, 92),
       aliases=transition?routeQueries[transition]:entry===true&&page===1 ? entryTitles(q) : [],
@@ -527,7 +545,7 @@ async function fetchJob(job, search) {
   if(!record||!fresh.requireLive)return record
   const {requirements,...availability}=await checkEmployer(record,true)
   if(availability.status==="closed")return
-  return {...record,availability,employerText:requirements||record.employerText}
+  return {...record,availability,employerText:requirements||record.employerText||(job.employerText===job.desc?record.desc:undefined)}
 }
 export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";
 export {pipeJob,boardJob,mergeOpenings} from "./feeds.mjs";

@@ -399,7 +399,7 @@ function goals() {
                 "avoid",
                 examples().less,
               )) +
-          '<div class="fitPrefs"><h3>What would make this a step up?</h3><p>These details are optional. We compare the bottom of the posted range with your current base pay, using the same pay period.</p>'+
+          '<div class="fitPrefs"><h3>What would make this a step up?</h3><p>We’ll look across job titles for work you’ve done. Add a minimum to see only jobs with a starting rate that meets it in your skills results. You can skip these questions.</p>'+
           grid(fieldLine("Current base pay ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),selectLine("Pay period","unit",money))+
           grid(
             fieldLine(
@@ -693,7 +693,7 @@ function pathMap(){
     const done=i===1?(s.weeks||[]):(s.miles||[]);
     const label=["Apply now","Get ready in 30 days","Build toward"][i];
     const copy=[r.description,"Practice "+r.description.charAt(0).toLowerCase()+r.description.slice(1)+". Leave with a sample you can share.",r.description][i];
-    const action=["Find openings",done.length?"Continue my plan":"Start my plan",done.length?"Review milestones":"Explore this goal"][i];
+    const action=["Find openings by skill",done.length?"Continue my plan":"Start my plan",done.length?"Review milestones":"Explore this goal"][i];
     return '<article class="moveCard" data-lane="'+r.id+'"><div class="laneTitle"><span>0'+(i+1)+'</span>'+label+'</div><h2>'+esc(r.title)+'</h2><p>'+esc(copy)+'</p>'+
       '<div class="laneFoot">'+(i===0?'<small>'+esc(s.loc||"United States")+(s.loc?' · '+esc(s.radius)+' mi':'')+(s.floor?" · Target "+esc(price()):"")+'</small>':
         '<small>'+(!done.length?(i===1?'4 weeks · 1 work sample':'3 milestones · Check requirements'):done.length+" of "+(i===1?4:3)+" complete")+'</small>')+

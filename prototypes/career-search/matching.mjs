@@ -1,3 +1,4 @@
+import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
 import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
@@ -125,12 +126,17 @@ export function evaluateJob(j, preferences={}){
   const below=!!(current&&comparable&&minimum<=current)||!!(target&&comparable&&minimum<target)||estimate?.delta<=0
   const priority=!!entry&&!below&&!unrelatedPay&&!variable&&!credential&&!elevated.test(j.title)&&!verify.includes("Check the language requirement")&&!gaps.length&&!verify.some(x=>/required credentials|lists \d+\+ years/i.test(x))&&!verify.some(x=>x.startsWith("Confirm experience in"))
   const rank=(elevated.test(j.title)&&verify.includes("Check seniority")?-100:0)+(priority?(entry.kind==="paid"?36:entry.kind==="transfer"?29:19):0)-(below?35:0)+(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
-  return {rank,entry,priority,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
+  return {rank,advertised,entry,priority,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
+  if(args.discovery){
+    const jobs=result.jobs.filter(j=>!roleConflict(j,preferences)&&sharedSkills(j,args.discovery).length)
+      .map(j=>j.availability?.status==="open"&&j.desc&&!j.employerText?{...j,employerText:j.desc}:j)
+    result={...result,jobs}
+  }
   let rows=result.jobs.filter(j=>inRoute(args.transition,j.title)).map(j=>({...j,screen:evaluateJob(j,preferences)}))
-   .filter(j=>!j.screen.gaps.length&&(!j.adjacent||args.transition||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
+   .filter(j=>!j.screen.gaps.length&&(args.discovery||!j.adjacent||args.transition||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
    .sort((a,b)=>b.screen.rank-a.screen.rank)
   if(result.requireLive){
     await attachChecks(rows,!!result.refresh)
@@ -150,6 +156,7 @@ export async function shortlist(result, args, judge){
         const direct=evaluateJob({...j,desc:j.employerText,requirements:j.employerText},preferences)
         s.gaps.push(...direct.gaps)
         s.verify=[...new Set([...s.verify,...direct.verify])]
+        if(!direct.advertised)s.advertised=false
         if(!direct.raise&&s.raise){s.raise=false;s.money=direct.money;s.delta=null}
         if(!direct.scenario&&s.scenario){s.scenario=null;s.money=direct.money}
         if(direct.verify.includes("Ask what the starting base pay would be")){s.unrelatedPay=true;s.money=direct.money}
@@ -161,6 +168,11 @@ export async function shortlist(result, args, judge){
     rows=rows.filter(j=>!j.screen.gaps.length)
     for(const j of rows)j.screen.score=scorePosting(j,preferences)
     rows.sort(orderJobs)
+  }
+  if(args.discovery){
+    for(const j of rows)j.bridge=bridgeFor(j,preferences,args.discovery)
+    rows=rows.filter(j=>j.bridge)
+    rows.sort((a,b)=>b.screen.score+b.bridge.boost-a.screen.score-a.bridge.boost)
   }
   // A missing personal wage is not a reason to skip the qualification review.
   // Keep experience-only leads separate even if their posted rate beats the benchmark.
@@ -193,7 +205,7 @@ export async function shortlist(result, args, judge){
   }
   for(const j of rows){
     if(j.screen.questions?.length||j.screen.verify.length)j.screen.priority=false
-    j.screen.score=scorePosting(j,preferences)
+    j.screen.score=scorePosting(j,preferences)+(j.bridge?.boost||0)
   }
   const filtered=rows.filter(j=>!j.screen.gaps.length).sort(orderJobs)
   const seen=new Set()
@@ -239,16 +251,19 @@ export async function compareJobs(search,args,criteria,judge){
  const wider=!args.strictRadius&&hasCity&&nextMiles[radius]||null
  const tracks=[{...query,radius:wider||radius}]
  if(currentTitle)tracks.push({...tracks[0],title:currentTitle,transition:"",entry:false})
+ const labels=args.reverse===true?skillsFrom(criteria.history):[]
+ if(labels.length)tracks.push({...tracks[0],title:"By skills",transition:"",entry:false,discovery:labels})
  const parts=await Promise.allSettled(tracks.map(async (q,n)=>{
    const raw=await search(q,refresh)
-   const prefs=n?{...criteria,transition:"",answers:{}}:criteria
+   const prefs=q.discovery?criteria:n?{...criteria,transition:"",answers:{}}:criteria
    // A cached response is shared across profiles. Never attach personal scores to it.
    const allowed=raw.jobs.filter(j=>{
      const miles=j.exactMiles??j.distance
      return !hasCity||Number.isFinite(miles)&&miles>=0&&miles<=q.radius
    })
-   const result=await shortlist({...raw,jobs:allowed},{...q,criteria:prefs},judge)
-   const items=result.jobs.map(j=>({...j,query:q,track:n?"current":"move",outside:!!wider&&(j.exactMiles??j.distance)>radius}))
+   const pool=labels.length?allowed.map(j=>j.desc&&j.availability?.status==="open"&&j.board?refinePosting({...j,employerText:j.desc}):j):allowed
+   const result=await shortlist({...raw,jobs:pool},{...q,criteria:prefs},judge)
+   const items=result.jobs.map(j=>({...j,query:q,track:q.discovery?"skills":n?"current":"move",outside:!!wider&&(j.exactMiles??j.distance)>radius}))
    const near=items.filter(j=>!j.outside)
    const enough=near.filter(j=>j.availability?.status==="open"&&(!criteria.currentPay||j.screen.raise)).length>=3
    const farther=enough?[]:items.filter(j=>j.outside&&["posted","open"].includes(j.availability?.status))
@@ -259,12 +274,19 @@ export async function compareJobs(search,args,criteria,judge){
  if(!ok.length)throw parts[0].reason
  const rows=ok.flatMap(r=>r.jobs)
  const jobs=mergeOpenings(rows)
+ if(labels.length)for(const j of jobs){
+   // Preserve each original recheck query and saved id when tabs overlap.
+   const bridge=bridgeFor(j,criteria,labels)
+   if(bridge)j.bridge=bridge
+ }
+ const indexed=parts.slice(0,currentTitle?2:1).flatMap(v=>v.value?[v.value]:[])
+ const reverse=labels.length?{skills:labels,partial:!!parts.at(-1).value?.partial||!parts.at(-1).value}:undefined
  const hasBoth=ok.length===tracks.length
- const national=ok.every(o=>o.national==="available"||o.sources?.includes("Hirebase"))&&hasBoth?"available":
+ const national=indexed.length===(currentTitle?2:1)&&indexed.every(o=>o.national==="available"||o.sources?.includes("Hirebase"))?"available":
   ok.some(o=>o.national==="available"||o.sources?.includes("Hirebase"))?"partial":
   ok.some(o=>o.national==="limited")?"limited":"unavailable"
- return {jobs,currentTitle,place:ok[0].place||location,queries:[...new Set(ok.flatMap(r=>r.queries||[]))],
+ return {jobs,reverse,currentTitle,place:ok[0].place||location,queries:[...new Set(ok.flatMap(r=>r.queries||[]))],
    sources:[...new Set(ok.flatMap(r=>r.sources||[]))],national,expandedRadius:jobs.some(j=>j.outside)?wider:null,
    partial:!hasBoth||ok.some(o=>o.partial),more:false,
-   failedTrack:hasBoth?"":parts[0].status==="rejected"?"move":"current"}
+   failedTrack:hasBoth?"":parts[0].status==="rejected"?"move":currentTitle&&parts[1].status==="rejected"?"current":"skills"}
 }

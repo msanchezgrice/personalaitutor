@@ -34,7 +34,7 @@ function posting(p,r,queries,{company,title,desc,date,url,source,place,remoteId,
   const age=Date.now()-Date.parse(date);
   const link=safeLink(url);
   if(!Number.isFinite(age)||age< -86400000||age>30*86400000||!nearby(p,place,r)||
-    !link||!title||!company||!desc||!queries.some(q=>matchesTitle(q,title)))return null;
+    !link||!title||!company||!desc||(queries!==null&&!queries.some(q=>matchesTitle(q,title))))return null;
   const miles=distance(p,place.lat,place.lng);
   const text=tidy(terms+" "+desc);
   const summary=clean(text,245);
@@ -97,7 +97,7 @@ export async function pipeSearch(token,p,r,queries,limit=20){
 export function boardJob(spec,j,p,r,queries){
   const ash=spec.source==="Ashby",lever=spec.source==="Lever";
   const title=lever?j.text:j.title;
-  if(!title||!queries.some(q=>matchesTitle(q,title)))return null;
+  if(!title||(queries!==null&&!queries.some(q=>matchesTitle(q,title))))return null;
   const url=ash?j.jobUrl:lever?j.hostedUrl:j.absolute_url;
   if(!safeLink(url))return null;
   const u=new URL(url);
@@ -121,6 +121,15 @@ export function boardJob(spec,j,p,r,queries){
 // Focus first-party lookups on employers active in the searched market.
 // The national feeds remain available in every state.
 const boards=[
+  ["Greenhouse","chime","Chime","CA NY IL"],
+  ["Greenhouse","robinhood","Robinhood","CA NY DC CO WA"],
+  ["Greenhouse","affirm","Affirm","CA NY"],
+  ["Greenhouse","doordashusa","DoorDash","NY GA AZ CA FL"],
+  ["Greenhouse","purestorage","Pure Storage","IL CO CA NY OH WA GA"],
+  ["Greenhouse","rocketlab","Rocket Lab","CA CO DC"],
+  ["Greenhouse","natera","Natera","TX CA OH FL DC CO"],
+  ["Greenhouse","justworks","Justworks","NY NJ"],
+  ["Greenhouse","fairlife","fairlife","AZ IL"],
   ["Greenhouse","oldsecondnationalbank","Old Second National Bank","IL IN WI"],
   ["Greenhouse","onemedical","One Medical","AZ CA NY NJ IL TX WA MA DC CO GA OR NC VA MD"],
   ["Greenhouse","cargomatic","Cargomatic","CA NJ GA NY IL TX"],
