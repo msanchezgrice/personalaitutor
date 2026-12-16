@@ -187,18 +187,36 @@ function terms(q) {
         x.length > 1 && !["and", "of", "the", "in", "for", "to"].includes(x),
     );
 }
+// Word-bag matches can turn “Engineer, Google Cloud” into “Cloud Engineer”.
+// Keep the role order, allowing short specializations, and explicit inversions.
+export function matchesTitle(query,title) {
+  const wanted=terms(query),actual=terms(title);
+  if(!wanted.length)return false;
+  if(actual.some((word,start)=>{
+    if(word!==wanted[0])return false;
+    let index=start;
+    for(const part of wanted.slice(1)){
+      const next=actual.indexOf(part,index+1);
+      if(next<0||next-index>3)return false;
+      index=next;
+    }
+    return true;
+  }))return true;
+  const [head,topic]=title.split(/[,–—:]/).map(terms);
+  if(!topic&&wanted.length===2&&/^(engineer|analyst|specialist)$/i.test(wanted[1])){
+    return actual.length===2&&actual[0]===wanted[1]&&actual[1]===wanted[0];
+  }
+  if(!topic||wanted.length<2||head.at(-1)!==wanted.at(-1))return false;
+  if(head.length===1&&wanted.length===2&&topic.length===2&&topic[1]===wanted[0])return true;
+  return wanted.slice(0,-1).every((word,i)=>topic[i]===word);
+}
 export function normalize(j, p, r, queries) {
   const url = safeLink(j.application_link),
     title = clean(j.job_title),
     company = clean(j.company_name);
   if (!url || !title || !company || !j._id || !Array.isArray(j.locations))
     return null;
-  if (
-    !queries.some(
-      (q) => terms(q).length && terms(q).every((t) => terms(title).includes(t)),
-    )
-  )
-    return null;
+  if (!queries.some(q=>matchesTitle(q,title)))return null;
   const queryWords = queries[0]?.toLowerCase();
   if (
     queryWords?.endsWith("product manager") &&

@@ -136,3 +136,30 @@ test("the pay goal does not suggest dropping a preparation level to earn more",(
  assert.equal(e.pathways("53-7062.00")[0].query,"Inventory Control Specialist")
  assert.equal(e.occupationCode("product","Product Manager"),null)
 })
+test("a category tagged at the end of a different job is not a matching title",()=>{
+ const candidate=(query,title)=>source.normalize({
+  _id:"role",job_title:title,company_name:"Example",locations:[{country:"United States",city:"Chicago",region:"Illinois"}],
+  description:"A real job description",application_link:"https://example.com/jobs/2"
+ },source.locate(""),25,[query])
+ assert.equal(candidate("Design Manager","Account Technology Manager (ATM) - IC Design & Verification"),null);
+ assert.equal(candidate("Cloud Engineer","Product Quality Engineer, Google Cloud"),null);
+ assert.ok(candidate("Cloud Engineer","Senior Cloud Infrastructure Engineer"));
+ assert.ok(candidate("Design Manager","Manager, Design"));
+ assert.ok(candidate("Design Manager","Manager, Studio Design"));
+ assert.ok(candidate("Systems Engineer","Engineer Systems 3"));
+ assert.equal(candidate("Training Manager","Manager in Training"),null);
+ assert.equal(candidate("Design Manager","Project Manager, Data Center Design"),null);
+ assert.ok(candidate("Customer Service Representative","Customer Service Representative – Client Support"));
+});
+test("a shared title cannot hide a different technical field or required specialty",()=>{
+ for(const [title,history] of [
+   ["Electrical Design Manager","Graphic designer working on brand and marketing design"],
+   ["Senior HVAC Design Manager","Illustrator working on brand design"],
+   ["Nurse Educator – Pediatrics","Nursing and teaching in cardiology"],
+   ["Product Quality Engineer – Semiconductor","Cloud operations and DevOps"]
+ ]){
+   const result=run({title},{history})
+   assert.ok(result.verify.some(t=>t.startsWith("Confirm experience in ")),title)
+ }
+ assert.ok(!run({title:"Electrical Design Manager"},{history:"Electrical systems design"}).verify.some(t=>t.startsWith("Confirm experience in ")))
+})

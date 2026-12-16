@@ -67,10 +67,16 @@ export function evaluateJob(j, preferences={}){
   }
   if(/no (?:weekends|nights)|daytime|day shift/i.test(limits||"")&&/weekends required|night shift|overnight shift/i.test(req))gaps.push("Check schedule conflict")
   if(/\b(senior|principal|staff product|lead|director|executive)\b/i.test(j.title)&&!/\b(senior|principal|lead|director|executive)\b/i.test(preferences.requested||''))verify.push("Check seniority")
+  // Check specialist domains even when a generic job title overlaps.
+  // A missing mention prompts confirmation. It cannot establish a hard gap.
+  const specialty=String(j.title||"").match(/\b(HVAC|electrical|civil engineering|semiconductors?|aerospace|pediatrics?|oncology|cardiology|neonatal|intensive care|critical care|labor and delivery|operating room|surgical|radiology|dialysis|underwriting|actuarial|payroll|tax accounting|pharmaceutical|biotech|heavy civil|structural|microprocessor|nuclear|plumbing)\b/i)?.[0]
+  if(specialty&&!String(history||"").toLowerCase().includes(specialty.toLowerCase().replace(/s$/,""))){
+    verify.unshift("Confirm experience in "+specialty)
+  }
   const evidence=new Set(norm(history)),overlap=[...new Set(norm(req+' '+j.desc?.slice(0,720)))].filter(t=>evidence.has(t))
   if(!overlap.length)verify.push("Check related work experience")
   if(!j.location?.includes(',')&&j.kind!=='Remote')verify.push("Check workplace location")
-  const rank=(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
+  const rank=(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
   return {rank,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
 export async function shortlist(result, args, judge){
