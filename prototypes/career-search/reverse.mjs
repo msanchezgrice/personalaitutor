@@ -1,3 +1,4 @@
+import {physicalDuties} from "./paths.mjs"
 // A signal means the same activity appears in both accounts. It is never
 // proof of a credential, years in a specialty, or employer acceptance.
 // The last column is a routing hint for employers with narrower public boards.
@@ -85,7 +86,7 @@ export function roleConflict(j,p){
  const senior=/\b(?:chief|director|vp|supervisor|manager|principal|staff engineer|lead|head of|senior|sr)\b/i
  if(senior.test(j.title)&&!senior.test(p.history||"")&&!/\b(?:supervision|leadership|manag\w* a team)\b/i.test(p.history||"")&&!/\b(?:management trainee|assistant manager trainee)\b/i.test(j.title))return true
  const text=[j.requirements,j.employerText||j.desc].join(" ")
- if(p.office&&/\b(?:lift(?:ing)? (?:up to |at least |and carry )?\d+|load(?:ing)? (?:or unload(?:ing)? )?(?:trucks|trailers|freight)|operate (?:a )?forklift|manual labor)\b/i.test(text))return true
+ if(p.office&&physicalDuties(text))return true
  if(p.years!==""&&p.years!=null){
    const min=/\b(?:at least|minimum(?: of)?|must have|requires?)\s+(\d{1,2})\+?\s+years?\b/i.exec(text)
    const demand=min||/\b(\d{1,2})\+?\s+years?(?: of)? (?:[\w-]+ ){0,6}experience[^.]{0,50}\brequired\b/i.exec(text)||/\b(\d{1,2})\+?\s+years? of experience[^.]{0,40}\brequired\b/i.exec(text)

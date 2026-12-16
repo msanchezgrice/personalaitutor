@@ -118,3 +118,25 @@ test("incomplete credentials do not count as qualification", async()=>{
  assert.equal(jobs[0].screen.match,false)
  assert.ok(jobs[0].screen.verify.some(v=>v.includes("credentials")))
 })
+test("a desk preference excludes regular material handling on every search, including the current field",async()=>{
+ const loading=item("lifting",{title:"Warehouse Associate",requirements:"Ability to lift and move objects 10-50 lbs regularly and occasionally more than 100 lbs. Inventory and Excel."})
+ const result=await match.compareJobs(async q=>({jobs:[loading,{...loading,title:"Logistics Coordinator",id:"lifting2",url:"https://example.org/warehouse"}],requireLive:true}),args,prefs)
+ assert.equal(result.jobs.length,0)
+ assert.equal(match.evaluateJob(loading,{...prefs,office:false}).gaps.length,0)
+ assert.equal(match.evaluateJob(item("desk",{desc:"No heavy lifting required. Use Excel for inventory."}),prefs).gaps.length,0)
+})
+test("unconfirmed qualifications from a new title can't leak into the other search when it is deduplicated",async()=>{
+ const other=item("incidental",{title:"Customer Support Representative",requirements:"Must load trucks daily. Track inventory in Excel."})
+ const r=await run([other])
+ assert.equal(r.jobs.length,0)
+})
+test("a hard pay target keeps an empty skills view visible instead of silently switching to lower paid jobs",()=>{
+ const read=f=>readFileSync(new URL("../web/"+f,import.meta.url),"utf8")
+ const src=[read("shell.html").split("<script>")[2],read("engine.js"),...["intake","application","flow"].map(f=>read(f+".js"))].join("\n")
+ const c=vm.createContext({DB:data("map"),document:{addEventListener(){}},r:{reverse:{skills:["Excel"]},currentTitle:"Clerk",jobs:[{track:"current"}]}})
+ assert.equal(vm.runInContext(src+'\ns.floor="30";typeof firstTrack==="function" ? firstTrack(r):"current"',c),"skills")
+})
+test("a preferred certificate is not a required credential",()=>{
+ const role=item("paperwork",{requirements:"IATA certification (preferred). Experience with inventory."})
+ assert.ok(!match.evaluateJob(role,prefs).verify.some(note=>/credentials/.test(note)))
+})

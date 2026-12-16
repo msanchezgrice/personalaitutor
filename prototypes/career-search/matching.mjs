@@ -3,7 +3,7 @@ import {refinePosting,followUps,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
 import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
-import {checkConditions,inRoute} from "./paths.mjs"
+import {checkConditions,inRoute,physicalDuties} from "./paths.mjs"
 import {attachChecks} from "./availability.mjs"
 import {entryEvidence,unrelatedAmount} from "./entry.mjs"
 let routeEngine
@@ -65,8 +65,9 @@ export function evaluateJob(j, preferences={}){
     const strict=education&&!/equivalent|prefer|or related experience/i.test(req)
     ;(strict?gaps:verify).push('Check '+j.education)
   }
-  if(!req||/certifi(?:cation|ed)|\blicen[cs]e|clearance|\bcredential|\bregistered nurse|\bpermit\b/i.test(req))verify.push('Check credentials in the posting')
-  if(office&&/\b(?:heavy lifting|manual labor|lift (?:up to )?\d+|loading trucks|forklift operator)\b/i.test(req+' '+j.title))gaps.push('Includes physical duties')
+  const requiredText=req.replace(/\b(?:certification|license|licence|credential) (?:is )?\(?(?:preferred|optional|a plus|not required)\)?/gi,"")
+  if(!req||/certifi(?:cation|ed)|\blicen[cs]e|clearance|\bcredential|\bregistered nurse|\bpermit\b/i.test(requiredText))verify.push('Check credentials in the posting')
+  if(office&&physicalDuties(terms)&&!gaps.includes("Includes physical duties"))gaps.push("Includes physical duties")
   const setting=String(j.kind||"").toLowerCase().replace(/[- ]/g,"")
   const wantsHybrid=/\bhybrid\b/i.test(limits)&&!/no hybrid|not hybrid|hybrid (?:ok|optional)|open to hybrid/i.test(limits)
   const remoteOnly=/remote only|fully remote|100% remote|must be remote|no office days/i.test(limits)

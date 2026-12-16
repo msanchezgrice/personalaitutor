@@ -20,6 +20,14 @@ export const routeQueries={
  logistics:["Logistics Clerk","Logistics Coordinator","Shipping Clerk","Dispatch Coordinator","Dispatcher","Transportation Coordinator","Inventory Control Clerk","Import Agent","Freight Coordinator","Operations Agent","Operations Clerk","Warehouse Clerk"],
  health:["Patient Care Technician","Phlebotomist","Dialysis Technician","Pharmacy Technician Trainee","Emergency Department Technician","Specimen Processor","Plasma Center Technician","Lab Assistant"]
 }
+// The same desk-work limit applies to the current occupation and a new role.
+// Test clauses separately so a negation cannot hide a later lifting condition.
+export function physicalDuties(text){
+ return String(text).split(/[.;!?]|\bbut\b/i).some(part=>{
+  const task=/\b(?:heavy lifting|manual labor|lift(?:ing)?\b[^.;!?]{0,45}\d+|load(?:ing)? (?:or unload(?:ing)? )?(?:trucks|trailers|freight)|operate (?:a )?forklift|forklift operator)\b/i.exec(part)
+  return !!task&&!/\b(?:no|without|does not require|never)\s+(?:any )?$/i.test(part.slice(0,task.index))&&!/^\s+(?:is )?not required/i.test(part.slice(task.index+task[0].length))
+ })
+}
 export function checkConditions(j,p,gaps,verify){
  const a=p.answers||{},id=p.transition
  const t=[j.title,j.desc,j.requirements].filter(Boolean).join(' ')
@@ -44,7 +52,7 @@ export function checkConditions(j,p,gaps,verify){
   if(/(?:license|licensing|exam)/i.test(t)&&a.licensed!=="yes")verify.unshift("Ask whether the employer covers licensing and when you must pass the exam.")
  }
  if(id==="logistics"&&(p.office||a.desk==="yes")){
-  if(/\b(?:lift(?:ing)? (?:up to |at least |and carry )?\d+|load(?:ing)? (?:or unload(?:ing)? )?(?:trucks|trailers|freight)|operate (?:a )?forklift|manual labor)\b/i.test(t))gaps.push("Includes physical duties")
+  if(physicalDuties(t))gaps.push("Includes physical duties")
   else if(!/desk[- ]based|office[- ]based|office environment/i.test(t))verify.unshift("Confirm how much time you would spend on the warehouse floor.")
  }
  if(id==="health"){

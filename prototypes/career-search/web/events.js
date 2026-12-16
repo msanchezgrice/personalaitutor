@@ -709,8 +709,7 @@ async function loadJobs(more = false, refresh = false) {
     ];
   if(!more){
     s.showFarther=false
-    const near=r.jobs.filter(j=>!j.outside)
-    s.viewTrack=r.reverse&&near.some(j=>j.bridge&&j.availability?.status==="open")?"skills":r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
+    s.viewTrack=firstTrack(r)
   }
   s.result = {
     ...r,transition:q.transition,

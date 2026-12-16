@@ -199,6 +199,11 @@ function vacancy(j) {
     "</div>"+progressButtons(j)+"</article>"
   );
 }
+function firstTrack(r){
+  const near=r.jobs.filter(j=>!j.outside)
+  if(r.reverse&&(Number(s.floor)>0||near.some(j=>j.bridge&&j.availability?.status==="open")))return "skills"
+  return r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
+}
 function onTrack(j,key){
   return key==="skills"?!!j.bridge:j.track===key
 }
@@ -223,7 +228,7 @@ function searchComparison(r){
       pick("move","Explore a change",r.query)+(current?pick("current","Your current field",current):"")+'</div>':"")+
     (scope==="skills"&&r.reverse?'<div class="skillIntro"><b>We looked for work you’ve done</b><p>'+r.reverse.skills.map(esc).join(" · ")+'</p><p>'+
       (Number(s.floor)>0?"Only openings with a posted starting rate of at least "+esc(price())+" appear here.":"Check the starting rate and requirements before applying.")+
-      ' A shared skill alone doesn’t establish eligibility.</p>'+aLink("Edit my experience","intro","edit")+' '+aLink("Change pay or distance","goals","edit")+'</div>':"")+
+      ' Check any remaining requirements on each job.</p>'+aLink("Edit my experience","intro","edit")+' '+aLink("Change pay or distance","goals","edit")+'</div>':"")+
     (r.failedTrack===scope?'<p role="status">This search didn’t finish. Try refreshing or check the other search.</p>':"")+
     (r.national==="available"?'<span class="indexOn">National index checked</span>':"")+
     (ring&&switchTrack?'<button data-do="radiusmore" class="extraMiles" aria-expanded="false">See '+other+' more within '+Number(ring)+' miles · '+esc(alt==="skills"?"By skills":alt==="current"?current:r.query)+'</button>':"")+
