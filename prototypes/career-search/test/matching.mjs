@@ -21,3 +21,14 @@ test("no recommendation without independent supporting evidence for this opening
  assert.equal(await check({},{},{years:""}),false)
  assert.equal(await check({},{},{currentPay:""}),false)
 })
+
+test("hybrid limits exclude in-person jobs and hold unknown office schedules for review",async()=>{
+ const criteriaHybrid={...criteria,limits:"Hybrid in Austin, up to three days a week in the office"}
+ const posted={...j,kind:"Hybrid",desc:"The role is hybrid, with 3 days a week in office, and is based in Austin."}
+ const check=(patch={})=>evaluateJob({...posted,...patch},criteriaHybrid)
+ assert.equal(check().verify.length,0)
+ assert.ok(check({kind:"In-Person"}).gaps.length)
+ assert.ok(check({desc:"4 days per week on-site"}).gaps.length)
+ assert.ok(check({desc:"Hybrid work"}).verify.length)
+ assert.ok(evaluateJob({...posted,title:"Senior Product Manager"},{...criteriaHybrid,requested:"Product Manager"}).verify.includes("Check seniority"))
+})

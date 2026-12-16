@@ -25,9 +25,30 @@ export function evaluateJob(j, preferences={}){
   }
   if(!req||/certifi(?:cation|ed)|\blicen[cs]e|clearance|\bcredential|\bregistered nurse|\bpermit\b/i.test(req))verify.push('Check credentials in the posting')
   if(office&&/\b(?:heavy lifting|manual labor|lift (?:up to )?\d+|loading trucks|forklift operator)\b/i.test(req+' '+j.title))gaps.push('Includes physical duties')
-  if(/remote only|fully remote/i.test(limits||"")&&/on.?site|hybrid/i.test(j.kind))gaps.push("Requires time on site")
+  const setting=String(j.kind||"").toLowerCase().replace(/[- ]/g,"")
+  const wantsHybrid=/\bhybrid\b/i.test(limits)&&!/no hybrid|not hybrid|hybrid (?:ok|optional)|open to hybrid/i.test(limits)
+  const remoteOnly=/remote only|fully remote|100% remote|must be remote|no office days/i.test(limits)
+  const onSite=/inperson|onsite/.test(setting)
+  const hybrid=setting.includes("hybrid")
+  const remote=setting.includes("remote")
+  if(remoteOnly&&!remote){
+    if(hybrid||onSite)gaps.push("Requires time on site")
+    else verify.push("Confirm fully remote work")
+  }
+  if(wantsHybrid&&!hybrid){
+    if(onSite)gaps.push("Requires in-person work")
+    else if(!remote||!/or remote|remote or/i.test(limits))verify.push("Check hybrid schedule")
+  }
+  const days=t=>String(t||'').toLowerCase().replace(/\b(one|two|three|four|five|six|seven)\b/g,w=>String(" one two three four five six seven".split(" ").indexOf(w)))
+  const maximum=days(limits).match(/(?:up to|at most|no more than|max(?:imum)?(?: of)?|only)\s*(\d)\s*(?:office |in[- ]office )?days?/)
+  if(maximum&&!remote){
+    const attendance=days(j.desc+" "+req)
+    const required=attendance.match(/(\d)\s*days?(?:\s*(?:a|per|each|\/)\s*week)?\s*(?:in (?:the )?office|on[- ]?site|in[- ]person|at (?:the )?office)/)||attendance.match(/(?:in[- ](?:the )?office|on[- ]?site|in[- ]person)\s*(?:at least )?(\d) days?/)
+    if(required && +required[1]>+maximum[1])gaps.push("Too many days at the office")
+    else if(!required)verify.push("Confirm days in the office")
+  }
   if(/no (?:weekends|nights)|daytime|day shift/i.test(limits||"")&&/weekends required|night shift|overnight shift/i.test(req))gaps.push("Check schedule conflict")
-  if(/senior|principal|staff product|\blead\b|director|executive/i.test(j.title)&&!/\b(senior|manager|lead|director|executive)\b/i.test(preferences.requested||''))verify.push("Check seniority")
+  if(/\b(senior|principal|staff product|lead|director|executive)\b/i.test(j.title)&&!/\b(senior|principal|lead|director|executive)\b/i.test(preferences.requested||''))verify.push("Check seniority")
   const evidence=new Set(norm(history)),overlap=[...new Set(norm(req+' '+j.desc?.slice(0,720)))].filter(t=>evidence.has(t))
   if(!overlap.length)verify.push("Check related work experience")
   if(!j.location?.includes(',')&&j.kind!=='Remote')verify.push("Check workplace location")
