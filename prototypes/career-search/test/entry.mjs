@@ -89,3 +89,9 @@ test("project contracts are not treated as permanent pay upgrades",()=>{
  assert.equal(s.priority,false)
  assert.equal(s.raise,false)
 })
+
+test("return padded interest and task lists to the letter editor",()=>{
+ const d={opening:"I am writing to apply for the Claims Representative role at Acme. I want to do this work because I like helping people.",connection:"In customer service I handled orders, filing, calls, and complaints. I created a log of disputed amounts so the next person could see each question.",closing:"I would welcome the chance to speak with you."}
+ assert.ok(writer.letterIssue(d,post))
+ assert.match(writer.letterIssue({...d,opening:d.opening.replace(/I want to do this work because /,"")},post),/inventory/)
+})

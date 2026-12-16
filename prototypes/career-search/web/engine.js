@@ -493,7 +493,7 @@ function careerEngine(db) {
     const primary=options[0]||role||"Office Assistant";
     const group=code?.slice(0,2);
     const who=norm(role);
-    const desk=key==="warehouse"||code==="53-7062.00";
+    const desk=key==="warehouse"||code==="53-7062.00"||code==="43-5071.00"||/\b(?:warehouse inventory|inventory control|stock|inventory|shipping|receiving) clerk\b/.test(who);
     let now=primary,month=primary,future=links.find(v=>v.level>0)?.query||links[0]?.query||options[2]||"Operations Coordinator";
     let bridge=links.find(v=>v.query===future);
     let step=bridge?.gap||"Documenting a decision";
@@ -520,7 +520,7 @@ function careerEngine(db) {
       proof="Plan a day of deliveries in a spreadsheet. Show where delays would occur, who needs an update and what the change costs.";
       stretch="Move from tracking one order to coordinating several routes. Look for employers that accept operational experience in place of a degree.";
     }else if(key==="product"||/\bproduct manager\b/.test(who)){
-      now="Product Manager";month="Product Manager";future=Number(level)>=3?"Group Product Manager":"Senior Product Manager";
+      now="Product Manager";month="Growth Product Manager";future=Number(level)>=3?"Group Product Manager":"Senior Product Manager";
       nowCode=monthCode=goalCode=null;
       step="Making a case for a product investment";project="A decision memo";
       brief="A new account flow increased signups but fewer customers finished setup. A team can change one screen this week.";
@@ -566,7 +566,26 @@ function careerEngine(db) {
     };
     const work=norm(history+" "+role);
     if(!desk&&key!=="product"){
-      if(code==="15-1244.00"){
+      if(code==="43-3031.00"||/\bbookkeeper\b/.test(who)){
+        now="Bookkeeper";
+        practice("Accounts Receivable Specialist","Accounting Supervisor","Resolving a disputed invoice","An account reconciliation",
+          "A customer paid $450 against a $500 invoice and says the remaining $50 was a credit. The ledger shows no credit.",
+          ["Which records will you compare?","What balance can you confirm?","What would you ask the customer before changing the ledger?"],
+          "Lead a month-end reconciliation and show how you reviewed exceptions with another team member. Check degree requirements.");
+      }else if(/\b(?:elementary|secondary|classroom|school) teacher\b/.test(who)&&!/executive|nonprofit/.test(work)){
+        now="Elementary School Teacher";
+        if(!/elementary/.test(who))now=role;
+        practice("Training Specialist","Instructional Designer","Adapting a lesson for new employees","A short workplace lesson",
+          "New staff can explain the returns policy but struggle to choose between a refund and an exchange.",
+          ["What will you demonstrate?","What example will learners try on their own?","How will you know they can apply the policy?"],
+          "Build a lesson for adult learners and show how you changed it after feedback. Check which authoring tools employers request.");
+      }else if(/\b(?:it support technician|help desk technician)\b/.test(who)||code==="15-1232.00"){
+        now="IT Support Specialist";
+        practice("Desktop Support Technician","Systems Administrator","Planning a software rollout","A support checklist",
+          "A department is updating its scheduling app. Five people need to keep answering calls during the update.",
+          ["Who would test the update first?","How would you keep the phones staffed?","How would you check the team can work again?"],
+          "Take responsibility for a small rollout. Record success checks, recovery steps and support requests.");
+      }else if(code==="15-1244.00"){
         now="Systems Engineer";
         practice("Network Engineer","Infrastructure Manager","Planning a maintenance window","A maintenance plan",
           "A team needs to move a shared service over the weekend. One branch opens earlier than the others.",
@@ -590,12 +609,6 @@ function careerEngine(db) {
           "A vendor has not sent its annual review documents. The renewal is due in one week.",
           ["What documents are missing?","Who can approve a delay?","What date would you set for follow-up?"],
           "Lead a review with business owners and show how you tracked agreed actions to completion.");
-      }else if(code==="15-1232.00"){
-        now="IT Support Specialist";
-        practice("Desktop Support Technician","Systems Administrator","Planning a software rollout","A support checklist",
-          "A department is updating its scheduling app. Five people need to keep answering calls during the update.",
-          ["Who would test the update first?","How would you keep the phones staffed?","How would you check the team can work again?"],
-          "Take responsibility for a small rollout. Record success checks, recovery steps and support requests.");
       }else if(code==="11-3131.00"||key==="ld"||/teacher/.test(who)&&/executive|nonprofit/.test(work)){
         const leader=/executive|nonprofit/.test(work);
         now=leader?"Program Director":"Training Manager";

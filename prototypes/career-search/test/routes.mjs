@@ -121,3 +121,16 @@ test("every supported occupation yields three distinct searches within the feed 
   }
  }
 })
+test("practice builds a related skill without jumping to a higher grade first",()=>{
+ for(const [key,role,expected] of [
+   ["o:43-5071.00","Warehouse inventory clerk","Dispatch Coordinator"],
+   ["product","Product manager","Growth Product Manager"],
+   ["o:43-3031.00","Bookkeeper","Accounts Receivable Specialist"],
+   ["o:25-2021.00","Elementary teacher","Training Specialist"],
+   ["o:15-1232.00","IT support technician","Desktop Support Technician"]
+ ]){
+  const paths=e.movePlan({key,role,options:[role,"Principal Product Manager"]})
+  assert.equal(paths[1].title,expected)
+  assert.equal(new Set(paths.map(p=>p.title)).size,3)
+ }
+})
