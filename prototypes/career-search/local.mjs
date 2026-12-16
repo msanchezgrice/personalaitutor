@@ -75,7 +75,7 @@ export function smartJob(slug,j,p,r){
  const desc=plain([req,sections.jobDescription.text,more,sections.companyDescription?.text].join(' '))
  if(!desc||/internal (?:applicants|candidates) only|only open to (?:current|permanent)|posting has closed/i.test(desc))return
  const c=j.compensation
- const hourly=desc.match(/(?:pay(?:s| range)?|rate(?: of)?|wage|compensation|salary|this position is)\s*:?\s*\$([\d]+(?:\.\d{1,2})?)(?:\s*(?:to|[-–])\s*\$?([\d]+(?:\.\d{1,2})?))?\s*(?:per |an |\/\s*)?(?:hour|hr)\b/i)
+ const hourly=desc.match(/(?:pay(?:s| range)?|earn|location is|rate(?: of)?|wage|compensation|salary|this position is)\s*:?\s*\$([\d]+(?:\.\d{1,2})?)(?:\s*(?:to|[-–])\s*\$?([\d]+(?:\.\d{1,2})?))?\s*(?:per |an |\/\s*)?(?:hour|hr)\b/i)
  const pay=hourly&&+hourly[1]>=7&&+hourly[1]<500&&(!hourly[2]||+hourly[2]>=+hourly[1])?[+hourly[1],+(hourly[2]||hourly[1]),"hour"]:c?.currency==="USD"&&c.min>0&&c.max>=c.min&&c.max<2000000&&c.min>=10000&&j.typeOfEmployment?.label==="Full-time"?[+c.min,+c.max,"year"]:[]
  const url=j.postingUrl
  return {id:digest(url).slice(0,32),remoteId:j.id,url,board:slug,company:clean(j.company.name),title:clean(j.name,156),location:place.label,

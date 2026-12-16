@@ -60,6 +60,7 @@ async function cached(key,fresh,fn){
 }
 export function programTypes(title){
  const types=[]
+ if(/educator|director|senior|manager|lead |registered nurse|physician|engineer|specialist nurse/i.test(title))return types
  if(/pharm|medical|patient|health|cashier|bank teller|customer service|retail|reception|claims|nurs|clinical/i.test(title))types.push("Walgreens")
  if(/technician trainee|construction|installer|fleet|repair|maintenance|apprentice|driver|automotive|mechanic/i.test(title))types.push("Safelite")
  if(/bank|customer|cashier|retail|member service|financial service|branch|teller/i.test(title))types.push("Citi")

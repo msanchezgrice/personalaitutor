@@ -95,6 +95,11 @@ export function evaluateJob(j, preferences={}){
   if(/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(req)&&!/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(history||""))verify.push("Check driving and transportation requirements")
   if(/\b(?:high school diploma|high school degree|GED)\b/i.test(req)&&!(+education>=1)&&!verify.some(v=>/school/i.test(v)))verify.push("Confirm your high school diploma or equivalent")
   if(office&&/\b(?:auto glass|installation technician|delivery driver|field installer|warehouse loader)\b/i.test(j.title))gaps.push("Primarily field work")
+  if(office&&/self storage|self-storage/i.test(j.title))gaps.push("Includes facility upkeep")
+  if(j.program&&j.company==="Safelite")verify.unshift("Can you drive a company vehicle and work outdoors? Check the license and lifting requirements.")
+  if(j.program&&j.company==="Walgreens")verify.unshift("Check state pharmacy registration rules and the hours this store offers.")
+  if(j.exploreOnly&&!verify.length)verify.push("Check which of your previous duties count toward this role.")
+  if(/\bSAFE Act\b|NMLS/i.test(terms)&&!verify.includes("Check registration and licensing eligibility"))verify.unshift("Check registration and licensing eligibility")
   const credential=String(j.title).match(/\b(?:LVN|LPN|RN|CNA|CDL|licensed|physician assistant|nurse practitioner|registered nurse|CPA|attorney|pharmacist)\b/i)
   if(credential&&!String(history||"").toLowerCase().includes(credential[0].toLowerCase()))
     verify.unshift("Confirm the credential for "+credential[0])
@@ -133,7 +138,7 @@ export async function shortlist(result, args, judge){
         if(direct.entry)s.entry=direct.entry
       }
     }
-    for(const j of rows)if(j.screen.verify.length)j.screen.priority=false
+    for(const j of rows)if(j.screen.verify.length||j.exploreOnly)j.screen.priority=false
     rows=rows.filter(j=>!j.screen.gaps.length)
     rows.sort((a,b)=>proofLevel(b)-proofLevel(a))
   }

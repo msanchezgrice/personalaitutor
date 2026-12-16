@@ -65,3 +65,11 @@ test("target figures, field work and missing proof are not verified upgrades",as
  const result=await shortlist({jobs:[{...rec,requirements:"",availability:{status:"open"}}],requireLive:true},{criteria,title:rec.title},async()=>{throw Error("no requirements")})
  assert.equal(result.jobs[0].screen.match,false)
 })
+
+test("keep entry programs out of senior searches and field work out of desk searches",()=>{
+ assert.deepEqual(programTypes("Clinical nurse educator"),[])
+ assert.deepEqual(programTypes("Senior mechanical engineer"),[])
+ assert.ok(evaluateJob({...rec,title:"Customer Service - Self Storage"},{...criteria,office:true}).gaps.length)
+ const listing={...role,jobAd:{sections:{jobDescription:{text:"Earn $14.50 Per Hour. Paid time off."}}}}
+ assert.deepEqual(smartJob("Expeditors",listing,city,25).pay,[14.50,14.50,"hour"])
+})

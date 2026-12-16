@@ -89,6 +89,7 @@ const jobFields = () =>
   btn("Search", "search", "primary", "search") +
   "</div>";
 function trainingGuides(q){
+  if(/educator|director|senior|manager|lead |registered nurse|physician|engineer|specialist nurse/i.test(q))return "";
   const resources=[
     [/cashier|customer|reception|retail|pharm|medical|patient|health|nurs|clinical|claims/i,"Walgreens","Pharmacy technician apprenticeship","Earn while you train. Check your state’s registration rules and the hours at each store.","https://jobs.walgreens.com/en/pharmtechlicense"],
     [/maintenance|construction|installer|technician trainee|auto|apprentice|fleet|repair|mechanic/i,"Safelite","Auto glass technician training","Look for trainee roles. Check the starting rate, driving requirements and outdoor work before applying.","https://careers.safelite.com/"],
@@ -149,11 +150,12 @@ function results() {
   const rows=r?.jobs||[], dismissed=new Set(s.dismissed||[]);
   const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id));
   const matches=active.filter(j=>j.screen?.experienceFit);
-  const training=active.filter(j=>!matches.includes(j)&&(j.program||j.screen?.entry?.kind==="paid"));
+  const training=active.filter(j=>!matches.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
+    !(j.screen?.scenario?.delta<0||s.currentPay&&(!j.screen.raise&&!(j.program&&j.pay[0]>=Math.max(+s.currentPay,+s.floor||0)&&j.pay[2]===s.unit))));
   const seen=new Set();
   const openings=active.filter(j=>{
     if(training.includes(j))return false;
-    if(!j.screen?.priority||j.screen.experienceFit||dismissed.has(j.id))return false;
+    if(j.program||j.screen?.entry?.kind==="paid"||!j.screen?.priority||j.screen.experienceFit||dismissed.has(j.id))return false;
     const company=j.company.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(seen.has(company))return false;
     seen.add(company);return true;
