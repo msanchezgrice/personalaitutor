@@ -110,3 +110,14 @@ test("recognize supported experience without inventing a raise when current pay 
  assert.ok(!(await check({floor:28})).experienceFit)
  assert.ok(!(await check({},"unknown")).experienceFit)
 })
+test("every supported occupation yields three distinct searches within the feed title limit",()=>{
+ for(const code of Object.keys(api.data('map').atlas.links)){
+  const title=api.data("map").occupations[code].titles[0], key="o:"+code, f=e.form(key,title)
+  for(const [level,goal,count] of [[1,0,1],[2,1,2],[3,2,3],[0,1,1]]){
+   const list=e.routes(f,goal,"","",goal===2?f.tasks.at(-1):"",f.tasks.slice(0,count).map((_,i)=>i),f.tasks[0],level,false)
+   const names=e.movePlan({key,role:title,options:list.map(r=>r.name),history:f.tasks.slice(0,count).join(" "),level}).map(m=>m.title)
+   assert.equal(new Set(names.map(e.norm)).size,3,code)
+   assert.ok(names.every(t=>t.length<=92&&api.titles(t).length),code)
+  }
+ }
+})

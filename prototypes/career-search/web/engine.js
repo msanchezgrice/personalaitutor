@@ -636,6 +636,26 @@ function careerEngine(db) {
     }
 
     if(future===now)future=links.find(x=>x.query!==now)?.query||(now==="Operations Coordinator"?"Project Coordinator":"Operations Coordinator");
+    // Never silently truncate a long occupation label in a provider request.
+    // Prefer another published title for that occupation. Keep the selected
+    // destination when it is also the middle suggestion.
+    const concise=name=>{
+      if(name.length<=92)return name;
+      const entry=Object.values(db.occupations).find(o=>o.titles[0]===name);
+      const alias=entry?.titles.slice(1).find(t=>t.length<=92&&!/executive|director/i.test(t));
+      return alias?.replace(/ \([^)]+\)$/,"")||name;
+    };
+    now=concise(now);month=concise(month);future=concise(future);
+    const alternate=(a,b)=>[...options,role,...links.map(p=>p.query),...pathways(code).map(p=>p.query)]
+      .filter(Boolean).map(concise).find(t=>t.length<=92&&norm(t)!==norm(a)&&norm(t)!==norm(b));
+    if(norm(month)===norm(future)||norm(month)===norm(now)){
+      const candidate=alternate(now,future);
+      if(candidate){month=candidate;monthCode=null;}
+    }
+    if(norm(now)===norm(future)){
+      const target=alternate(now,month);
+      if(target){future=target;goalCode=null;}
+    }
     const jobCode=(name,candidate)=>{
       const hits=candidates(name);
       return hits.length===1?occupationCode(hits[0].key,name)||candidate:candidate;
