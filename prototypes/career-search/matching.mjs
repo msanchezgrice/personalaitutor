@@ -1,3 +1,4 @@
+import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
@@ -37,7 +38,7 @@ export function evaluateJob(j, preferences={}){
   const terms=[j.title,j.desc,j.requirements].filter(Boolean).join(" ")
   const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(terms)
   const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
-  const variable=targetOnly||contingent||/\b(part[- ]?time|seasonal|temporary|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const variable=targetOnly||contingent||/\b(part[- ]?time|seasonal|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&!variable&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
   const comparable=advertised && unit===period
@@ -146,6 +147,7 @@ export async function shortlist(result, args, judge){
       // A short index excerpt can miss the base rate or mistake a preference
       // for a requirement. Screen again from the actual requisition.
       const s=j.screen=evaluateJob(j,preferences)
+      s.access=accessFor(j,preferences)
       s.questions=j.availability.status==="unknown"?[]:followUps(j,preferences)
       if(j.availability.status!=="open"){
         s.raise=false;s.scenario=null;s.money="Check pay with the employer"
@@ -244,7 +246,12 @@ export async function compareJobs(search,args,criteria,judge){
  const first=page===1&&entry===true&&args.compare===true
  const query={title,location,radius,page,entry,transition}
  const refresh=args.refresh===true
- if(!first)return shortlist(await search(query,refresh),{...query,criteria},judge)
+ const meetsTarget=j=>!args.onlyTarget||!value(criteria.floor)||(
+   j.availability?.status==="open"&&j.screen.advertised&&!j.rateNote&&j.pay[2]===criteria.unit&&j.pay[0]>=+criteria.floor)
+ if(!first){
+   const result=await shortlist(await search(query,refresh),{...query,criteria},judge)
+   return {...result,jobs:result.jobs.filter(meetsTarget)}
+ }
  const same=currentOccupation(args.currentTitle)
  const key=t=>t.toLowerCase().replace(/[^a-z0-9]/g,"")
  const currentTitle=same&&key(title)!==key(same)?same:""
@@ -254,17 +261,25 @@ export async function compareJobs(search,args,criteria,judge){
  if(currentTitle)tracks.push({...tracks[0],title:currentTitle,transition:"",entry:false})
  const labels=args.reverse===true?skillsFrom(criteria.history):[]
  if(labels.length)tracks.push({...tracks[0],title:"By skills",transition:"",entry:false,discovery:labels})
+ // Search concurrently. Reconsider explicit entry routes that a title-only
+ // search would discard. Preserve the original query for the opening recheck.
+ const loads=await Promise.allSettled(tracks.map(q=>Promise.resolve().then(()=>search(q,refresh))))
  const parts=await Promise.allSettled(tracks.map(async (q,n)=>{
-   const raw=await search(q,refresh)
-   const prefs=q.discovery?criteria:n?{...criteria,transition:"",answers:{}}:criteria
+   if(!loads[n].value)throw loads[n].reason
+   const raw=loads[n].value
+   const extra=q.discovery?loads.flatMap((r,i)=>i===n||!r.value?[]:r.value.jobs.filter(j=>
+      !inRoute(tracks[i].transition,j.title)&&accessFor(j,criteria)&&sharedSkills(j,labels).length
+   ).map(j=>({...j,query:tracks[i]}))):[]
+   const prefs=q.discovery?{...criteria,transition:""}:n?{...criteria,transition:"",answers:{}}:criteria
    // A cached response is shared across profiles. Never attach personal scores to it.
-   const allowed=raw.jobs.filter(j=>{
+   const allowed=(extra.length?mergeOpenings([...raw.jobs,...extra]):raw.jobs).filter(j=>{
      const miles=j.exactMiles??j.distance
+     if(labels.length&&/\b(?:clinic director|aviation insurance|clinical director)\b/i.test(j.title)&&!/(?:clinic director|aviation|clinical director|clinical management)/i.test(criteria.history))return false
      return !hasCity||Number.isFinite(miles)&&miles>=0&&miles<=q.radius
    })
-   const pool=labels.length?allowed.map(j=>j.desc&&j.availability?.status==="open"&&j.board?refinePosting({...j,employerText:j.desc}):j):allowed
+   const pool=labels.length?allowed.map(j=>j.desc&&j.availability?.status==="open"&&(j.board||j.source==="Employer careers")?refinePosting({...j,employerText:j.desc}):j):allowed
    const result=await shortlist({...raw,jobs:pool},{...q,criteria:prefs},judge)
-   const items=result.jobs.map(j=>({...j,query:q,track:q.discovery?"skills":n?"current":"move",outside:!!wider&&(j.exactMiles??j.distance)>radius}))
+   const items=result.jobs.filter(meetsTarget).map(j=>({...j,query:j.query||q,track:q.discovery?"skills":n?"current":"move",outside:!!wider&&(j.exactMiles??j.distance)>radius}))
    const near=items.filter(j=>!j.outside)
    const enough=near.filter(j=>j.availability?.status==="open"&&(!criteria.currentPay||j.screen.raise)).length>=3
    const farther=enough?[]:items.filter(j=>j.outside&&["posted","open"].includes(j.availability?.status))

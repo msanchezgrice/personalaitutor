@@ -464,6 +464,8 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
       const calls=[extras({p,r,queries:null,fresh})]
       if(local&&p.abbr){
         for(const title of terms.slice(0,2))calls.push(localSearch({title,p,r,token:null,fresh,expand:true}))
+        if(discovery.some(label=>["Customer service","Retail sales","Cash handling","Phone support","Troubleshooting"].includes(label)))calls.push(employerSearch({transition:"service",p,r,fresh}))
+        if(discovery.some(label=>["Customer service","Retail sales","Cash handling","Patient care"].includes(label)))calls.push(programSearch("Customer Service",p,r,zipData,fresh))
         for(const id of routes)calls.push(employerSearch({transition:id,p,r,fresh}))
       }
       const settled=await Promise.allSettled(calls)

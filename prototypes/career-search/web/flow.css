@@ -613,3 +613,24 @@
 .skillNote{display:grid;gap:4px;background:#f2f6ff;color:#243c72;border-left:3px solid #3455e8;padding:12px 15px;margin:14px 0;line-height:1.45}
 .skillNote strong{font-size:14px}
 .skillNote small{font-size:14px;color:#4d5972}
+
+/* Pay and travel preferences stay together when the form stacks. */
+.prioritiesPay{margin:20px 0;padding:clamp(16px,3vw,28px)}
+.prioritiesPay h3:not(:first-child){margin-top:24px;padding-top:22px;border-top:1px solid #d6dfee}
+.prioritiesPay small,.gapGuide small{display:block;color:#50617b;font-size:14px;line-height:1.45}
+.payShortcuts{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.payShortcuts button{font:inherit;font-size:15px;min-height:42px;background:none;border:0;color:#1e42cb;cursor:pointer;font-weight:650;padding:6px 0;text-align:left}
+.payShortcuts button[hidden],#payChoice[hidden]{display:none}
+.payShortcuts button:hover,.gapGuide summary:hover{text-decoration:underline}
+.gapGuide{margin:16px 0 6px;border:1px solid #cfd9ee;background:#fafbfe;border-radius:14px;overflow-wrap:anywhere}
+.gapGuide summary{color:#1b40c7;font-size:16px;font-weight:700;cursor:pointer;padding:15px 16px;line-height:1.4}
+.prepBody{padding:2px 16px 16px;color:#162643}
+.prepBody>p{font-size:15px;margin:5px 0 14px;color:#495b76}
+.prepItem{display:grid;grid-template-columns:21px minmax(0,1fr);gap:12px;border:0;border-top:1px solid #dbe2f1;cursor:pointer;background:none;width:100%;padding:14px 0;text-align:left;font:inherit;color:#354762;font-size:15px;line-height:1.5}
+.prepItem b{display:block;color:#142648;margin-bottom:2px}
+.prepItem>span:first-child{display:grid;place-items:center;margin-top:2px;border:1.5px solid #62799c;background:white;color:white;border-radius:6px;width:21px;height:21px}
+.prepItem:hover b{color:#153ab0}
+.prepItem[aria-pressed=true]>span:first-child{background:#2448ed;border-color:#2448ed}
+.prepItem[aria-pressed=true]>span:first-child:after{content:"✓";line-height:1}
+.prepItem small{margin-top:6px}
+.accessNote p{overflow-wrap:anywhere}

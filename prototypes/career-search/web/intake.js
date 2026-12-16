@@ -14,7 +14,7 @@ const blank = () => ({
   goal: -1,
   office: false,
   avoid: "",
-  floor: "",
+  floor: "",onlyTarget:false,gapProgress:{},
   currentPay:"",years:"",education:"",interest:"",
   unit: "hour",
   loc: "",
@@ -373,6 +373,18 @@ function goals() {
             )
             .join("") +
           "</div>" +
+          '<div class="fitPrefs prioritiesPay"><h3>What would make a move worthwhile?</h3><p>Optional. Enter your base pay to compare starting rates. Leave either amount blank if you’re unsure.</p>'+
+          selectLine("Compare pay", "unit", money)+
+          grid(fieldLine("What you earn now ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),
+            fieldLine("Minimum you’d take ($)","floor",s.unit==="year"?"For example, 75000":"For example, 22","number"))+
+          '<div class="payShortcuts"><button type="button" data-do="raiseGoal" '+(+s.currentPay>0?"":"hidden")+'>Set my minimum 10% higher</button><button type="button" data-do="clearPay">Skip pay for now</button></div>'+
+          '<div id="payChoice" '+(+s.floor>0?"":"hidden")+'><label class="strictCommute"><input id="onlyTarget" type="checkbox" '+(s.onlyTarget?"checked":"")+' /> Require this starting pay in every search</label><small>This hides jobs with undisclosed pay or a different pay period.</small></div>'+
+          '<h3>Where could you work?</h3><p>Enter a city and state or ZIP for local results. Leave blank to search nationwide.</p>'+
+          grid(fieldLine("City or ZIP","loc","Chicago, IL"),selectLine("Search radius","radius",[5,10,15,25,35,50,100].map(x=>[x,x+" miles"])))+
+          '<label class="strictCommute"><input id="strictRadius" type="checkbox" '+(s.strictRadius?"checked":"")+' /> Stay inside this radius</label>'+
+          '<small>Distances are approximate. If you’re flexible, we’ll keep farther jobs in a separate list.</small>'+
+          selectLine("Which hours would work?", "hours", [["","Open to either"],["full","Full-time only"],["part","Part-time only"]])+
+          fieldLine("Schedule or workplace needs (optional)","limits",examples().must)+"</div>"+
           routeChoice()+
           (s.key === "warehouse" && !chosenChange()
             ? '<label class="deskSwitch"><input type="checkbox" id="office" ' +
@@ -399,36 +411,8 @@ function goals() {
                 "avoid",
                 examples().less,
               )) +
-          '<div class="fitPrefs"><h3>What would make this a step up?</h3><p>We’ll look across job titles for work you’ve done. Add a minimum to see only jobs with a starting rate that meets it in your skills results. You can skip these questions.</p>'+
-          grid(fieldLine("Current base pay ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),selectLine("Pay period","unit",money))+
-          grid(
-            fieldLine(
-              "Minimum you’d accept ($)",
-              "floor",
-              s.unit === "year" ? "For example, 85000" : "For example, 24",
-              "number",
-            ),
-            fieldLine("Years doing related work","years","For example, 2","text",4),
-          ) +
-          selectLine("Highest education completed", "education", [["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]]) + "</div>" +
-          grid(
-            fieldLine("US city, state or ZIP (optional)", "loc", "Chicago, IL"),
-            selectLine(
-              "Search radius",
-              "radius",
-              [5, 10, 15, 25, 50, 100].map((x) => [x, x + " miles"]),
-            ),
-          ) +
-          '<label class="strictCommute"><input id="strictRadius" type="checkbox" '+(s.strictRadius?"checked":"")+' /> Only show jobs inside my radius</label>'+
-          selectLine("Which hours would work?", "hours", [["","Open to either"],["full","Full-time only"],["part","Part-time only"]]) +
-          fieldLine(
-            "Schedule or workplace needs (optional)",
-            "limits",
-            examples().must,
-          ) +
-          small(
-            "Enter a city and state or ZIP to search near home. Leave blank for the entire US.",
-          ) +
+          grid(fieldLine("Years doing related work","years","For example, 2","text",4),
+          selectLine("Highest education completed", "education", [["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]])) +
           action(chosenChange()?"Check this path":"See my career map", "build"),
       ),
   );

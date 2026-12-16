@@ -42,7 +42,7 @@ function clearJob() {
 }
 function start(key) {
   Object.assign(s, {
-    picked: [],transition:"",changeRole:"",answers:{},hours:"",
+    picked: [],gapProgress:{},transition:"",changeRole:"",answers:{},hours:"",
     office: false,strictRadius:false,showFarther:false,viewTrack:"move",
     key,
     scope: "",
@@ -67,7 +67,18 @@ document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
   if (!k || (!Object.hasOwn(s, k) && !["filter", "group"].includes(k))) return;
-  s[k] = ["office","strictRadius"].includes(k) ? a.checked : a.value;
+  s[k] = ["office","strictRadius","onlyTarget"].includes(k) ? a.checked : a.value;
+  if(k==="unit"&&$("#currentPay")){
+    $("#currentPay").placeholder=s.unit==="year"?"For example, 65000":"For example, 19"
+    $("#floor").placeholder=s.unit==="year"?"For example, 75000":"For example, 22"
+    if(s.currentPay||s.floor){
+      // A dollar amount must never silently change from hourly to annual.
+      s.currentPay=s.floor=$("#floor").value=$("#currentPay").value=""
+      $("#payChoice").hidden=$('[data-do="raiseGoal"]').hidden=true
+    }
+  }
+  if(k==="currentPay")$('[data-do="raiseGoal"]').hidden=!(+s.currentPay>0)
+  if(k==="floor"&&$("#payChoice"))$("#payChoice").hidden=!(+s.floor>0)
   if (k === "story") {
     const submit = document.querySelector('[data-do="tailor"]');
     if (submit && (!historyRows.length || signed()))
@@ -130,6 +141,29 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="raiseGoal"||k==="clearPay"){
+    if(k==="clearPay"){
+      s.currentPay=s.floor=$("#currentPay").value=$("#floor").value=""
+      $("#payChoice").hidden=$('[data-do="raiseGoal"]').hidden=true
+      s.onlyTarget=$("#onlyTarget").checked=false
+      $("#loc").focus()
+    }else if(+s.currentPay>0){
+      s.floor=$("#floor").value=String(Math.ceil(+s.currentPay*110-1e-7)/100)
+      $("#payChoice").hidden=false
+      $("#floor").focus()
+    }
+    return
+  }
+  if(k==="prepDone"){
+    const [id,key]=tail
+    if(!/^[a-zA-Z0-9_-]+$/.test(id)||!a.closest(".gapGuide"))return
+    const done=a.getAttribute("aria-pressed")==="true"
+    const list=s.gapProgress?.[id]||[]
+    s.gapProgress={...s.gapProgress,[id]:done?list.filter(x=>x!==key):list.concat(key)}
+    a.setAttribute("aria-pressed",String(!done))
+    persist()
+    return
+  }
   if(k==="detailCheck"||k==="redoCheck"){
     const [id,key,choice]=tail
     const j=s.result?.jobs.find(row=>row.id===id)
@@ -455,7 +489,7 @@ async function click(ev) {
     if ($("#bridge") && s.bridge === "11" && !s.own.trim())
       return fail("Add a job or search phrase you want to explore.");
     if ($("#bridge") && s.bridge === "11" && s.own.trim()) s.own = s.own.trim();
-    if (!s.floor && ["product", "desk", "teaching"].includes(careerKind()))
+    if (!s.floor && !s.currentPay && ["product", "desk", "teaching"].includes(careerKind()))
       s.unit = "year";
     const suggestion=suggestedChange()
     if(suggestion&&s.changeRole!==s.role){
@@ -675,7 +709,7 @@ async function loadJobs(more = false, refresh = false) {
     title: s.query,
     reverse:true,
     compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
-    currentTitle:s.role,strictRadius:!!s.strictRadius,
+    currentTitle:s.role,onlyTarget:!!s.onlyTarget&&+s.floor>0,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
     entry:s.lane==="now",
     location: s.region,

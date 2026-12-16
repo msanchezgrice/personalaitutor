@@ -5,6 +5,9 @@ import {inRoute,routeId} from "./paths.mjs"
 // Only company-controlled indexes are read. No profile, prior answers, search
 // terms or pay leave this server. A sitemap entry alone is never an opening.
 const sources=[
+ ["service","Spectrum","jobs.spectrum.com"],
+ ["service","Charles Schwab","www.schwabjobs.com"],
+ ["service","Comcast","jobs.comcast.com"],
  ["bank","Citizens","jobs.citizensbank.com"],
  ["bank","Bank of America","careers.bankofamerica.com","sitemap_main.xml"],
  ["bank","Everwise Credit Union","ecu.wd12.myworkdayjobs.com","Everwise_Careers/siteMap.xml"],
@@ -50,13 +53,14 @@ function addressCandidates(p,r){
  return names
 }
 export function nearbyEmployerLinks(links,p,r,id,towns=addressCandidates(p,r)){
- if(!routeId(id)||!p.city)return []
+ if((id!=="service"&&!routeId(id))||!p.city)return []
  const matches=[]
  for(const url of new Set(links)){
   if(!resolveSource(url,id))continue
   let path
   try{path="-"+slug(decodeURIComponent(new URL(url).pathname))+"-"}catch{continue}
   if(!inRoute(id,path))continue
+  if(id==="service"&&!/-(?:sales-rep|retail-sales|customer-service|client-service|call-center|financial-services-rep|technical-support|customer-support|customer-care|service-rep|customer-experience|field-tech)/.test(path))continue
   const town=url.match(/\.com\/job\/([\w-]+)\/[\w-]+\/\d+\/\d+/)?.[1]
   if(town&&!towns.has(slug(town)))continue
   let miles=Infinity
@@ -124,7 +128,10 @@ export function readEmployer(url,html,p,r,id){
  if(text.length<85||/internal (?:candidates|applicants) only|open only to current/i.test(text)||
  /this (?:position|job|posting) (?:is no longer|has (?:been filled|closed|expired))|no longer accepting applications/i.test(plain(html.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))))return
  const links=Array.from(html.matchAll(/(?:href|data-apply-url)=["']([^"' ]{5,560})["']/gi),m=>m[1])
- const open=links.some(u=>isSap?u.startsWith("/talentcommunity/apply/"+rid+"/"):
+ const open=links.some(u=>id==="service"?(
+  src.name==="Comcast"?u.startsWith("https://comcast.wd115.myworkdayjobs.com/Comcast_Careers/job/")&&new RegExp("_"+rid+"(?:-\\d+)?/apply$").test(u):
+  u.startsWith("https://"+(src.name==="Spectrum"?"careers-charter":"career-schwab")+".icims.com/jobs/"+rid.split("-").at(-1)+"/")&&u.endsWith("/login")
+ ):isSap?u.startsWith("/talentcommunity/apply/"+rid+"/"):
   boa?u.startsWith("https://ghr.wd1.myworkdayjobs.com/Lateral-US/job/")&&u.endsWith("_"+rid):
   /^https:\/\/(?:hcgn\.fa\.us2|hdox\.fa\.us6)\.oraclecloud\.com\/hcmUI\/CandidateExperience\//.test(u)&&new RegExp("/"+rid+"/apply(?:/email)?$").test(u)||
   /^https:\/\/takeda\.wd\d+\.myworkdayjobs\.com\//.test(u)&&new RegExp("_"+rid+"(?:-\\d+)?/apply$").test(u))
@@ -165,7 +172,7 @@ export async function recheckEmployer(j){
  return cur&&cur.title===j.title&&cur.id===j.id&&cur.location===j.location?{...cur,distance:j.distance}:undefined
 }
 export async function employerSearch({transition,p,r,fresh=false}){
- if(!routeId(transition)||!p.city)return {jobs:[],sources:[]}
+ if((transition!=="service"&&!routeId(transition))||!p.city)return {jobs:[],sources:[]}
  const towns=addressCandidates(p,r)
  const tasks=sources.filter(s=>s.id===transition).map(async s=>{
   const xml=await page(s.url,fresh)

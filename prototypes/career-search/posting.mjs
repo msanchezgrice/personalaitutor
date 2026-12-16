@@ -1,6 +1,6 @@
 // Facts from the exact public requisition only. Never use an annualized guess,
 // a maximum, an incentive or a figure for another stage of training as a floor.
-const amounts=/\b(?:(?:annual|hourly)\s+)?(?:base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting at|salary|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
+const amounts=/\b(?:(?:annual|hourly)\s+)?(?:base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting at|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
  if(/\b(?:part[- ]time|prn|seasonal|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
@@ -38,6 +38,9 @@ export function refinePosting(job){
 // These are questions, never inferred applicant facts. Answers belong to this
 // posting. Only yes can introduce the fixed first-person statement into fit review.
 const prompts=[
+ ["driving",/\bvalid driver['’]s license and (?:have )?at least (?:one|1) year of driving experience\b/i,"Do you have a valid driver’s license and at least a year of driving experience?","I hold a valid driver’s license and have at least one year of driving experience."],
+ ["mobility",/\btravel (?:of )?up to (\d+)% during the first year/i,"",""],
+ ["placement",/\b(?:position|placement) anywhere in the United States\b/i,"Could you relocate anywhere in the US for a permanent placement?","I can relocate within the United States for a permanent placement."],
  ["domestic",/\bsix months to one year related experience in domestic operations\b/i,"Have you spent at least six months coordinating domestic shipments?","I have at least six months of domestic shipping operations experience."],
  ["imports",/\b(?:air import experience|experience in (?:air )?import operations|experience in (?:the )?air import)\b/i,"Have you worked on air imports?","I have worked on air imports."],
  ["clearance",/\b(?:active|current) (?:DoD )?(?:SECRET|TS\/SCI) clearance\b/i,"Do you hold the active clearance listed for this job?","I hold the active clearance listed for this job."],
@@ -73,10 +76,11 @@ export function followUps(j,p={}){
  const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000)
  const out=[]
  for(const [key,pattern,question,fact] of prompts){
+  if(key==="degree"&&/degree or (?:gained |have )?(?:relevant |equivalent )?(?:professional )?experience/i.test(text))continue
   if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue
   const m=pattern.exec(text)
   if(!m||key==="diploma"&&p.education!==""&&p.education!=null||pattern.test(p.history||""))continue
-  if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&p.answers?.cash||key==="travel"&&out.some(q=>q.key==="trainingTravel")||
+  if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&p.answers?.cash||key==="travel"&&out.some(q=>["trainingTravel","mobility"].includes(q.key))||
     key==="office"&&out.some(q=>q.key==="excel")||key==="registration"&&p.answers?.registration)continue
   const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?]/).pop()
   const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?]/)[0]
@@ -84,7 +88,9 @@ export function followUps(j,p={}){
   if((key==="weekend"||key==="night")&&/closed (?:on )?$|no (?:nights or )?$/i.test(left))continue
   const quote=(left.trim().split(/\s+/).slice(-7).join(" ")+" "+m[0]+" "+right.trim().split(/\s+/).slice(0,8).join(" ")).replace(/\s+([,.:])/g,"$1").trim()
   const ask=key==="trainingTravel"?"Can you travel for "+m[0].match(/\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?)/i)[0]+" to complete training?":question
-  if(key==="executive"){
+  if(key==="mobility"){
+    out.push({key,question:"Can you travel up to "+m[1]+"% of the time in your first year?",fact:"I can travel up to "+m[1]+"% of the time in the first year.",quote})
+  }else if(key==="executive"){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
   }else out.push({key,question:ask,fact,quote})
  }
@@ -97,7 +103,7 @@ export function scorePosting(j,p){
  const s=j.screen
  const price=s.raise?100:s.scenario?.delta>0?65:j.listed&&!j.estimated&&!s.unrelatedPay?12:0
  const below=s.delta!==null&&s.delta<=0||s.scenario?.delta<=0||p.floor&&j.listed&&p.unit===j.pay?.[2]&&j.pay[0]<+p.floor
- const grounded=s.experienceFit?230:s.entry?.kind==="paid"?42:s.entry?.kind==="transfer"?33:s.entry?16:0
+ const grounded=s.experienceFit?270:s.access?({paid:95,related:90,exception:70,training:52}[s.access.kind]||0):s.entry?.kind==="paid"?42:s.entry?.kind==="transfer"?33:s.entry?16:0
  const weight=j.availability?.status==="open"?1000:j.availability?.status==="posted"?500:0
  const unresolved=(s.questions?.length||0)+s.verify.length
  return weight+grounded+(below?-160:price)+Math.max(-95,Math.min(45,s.rank/3))-Math.min(90,unresolved*9)-(j.exploreOnly?40:0)-Math.min(22,(j.distance??35)*0.5)

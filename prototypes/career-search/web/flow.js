@@ -415,7 +415,7 @@ function fit() {
       container(
         '<div id="match8">' +
           entryNote(j) + comparison() +
-          "</div>" +
+          "</div>" + gapGuide(j) +
           more +
           buttonRow(
             btn(

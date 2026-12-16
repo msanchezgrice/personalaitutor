@@ -125,7 +125,67 @@ function availabilityLabel(j){
   const day=new Date(a.at).toLocaleDateString("en-US",{month:"short",day:"numeric"});
   return esc((a.status==="posted"?"Posted by employer":a.method==="Employer is accepting applications"?"Accepting applications":/application/i.test(a.method)?"Application link found":"Active on employer board")+" · "+day);
 }
+// These are preparation tasks. Completing one never changes a qualification,
+// the match score, or the facts sent to the application writer.
+const nextActions={
+  driving:["Driving history","Check your license expiration and the date you started driving. If you’re short of a year, ask whether it counts at the start date."],
+  mobility:["Travel","Compare a month with two weeks away against your schedule. Ask who arranges travel and pays expenses."],
+  placement:["Relocation","List where you could move. Ask how placements are assigned and whether relocation costs are covered."],
+  trainingTravel:["Time away","Ask for the exact dates, location, paid hours, hotel and travel reimbursement before committing."],
+  travel:["Travel","Ask about overnight trips, travel expenses and how often you’d need to leave home."],
+  diploma:["Diploma or GED","Find your diploma or request a transcript from your school. If you haven’t finished, ask which alternatives count."],
+  degree:["Degree","Check whether your coursework and years of related work can substitute. Ask how the employer counts each year."],
+  registration:["Bank registration","Ask if the branch sponsors NMLS registration after hire. Check the deadline and fees before starting paperwork."],
+  claims:["Claims experience","Find a case you took from the first call to resolution. Ask whether that counts toward claims intake or if you need a trainee role."],
+  banking:["Bank operations","List any deposits, balancing or payment disputes you handled. Ask whether retail transactions count for this branch."],
+  lending:["Lending","Ask whether you need to have processed loan applications or if explaining account options counts."],
+  transactions:["Payment history","Count the months you handled payments. Write down one example of reconciling a till, refund or discrepancy."],
+  payments:["Handling cash","Write down which payments you handled, how often and how you balanced your register."],
+  referrals:["Customer referrals","Recall a time you asked what someone needed before suggesting a product. Explain why it was a good fit."],
+  domestic:["Domestic shipments","Count the months you booked pickups or coordinated carriers on US routes. Ask whether warehouse dispatch work counts."],
+  imports:["Import operations","Separate domestic shipping from work on international shipments. Ask whether the team trains new hires on import documents."],
+  logistics:["Logistics","Write down a shipment you tracked, who you coordinated with and what you did when timing changed."],
+  excel:["Excel","Make a small practice sheet with dates, statuses and owners. Sort by date and filter for overdue items. Keep it as a sample."],
+  office:["Microsoft Office","Create a one-page handoff in Word, a tracker in Excel and a short email update. Label them as practice."],
+  tools:["Help desk tools","Use a sample ticket to show how you would log an issue, assign it and record the outcome."],
+  bls:["BLS certification","Check your card’s expiration. Ask which course the employer accepts and if they cover the fee before signing up."],
+  phlebotomy:["Clinical training","Ask whether the employer provides supervised training and what certification is needed before the first shift."],
+  portfolio:["Portfolio","Pick one project you can share. Show the original brief, your decisions and the finished work. Remove confidential details."],
+  figma:["Figma","Build a sample screen with reusable components. Label it as an independent project if you haven’t used Figma at work."],
+  clearance:["Clearance","Ask if an active clearance is required on day one or if sponsorship is possible. Keep sensitive information private."],
+  civil:["Civil service","Check the posting for the exact exam or list number. Confirm your status with the hiring office before applying."],
+  executive:["Executive support","List who you supported, dates and responsibilities. Count only time spent directly supporting executives."],
+  weekend:["Weekend hours","Check your calendar against the posted shifts. Ask how frequently you’d rotate onto weekends."],
+  night:["Night shifts","Check transport for the earliest start and latest finish. Ask whether the schedule rotates."],
+  onsite:["Commute","Check the commute to the specific work site at shift time. Ask how many days on site are required."],
+  directory:["Directory services","List accounts or permissions you’ve managed at work. Ask if the employer accepts experience in another directory system."]
+}
+function gapGuide(j){
+ if(!j||!["open","posted"].includes(j.availability?.status))return ""
+ const outstanding=(j.screen?.questions||[]).filter(q=>!["save","yes"].includes(j.replies?.[q.key]?.choice))
+ const pending=outstanding.sort((a,b)=>Number(j.replies?.[b.key]?.choice==="no")-Number(j.replies?.[a.key]?.choice==="no"))
+ const steps=pending.map(q=>[q.key,...(nextActions[q.key]||["Check the requirement",q.question+" Find a dated example or ask which alternatives count."])])
+ const skill=j.bridge?.skills?.[0]
+ if(j.availability.status==="posted")steps.unshift(["live","Confirm the opening","Open the employer’s posting and check for an active application before preparing documents."])
+ if(!steps.length&&j.screen?.verify?.length)steps.push(["verify","Ask before applying",j.screen.verify[0].replace(/[.?!]+$/,"")+". Ask which requirements must be met on day one."])
+ if(j.screen?.access&&["paid","training"].includes(j.screen.access.kind)||j.program)steps.push(["course","Training terms","Ask "+j.company+" when training starts, what you earn during it and whether any fees must be repaid if you leave."])
+ if(!j.screen?.advertised)steps.push(["pay","Starting pay","Ask for the guaranteed starting rate and weekly hours, excluding bonuses and commission."])
+ steps.push(["proof","Prepare an example",skill?"Pick a time you used "+skill.toLowerCase()+". Write down the problem, your part and how things turned out.":"Pick a duty from the "+j.title+" posting. Write down when you last did it and what changed because of your work."])
+ const active=steps.slice(0,4),progress=s.gapProgress?.[j.id]||[]
+ const action=([key,title,text])=>{
+   const related=key==="detail"?[]:(s.result?.jobs||[]).filter(o=>o.id!==j.id&&!o.outside&&o.availability?.status==="open"&&o.screen?.questions?.some(q=>q.key===key))
+   const other=[...new Set(related.map(o=>o.company))].slice(0,2)
+   return '<button type="button" class="prepItem" aria-pressed="'+progress.includes(key)+'" data-do="prepDone:'+esc(j.id)+':'+key+'"><span aria-hidden="true"></span><span><b>'+esc(title)+'</b>'+esc(text)+
+     (other.length?'<small>Also worth checking at '+esc(other.join(" and "))+'</small>':"")+'</span></button>'
+ }
+ return '<details class="gapGuide"><summary>How to get ready for this role</summary><div class="prepBody"><strong>'+esc(j.company)+' · '+esc(j.title)+'</strong><p>Take 10 minutes to make a plan. Check off what you’ve done. Your answers and résumé stay the same.</p>'+
+   active.map(action).join("")+'<small>Saved for this tab. Confirm training costs and dates with the employer.</small></div></details>'
+}
+
+
 function entryNote(j){
+  const access=j.screen?.access
+  if(access)return '<div class="entryNote accessNote"><b>'+esc(access.label)+'</b><p>'+esc(access.quote)+'</p><small>From '+esc(j.company)+'’s posting. Check the other requirements below.</small></div>'
   const entry=j.screen?.entry;
   if(!entry)return "";
   const text={paid:"Check the training rate, schedule and any conditions.",training:"Ask whether training is paid.",beginner:"Check which experience the employer waives.",transfer:"Check the minimum experience and other requirements."};
@@ -187,8 +247,8 @@ function vacancy(j) {
     "</div>" +
     (j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
     (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
-    questionPanel(j) +
-    (j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
+    questionPanel(j) + gapGuide(j) +
+    (j.screen?.access||j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
     buttonRow(
       (j.availability?.status==="open"
@@ -227,7 +287,7 @@ function searchComparison(r){
       (r.reverse?pick("skills","By skills","Across job titles"):"")+
       pick("move","Explore a change",r.query)+(current?pick("current","Your current field",current):"")+'</div>':"")+
     (scope==="skills"&&r.reverse?'<div class="skillIntro"><b>We looked for work you’ve done</b><p>'+r.reverse.skills.map(esc).join(" · ")+'</p><p>'+
-      (Number(s.floor)>0?"Only openings with a posted starting rate of at least "+esc(price())+" appear here.":"Check the starting rate and requirements before applying.")+
+      (Number(s.floor)>0?"Only openings with a posted starting rate of at least "+esc(price())+" appear here.":"Check what the employer accepts.")+
       ' Check any remaining requirements on each job.</p>'+aLink("Edit my experience","intro","edit")+' '+aLink("Change pay or distance","goals","edit")+'</div>':"")+
     (r.failedTrack===scope?'<p role="status">This search didn’t finish. Try refreshing or check the other search.</p>':"")+
     (r.national==="available"?'<span class="indexOn">National index checked</span>':"")+
@@ -254,20 +314,22 @@ function results() {
   const flagged=rows.filter(j=>followScore(j)<0&&!dismissed.has(j.id))
   const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id)&&!flagged.includes(j));
   const matches=active.filter(j=>j.screen?.experienceFit);
-  const promising=active.filter(j=>!matches.includes(j)&&j.screen?.questions?.length&&
+  const accessible=active.filter(j=>!matches.includes(j)&&j.screen?.access&&
+    !(j.screen.scenario?.delta<=0||j.screen.delta!=null&&j.screen.delta<=0||s.floor&&j.listed&&j.pay?.[2]===s.unit&&j.pay[0]<+s.floor))
+  const promising=active.filter(j=>!matches.includes(j)&&!accessible.includes(j)&&j.screen?.questions?.length&&
     (j.screen.raise||j.screen.scenario?.delta>0||confirmedDetails(j).length>0)&&
     !(j.screen.scenario?.delta<=0||j.screen.delta!=null&&j.screen.delta<=0||s.floor&&j.listed&&j.pay?.[2]===s.unit&&j.pay[0]<+s.floor))
-  const training=active.filter(j=>!matches.includes(j)&&!promising.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
+  const training=active.filter(j=>!accessible.includes(j)&&!matches.includes(j)&&!promising.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
     !(j.screen?.scenario?.delta<0||s.currentPay&&(!j.screen.raise&&!(j.program&&j.pay[0]>=Math.max(+s.currentPay,+s.floor||0)&&j.pay[2]===s.unit))));
   const seen=new Set();
   const openings=active.filter(j=>{
-    if(training.includes(j)||promising.includes(j))return false;
+    if(accessible.includes(j)||training.includes(j)||promising.includes(j))return false;
     if(j.program||j.screen?.entry?.kind==="paid"||!j.screen?.priority||j.screen.experienceFit||dismissed.has(j.id))return false;
     const company=j.company.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(seen.has(company))return false;
     seen.add(company);return true;
   }).slice(0,5);
-  const checks=active.filter(j=>![...training,...openings,...matches,...promising].includes(j));
+  const checks=active.filter(j=>![...accessible,...training,...openings,...matches,...promising].includes(j));
   const posted=rows.filter(j=>!flagged.includes(j)&&!dismissed.has(j.id)&&j.availability?.status==="posted");
   const others=rows.filter(j=>!active.includes(j)&&!posted.includes(j)&&!flagged.includes(j));
   const cards=list=>'<div class="jobs6">'+list.map(vacancy).join("")+'</div>';
@@ -275,11 +337,12 @@ function results() {
   const fold=(list,id,title,copy,open=false)=>list.length?'<details id="'+id+'" class="expand otherMatches" '+(open?'open':'')+'><summary>'+title+' ('+list.length+')</summary><p>'+copy+'</p>'+cards(list)+'</details>':"";
   const grouped=()=>
     shelf(matches,"Your experience lines up",s.currentPay?"The posted starting rate is higher than the pay you entered. Confirm the schedule and requirements.":"Your background fits the listed experience. Add your pay to compare starting rates.")+
+    shelf(accessible,"A way into the role","These employers mention related experience, training or an exception. Check the details and make a plan for what’s left.")+
     shelf(promising,"Worth a closer look","Check the details below before you spend time on an application. You can change your answers.")+
-    shelf(training,"Get paid while you train","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
-    shelf(openings,"Where your skills transfer","These employers mention related experience or training. Check how your background fits.")+
+    shelf(training,"Training opportunities","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
+    shelf(openings,"Related experience to check","These employers mention related experience or training. Check how your background fits.")+
     (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
-    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!training.length&&!openings.length&&!promising.length)+
+    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!accessible.length&&!training.length&&!openings.length&&!promising.length)+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
     fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
     fold(others,"uncheckedJobs","Unconfirmed or set aside","These leads may have closed or you set them aside. Check the employer’s site before you draft.");
@@ -290,7 +353,7 @@ function results() {
     s.floor
       ? "Your target is " +
           price() +
-          ". Compare base pay and ask about any details the employer left out."
+          (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
     (r?searchComparison(r):"")+
       (r?'<details class="editSearch"><summary>Edit search · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</summary>':"")+

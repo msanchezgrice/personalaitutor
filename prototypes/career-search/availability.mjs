@@ -1,7 +1,7 @@
 // Fetch only the specific public requisition. Never send user text, cookies or
 // tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
 import {readLD,programUrl} from "./programs.mjs"
-import {clean} from "./jobs.mjs"
+import {clean,locate} from "./jobs.mjs"
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")
 const state=(status,method,at=Date.now())=>({status,method,at})
 const uncertain=()=>state("unknown","Employer confirmation needed")
@@ -10,6 +10,7 @@ const open=()=>state("open","Employer application available")
 const cache=new Map()
 const flatten=html=>clean(String(html||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ").replace(/&(nbsp|#xa0);/gi," ").replace(/&amp;/gi,"&"),8500)
 const hostPatterns=[
+ /^workforcenow\.adp\.com$/,
  /^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$/,
  /^wd\d+\.myworkdaysite\.com$/,
  /^([a-z0-9-]+)\.icims\.com$/,
@@ -27,6 +28,13 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="workforcenow.adp.com"){
+   const cid=u.searchParams.get("cid"),cc=u.searchParams.get("ccId"),job=u.searchParams.get("jobId")
+   if(u.pathname!=="/mascsr/default/mdf/recruitment/recruitment.html"||
+    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(cid)||!/^\d{6,20}_\d{1,10}$/.test(cc)||!/^\d{4,12}$/.test(job))return null
+   return u.origin+"/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions/"+job+
+     "?cid="+cid+"&ccId="+cc+"&lang=en_US&locale=en_US"
+  }
   if(u.hostname==="www.paycomonline.net"){
    const id=u.searchParams.get("job"),client=u.searchParams.get("clientkey")
    if(u.pathname!=="/v4/ats/web.php/jobs/ViewJobDetails"||!/^\d{4,10}$/.test(id)||!/^[a-f0-9]{32}$/i.test(client))return null
@@ -94,6 +102,19 @@ export async function inspect(j,request=fetch){
    if(Date.parse(p.application_deadline)<=Date.now())return removed()
    if(!p.questions?.length||probeTarget(p.absolute_url)!==url||norm(p.title)!==norm(j.title)||!norm(p.location?.name).includes(city))return uncertain()
    return {...open(),requirements:flatten(p.content)}
+  }
+  if(new URL(url).hostname==="workforcenow.adp.com"){
+    const job=JSON.parse(body),f=job.customFieldGroup,site=locate(j.location)
+    const id=f?.stringFields?.find(x=>x.nameCode?.codeValue==="ExternalJobID")?.stringValue
+    const internal=f?.indicatorFields?.find(x=>x.nameCode?.codeValue==="InternalPostingFlag")?.indicatorValue
+    const age=Date.now()-Date.parse(job.postDate)
+    if(internal!==false||!id||!new URL(url).pathname.endsWith("/"+id)||norm(job.requisitionTitle)!==norm(j.title)||
+       !job.requisitionLocations?.some(({address:a})=>norm(a?.cityName)===city&&a?.countrySubdivisionLevel1?.codeValue===site.abbr)||
+       !Number.isFinite(age)||age< -86400000||age>30*86400000)return uncertain()
+    const requirements=flatten(job.requisitionDescription)
+    // The public requisition does not certify that the application form still works.
+    if(requirements.length<320||/no longer accepting applications|position has been filled/i.test(requirements))return uncertain()
+    return {...state("posted","Published employer listing"),requirements}
   }
   const raw=readLD(body)
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))

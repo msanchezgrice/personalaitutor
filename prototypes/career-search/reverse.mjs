@@ -41,6 +41,7 @@ const signals=[
 // Require a related work function for specialist roles. Other job titles
 // may still enter on two independent activities in the duties alone.
 const specialisms=[
+ [/\b(?:management trainee|client services trainee)\b/i,["Customer service","Retail sales","Cash handling","Phone support"]],
  [/\b(?:engineer\w*|architect|developer|database|administrator,? systems|systems administrator|devops|cloud|cybersecurity|programmer)\b/i,["Systems & networks","Security analysis","Cloud operations","Business analysis","Troubleshooting"]],
  [/\b(?:power systems|aerospace|structural|mechanical|manufacturing|electrical|avionics|spacecraft|hardware design|structural|civil engineer|mechanic|maintenance technician|survey crew|field service|construction manager)\b/i,["Construction","Maintenance"]],
  [/\b(?:capital markets|trading|investment|actuary|tax|financial advisor|underwriter|finance|sourcing|procurement|buyer|purchasing)\b/i,["Accounting","Payroll"]],
@@ -51,7 +52,7 @@ const specialisms=[
  [/\b(?:recruiter|human resources|talent acquisition|payroll)\b/i,["Recruiting","HR operations","Employee benefits","Payroll"]]
 ]
 const related=[
- [/teller|banker|member service|cashier|retail|sales associate|personal bank|branch associate|customer service|client service|customer support|customer care|call cent|claims|service representative|reception|front desk|contact cent|client support|patient (?:access|services)/i,["Retail sales","Cash handling","Customer service","Phone support","Claims","Scheduling","Recordkeeping","Office support","Patient care"]],
+ [/management trainee|pharmacy technician.*apprentice|financial services representative|teller|banker|member service|cashier|retail|sales associate|personal bank|branch associate|customer service|client service|customer support|customer care|call cent|claims|service representative|reception|front desk|contact cent|client support|patient (?:access|services)/i,["Retail sales","Cash handling","Customer service","Phone support","Claims","Scheduling","Recordkeeping","Office support","Patient care"]],
  [/customs|brokerage|inventory|materials|shipping|dispatch|freight|logistics|orders?|operations (?:clerk|agent|assistant|coordinator|associate)|import|export|supply chain|transportation|warehouse/i,["Inventory","Orders & shipping","Customer service","Recordkeeping","Office support","Scheduling"]],
  [/clerical|assist(?:ant|ance)|administra|coordinator|scheduler|clerk|secretary|records|office support/i,["Office support","Scheduling","Recordkeeping","Phone support","Accounting","HR operations","Excel"]],
  [/help desk|service desk|support technician|technical support|systems? analyst|it support/i,["Systems & networks","Troubleshooting","Business analysis"]],
