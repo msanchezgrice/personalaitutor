@@ -36,7 +36,7 @@ function resolveSource(url,id){
   return /^\/job\/[\w-]+\/[\w-]+\/\d+\/\d+\/?$/.test(path)?s:undefined
  }catch{return}
 }
-const plain=s=>clean(String(s||"").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&#(?:39|x27);/gi,"'").replace(/&(?:ndash|mdash);/g,"–"),15000)
+const plain=s=>clean(String(s||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&#(?:39|x27);/gi,"'").replace(/&(?:ndash|mdash);/g,"–"),15000)
 const slug=t=>String(t||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")
 function addressCandidates(p,r){
  const names=new Map()
@@ -80,7 +80,7 @@ function payFor(text,j){
   if(!(min>= (period==="hour"?7:14000)&&max>=min&&max<=(period==="hour"?500:950000)))return []
   return [min,max,period]
  }
- const stated=text.match(/starting salary\s*:?\s*\$([\d.]+)/i),bands=text.match(/pay range for this position is \$([\d.]+)/i)
+ const stated=text.match(/starting salary\s*:?\s*\$([\d.]+)/i),bands=text.match(/(?:pay|salary) range for this position is \$([\d.]+)/i)
  if(stated&&bands&&+stated[1]!==+bands[1])return []
  if(base?.currency==="USD"&&/^(HOUR|YEAR)$/i.test(v?.unitText)&&v.minValue)return money(v.minValue,v.maxValue,v.unitText.toLowerCase())
  const source=text.replaceAll(",","")
@@ -130,10 +130,12 @@ export function readEmployer(url,html,p,r,id){
   /^https:\/\/takeda\.wd\d+\.myworkdayjobs\.com\//.test(u)&&new RegExp("_"+rid+"(?:-\\d+)?/apply$").test(u))
  const desc=plain([ld.employmentType,text].join(" ").replace(/(?:FULL|PART)_TIME/g,s=>s.replace("_","-")))
  const pay=payFor(text,ld)
+ const numbers=!pay.length&&text.match(/(?:salary|pay) range(?: for this position is)?\s*:?\s*(\$[\d,.]+)\s*[-–]\s*(\$[\d,]+(?:\.\d+)?)/i)
+ const rateNote=numbers?"Posted range "+numbers[1]+"–"+numbers[2]+". Confirm the pay period and starting rate with the employer.":""
  const start=text.search(/\b(?:minimum (?:requirements|qualifications)|what you need|what we need|your qualifications|requirements|what you.ll need|qualifications|what you need to succeed|required skills|basic qualifications)\b/i)
  const req=start>=0?text.slice(start,start+2800):""
  return {id:digest(url).slice(0,32),source:"Local employer",employerRoute:id,url,company:src.name,remoteId:rid,title:clean(ld.title,155),
-  location:point.label,distance:Math.round(d),kind:/part[- ]?time/i.test(ld.title+" "+desc.slice(0,30))?"Part-time · On site":/hybrid/i.test(desc)?"Hybrid":"On site",date:new Date(released).toISOString().slice(0,10),listed:!!pay.length,pay,estimated:false,
+  location:point.label,distance:Math.round(d),kind:/part[- ]?time/i.test(ld.title+" "+desc.slice(0,30))?"Part-time · On site":/hybrid/i.test(desc)?"Hybrid":"On site",date:new Date(released).toISOString().slice(0,10),listed:!!pay.length,pay,rateNote,estimated:false,
   availability:{status:open?"open":"posted",method:open?"Employer posting and application link":"Published employer listing",at:Date.now()},
   checked:Date.now(),requirements:req,desc,employerText:text,summary:clean(req||text,210)}
 }

@@ -27,3 +27,13 @@ test("a user can review answers on the map, and clearing the transition removes 
  const general=render('s.transition="";s.answers={systems:"yes"};pathMap()')
  assert.doesNotMatch(general,/data-do="routecheck"/)
 })
+
+test("each path has specific employer searches separate from current openings",()=>{
+ for(const [route,name] of [['bank','Citizens'],['claims','Aflac'],['logistics','Expeditors'],['health','BioLife']]){
+  const html=render('employerDirectory("'+route+'")')
+  assert.match(html,new RegExp(name))
+  assert.match(html,/Check for local openings/)
+  assert.doesNotMatch(html,/class="paper vacancy|Check my fit/)
+ }
+ assert.equal(render('employerDirectory("any")'),'')
+})

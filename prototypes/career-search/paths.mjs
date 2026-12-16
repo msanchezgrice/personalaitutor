@@ -30,6 +30,8 @@ export function checkConditions(j,p,gaps,verify){
  }
  if(p.hours==="full"&&/\b(?:part[- _]?time|per diem|PRN)\b/i.test(t)&&!/\bfull[- _]?time\b/i.test(t))gaps.push("Part-time hours")
  if(p.hours==="part"&&/\bfull[- _]?time\b/i.test(t)&&!/\bpart[- _]?time\b/i.test(t))gaps.push("Full-time hours")
+ const travel=t.match(/\brequire(?:s)?\s+(\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?)) of travel for training/i)
+ if(travel)verify.unshift("This role requires "+travel[1]+" of travel for training. Check dates and expenses.")
  if(!id)return
  if(id==="bank"){
   check(/\b(?:must work|include|including|requires?|rotating|work on) (?:some )?Saturdays?|Saturdays? (?:are )?required/i,a.saturday,"Confirm Saturday availability")

@@ -79,3 +79,8 @@ test("a role below the entered minimum cannot earn an entry-level recommendation
  assert.equal(x.priority,false)
  assert.ok(x.verify.some(v=>/minimum/.test(v)))
 })
+test("training travel is visible even when advertised locally",()=>{
+ const r=score("Entry Level Phlebotomist","This position will require 6-8 weeks of travel for training purposes. The company covers expenses.","health",{credential:"none"})
+ assert.ok(r.verify.some(msg=>/6-8 weeks.*travel/i.test(msg)))
+ assert.equal(r.priority,false)
+})

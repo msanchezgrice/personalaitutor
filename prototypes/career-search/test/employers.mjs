@@ -76,3 +76,15 @@ test("published listings and microsites with unrelated job ids cannot become aut
  const bad=doc({identifier:{value:"50917"}},'<a href="https://hcgn.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_5001/jobs/preview/50917/applybogus">Apply</a>')
  assert.notEqual(parse(bad).availability.status,"open")
 })
+
+test("salary range language and encoded job descriptions are safe to show",()=>{
+ const j=parse(doc({description:"&lt;p&gt;Starting Salary: $21 / hour and up. Customer-facing service. The salary range for this position is $20.67 - $25.48 per hour. Full time.&lt;/p&gt;"}))
+ assert.equal(j.listed,false)
+ assert.doesNotMatch(j.desc,/&lt;|<p>/)
+ assert.match(j.rateNote,/starting rate/i)
+})
+test("an unspecified pay period shows the posted range without counting a raise",()=>{
+ const j=parse(doc({description:"Salary Range: $37,000 - $43,680. A training position in a customer service team at a bank. Flexible schedule."}))
+ assert.equal(j.listed,false)
+ assert.match(j.rateNote,/\$37,000.*\$43,680.*period/i)
+})

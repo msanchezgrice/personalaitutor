@@ -88,6 +88,28 @@ const jobFields = () =>
   ) +
   btn("Search", "search", "primary", "search") +
   "</div>";
+function employerDirectory(id){
+  const choices={
+    bank:[
+      ["Citizens","Teller","Compare branch schedules and the cash experience each branch asks for.","https://jobs.citizensbank.com/"],
+      ["Bank of America","Relationship banker","Check what’s required for sales, Saturday shifts and travel between branches.","https://careers.bankofamerica.com/"]
+    ],
+    claims:[
+      ["Aflac","Claims specialist trainee","Check the residency rules for the location listed, even for remote work.","https://careers.aflac.com/"],
+      ["Progressive","Claims adjuster trainee","Look for training pay and whether you need an adjuster license on day one.","https://careers.progressive.com/"]
+    ],
+    logistics:[
+      ["DSV","Logistics coordinator","Check whether the work is at a desk and which scheduling tools the team uses.","https://jobs.dsv.com/"],
+      ["Expeditors","Import or export agent","Look for shipment tracking and customer updates. Ask about evening shifts.","https://www.expeditors.com/careers"]
+    ],
+    health:[
+      ["BioLife","Entry level phlebotomist","Check training, shifts and state certification requirements before applying.","https://jobs.biolifeplasma.com/"],
+      ["DaVita","Patient care technician","Ask when training starts, what it pays and when certification is due.","https://careers.davita.com/patient-care-technician"]
+    ]
+  }
+  if(!Object.hasOwn(choices,id))return ""
+  return '<section class="employerGuide"><h2>More places to look</h2><p>Check for local openings on these employers’ career sites.</p>'+choices[id].map(([name,role,tip,url])=>'<div><b>'+name+'</b><a href="'+url+'" target="_blank" rel="noreferrer">'+role+' ↗</a><p>'+tip+'</p></div>').join("")+'</section>'
+}
 function trainingGuides(q){
   if(/educator|director|senior|manager|lead |registered nurse|physician|engineer|specialist nurse/i.test(q))return "";
   const resources=[
@@ -128,7 +150,7 @@ function vacancy(j) {
     place(j) +
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
-    paybar(j) + entryNote(j) +
+    (j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + entryNote(j) +
     (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
     (j.screen?.entry?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
@@ -207,7 +229,7 @@ function results() {
                 "<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>" +
                   buttonRow(aLink("Search nationwide", "nation", "search")),
               )) +
-          (s.lane==="now"&&!r.transition?trainingGuides(r.query):"")+
+          (r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
