@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import { versionedAsset } from "@/lib/static-assets";
 
@@ -12,7 +12,22 @@ declare global {
   }
 }
 
+// The server-rendered CTA can be clicked before React or the studio
+// bundle is ready. Keep at most one intent on this particular landing
+// page. No form values, navigation or account actions are replayed.
+const rememberStart = `(() => {
+  const root = document.currentScript?.previousElementSibling;
+  if (!root?.querySelector('#stage')) return;
+  const remember = event => {
+    if (window.jobStudio || !event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"]')) return;
+    root.dataset.startPending = '1';
+  };
+  root.addEventListener('click', remember);
+  root.addEventListener('studio:ready', () => root.removeEventListener('click', remember), {once:true});
+})();`;
+
 export function JobStudio({ intro }: { intro: string }) {
+  const landing = useRef<HTMLDivElement>(null);
   const [ready,setReady]=useState(false);
   useEffect(()=>{
     if(!ready||!window.startJobStudio) return;
@@ -25,11 +40,26 @@ export function JobStudio({ intro }: { intro: string }) {
       }
     };
     window.startJobStudio(owner.signal);
+    const root = landing.current;
+    root?.dispatchEvent(new Event("studio:ready"));
+    if (root?.dataset.startPending) {
+      delete root.dataset.startPending;
+      root.querySelector<HTMLButtonElement>('#stage[data-step="landing"] button[data-do="intro"]')?.click();
+    }
     return ()=>{owner.abort();delete window.jobStudio};
   },[ready]);
   return <>
     <link rel="stylesheet" href={versionedAsset("/career-studio/studio.css")} />
-    <div className="ph-no-capture ph-mask" data-ph-no-capture="" dangerouslySetInnerHTML={{__html:intro}} />
+    <link rel="preload" href={versionedAsset("/career-studio/studio.js")} as="script" />
+    <div ref={landing} className="ph-no-capture ph-mask" data-ph-no-capture=""
+      onClickCapture={event=>{
+        if(!window.jobStudio && event.target instanceof Element &&
+          event.target.closest('#stage[data-step="landing"] button[data-do="intro"]')){
+          event.currentTarget.dataset.startPending="1";
+        }
+      }}
+      dangerouslySetInnerHTML={{__html:intro}} />
+    <script dangerouslySetInnerHTML={{__html:rememberStart}} />
     <Script src={versionedAsset("/career-studio/studio.js")} onReady={()=>setReady(true)} />
   </>;
 }

@@ -910,7 +910,7 @@ async function boot() {
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
-    go(historyRows.length ? "library" : "landing");
+    if(s.step==="landing")go(historyRows.length ? "library" : "landing");
     toast(err.message);
   }
 }
