@@ -705,7 +705,7 @@ function pathMap(){
   return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Choose a job to explore today, practice a skill or plan a longer move. You can switch paths anytime.")+
     routeSummary()+
     (detail?'<div class="evidenceStrip"><b>From your experience</b><span>'+detail+'</span></div>':"")+
-    '<div class="moves">'+cards+'</div><p class="routeNote">Look for openings that offer training or accept related experience. Check starting pay and requirements before applying.</p>'+
+    '<div class="moves">'+cards+'</div><p class="routeNote">When you explore a change, we also look for jobs in your current field. Compare the starting pay and requirements before applying.</p>'+
     (saved?'<section class="paper savedMoves"><h2>Saved in this tab</h2>'+saved+'</section>':"")+
     marketReference()+
     '<div class="moreMoves"><h2>Other searches</h2><div class="tokens">'+options().filter(r=>r.name!==now.title).map(r=>chip(r.name,"job:"+options().findIndex(v=>v.name===r.name))).join("")+chip("Search any title","direct")+'</div></div>'+

@@ -168,7 +168,8 @@ function searchComparison(r){
   if(!current&&!ring)return ""
   const jobs=r.jobs||[],scope=s.viewTrack||"move"
   const count=(key,beyond)=>jobs.filter(j=>j.track===key&&!!j.outside===beyond).length
-  const pick=(key,label,title)=>'<button data-do="scope:'+key+'" aria-pressed="'+(scope===key)+'"><span>'+label+' · '+count(key,false)+' nearby</span><b>'+esc(title)+'</b></button>'
+  const matchHint=key=>jobs.some(j=>j.track===key&&!j.outside&&j.screen?.experienceFit)?'<small>Relevant experience</small>':""
+  const pick=(key,label,title)=>'<button data-do="scope:'+key+'" aria-pressed="'+(scope===key)+'"><span>'+label+' · '+count(key,false)+' nearby</span><b>'+esc(title)+'</b>'+matchHint(key)+'</button>'
   const alt=scope==="move"?"current":"move"
   const extra=count(scope,true),other=count(alt,true)
   const switchTrack=!extra&&other
@@ -225,20 +226,21 @@ function results() {
       ? "Your target is " +
           price() +
           ". Compare base pay and ask about any details the employer left out."
-      : "Search by job title. Leave the location blank for openings across the United States.",
-    container(
+      : r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
+    (r?searchComparison(r):"")+
+      (r?'<details class="editSearch"><summary>Edit search · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</summary>':"")+
+      container(
       (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
-    ) +
-      (r?searchComparison(r):"")+
-      (r?.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
-      (r?.outlook&&s.viewTrack!=="current"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
+    )+
+      (r?"</details>":"")+
+            (r?.outlook&&s.viewTrack!=="current"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
-          active.length + " active · " + (rows.length-active.length) + " to review</b>" +
+          (active.length + " active · " + (rows.length-active.length) + " to review"+(s.showFarther&&farther.length?" · "+farther.length+" farther away":"")) + "</b>" +
           aLink("Refresh results", "refresh", "again") +
           "</div>" +
-          (r.partial
+          (r.partial&&r.national==="available"&&!r.failedTrack?'<p class="partialNote">Some local sources didn’t respond. The national search is included.</p>':r.partial
             ? note(
                 "Some results unavailable",
                 r.national==="limited"?"The national index has reached its limit. Local results may still be available.":r.national==="unavailable"?"We couldn’t reach the national index. These results may be incomplete.":"One or more sources could not respond. We’re showing results from the available feeds.",
@@ -246,7 +248,7 @@ function results() {
               )
             : "") +
           (rows.length
-            ? grouped()
+            ? grouped():s.showFarther&&farther.length?""
             : container(
                 (farther.length?"<h2>No openings within "+Number(r.radius)+" miles</h2><p>Use the distance option above to see nearby listings.</p>":"<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>") +
                   buttonRow(aLink("Search nationwide", "nation", "search")),
@@ -256,6 +258,7 @@ function results() {
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
+          (r.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
           small(
             "Searched for " +
               esc(r.queries.join(" · ")) +

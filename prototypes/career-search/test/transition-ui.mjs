@@ -37,3 +37,16 @@ test("each path has specific employer searches separate from current openings",(
  }
  assert.equal(render('employerDirectory("any")'),'')
 })
+
+test("both choices and the commute offer appear ahead of the collapsed title and location form",()=>{
+ const h=render('s.lane="now";s.result={currentTitle:"Warehouse Associate",query:"Logistics Clerk",place:"Denver, CO",national:"available",radius:25,expandedRadius:35,queries:[],jobs:[{outside:true,track:"move"}]};results()')
+ assert.ok(h.indexOf('data-do="scope:current"')>0)
+ assert.ok(h.indexOf('data-do="scope:current"')<h.indexOf('id="query"'))
+ assert.match(h,/<details class="editSearch"><summary>Edit search/)
+ assert.doesNotMatch(h,/class="fartherSection"/)
+})
+test("when the visitor has expanded distance, never tell them to expand again",()=>{
+ const h=render('s.showFarther=true;s.viewTrack="move";s.lane="now";s.result={currentTitle:"Warehouse Associate",query:"Logistics Clerk",place:"Denver, CO",national:"available",radius:25,expandedRadius:35,queries:[],jobs:[{id:"abc",source:"Example",company:"ABC",location:"Denver",kind:"On site",outside:true,track:"move",pay:[],url:"https://example.org",title:"Logistics Clerk",summary:"Job",distance:27}]};results()')
+ assert.match(h,/class="fartherSection"/)
+ assert.doesNotMatch(h,/Use the distance option above/)
+})

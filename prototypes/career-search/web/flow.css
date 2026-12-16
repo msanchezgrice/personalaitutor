@@ -549,3 +549,9 @@
 .fartherSection{padding:22px 0 0;margin-top:24px;border-top:2px solid #d0ddf5;scroll-margin-top:84px}
 .fartherSection>p{color:#495d79;margin:8px 0 17px}
 @media(max-width:630px){.twoTracks{grid-template-columns:1fr;gap:8px}.twoTracks button{padding:12px 15px}.twoTracks button b{font-size:17px}.twoTracks button span,.compareJobs p{font-size:13px}.extraMiles{width:100%;text-align:center}}
+
+#stage .editSearch{border:1px solid #d2dbed;background:#fff;border-radius:13px;margin:12px 0 16px;overflow:hidden}
+#stage .editSearch>summary{font-weight:650;color:#233dad;font-size:15px;cursor:pointer;padding:14px 18px}
+#stage .editSearch .find7{border:none;margin:0;box-shadow:none;padding-top:5px}
+#stage .partialNote{font-size:14px;color:#495d79;line-height:1.45;margin:8px 0 16px}
+.twoTracks small{display:block;font-size:13px;font-weight:650;color:#2542bd;margin-top:2px}
