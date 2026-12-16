@@ -73,3 +73,9 @@ test("keep entry programs out of senior searches and field work out of desk sear
  const listing={...role,jobAd:{sections:{jobDescription:{text:"Earn $14.50 Per Hour. Paid time off."}}}}
  assert.deepEqual(smartJob("Expeditors",listing,city,25).pay,[14.50,14.50,"hour"])
 })
+
+test("an explicit hourly base rate after a referral benefit remains usable",()=>{
+ const j={...rec,desc:"Employee Referral Program Bonus The position pays $20.00-$28.00 per hour",pay:[20,28,"hour"]}
+ assert.equal(evaluateJob(j,criteria).raise,true)
+ assert.equal(evaluateJob({...j,desc:"Employee Referral Program Bonus $20 per referral"},criteria).raise,false)
+})

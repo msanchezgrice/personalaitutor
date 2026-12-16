@@ -83,6 +83,9 @@ export function unrelatedAmount(description,amount){
    if(Math.abs(value-amount)>.005)continue
    const before=text.slice(Math.max(0,m.index-65),m.index)
    const after=text.slice(m.index+m[0].length,m.index+m[0].length+45)
+   // Some board exports collapse a referral benefit and a separate pay
+   // sentence into one line. Require an explicit role rate to reset context.
+   if(/(?:the|this) (?:position|role|job) pays\s*$/i.test(before)&&/^\s*(?:[-–]\s*\$?[\d.]+\s*)?(?:per |\/)\s*(?:hour|hr|year)\b/i.test(after))return false
    if(/(?:revenues?|portfolio|loans?|sales (?:target|goal)|asset[s]?|bonus|budget|reimbursement|life insurance|allowance|tuition)\b[^.!?$]{0,38}$/i.test(before)||
       /^\s*(?:in (?:assets|revenue|sales|loans)|annual (?:sales|revenue)|(?:sign[- ]on |hiring |retention )?bonus|tuition|allowance|incentive|life insurance|business portfolio)/i.test(after))rejected=true
    else return false
