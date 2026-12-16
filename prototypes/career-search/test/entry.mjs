@@ -90,8 +90,13 @@ test("project contracts are not treated as permanent pay upgrades",()=>{
  assert.equal(s.raise,false)
 })
 
-test("return padded interest and task lists to the letter editor",()=>{
- const d={opening:"I am writing to apply for the Claims Representative role at Acme. I want to do this work because I like helping people.",connection:"In customer service I handled orders, filing, calls, and complaints. I created a log of disputed amounts so the next person could see each question.",closing:"I would welcome the chance to speak with you."}
- assert.ok(writer.letterIssue(d,post))
- assert.match(writer.letterIssue({...d,opening:d.opening.replace(/I want to do this work because /,"")},post),/inventory/)
+test("a generic HR title cannot stand in for HR business partner experience",()=>{
+ const j={...post,title:"HR Business Partner, Functions",requirements:"5 years as an HR business partner or generalist"}
+ assert.ok(match.evaluateJob(j,{history:"Federal human resources",years:6}).verify.some(x=>x.includes("generalist")))
+ assert.ok(!match.evaluateJob(j,{history:"HR generalist",years:6}).verify.some(x=>x.includes("generalist")))
+})
+test("trim filler only when a full statement of interest follows",()=>{
+ assert.equal(writer.trimLeadIn("I am applying for this job. I want to do this work because I enjoy helping people."),"I am applying for this job. I enjoy helping people.")
+ const opening="I am applying for this job. I want this work because moving closer matters to me."
+ assert.equal(writer.trimLeadIn(opening),opening)
 })

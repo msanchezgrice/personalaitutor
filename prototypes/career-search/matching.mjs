@@ -72,6 +72,10 @@ export function evaluateJob(j, preferences={}){
   if(/\b(senior|principal|staff product|lead|director|executive)\b/i.test(j.title)&&!/\b(senior|principal|lead|director|executive)\b/i.test(preferences.requested||''))verify.push("Check seniority")
   // Check specialist domains even when a generic job title overlaps.
   // A missing mention prompts confirmation. It cannot establish a hard gap.
+  if(/\b(?:(?:human resources|HR) business partner|HRBP)\b/i.test(j.title)&&
+     !/\b(?:business partner|HRBP|generalist)\b/i.test(history||"")){
+    verify.unshift("Confirm experience in HR business partnership or generalist work")
+  }
   const specialty=String(j.title||"").match(/\b(HVAC|electrical|civil engineering|semiconductors?|aerospace|pediatrics?|oncology|cardiology|neonatal|intensive care|critical care|labor and delivery|operating room|surgical|radiology|dialysis|underwriting|actuarial|payroll|tax accounting|pharmaceutical|biotech|heavy civil|structural|microprocessor|nuclear|plumbing)\b/i)?.[0]
   if(specialty&&!String(history||"").toLowerCase().includes(specialty.toLowerCase().replace(/s$/,""))){
     verify.unshift("Confirm experience in "+specialty)

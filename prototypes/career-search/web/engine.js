@@ -566,7 +566,19 @@ function careerEngine(db) {
     };
     const work=norm(history+" "+role);
     if(!desk&&key!=="product"){
-      if(code==="43-3031.00"||/\bbookkeeper\b/.test(who)){
+      if(/\b(?:route|delivery) driver\b/.test(who)){
+        now="Delivery Driver";
+        practice("Transportation Coordinator","Fleet Manager","Coordinating a route change","A routing note",
+          "A road closure adds 40 minutes to two deliveries. One stop closes early and another driver is nearby.",
+          ["Which stop would you move?","What should each driver know?","How will you update the customer?"],
+          "Track a week of route changes and explain staffing and service tradeoffs. Check fleet size and supervision requirements.");
+      }else if(code==="31-9092.00"||/^medical assistant$/.test(who)){
+        now="Medical Assistant";
+        practice("Patient Care Coordinator","Medical Office Manager","Coordinating a follow-up visit","A follow-up checklist",
+          "A patient needs a follow-up visit next week. The referral is missing and the clinic has only two slots left. Use fictional details.",
+          ["Who can confirm the referral?","What would you tell the patient?","How would you track the next call?"],
+          "Show scheduling or staffing work you have owned. Confirm the clinic’s education and supervisory requirements.");
+      }else if(code==="43-3031.00"||/\bbookkeeper\b/.test(who)){
         now="Bookkeeper";
         practice("Accounts Receivable Specialist","Accounting Supervisor","Resolving a disputed invoice","An account reconciliation",
           "A customer paid $450 against a $500 invoice and says the remaining $50 was a credit. The ledger shows no credit.",

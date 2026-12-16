@@ -243,10 +243,9 @@ const letterBrief=[
   "opening is a two-sentence paragraph. Introduce the application formally in the first sentence with the job title and employer. Remove extra location and requisition text. In the second sentence give a focused reason to choose this work, specific to the service, industry or people served here. Write in the first person. Do not praise the company, explain its business or repeat its mission. If the applicant supplied a motive, use it once in your own words.",
   "connection is one paragraph. Start broadly with what the applicant knows from their previous role. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. Finish with one useful connection to this employer. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
   "closing is a brief courteous invitation to talk, one sentence under 14 words. The app adds the greeting, thanks and signature. No question or signature in your output.",
-  "Aim for 85 to 105 words and concise sentences, each under 23 words. Cut any sentence that simply restates another. Read this style sample. Use its warm and matter-of-fact tone, but never borrow facts or copy sentences from it.",
-  "Use the rhythm of this example, without copying phrases. I am writing to apply for the Care Coordinator position at Westlake. What draws me to discharge planning is the chance to help a family feel prepared for the first few days at home.",
-  "Example second paragraph. Working at a hotel front desk taught me how frustrating it is for guests to have to explain a problem twice. I started a shared log of room changes so the evening staff could pick up each request where I left off. I would take particular care to keep families informed when responsibility for a visit changes hands.",
-  "Edit for natural English before returning. Say what this work means to the applicant directly. Cut filler like I want to do this work because, would bring that same, and that same approach. Avoid listing duties or tools, including in the first sentence of the second paragraph. Select just one theme connecting the example to the new position. The résumé provides the rest. Avoid using the same noun three times in a paragraph. Preserve ordinary hyphenation such as sign-in, day-to-day, and follow-up.",
+  "Aim for about 110 words and concise sentences, each under 23 words. Cut any sentence that simply restates another. Read this style sample. Use its warm and matter-of-fact tone, but never borrow facts or copy sentences from it.",
+  "Sample opening — I am writing to apply for the Care Coordinator position at Westlake. I would particularly like to help families arrange care in the first days after a hospital stay.",
+  "Sample connection — At a hotel front desk, I learned how much it helps to reach someone who already knows the situation. Guests used to have to explain room changes twice. I started a shared log so the evening staff could pick up each request where I left off. At Westlake, I would take the same care when passing a family's arrangements on to the next coordinator.",
   "Sample closing — I would welcome the opportunity to discuss the role with you.",
   "Write new prose for the supplied job. Cite supporting numbered facts only in sourceIds. Never use labels such as In one example, My background includes, This role stands out, That kind of, That careful, or would be useful.",
   attribution
@@ -265,12 +264,13 @@ function openingIssue(d,job){
   if(d.opening.split(/(?<=[.!?])\s+/).some(s=>s.split(/\s+/).length>32))return "Simplify the opening. Use sentences under 24 words and a single reason for applying."
   if(d.opening.trim().length<=first.trim().length||d.connection.trim().split(/\s+/).length<24)
     return "Add a reason for choosing this employer after the formal opening. Develop the second paragraph with a supported example and explain its relevance."
-  if(/\b(?:my background includes|in one example|i want (?:to do )?this work because|that kind of|would be useful|a clear strength|my experience combines|uniquely positioned|proven track record|aligns perfectly|i am excited to leverage|dynamic team)\b/i.test(d.opening+" "+d.connection))
-    return "Avoid stock openings like I want to do this work because. Give a reason directly and say who benefits. Connect the example to one real responsibility."
-  const lead = d.connection.split(/(?<=[.!?])\s+/)[0]
-  if((lead.match(/,/g)||[]).length>=3 && /\b(?:handled|answered|managed|worked|duties|responsible|included|experience|tasks)\b/i.test(lead))
-    return "Keep one theme in the body. Replace the inventory of duties with what the applicant has learned from their work."
+  if(/\b(?:my background includes|in one example|that kind of|would be useful|a clear strength|my experience combines|uniquely positioned|proven track record|aligns perfectly|i am excited to leverage|dynamic team)\b/i.test(d.opening+" "+d.connection))
+    return "Replace stock language with evidence from the applicant and posting."
   return ""
+}
+
+export function trimLeadIn(text) {
+  return text?.replace(/([.!]\s+)I want (?:to do )?this work because (?=I )/g,"$1")
 }
 
 export function letterIssue(d,job) {
@@ -323,9 +323,9 @@ export async function compose(
     ])
     total+=result.tokens+edited.tokens
     const d={...result.output,...edited.output,sourceIds:[...new Set([...result.output.sourceIds,...edited.output.sourceIds])]}
-    // Drop a redundant lead-in before verification without adding any claims.
-    // Preserve the writer’s complete first-person statement of interest.
-    d.opening=d.opening?.replace(/([.!]\s+)I want (?:to do )?this work because (?=I )/g,"$1")
+    // Tighten a redundant preamble only if the complete first-person reason
+    // follows it. All applicant prose still goes through the factual review.
+    d.opening=trimLeadIn(d.opening)
     const id=c.candidate.accomplishmentFactId
     if (
       id &&
