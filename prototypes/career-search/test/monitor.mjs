@@ -86,3 +86,13 @@ test("local browser searches cannot alert on unconfirmed locations or stale chec
  const list=[post(1,{distance:null}),post(2,{distance:25,exactMiles:25.3}),post(3,{availability:{status:'open',at:0}}),post(4,{estimated:true})]
  assert.deepEqual(advance(w,{jobs:list}).unread,[])
 })
+
+test("searches stay in the chosen field until related occupations are requested",()=>{
+ const side=post(4,{track:"skills",title:"Pharmacy Technician"})
+ const bank=post(5,{track:"move",title:"Universal Banker"})
+ const narrow=baseline(watchSpec(spec),[])
+ const broad=baseline(watchSpec({...spec,related:true}),[])
+ assert.deepEqual(advance(narrow,{jobs:[side,bank]}).unread,[bank.id])
+ assert.deepEqual(advance(broad,{jobs:[side,bank]}).unread,[side.id,bank.id])
+ assert.notEqual(narrow.id,broad.id)
+})

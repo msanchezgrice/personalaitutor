@@ -376,7 +376,7 @@ export async function publicListing(rec, p, r) {
 export const summarize = ({ desc, employerText, remoteId, query, exactMiles, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
+export function makeSearch({ token, directOnly = false, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
   let used = 0, resumeAt = 0;
   if(dedicated)pageSize=Math.min(16,pageSize);
   const cache = new Map();
@@ -435,7 +435,7 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
         ),
     );
     const [provider, extra, ...boards] = await Promise.allSettled([
-      invoke(payload),
+      directOnly?Promise.resolve(null):invoke(payload),
       page===1?extras({token:dedicated?undefined:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]}),
       ...direct.map((j) => publicListing(j, p, r)),
     ]);
@@ -447,7 +447,7 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
       jobs:mergeOpenings([...jobs,...(extra.value?.jobs||[]),...primary]),
       sources:[...(obj?["Hirebase"]:[]),...(extra.value?.sources||[])],
       national:obj?"available":resumeAt>Date.now()?"limited":"unavailable",
-      partial:!obj||!extra.value||!!extra.value.partial,
+      partial:(!directOnly&&!obj)||!extra.value||!!extra.value.partial,
       more: page < Math.min(8, obj?.total_pages || 1),
       place: p.label,
       queries,

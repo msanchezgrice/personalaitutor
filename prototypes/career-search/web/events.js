@@ -1000,7 +1000,7 @@ async function manageWatch(k,id){
  if(k==="saveWatch"){
    if(!watchStorage)throw Error("Please reload before saving a search.")
    const r=s.result
-   const spec={title:r.query,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
+   const spec={title:r.query,related:$("#watchRelated").checked,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
      criteria:{floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
        history:[s.role,s.scope,...selected()].join(". ").slice(0,2100)}}
    const {watch}=await call("watch",{op:"save",spec,seen:r.jobs.map(j=>j.id).slice(-512)})

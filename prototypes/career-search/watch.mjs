@@ -1,4 +1,5 @@
-import {locate,clean,digest,fail,makeSearch,summarize} from './jobs.mjs'
+import {inRoute} from "./paths.mjs"
+import {locate,clean,titles,matchesTitle,digest,fail,makeSearch,summarize} from './jobs.mjs'
 import {knownSkills,skillsFrom} from './reverse.mjs'
 import {compareJobs,routeCriteria} from './matching.mjs'
 const day=86400000
@@ -13,7 +14,7 @@ export function watchSpec(q){
  const c=q.criteria||{},radius=Number(q.radius),place=locate(q.location)
  if(![5,10,15,25,35,50,100].includes(radius))fail(400,"Choose a search distance.")
  const {answers,transition,office,hours}=routeCriteria({...q,entry:true},c)
- return {title:role(q.title),currentTitle:role(q.currentTitle,true),location:place.label,radius,transition,
+ return {title:role(q.title),related:q.related===true,currentTitle:q.related===true?role(q.currentTitle,true):"",location:place.label,radius,transition,
   skills:c.history?skillsFrom(c.history):knownSkills(q.skills),
   criteria:{floor:number(c.floor),currentPay:number(c.currentPay),unit:c.unit==="year"?"year":"hour",hours,office,answers,
     education:/^[0-5]$/.test(String(c.education))?String(c.education):"",years:number(c.years,80)??""}}
@@ -25,6 +26,7 @@ export function baseline(spec,jobs,now=Date.now()){
 }
 function eligible(j,q,now){
  const {floor,currentPay,unit,hours}=q.criteria,s=j.screen
+ if(!q.related&&!(q.transition?inRoute(q.transition,j.title):titles(q.title).some(t=>matchesTitle(t,j.title))))return false
  const date=Date.parse(j.date),distance=j.exactMiles??j.distance
  if(!Number.isFinite(date)||date<now-day*30||date>now+day||j.outside||s?.gaps?.length||j.rateNote||j.estimated)return false
  if(locate(q.location).city&&(!Number.isFinite(distance)||distance>q.radius||distance<0))return false
@@ -51,7 +53,7 @@ export async function refreshDue(rows,query,save){
  return {checked,failed}
 }
 // Refresh public employer sources without consuming the paid search or writing quotas.
-const direct=makeSearch({token:"",dedicated:true})
+const direct=makeSearch({token:"",dedicated:true,directOnly:true})
 export async function watchQuery(spec){
  const q=watchSpec(spec)
  const c={...q.criteria,...routeCriteria({...q,entry:true},q.criteria),savedSkills:q.skills}
