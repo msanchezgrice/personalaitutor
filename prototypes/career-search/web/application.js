@@ -163,13 +163,34 @@ function vacancy(j) {
     "</div>"+progressButtons(j)+"</article>"
   );
 }
+function searchComparison(r){
+  const current=r.currentTitle, ring=r.expandedRadius
+  if(!current&&!ring)return ""
+  const jobs=r.jobs||[],scope=s.viewTrack||"move"
+  const count=(key,beyond)=>jobs.filter(j=>j.track===key&&!!j.outside===beyond).length
+  const pick=(key,label,title)=>'<button data-do="scope:'+key+'" aria-pressed="'+(scope===key)+'"><span>'+label+' · '+count(key,false)+' nearby</span><b>'+esc(title)+'</b></button>'
+  const alt=scope==="move"?"current":"move"
+  const extra=count(scope,true),other=count(alt,true)
+  const switchTrack=!extra&&other
+  return '<section class="compareJobs" aria-label="Compare searches">'+
+    (current?'<div class="twoTracks">'+pick("move","Explore a change",r.query)+pick("current","Your current field",current)+'</div>':"")+
+    (r.failedTrack===scope?'<p role="status">This search didn’t finish. Try refreshing or check the other search.</p>':"")+
+    (r.national==="available"?'<span class="indexOn">National index checked</span>':"")+
+    (ring&&switchTrack?'<button data-do="radiusmore" class="extraMiles" aria-expanded="false">See '+other+' more within '+Number(ring)+' miles · '+esc(alt==="current"?current:r.query)+'</button>':"")+
+    (ring&&extra?'<button class="extraMiles" data-do="radiusmore" aria-expanded="'+!!s.showFarther+'">'+
+      (s.showFarther?'Hide jobs outside '+Number(r.radius)+' miles':'Show '+extra+' more '+(extra===1?'job':'jobs')+' within '+Number(ring)+' miles')+
+      '</button><p>Your original radius is '+Number(r.radius)+' miles. We’ll keep more distant jobs separate.</p>':"")+
+    '</section>'
+}
+
 function results() {
   const r = s.result,
     alternatives = options()
       .map((o, i) => chip(o.name, "job:" + i))
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
-  const rows=r?.jobs||[], dismissed=new Set(s.dismissed||[]);
+  const all=(r?.jobs||[]).filter(j=>!j.track||j.track===(s.viewTrack||"move"))
+  const rows=all.filter(j=>!j.outside), farther=all.filter(j=>j.outside), dismissed=new Set(s.dismissed||[]);
   const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id));
   const matches=active.filter(j=>j.screen?.experienceFit);
   const training=active.filter(j=>!matches.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
@@ -209,8 +230,9 @@ function results() {
       (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
     ) +
+      (r?searchComparison(r):"")+
       (r?.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
-      (r?.outlook?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
+      (r?.outlook&&s.viewTrack!=="current"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
           active.length + " active · " + (rows.length-active.length) + " to review</b>" +
@@ -219,17 +241,18 @@ function results() {
           (r.partial
             ? note(
                 "Some results unavailable",
-                "One or more sources could not respond. We’re showing results from the available feeds.",
+                r.national==="limited"?"The national index has reached its limit. Local results may still be available.":r.national==="unavailable"?"We couldn’t reach the national index. These results may be incomplete.":"One or more sources could not respond. We’re showing results from the available feeds.",
                 "warm",
               )
             : "") +
           (rows.length
             ? grouped()
             : container(
-                "<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>" +
+                (farther.length?"<h2>No openings within "+Number(r.radius)+" miles</h2><p>Use the distance option above to see nearby listings.</p>":"<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>") +
                   buttonRow(aLink("Search nationwide", "nation", "search")),
               )) +
-          (r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+
+          (farther.length&&s.showFarther?'<section class="fartherSection"><h2>Just beyond '+Number(r.radius)+' miles</h2><p>These jobs are up to '+Number(r.expandedRadius)+' miles away. Confirm the work address, schedule and starting pay before you plan a commute.</p>'+cards(farther)+'</section>':"")+
+          (s.viewTrack==="current"?"":r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
@@ -252,7 +275,7 @@ function jobFacts(j) {
       "</h2><p>" +
       place(j) +
       "</p>" +
-      paybar(j) +
+      (j.rateNote?'<p>'+esc(j.rateNote)+'</p>':paybar(j)) +
       divider +
       row(
         "Hours and workplace",

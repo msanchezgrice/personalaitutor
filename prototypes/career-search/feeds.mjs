@@ -40,7 +40,7 @@ function posting(p,r,queries,{company,title,desc,date,url,source,place,remoteId,
   const summary=clean(text,245);
   const required=text.match(/(?:minimum qualifications|what you need|requirements|what you bring|qualifications)(?:\s|:)+(.{20,1200})/i)?.[1]||"";
   return {id:digest(canonical(link)).slice(0,32),remoteId:String(remoteId),url:link,title:clean(title,156),
-    company:clean(company,120),location:place.label,distance:miles===null?null:Math.round(miles),kind,
+    company:clean(company,120),location:place.label,exactMiles:miles,distance:miles===null?null:Math.round(miles),kind,
     date:new Date(date).toISOString().slice(0,10),pay,listed:!!pay.length,estimated:false,
     minYears:null,education:"",requirements:required,desc:text,summary,source,checked:Date.now()};
 }

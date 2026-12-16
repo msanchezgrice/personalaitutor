@@ -1,4 +1,4 @@
-import {shortlist,routeCriteria} from "./matching.mjs";
+import {compareJobs,routeCriteria} from "./matching.mjs";
 import {checkFitBatch} from "./writer.mjs";
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -138,12 +138,12 @@ export function api({
       const prefs=args.criteria||{};
       const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
       const criteria={...prefs,...routeCriteria(query,prefs),market:benchmarkFor(market,prefs)};
-      const result = await shortlist(await search(query, !!args.refresh), {...query,criteria}, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );
       for (const j of result.jobs)
-        remember.run(sid, j.id, JSON.stringify({ ...j, query }), Date.now());
+        remember.run(sid, j.id, JSON.stringify({query,...j}), Date.now());
       event(sid, result.jobs.length ? "results" : "empty");
       return { ...result, jobs: result.jobs.map(summarize) };
     }
@@ -253,7 +253,7 @@ export function start() {
     billing,
     db,
     allowPairing: env.AITUTOR_PREVIEW_PAIR === "1",
-    search: makeSearch({ token: env.TREG_TOKEN,maxRecords:3000 }),
+    search: makeSearch({ token:env.JOB_SEARCH_TREG_TOKEN||env.TREG_TOKEN,dedicated:!!env.JOB_SEARCH_TREG_TOKEN,maxRecords:3000 }),
     match: (job, p) =>
       matchRole(job, p, { key: env.OPENAI_API_KEY, model: "gpt-5.4-mini" }),
     writer: (job, profile) =>

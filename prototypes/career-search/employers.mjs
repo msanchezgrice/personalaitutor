@@ -135,7 +135,7 @@ export function readEmployer(url,html,p,r,id){
  const start=text.search(/\b(?:minimum (?:requirements|qualifications)|what you need|what we need|your qualifications|requirements|what you.ll need|qualifications|what you need to succeed|required skills|basic qualifications)\b/i)
  const req=start>=0?text.slice(start,start+2800):""
  return {id:digest(url).slice(0,32),source:"Local employer",employerRoute:id,url,company:src.name,remoteId:rid,title:clean(ld.title,155),
-  location:point.label,distance:Math.round(d),kind:/part[- ]?time/i.test(ld.title+" "+desc.slice(0,30))?"Part-time · On site":/hybrid/i.test(desc)?"Hybrid":"On site",date:new Date(released).toISOString().slice(0,10),listed:!!pay.length,pay,rateNote,estimated:false,
+  location:point.label,exactMiles:d,distance:Math.round(d),kind:/part[- ]?time/i.test(ld.title+" "+desc.slice(0,30))?"Part-time · On site":/hybrid/i.test(desc)?"Hybrid":"On site",date:new Date(released).toISOString().slice(0,10),listed:!!pay.length,pay,rateNote,estimated:false,
   availability:{status:open?"open":"posted",method:open?"Employer posting and application link":"Published employer listing",at:Date.now()},
   checked:Date.now(),requirements:req,desc,employerText:text,summary:clean(req||text,210)}
 }

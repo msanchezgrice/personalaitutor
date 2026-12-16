@@ -530,3 +530,22 @@
 .pathReview{margin-top:14px}.pathReview h2{font-size:21px;margin:0}
 .pathReview ul{padding:0 0 0 20px;margin:12px 0 0}
 @media(max-width:600px){.pathChoice .routeOptions button{width:100%}.routeOptions button{padding:10px 13px}.routeQuestion legend{font-size:18px}}
+
+.strictCommute{display:flex;align-items:center;gap:9px;font-weight:550;font-size:15px;line-height:1.35;color:#3c506b;margin:2px 0 18px}
+.strictCommute input{width:18px;height:18px;flex:none;accent-color:#2448ed;margin:0}
+.compareJobs{margin:18px 0 8px}
+.twoTracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.twoTracks button{font:inherit;display:flex;flex-direction:column;text-align:left;align-items:flex-start;justify-content:flex-start;gap:5px;border:1px solid #c9d5ec;border-radius:15px;padding:16px 20px;color:#172441;background:white;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.twoTracks button span{font-size:14px;font-weight:640;color:#526380}
+.twoTracks button b{font-size:19px;line-height:1.25}
+.twoTracks button:hover{border-color:#8198f6}
+.twoTracks button[aria-pressed=true]{background:#eff3ff;border-color:#2749eb;box-shadow:inset 0 0 0 1px #2749eb}
+.twoTracks button[aria-pressed=true] span{color:#2444d4}
+.indexOn{color:#415270;font-size:14px;font-weight:600;display:block}
+.indexOn:before{display:inline-block;content:"";width:7px;height:7px;margin-right:8px;border-radius:50%;background:#2749eb}
+.extraMiles{display:block;margin-top:12px;cursor:pointer;text-align:left;color:#2445d2;border:1px solid #adbcf3;font:inherit;font-weight:700;background:white;padding:10px 16px;border-radius:11px}
+.extraMiles:hover{background:#f1f5ff}
+.compareJobs p{font-size:14px;line-height:1.45;margin:7px 0;color:#50607c}
+.fartherSection{padding:22px 0 0;margin-top:24px;border-top:2px solid #d0ddf5;scroll-margin-top:84px}
+.fartherSection>p{color:#495d79;margin:8px 0 17px}
+@media(max-width:630px){.twoTracks{grid-template-columns:1fr;gap:8px}.twoTracks button{padding:12px 15px}.twoTracks button b{font-size:17px}.twoTracks button span,.compareJobs p{font-size:13px}.extraMiles{width:100%;text-align:center}}

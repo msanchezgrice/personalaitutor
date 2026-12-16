@@ -18,7 +18,7 @@ const blank = () => ({
   currentPay:"",years:"",education:"",interest:"",
   unit: "hour",
   loc: "",
-  radius: "25",
+  radius: "25",strictRadius:false,showFarther:false,viewTrack:"move",
   limits: "",
   route: 0,
   company: "",
@@ -419,6 +419,7 @@ function goals() {
               [5, 10, 15, 25, 50, 100].map((x) => [x, x + " miles"]),
             ),
           ) +
+          '<label class="strictCommute"><input id="strictRadius" type="checkbox" '+(s.strictRadius?"checked":"")+' /> Only show jobs inside my radius</label>'+
           selectLine("Which hours would work?", "hours", [["","Open to either"],["full","Full-time only"],["part","Part-time only"]]) +
           fieldLine(
             "Schedule or workplace needs (optional)",

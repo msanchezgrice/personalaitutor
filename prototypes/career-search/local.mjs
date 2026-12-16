@@ -60,7 +60,7 @@ function placeOf(j,p,r){
   if(!place.city)return null
   const miles=distance(p,place.lat,place.lng)
   if(p.city?miles===null||miles>r:place.abbr!==p.abbr)return null
-  return {...place,miles:miles===null?null:Math.round(miles)}
+  return {...place,exactMiles:miles,miles:miles===null?null:Math.round(miles)}
  }catch{return null}
 }
 const plain=s=>clean((s||"").replace(/<[^>]*>/g," ").replace(/&#(?:xa0|160);/gi," ").replace(/&amp;/g,"&").replace(/&nbsp;/g," ").replace(/&#(?:39|x27);/gi,"'").replace(/&(?:ndash|mdash);/g,"–"),12500)
@@ -79,7 +79,7 @@ export function smartJob(slug,j,p,r){
  const pay=hourly&&+hourly[1]>=7&&+hourly[1]<500&&(!hourly[2]||+hourly[2]>=+hourly[1])?[+hourly[1],+(hourly[2]||hourly[1]),"hour"]:c?.currency==="USD"&&c.min>0&&c.max>=c.min&&c.max<2000000&&c.min>=10000&&j.typeOfEmployment?.label==="Full-time"?[+c.min,+c.max,"year"]:[]
  const url=j.postingUrl
  return {id:digest(url).slice(0,32),remoteId:j.id,url,board:slug,company:clean(j.company.name),title:clean(j.name,156),location:place.label,
-   date:j.releasedDate.slice(0,10),distance:place.miles,kind:j.location.hybrid?"Hybrid":"On site",source:civic.has(slug)?"City careers":"SmartRecruiters",
+   date:j.releasedDate.slice(0,10),exactMiles:place.exactMiles,distance:place.miles,kind:j.location.hybrid?"Hybrid":"On site",source:civic.has(slug)?"City careers":"SmartRecruiters",
    pay,listed:!!pay.length,estimated:false,requirements:req.slice(0,2400),summary:clean(req||desc,245),desc:clean((j.typeOfEmployment?.label||'')+' '+desc,8500),
    checked:Date.now(),availability:{status:"open",at:Date.now(),method:"Active employer requisition"}}
 }

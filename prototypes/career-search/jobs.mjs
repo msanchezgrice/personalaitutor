@@ -104,6 +104,18 @@ const tidyURL = (u) => {
 };
 const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
 const names = {
+  "technical support technician":["Help Desk Technician","Desktop Support Technician","IT Support Specialist"],
+  "kitchen cook":["Line Cook","Prep Cook","Restaurant Cook"],
+  "line cook":["Prep Cook","Restaurant Cook"],
+  "warehouse inventory clerk":["Inventory Clerk","Inventory Specialist","Inventory Control Clerk"],
+  "lead business systems analyst":["Senior Business Systems Analyst","Business Systems Analyst"],
+  "administrative support assistant":["Administrative Assistant","Office Assistant"],
+  "customer service specialist":["Customer Service Representative","Customer Service Associate"],
+  "hotel receptionist":["Front Desk Agent","Guest Service Agent"],
+  "benefits specialist":["Benefits Coordinator","Benefits Administrator"],
+  "cloud infrastructure engineer":["Cloud Engineer","Cloud Operations Engineer"],
+  "clinical nurse educator":["Nurse Educator","Clinical Educator"],
+  "learning and development manager":["Training and Development Manager","Learning Development Manager"],
   "help desk analyst":["Service Desk Analyst","IT Support Analyst","Help Desk Technician"],
   "it support specialist":["Desktop Support Specialist","Help Desk Technician","Service Desk Technician"],
   "accounts payable clerk":["Accounts Payable Specialist","Accounts Payable Assistant","AP Clerk"],
@@ -276,7 +288,7 @@ export function normalize(j, p, r, queries) {
     title,
     company,
     location: place.label || clean(j.location_raw),
-    distance: place.d === null ? null : Math.round(place.d),
+    exactMiles:place.d, distance: place.d === null ? null : Math.round(place.d),
     kind: clean(j.location_type),
     ...(/\bdaytime hours\b/i.test(desc)
       ? {
@@ -333,7 +345,7 @@ export async function publicListing(rec, p, r) {
     company: rec.company,
     title: rec.title,
     location: city + ", IL",
-    distance: d === null ? null : Math.round(d),
+    exactMiles:d, distance: d === null ? null : Math.round(d),
     kind: "On site",
     pay: rec.pay.length ? [rec.pay[0], rec.pay[1], rec.pay[2] || "hour"] : [],
     date: raw.first_published.slice(0, 10),
@@ -352,13 +364,15 @@ export async function publicListing(rec, p, r) {
     checked: Date.now(),
   };
 }
-export const summarize = ({ desc, employerText, remoteId, query, ...j }) => ({
+export const summarize = ({ desc, employerText, remoteId, query, exactMiles, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
-  let used = 0;
+export function makeSearch({ token, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
+  let used = 0, resumeAt = 0;
+  if(dedicated)pageSize=Math.min(16,pageSize);
   const cache = new Map();
   async function invoke(payload) {
+    if (resumeAt>Date.now()) fail(429, "The national index is temporarily limited.");
     if (!token) fail(503, "The national jobs account is unavailable.");
     if (used + payload.limit > maxRecords)
       fail(
@@ -366,12 +380,17 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
         "Search volume is high. Try again shortly. Existing results are still available.",
       );
     used += payload.limit;
-    const res = await fetch("https://treg.to/call/hirebase.jobs.search", {
+    const res = await request("https://treg.to/call/hirebase.jobs.search", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Treg-Token": token },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(30000),
     });
+    if (res.status===429){
+      const daily=/daily usage limit|daily.call.cap/i.test(await res.text())
+      resumeAt=Date.now()+(daily?900000:Math.min(900,Number(res.headers.get("retry-after"))||60)*1000)
+      fail(429,"The national index is temporarily limited.")
+    }
     if (!res.ok)
       fail(502, "Job search is temporarily unavailable. Please try again.");
     const obj = await res.json();
@@ -408,7 +427,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
     );
     const [provider, extra, ...boards] = await Promise.allSettled([
       invoke(payload),
-      page===1?extras({token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]}),
+      page===1?extras({token:dedicated?undefined:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]}),
       ...direct.map((j) => publicListing(j, p, r)),
     ]);
     const jobs = boards.map((o) => o.value).filter(Boolean),
@@ -418,6 +437,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
     return {
       jobs:mergeOpenings([...jobs,...(extra.value?.jobs||[]),...primary]),
       sources:[...(obj?["Hirebase"]:[]),...(extra.value?.sources||[])],
+      national:obj?"available":resumeAt>Date.now()?"limited":"unavailable",
       partial:!obj||!extra.value||!!extra.value.partial,
       more: page < Math.min(8, obj?.total_pages || 1),
       place: p.label,
@@ -440,10 +460,13 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       key = JSON.stringify([q.toLowerCase(), p, r, page, aliases,entry===true,transition]);
     const prev = cache.get(key);
     if (!fresh && prev && prev.until > Date.now()) return prev.value;
-    const primary=run(q,p,r,page,fresh);
+    // One metered request per track. Keep the more specific title first.
+    const family=titles(q)
+    const grouped=dedicated&&transition?[...new Set([...family,...aliases])]:null
+    const primary=run(q,p,r,page,fresh,grouped);
     // Related titles get their own page budget. Only actual employer language
     // can bring a different title into the list. Recheck with the original query.
-    const standard = !aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
+    const standard = dedicated||!aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
       const a=main.value,b=other.value;
       const leads=(b?.jobs||[]).filter(j=>transition||entryEvidence(j)).map(j=>({...j,adjacent:true}));
       if(!a&&!leads.length)throw main.reason;
@@ -452,7 +475,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
         partial:!a||!b||!!a.partial||!!b.partial};
     });
     const value=!local&&!transition?standard:page>1||!p.abbr?standard.then(part=>({...part,requireLive:true,refresh:fresh})):Promise.allSettled([
-      standard,local?localSearch({title:q,p,r,token:transition?null:token,fresh,expand:entry===true}):{jobs:[],sources:[]},
+      standard,local?localSearch({title:q,p,r,token:transition||dedicated?null:token,fresh,expand:entry===true}):{jobs:[],sources:[]},
       transition?employerSearch({transition,p,r,fresh}):{jobs:[],sources:[]},
       local&&entry===true&&(!transition||["bank","health"].includes(transition))?programSearch(q,p,r,zipData,fresh):Promise.resolve({jobs:[],sources:[]})
     ]).then(parts=>{
@@ -461,7 +484,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       const all=successful.flatMap(d=>d.jobs)
       // Prefer a current employer record over a duplicate from an index.
       const jobs=mergeOpenings(all.sort((a,b)=>Number(!!b.availability)-Number(!!a.availability)))
-      return {place:p.label,queries:titles(q),more:false,...parts[0].value,jobs,
+      return {place:p.label,queries:titles(q),more:false,national:resumeAt>Date.now()?"limited":"unavailable",...parts[0].value,jobs,
         sources:[...new Set(successful.flatMap(d=>d.sources||[]))],
         partial:parts.some(v=>!v.value||v.value.partial),requireLive:true,refresh:fresh}
     })

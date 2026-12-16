@@ -3,10 +3,10 @@ import {createPassClient,liveOrigin} from './job-search-pass.mjs'
 import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
 import {readResume} from '../../../prototypes/career-search/resume.mjs'
 import {routeId} from "../../../prototypes/career-search/paths.mjs"
-import {shortlist,routeCriteria} from '../../../prototypes/career-search/matching.mjs'
+import {compareJobs,routeCriteria} from '../../../prototypes/career-search/matching.mjs'
 import {facts,checkFitBatch,compose,matchRole} from '../../../prototypes/career-search/writer.mjs'
 
-const search=makeSearch({token:process.env.TREG_TOKEN,maxRecords:Infinity})
+const search=makeSearch({token:process.env.JOB_SEARCH_TREG_TOKEN||process.env.TREG_TOKEN,dedicated:!!process.env.JOB_SEARCH_TREG_TOKEN,maxRecords:Infinity})
 const ai={key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}
 const billing=()=>createPassClient({origin:liveOrigin})
 const view=r=>r.draft && ({...r.draft,stage:r.stage||"draft",...(r.edited?{edit:r.edited}:{})})
@@ -45,8 +45,8 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
    const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"))
    const criteria={market:benchmarkFor(market,prefs),history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit,...routeCriteria(query,prefs)}
-   const result=await shortlist(await search(query,args.refresh===true),{...query,criteria},(jobs,p)=>checkFitBatch(jobs,p,ai))
-   const rows=result.jobs.map(j=>({owner,job:j.id,listing:{...j,query},checked:new Date().toISOString()}))
+   const result=await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria,(jobs,p)=>checkFitBatch(jobs,p,ai))
+   const rows=result.jobs.map(j=>({owner,job:j.id,listing:{query,...j},checked:new Date().toISOString()}))
    if(rows.length)await run(items().upsert(rows,{onConflict:"owner,job"}))
    return {...result,jobs:result.jobs.map(summarize)}
  }

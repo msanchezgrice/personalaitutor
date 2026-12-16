@@ -110,7 +110,7 @@ export async function programSearch(title,p,r,zip,fresh=false){
    return {partial:rows.some(o=>o.status==="rejected"),jobs:rows.flatMap(({value:j})=>{
     if(!j||j.company!==type)return []
     const point=locate(j.location),d=distance(p,point.lat,point.lng)
-    return d!==null&&d<=r?[{...j,distance:Math.round(d),program:type!=="Citi",adjacent:true}]:[]
+    return d!==null&&d<=r?[{...j,exactMiles:d,distance:Math.round(d),program:type!=="Citi",adjacent:true}]:[]
    })}
  }))
  return {jobs:checks.flatMap(c=>c.value?.jobs||[]),partial:checks.some(c=>c.status==="rejected"||c.value.partial),sources:types.filter((t,i)=>checks[i].status==="fulfilled")}

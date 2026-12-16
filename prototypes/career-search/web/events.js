@@ -43,7 +43,7 @@ function clearJob() {
 function start(key) {
   Object.assign(s, {
     picked: [],transition:"",changeRole:"",answers:{},hours:"",
-    office: false,
+    office: false,strictRadius:false,showFarther:false,viewTrack:"move",
     key,
     scope: "",
     keep: "",
@@ -67,7 +67,7 @@ document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
   if (!k || (!Object.hasOwn(s, k) && !["filter", "group"].includes(k))) return;
-  s[k] = k === "office" ? a.checked : a.value;
+  s[k] = ["office","strictRadius"].includes(k) ? a.checked : a.value;
   if (k === "story") {
     const submit = document.querySelector('[data-do="tailor"]');
     if (submit && (!historyRows.length || signed()))
@@ -130,6 +130,21 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="scope"||k==="radiusmore"){
+    if(!s.result)return
+    if(k==="radiusmore"){
+      if(!s.result.jobs.some(j=>j.track===s.viewTrack&&j.outside)){
+        s.viewTrack=s.viewTrack==="move"?"current":"move"
+        s.showFarther=true
+      }else s.showFarther=!s.showFarther
+    }
+    else if(["current","move"].includes(v)){s.viewTrack=v;s.showFarther=false}
+    go("results",true)
+    const chosen=$('[data-do="'+a.dataset.do+'"]')
+    chosen?.focus({preventScroll:true})
+    if(k==="radiusmore"&&s.showFarther)$(".fartherSection")?.scrollIntoView({block:"start"})
+    return
+  }
   if(k==="choosepath"){
     if(v&&v!==suggestedChange()?.id)return
     if(s.transition!==v){s.transition=v;s.answers={}}
@@ -632,6 +647,8 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
+    compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
+    currentTitle:s.role,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
     entry:s.lane==="now",
     location: s.region,
@@ -663,6 +680,11 @@ async function loadJobs(more = false, refresh = false) {
       ...old.jobs,
       ...r.jobs.filter((j) => !old.jobs.some((x) => j.id === x.id)),
     ];
+  if(!more){
+    s.showFarther=false
+    const near=r.jobs.filter(j=>!j.outside)
+    s.viewTrack=r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
+  }
   s.result = {
     ...r,transition:q.transition,
     outlook:context?.market,
@@ -673,7 +695,7 @@ async function loadJobs(more = false, refresh = false) {
   };
   if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
-  for(const job of s.result.jobs.filter(j=>j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
+  for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||j.track===s.viewTrack)&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
     if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
   }
 }

@@ -1,5 +1,5 @@
 import engine from "./web/engine.js"
-import {data,clean} from "./jobs.mjs"
+import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
 import {checkConditions,inRoute} from "./paths.mjs"
 import {attachChecks} from "./availability.mjs"
@@ -187,4 +187,63 @@ export async function shortlist(result, args, judge){
   }):filtered
   const first=new Set(diverse)
   return {...result,jobs:[...diverse,...filtered.filter(j=>!first.has(j))].sort((a,b)=>proofLevel(b)-proofLevel(a)).slice(0,16),excluded:result.jobs.length-filtered.length}
+}
+
+// Only a short occupational title travels to the providers. Never send the work narrative.
+function currentOccupation(value){
+  const name=clean(value,92)
+  if(!name||name.length>74||name.split(" ").length>8||
+     !/^[\p{L}][\p{L}\s&'’./-]+$/u.test(name)||/https?|www\.|\.com|\.org|\.net|\b(?:example|resume|phone|email|I|my)\b/i.test(name))return ""
+  if(/^my work$/i.test(name))return ""
+  if(/^teacher with executive background$/i.test(name))return "Teacher"
+  if(/^security analyst in transition$/i.test(name))return "Information Security Analyst"
+  if(/^benefits and recruiting specialist$/i.test(name))return "Benefits Specialist"
+  if(/^federal hr specialist$/i.test(name))return "Human Resources Specialist"
+  if(/^(?:Cashier and retail service|Retail cashier)$/i.test(name))return "Cashier"
+  if(/^customer service (and administration|rep)$/i.test(name))return "Customer Service Representative"
+  if(/^Warehouse worker$/i.test(name))return "Warehouse Associate"
+  return name
+}
+const nextMiles={5:10,10:15,15:25,25:35,35:50}
+export async function compareJobs(search,args,criteria,judge){
+ const {title,location,radius,page=1,entry,transition}=args
+ const first=page===1&&entry===true&&args.compare===true
+ const query={title,location,radius,page,entry,transition}
+ const refresh=args.refresh===true
+ if(!first)return shortlist(await search(query,refresh),{...query,criteria},judge)
+ const same=currentOccupation(args.currentTitle)
+ const key=t=>t.toLowerCase().replace(/[^a-z0-9]/g,"")
+ const currentTitle=same&&key(title)!==key(same)?same:""
+ const hasCity=!!locate(location).city
+ const wider=!args.strictRadius&&hasCity&&nextMiles[radius]||null
+ const tracks=[{...query,radius:wider||radius}]
+ if(currentTitle)tracks.push({...tracks[0],title:currentTitle,transition:"",entry:false})
+ const parts=await Promise.allSettled(tracks.map(async (q,n)=>{
+   const raw=await search(q,refresh)
+   const prefs=n?{...criteria,transition:"",answers:{}}:criteria
+   // A cached response is shared across profiles. Never attach personal scores to it.
+   const allowed=raw.jobs.filter(j=>{
+     const miles=j.exactMiles??j.distance
+     return !hasCity||Number.isFinite(miles)&&miles>=0&&miles<=q.radius
+   })
+   const result=await shortlist({...raw,jobs:allowed},{...q,criteria:prefs},judge)
+   const items=result.jobs.map(j=>({...j,query:q,track:n?"current":"move",outside:!!wider&&(j.exactMiles??j.distance)>radius}))
+   const near=items.filter(j=>!j.outside)
+   const enough=near.filter(j=>j.availability?.status==="open"&&(!criteria.currentPay||j.screen.raise)).length>=3
+   const farther=enough?[]:items.filter(j=>j.outside&&["posted","open"].includes(j.availability?.status))
+   if(!near.length&&!farther.length)farther.push(...items.filter(j=>j.outside&&j.availability?.status==="unknown").slice(0,4))
+   return {...result,jobs:[...near,...farther]}
+ }))
+ const ok=parts.flatMap(x=>x.status==="fulfilled"?[x.value]:[])
+ if(!ok.length)throw parts[0].reason
+ const rows=ok.flatMap(r=>r.jobs)
+ const jobs=mergeOpenings(rows)
+ const hasBoth=ok.length===tracks.length
+ const national=ok.every(o=>o.national==="available"||o.sources?.includes("Hirebase"))&&hasBoth?"available":
+  ok.some(o=>o.national==="available"||o.sources?.includes("Hirebase"))?"partial":
+  ok.some(o=>o.national==="limited")?"limited":"unavailable"
+ return {jobs,currentTitle,place:ok[0].place||location,queries:[...new Set(ok.flatMap(r=>r.queries||[]))],
+   sources:[...new Set(ok.flatMap(r=>r.sources||[]))],national,expandedRadius:jobs.some(j=>j.outside)?wider:null,
+   partial:!hasBoth||ok.some(o=>o.partial),more:false,
+   failedTrack:hasBoth?"":parts[0].status==="rejected"?"move":"current"}
 }
