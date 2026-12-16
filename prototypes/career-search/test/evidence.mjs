@@ -49,3 +49,8 @@ test("pay, evidence and missing requirements influence ranking without promoting
  assert.equal(jobs[0].screen.match,true)
  assert.ok(orderJobs(jobs[0],jobs[1])<0)
 })
+test("training travel is a precise question with a duration and cannot imply availability",()=>{
+ const prompts=followUps({...j,employerText:"New hires require 6-8 weeks of travel for training."})
+ assert.equal(prompts.length,1)
+ assert.equal(prompts[0].question,"Can you travel for 6-8 weeks to complete training?")
+})

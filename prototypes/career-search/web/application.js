@@ -123,13 +123,13 @@ function availabilityLabel(j){
   const a=j.availability;
   if(!a||a.status==="unknown")return "Status unconfirmed";
   const day=new Date(a.at).toLocaleDateString("en-US",{month:"short",day:"numeric"});
-  return esc((a.status==="posted"?"Posted by employer":/application/i.test(a.method)?"Application link found":"Active on employer board")+" · "+day);
+  return esc((a.status==="posted"?"Posted by employer":a.method==="Employer is accepting applications"?"Accepting applications":/application/i.test(a.method)?"Application link found":"Active on employer board")+" · "+day);
 }
 function entryNote(j){
   const entry=j.screen?.entry;
   if(!entry)return "";
   const text={paid:"Check the training rate, schedule and any conditions.",training:"Ask whether training is paid.",beginner:"Check which experience the employer waives.",transfer:"Check the minimum experience and other requirements."};
-  return '<div class="entryNote"><b>'+esc(entry.label)+'</b><p>'+esc(entry.evidence)+'</p><small>'+esc(text[entry.kind])+'</small></div>';
+  return '<div class="entryNote"><b>'+esc(entry.label)+'</b><p>'+esc(entry.evidence.split(/\s+(?=Base pay:|Starting pay:|Salary range:|Compensation and benefits)/i)[0].replace(/^Qualifications:?\s+/i,"").replace(/\s+(?=Previous [a-z]+,|Knowledge of |NMLS registration|Strong listening)/g,". ").replace(/\.\./g,"."))+'</p><small>'+esc(text[entry.kind])+'</small></div>';
 }
 function confirmedDetails(j){
   return (j?.screen?.questions||[]).flatMap(q=>{
@@ -155,6 +155,7 @@ function questionPanel(j){
   const input=next.key==="detail"
   const number=qs.indexOf(next)+1
   return '<div class="quickCheck" tabindex="-1"><div class="askTop">About this opening'+(count>1?" · "+number+" of "+count:"")+'</div><b>'+esc(next.question)+'</b>'+
+    (next.key==="registration"?'<small>Some banks handle registration after hiring. Check the timing in the posting.</small>':"")+
     (next.quote?'<details><summary>Why we ask</summary><p>'+esc(next.quote)+'</p></details>':"")+
     (input?'<input type="text" aria-label="Your answer for this opening" maxlength="220" placeholder="A short answer is enough">':"")+
     '<div class="quickChoices">'+(input?button("save","Use answer"):button("yes","Yes")+button("no","No"))+button("skip","Not sure")+'</div>'+

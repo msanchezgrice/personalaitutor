@@ -37,7 +37,7 @@ const prompts=[
  ["lending",/\b(?:consumer lending experience|experience (?:in|with) (?:banking or )?consumer lending)\b/i,"Have you worked in consumer lending?","I have worked in consumer lending."],
  ["portfolio",/\b(?:a portfolio|portfolio (?:of|demonstrating|showing))\b/i,"Can you share a portfolio of your design work?","I can share a portfolio of my design work."],
  ["figma",/\bFigma\b/i,"Have you used Figma for design work?","I have used Figma for design work."],
- ["registration",/\b(?:SAFE Act|NMLS)\b/i,"Are you already registered with the NMLS?","I am currently registered with the NMLS."],
+ ["registration",/\b(?:SAFE Act|NMLS)\b/i,"Are you registered with the Nationwide Multistate Licensing System (NMLS)?","I am currently registered with the NMLS."],
  ["tools",/\b(?:spreadsheets and standard digital tools|spreadsheets and .*?help desk)\b/i,"Have you used both spreadsheets and a help desk system at work?","I have used spreadsheets and a help desk system at work."],
  ["english",/\bfluency in English is required\b/i,"Can you handle work calls and written updates in English?","I can handle work calls and written updates in English."],
  ["transactions",/\b(?:minimum of )?6 months (?:of )?experience processing transactions\b/i,"Have you processed payments for at least six months?","I have at least six months of experience processing payments."],
@@ -72,7 +72,7 @@ export function followUps(j,p={}){
   if(/\b(?:preferred|optional|a plus|nice to have|not required)\b/i.test(left.slice(-34)+" "+right.slice(0,35))||/\b(?:no|without)\s*$/i.test(left)||/^\s*(?:is )?(?:a plus|not necessary|an asset)/i.test(right))continue
   if((key==="weekend"||key==="night")&&/closed (?:on )?$|no (?:nights or )?$/i.test(left))continue
   const quote=(left.trim().split(/\s+/).slice(-7).join(" ")+" "+m[0]+" "+right.trim().split(/\s+/).slice(0,8).join(" ")).replace(/\s+([,.:])/g,"$1").trim()
-  const ask=key==="trainingTravel"?"This job "+m[0].toLowerCase()+". Can you be away for that long?":question
+  const ask=key==="trainingTravel"?"Can you travel for "+m[0].match(/\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?)/i)[0]+" to complete training?":question
   if(key==="executive"){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
   }else out.push({key,question:ask,fact,quote})
