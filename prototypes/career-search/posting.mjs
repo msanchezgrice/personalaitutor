@@ -1,0 +1,93 @@
+// Facts from the exact public requisition only. Never use an annualized guess,
+// a maximum, an incentive or a figure for another stage of training as a floor.
+const amounts=/\b(?:(?:annual|hourly)\s+)?(?:base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting at|salary|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
+export function startingRate(text){
+ const src=String(text||"").replace(/\s+/g," ")
+ if(/\b(?:part[- ]time|prn|seasonal|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
+ const found=[]
+ for(const m of src.matchAll(amounts)){
+   const before=src.slice(Math.max(0,m.index-45),m.index)
+   const after=src.slice(m.index+m[0].length,m.index+m[0].length+28)
+   if(/(?:target|estimated|projected|potential|up to|bonus|stipend|example|incentive|average|maximum|additional|total)\b[^.!?]{0,25}$/i.test(before)||/^(?:[kK]\b|\s*(?:to\s+\$|[-–—]|\+|per\b|\/|monthly|weekly|daily|biweekly|bonus|commission))/.test(after))continue
+   const u=m[3]||m[0].match(/^(annual|hourly)\b/i)?.[1]
+   if(!u)continue
+   const period=/^h/i.test(u)?"hour":"year"
+   const lo=Number(m[1].replaceAll(",","")),hi=Number((m[2]||m[1]).replaceAll(",",""))
+   if(!(lo>=(period==="hour"?7:14000)&&hi>=lo&&hi<=(period==="hour"?500:950000)))continue
+   found.push({pay:[lo,hi,period],quote:m[0].trim()})
+ }
+ return new Set(found.map(x=>x.pay.join("/"))).size===1?found[0]:null
+}
+export function refinePosting(job){
+ const price=job.employerText&&startingRate(job.employerText)
+ if(!price||job.rateNote||job.program)return job
+ const [lo,,period]=job.pay||[]
+ if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2])){
+  return {...job,listed:false,pay:[],rateNote:"The listed rates differ. Ask the employer for the starting base pay."}
+ }
+ return {...job,pay:job.listed&&lo&&!job.estimated?job.pay:price.pay,listed:true,estimated:false,payEvidence:price.quote}
+}
+
+// These are questions, never inferred applicant facts. Answers belong to this
+// posting. Only yes can introduce the fixed first-person statement into fit review.
+const prompts=[
+ ["trainingTravel",/\brequires?\s+\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?) of travel for training\b/i,"Can you spend that time away for training?","I can travel for the full training period."],
+ ["degree",/\b(?:bachelor['’]?s? degree|baccalaureate degree)\b/i,"Do you hold a bachelor’s degree or higher?","I have a bachelor’s degree or higher."],
+ ["executive",/\bat least (\d+) years (?:of )?serving as an assistant to executives\b/i,"Have you supported executives as their assistant?","I have supported executives as their assistant."],
+ ["lending",/\b(?:consumer lending experience|experience (?:in|with) (?:banking or )?consumer lending)\b/i,"Have you worked in consumer lending?","I have worked in consumer lending."],
+ ["portfolio",/\b(?:a portfolio|portfolio (?:of|demonstrating|showing))\b/i,"Can you share a portfolio of your design work?","I can share a portfolio of my design work."],
+ ["figma",/\bFigma\b/i,"Have you used Figma for design work?","I have used Figma for design work."],
+ ["registration",/\b(?:SAFE Act|NMLS)\b/i,"Are you already registered with the NMLS?","I am currently registered with the NMLS."],
+ ["tools",/\b(?:spreadsheets and standard digital tools|spreadsheets and .*?help desk)\b/i,"Have you used both spreadsheets and a help desk system at work?","I have used spreadsheets and a help desk system at work."],
+ ["english",/\bfluency in English is required\b/i,"Can you handle work calls and written updates in English?","I can handle work calls and written updates in English."],
+ ["transactions",/\b(?:minimum of )?6 months (?:of )?experience processing transactions\b/i,"Have you processed payments for at least six months?","I have at least six months of experience processing payments."],
+ ["referrals",/\b(?:recommending and referring products|sales referrals|needs-based selling)\b/i,"Have you recommended products based on a customer’s needs?","I have recommended products based on a customer’s needs."],
+ ["diploma",/\b(?:high school (?:diploma|degree|graduate)|GED)\b/i,"Do you have a high school diploma or equivalent?","I have a high school diploma or equivalent."],
+ ["bls",/\b(?:BLS|basic life support)(?: certification)?\b/i,"Do you have current basic life support (BLS) certification?","I have current BLS certification."],
+ ["phlebotomy",/\b(?:venipuncture|blood draws?)\b/i,"Have you performed blood draws at work?","I have performed blood draws at work."],
+ ["excel",/\b(?:Microsoft |MS )?Excel\b/,"Have you used Excel at work?","I have used Excel at work."],
+ ["office",/\b(?:Microsoft|MS) Office\b/i,"Have you used Microsoft Office at work?","I have used Microsoft Office at work."],
+ ["directory",/\bActive Directory\b/i,"Have you worked with Active Directory?","I have worked with Active Directory."],
+ ["claims",/\b(?:experience (?:in|with) (?:insurance )?claims|claims (?:handling )?experience)\b/i,"Have you handled insurance claims at work?","I have handled insurance claims at work."],
+ ["banking",/\b(?:banking experience|bank operations|core banking)\b/i,"Have you worked in bank operations?","I have worked in bank operations."],
+ ["logistics",/\b(?:freight forwarding|logistics experience|experience in (?:logistics|supply chain))\b/i,"Have you helped coordinate freight shipments?","I have helped coordinate freight shipments."],
+ ["payments",/\b(?:cash handling|handling cash|processing (?:cash|payments))\b/i,"Have you handled customer payments at work?","I have handled customer payments at work."],
+ ["license",/\b(?:valid|current) (?:state )?driver.s licen[sc]e\b/i,"Do you have a valid driver’s license?","I have a valid driver’s license."],
+ ["weekend",/\b(?:weekends?|Saturdays?)\b/i,"Can you work the weekend hours listed here?","I can work the listed weekend hours."],
+ ["night",/\b(?:night shift|overnight shifts?|FT nights)\b/i,"Can you work the listed night shift?","I can work the listed night shift."],
+ ["travel",/\b(?:overnight travel|travel for training|travel (?:up to )?\d+%|travel.{0,70}?training program)(?!\w)/i,"Can you travel as described in this posting?","I can travel as described in this posting."],
+ ["onsite",/\b(?:on[- ]site|in[- ]office|in[- ]person|hybrid schedule)\b/i,"Can you work at this location on the days required?","I can work at the posted location on the required days."]
+]
+export function followUps(j,p={}){
+ const text=String(j.employerText||j.requirements||"").slice(0,14000)
+ const out=[]
+ for(const [key,pattern,question,fact] of prompts){
+  if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue
+  const m=pattern.exec(text)
+  if(!m||key==="diploma"&&p.education!==""&&p.education!=null||pattern.test(p.history||""))continue
+  if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&p.answers?.cash||key==="travel"&&out.some(q=>q.key==="trainingTravel")||
+    key==="office"&&out.some(q=>q.key==="excel")||key==="registration"&&p.answers?.registration)continue
+  const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?]/).pop()
+  const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?]/)[0]
+  if(/\b(?:preferred|optional|a plus|nice to have|not required)\b/i.test(left.slice(-34)+" "+right.slice(0,35))||/\b(?:no|without)\s*$/i.test(left)||/^\s*(?:is )?(?:a plus|not necessary|an asset)/i.test(right))continue
+  if((key==="weekend"||key==="night")&&/closed (?:on )?$|no (?:nights or )?$/i.test(left))continue
+  const quote=(left.trim().split(/\s+/).slice(-7).join(" ")+" "+m[0]+" "+right.trim().split(/\s+/).slice(0,8).join(" ")).replace(/\s+([,.:])/g,"$1").trim()
+  const ask=key==="trainingTravel"?"This job "+m[0].toLowerCase()+". Can you be away for that long?":question
+  if(key==="executive"){
+    out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
+  }else out.push({key,question:ask,fact,quote})
+ }
+ return out.slice(0,3)
+}
+export function orderJobs(a,b){
+ return (b.screen.score??b.screen.rank)-(a.screen.score??a.screen.rank)||(a.distance??Infinity)-(b.distance??Infinity)
+}
+export function scorePosting(j,p){
+ const s=j.screen
+ const price=s.raise?100:s.scenario?.delta>0?65:j.listed&&!j.estimated&&!s.unrelatedPay?12:0
+ const below=s.delta!==null&&s.delta<=0||s.scenario?.delta<=0||p.floor&&j.listed&&p.unit===j.pay?.[2]&&j.pay[0]<+p.floor
+ const grounded=s.experienceFit?230:s.entry?.kind==="paid"?42:s.entry?.kind==="transfer"?33:s.entry?16:0
+ const weight=j.availability?.status==="open"?1000:j.availability?.status==="posted"?500:0
+ const unresolved=(s.questions?.length||0)+s.verify.length
+ return weight+grounded+(below?-160:price)+Math.max(-95,Math.min(45,s.rank/3))-Math.min(90,unresolved*9)-(j.exploreOnly?40:0)-Math.min(22,(j.distance??35)*0.5)
+}

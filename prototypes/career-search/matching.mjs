@@ -1,3 +1,4 @@
+import {refinePosting,followUps,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
 import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
@@ -126,7 +127,6 @@ export function evaluateJob(j, preferences={}){
   const rank=(elevated.test(j.title)&&verify.includes("Check seniority")?-100:0)+(priority?(entry.kind==="paid"?36:entry.kind==="transfer"?29:19):0)-(below?35:0)+(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
   return {rank,entry,priority,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
-const proofLevel=j=>({open:2,posted:1})[j.availability?.status]||0
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
   let rows=result.jobs.filter(j=>inRoute(args.transition,j.title)).map(j=>({...j,screen:evaluateJob(j,preferences)}))
@@ -134,16 +134,19 @@ export async function shortlist(result, args, judge){
    .sort((a,b)=>b.screen.rank-a.screen.rank)
   if(result.requireLive){
     await attachChecks(rows,!!result.refresh)
-    rows=rows.filter(j=>j.availability.status!=="closed")
+    rows=rows.filter(j=>j.availability.status!=="closed").map(refinePosting)
     for(const j of rows){
-      const s=j.screen
+      // A short index excerpt can miss the base rate or mistake a preference
+      // for a requirement. Screen again from the actual requisition.
+      const s=j.screen=evaluateJob(j,preferences)
+      s.questions=j.availability.status==="unknown"?[]:followUps(j,preferences)
       if(j.availability.status!=="open"){
         s.raise=false;s.scenario=null;s.money="Check pay with the employer"
         s.priority=false
         s.verify.unshift("Confirm the job is still open on the employer’s site.")
       }else if(j.employerText){
         // Check the actual posting before an index summary can receive a fit label.
-        s.verify=s.verify.filter(v=>v!=="Check workplace location")
+        s.verify=s.verify.filter(v=>v!=="Check workplace location"&&v!=="Check related work experience")
         const direct=evaluateJob({...j,desc:j.employerText,requirements:j.employerText},preferences)
         s.gaps.push(...direct.gaps)
         s.verify=[...new Set([...s.verify,...direct.verify])]
@@ -156,29 +159,43 @@ export async function shortlist(result, args, judge){
     }
     for(const j of rows)if(j.screen.verify.length||j.exploreOnly)j.screen.priority=false
     rows=rows.filter(j=>!j.screen.gaps.length)
-    rows.sort((a,b)=>proofLevel(b)-proofLevel(a))
+    for(const j of rows)j.screen.score=scorePosting(j,preferences)
+    rows.sort(orderJobs)
   }
   // A missing personal wage is not a reason to skip the qualification review.
   // Keep experience-only leads separate even if their posted rate beats the benchmark.
   const floor=value(preferences.floor)
   const choices=rows.filter(j=>{
     if(result.requireLive&&j.availability.status!=="open")return false
-    if(j.screen.verify.length||(!j.requirements&&!j.employerText)||j.exploreOnly)return false
+    if((!j.requirements&&!j.employerText)||j.exploreOnly)return false
+    if(j.screen.verify.length&&(!result.requireLive||!j.employerText))return false
     if(value(preferences.currentPay)&&!result.requireLive)return j.screen.raise
     if(floor&&(j.screen.unrelatedPay||!j.listed||j.estimated||j.pay?.[2]!==preferences.unit||!(j.pay[0]>=floor)))return false
     return !j.screen.scenario||j.screen.scenario.delta>0
-  }).slice(0,7)
+  }).slice(0,result.requireLive?4:7)
   if(choices.length&&judge&&preferences.history) {
     const checks=await judge(choices,preferences).catch(()=>[])
     for(const [i,j] of choices.entries()){
       const check=checks.find(c=>c.index===i&&c.id===j.id)
       if (!check)continue
-      if(check.fit==='missing')j.screen.gaps.push(check.reason)
-      else if(check.fit==='supported'&&check.reason&&!check.unknown&&(!result.requireLive||j.availability?.status==="open"&&(!value(preferences.currentPay)||j.screen.raise))) {j.screen.experienceFit=true;j.screen.match=j.screen.raise;j.screen.reason=check.reason}
-      else j.screen.verify.push(check.unknown||check.reason||"Review the requirements")
+      if(check.fit==="missing")j.screen.gaps.push(check.reason)
+      else if(check.fit==='supported'&&check.reason&&!check.unknown&&
+        !j.screen.questions?.length&&
+        !j.screen.verify.some(v=>!["Check credentials in the posting","Check related work experience"].includes(v))&&(!result.requireLive||j.availability?.status==="open"&&(!value(preferences.currentPay)||j.screen.raise))) {j.screen.experienceFit=true;j.screen.match=j.screen.raise;j.screen.reason=check.reason}
+      else if(check.unknown){
+        const note=clean(check.unknown,200)
+        if(!j.screen.verify.includes(note))j.screen.verify.unshift(note)
+        if(!j.screen.questions?.length&&note.endsWith("?")&&!/https?:|@|\b(?:age|birth|citizenship|visa|race|gender|religion|disability|contact|email|phone|social security)\b/i.test(note)){
+          j.screen.questions=[{key:"detail",question:note}]
+        }
+      }else if(!j.screen.verify.length)j.screen.verify.push("Review the job requirements")
     }
   }
-  const filtered=rows.filter(j=>!j.screen.gaps.length).sort((a,b)=>Number(!!b.screen.experienceFit)-Number(!!a.screen.experienceFit))
+  for(const j of rows){
+    if(j.screen.questions?.length||j.screen.verify.length)j.screen.priority=false
+    j.screen.score=scorePosting(j,preferences)
+  }
+  const filtered=rows.filter(j=>!j.screen.gaps.length).sort(orderJobs)
   const seen=new Set()
   const diverse=result.requireLive?filtered.filter(j=>{
     const k=[j.availability.status,j.company.toLowerCase().replace(/[^a-z0-9]/g,"")].join(":")
@@ -186,7 +203,11 @@ export async function shortlist(result, args, judge){
     seen.add(k);return true
   }):filtered
   const first=new Set(diverse)
-  return {...result,jobs:[...diverse,...filtered.filter(j=>!first.has(j))].sort((a,b)=>proofLevel(b)-proofLevel(a)).slice(0,16),excluded:result.jobs.length-filtered.length}
+  // A small diversity bonus only breaks close calls. A second strong posting
+  // from the same employer should still beat a weaker alternative.
+  for(const j of first)j.screen.score+=8
+  const ranked=filtered.sort(orderJobs)
+  return {...result,jobs:ranked.slice(0,16),excluded:result.jobs.length-filtered.length}
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.

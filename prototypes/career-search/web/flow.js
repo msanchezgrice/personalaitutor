@@ -302,6 +302,7 @@ function applicant() {
     interest: s.interest || "",
     items: [
       s.story,
+      ...confirmedDetails(s.job),
       ...(s.imports || []),
       s.scope,
       s.detail,
@@ -431,6 +432,7 @@ function fit() {
         "evidence8",
       ) +
       "</div><aside>" +
+      (confirmedDetails(j).length?container('<h3>What you confirmed</h3>'+confirmedDetails(j).map(t=>'<p>'+esc(t)+'</p>').join("")+aLink("Review answers","results","edit")):"")+
       jobFacts(j) +
       "</aside></div>",
   );
@@ -446,7 +448,7 @@ async function analyze() {
     s.fit = a;
     persist();
     const n = $("#match8");
-    if (n) n.innerHTML = comparison();
+    if (n) n.innerHTML = entryNote(s.job) + comparison();
     const fields = $("#storyFields");
     if (fields && !$("#story")) fields.innerHTML = storyFields();
   } catch {

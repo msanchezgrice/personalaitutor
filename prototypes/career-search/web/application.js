@@ -131,6 +131,40 @@ function entryNote(j){
   const text={paid:"Check the training rate, schedule and any conditions.",training:"Ask whether training is paid.",beginner:"Check which experience the employer waives.",transfer:"Check the minimum experience and other requirements."};
   return '<div class="entryNote"><b>'+esc(entry.label)+'</b><p>'+esc(entry.evidence)+'</p><small>'+esc(text[entry.kind])+'</small></div>';
 }
+function confirmedDetails(j){
+  return (j?.screen?.questions||[]).flatMap(q=>{
+    const a=j.replies?.[q.key]
+    if(q.key==="detail")return a?.choice==="save"&&a.text?[a.text]:[]
+    return a?.choice==="yes"&&q.fact?[q.fact]:[]
+  })
+}
+function followScore(j){
+  const answers=Object.values(j.replies||{})
+  if(answers.some(a=>a.choice==="no"))return -600
+  return confirmedDetails(j).length*18
+}
+function questionPanel(j){
+  const qs=j.screen?.questions
+  if(!qs?.length||!["open","posted"].includes(j.availability?.status))return ""
+  const next=followScore(j)<0?null:qs.find(q=>!j.replies?.[q.key]), count=qs.length
+  const done=confirmedDetails(j).length
+  const undo='<button class="reviseCheck" type="button" data-do="redoCheck:'+j.id+'">Edit answers</button>'
+  const status=followScore(j)<0?"You flagged a possible mismatch. Check the requirement before applying.":done?"Your answers will be included when you check your fit.":"You can check this with the employer later."
+  if(!next)return '<div class="quickCheck complete" tabindex="-1" role="status"><b>'+status+'</b>'+undo+'</div>'
+  const button=(v,t)=>'<button type="button" data-do="detailCheck:'+j.id+':'+next.key+':'+v+'">'+t+'</button>'
+  const input=next.key==="detail"
+  const number=qs.indexOf(next)+1
+  return '<div class="quickCheck" tabindex="-1"><div class="askTop">About this opening'+(count>1?" · "+number+" of "+count:"")+'</div><b>'+esc(next.question)+'</b>'+
+    (next.quote?'<details><summary>Why we ask</summary><p>'+esc(next.quote)+'</p></details>':"")+
+    (input?'<input type="text" aria-label="Your answer for this opening" maxlength="220" placeholder="A short answer is enough">':"")+
+    '<div class="quickChoices">'+(input?button("save","Use answer"):button("yes","Yes")+button("no","No"))+button("skip","Not sure")+'</div>'+
+    (number>1?undo:'<small>Optional · Helps us check this job against your experience.</small>')+'</div>'
+}
+function proofNote(j){
+ if(!j.payEvidence)return ""
+ return '<details class="sourcePay"><summary>Pay from the employer</summary><p>'+esc(j.payEvidence)+'</p></details>'
+}
+
 function vacancy(j) {
   const saved = historyRows.some((d) => d.job.id === j.id);
   const snip = j.summary
@@ -138,7 +172,7 @@ function vacancy(j) {
     .replace(/\s+\S*$/, "")
     .trim();
   return (
-    '<article class="paper vacancy" data-source="' +
+    '<article class="paper vacancy" data-vacancy="' + esc(j.id) + '" data-source="' +
     j.source +
     '"><div class="spread wrap"><div class="over">' +
     esc(j.company) +
@@ -150,9 +184,10 @@ function vacancy(j) {
     place(j) +
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
-    (j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + entryNote(j) +
-    (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
-    (j.screen?.entry?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
+    (j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + entryNote(j) +
+    (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
+    questionPanel(j) +
+    (j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
     buttonRow(
       (j.availability?.status==="open"
@@ -191,32 +226,39 @@ function results() {
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
   const all=(r?.jobs||[]).filter(j=>!j.track||j.track===(s.viewTrack||"move"))
+    .sort((a,b)=>((b.screen?.score||0)+followScore(b))-((a.screen?.score||0)+followScore(a)))
   const rows=all.filter(j=>!j.outside), farther=all.filter(j=>j.outside), dismissed=new Set(s.dismissed||[]);
-  const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id));
+  const flagged=rows.filter(j=>followScore(j)<0&&!dismissed.has(j.id))
+  const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id)&&!flagged.includes(j));
   const matches=active.filter(j=>j.screen?.experienceFit);
-  const training=active.filter(j=>!matches.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
+  const promising=active.filter(j=>!matches.includes(j)&&j.screen?.questions?.length&&
+    (j.screen.raise||j.screen.scenario?.delta>0||confirmedDetails(j).length>0)&&
+    !(j.screen.scenario?.delta<=0||j.screen.delta!=null&&j.screen.delta<=0||s.floor&&j.listed&&j.pay?.[2]===s.unit&&j.pay[0]<+s.floor))
+  const training=active.filter(j=>!matches.includes(j)&&!promising.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
     !(j.screen?.scenario?.delta<0||s.currentPay&&(!j.screen.raise&&!(j.program&&j.pay[0]>=Math.max(+s.currentPay,+s.floor||0)&&j.pay[2]===s.unit))));
   const seen=new Set();
   const openings=active.filter(j=>{
-    if(training.includes(j))return false;
+    if(training.includes(j)||promising.includes(j))return false;
     if(j.program||j.screen?.entry?.kind==="paid"||!j.screen?.priority||j.screen.experienceFit||dismissed.has(j.id))return false;
     const company=j.company.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(seen.has(company))return false;
     seen.add(company);return true;
   }).slice(0,5);
-  const checks=active.filter(j=>![...training,...openings,...matches].includes(j));
-  const posted=rows.filter(j=>!dismissed.has(j.id)&&j.availability?.status==="posted");
-  const others=rows.filter(j=>!active.includes(j)&&!posted.includes(j));
+  const checks=active.filter(j=>![...training,...openings,...matches,...promising].includes(j));
+  const posted=rows.filter(j=>!flagged.includes(j)&&!dismissed.has(j.id)&&j.availability?.status==="posted");
+  const others=rows.filter(j=>!active.includes(j)&&!posted.includes(j)&&!flagged.includes(j));
   const cards=list=>'<div class="jobs6">'+list.map(vacancy).join("")+'</div>';
   const shelf=(list,title,copy)=>list.length?'<section class="entryShelf"><h2>'+title+'</h2><p>'+copy+'</p>'+cards(list)+'</section>':"";
   const fold=(list,id,title,copy,open=false)=>list.length?'<details id="'+id+'" class="expand otherMatches" '+(open?'open':'')+'><summary>'+title+' ('+list.length+')</summary><p>'+copy+'</p>'+cards(list)+'</details>':"";
   const grouped=()=>
     shelf(matches,"Your experience lines up",s.currentPay?"The posted starting rate is higher than the pay you entered. Confirm the schedule and requirements.":"Your background fits the listed experience. Add your pay to compare starting rates.")+
+    shelf(promising,"Worth a closer look","Check the details below before you spend time on an application. You can change your answers.")+
     shelf(training,"Get paid while you train","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
     shelf(openings,"Where your skills transfer","These employers mention related experience or training. Check how your background fits.")+
-    (!active.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
-    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!training.length&&!openings.length)+
+    (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
+    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!training.length&&!openings.length&&!promising.length)+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
+    fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
     fold(others,"uncheckedJobs","Unconfirmed or set aside","These leads may have closed or you set them aside. Check the employer’s site before you draft.");
   return journey(
     s.lane==="month"||s.lane==="future"?s.lane:"map",
@@ -278,7 +320,7 @@ function jobFacts(j) {
       "</h2><p>" +
       place(j) +
       "</p>" +
-      (j.rateNote?'<p>'+esc(j.rateNote)+'</p>':paybar(j)) +
+      (j.rateNote?'<p>'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) +
       divider +
       row(
         "Hours and workplace",

@@ -1,6 +1,7 @@
 import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs"
 import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
+import {refinePosting} from "./posting.mjs"
 import {checkEmployer} from "./availability.mjs";
 import {localSearch} from "./local.mjs";
 import {programSearch,programUrl,fetchProgram} from "./programs.mjs";
@@ -498,7 +499,17 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
     }
   };
 }
-export async function verifyJob(job, search) {
+export async function verifyJob(job,search){
+  const live=await fetchJob(job,search)
+  if(!live)return
+  if(live.source==="Local employer"&&live.availability?.status==="posted"&&live.url.includes(".myworkdayjobs.com/")){
+    const {requirements,...availability}=await checkEmployer(live,true)
+    if(availability.status==="closed")return
+    if(availability.status==="open")return refinePosting({...live,availability,employerText:requirements||live.employerText})
+  }
+  return refinePosting(live)
+}
+async function fetchJob(job, search) {
   if(job.source==="Local employer")return recheckEmployer(job)
   if (job.source === "Greenhouse") {
     const rec = registry.jobs.find((j) => j.id === job.remoteId);
@@ -516,7 +527,7 @@ export async function verifyJob(job, search) {
   if(!record||!fresh.requireLive)return record
   const {requirements,...availability}=await checkEmployer(record,true)
   if(availability.status==="closed")return
-  return {...record,availability}
+  return {...record,availability,employerText:requirements||record.employerText}
 }
 export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";
 export {pipeJob,boardJob,mergeOpenings} from "./feeds.mjs";

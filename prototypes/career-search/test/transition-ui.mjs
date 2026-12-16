@@ -50,3 +50,19 @@ test("when the visitor has expanded distance, never tell them to expand again",(
  assert.match(h,/class="fartherSection"/)
  assert.doesNotMatch(h,/Use the distance option above/)
 })
+
+test("job answers supply only affirmative, posting-specific evidence and remain optional",()=>{
+ const start='s.job={id:"first",screen:{questions:[{key:"office",question:"Used Office?",fact:"I used Microsoft Office."}]}};'
+ assert.match(render(start+'questionPanel({...s.job,availability:{status:"open"}})'),/Used Office\?/)
+ for(const choice of ["no","skip","yes"]){
+  const result=render(start+'s.job.replies={office:{choice:"'+choice+'"}}; [followScore(s.job),applicant().items.join(" ")]')
+  assert.equal(result[1].includes("Microsoft Office"),choice==="yes")
+  assert.equal(Math.sign(result[0]),choice==="yes"?1:choice==="no"?-1:0)
+ }
+ assert.doesNotMatch(render(start+'s.job.replies={office:{choice:"yes"}};s.job={id:"second"};applicant().items.join(" ")'),/Office/)
+})
+test("no employer or answer markup enters the follow-up UI",()=>{
+ const html=render('questionPanel({id:"abc",availability:{status:"open"},screen:{questions:[{key:"detail",question:"<img src=x>",quote:"<script>alert(1)</script>"}]}})')
+ assert.doesNotMatch(html,/<img|<script>/)
+ assert.match(html,/Not sure/)
+})

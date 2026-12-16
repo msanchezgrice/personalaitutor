@@ -555,3 +555,52 @@
 #stage .editSearch .find7{border:none;margin:0;box-shadow:none;padding-top:5px}
 #stage .partialNote{font-size:14px;color:#495d79;line-height:1.45;margin:8px 0 16px}
 .twoTracks small{display:block;font-size:13px;font-weight:650;color:#2542bd;margin-top:2px}
+
+/* One posting-specific question at a time. The Apply action stays available. */
+.quickCheck {
+  margin: 16px 0;
+  padding: 17px;
+  background: #f3f6ff;
+  border: 1px solid #d5dffd;
+  border-radius: 14px;
+  color: #18264a;
+  overflow-wrap: anywhere;
+}
+.quickCheck:focus-visible {outline: 2px solid #2345ed;outline-offset:3px}
+.quickCheck .askTop {font-size: 12px;font-weight: 750;color:#2944bf;margin-bottom:6px}
+.quickCheck b {display:block;line-height:1.38;font-size:16px;letter-spacing:-.02em}
+.quickCheck small {display:block;font-size:12px;line-height:1.4;color:#465777}
+.quickCheck input {width:100%;margin:12px 0 0;background:white;min-height:44px}
+.quickChoices {display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 9px}
+.quickChoices button {
+ flex:1 0 auto;
+ border:1px solid #c0cff2;
+ color:#163996;
+ padding:9px 13px;
+ background:white;
+ border-radius:9px;
+ font-size:14px;
+ font-weight:650;
+ min-height:44px;
+}
+.quickChoices button:hover,.quickChoices button:focus-visible {background:#e2eaff;border-color:#2043d2}
+.quickCheck summary,.sourcePay summary,.reviseCheck {
+ display:inline-block;
+ color:#243fbb;
+ font-size:13px;
+ line-height:1.45;
+ font-weight:650;
+ cursor:pointer;
+ margin-top:7px;
+}
+.quickCheck summary::before,.sourcePay summary::before {content:"+ ";font-weight:800}
+.quickCheck details[open] summary::before,.sourcePay[open] summary::before {content:"− "}
+.quickCheck details p,.sourcePay p {font-size:14px;line-height:1.5;color:#465777}
+.quickCheck.complete {background:#f5f7fa;border-color:#e1e5ee}
+.quickCheck.complete b {font-size:14px}
+.quickCheck .reviseCheck {padding:5px 0;background:transparent;border:0}
+.sourcePay {margin:0 0 12px}
+@media(max-width:520px){
+ .quickCheck{padding:13px}
+ .quickChoices button {padding-inline:10px}
+}

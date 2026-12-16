@@ -14,7 +14,9 @@ const hostPatterns=[
  /^wd\d+\.myworkdaysite\.com$/,
  /^([a-z0-9-]+)\.icims\.com$/,
  /^(?:recruiting|recruiting2)\.ultipro\.com$/,
- /^(?:leagueapps|synergenx)\.applytojob\.com$/,
+ /^[a-z0-9-]+\.applytojob\.com$/,
+ /^recruiting\.paylocity\.com$/,
+ /^www\.paycomonline\.net$/,
  /^jobs\.gusto\.com$/,
  /^jobs\.smartrecruiters\.com$/,
  /^jobs\.lever\.co$/,
@@ -25,6 +27,13 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="www.paycomonline.net"){
+   const id=u.searchParams.get("job"),client=u.searchParams.get("clientkey")
+   if(u.pathname!=="/v4/ats/web.php/jobs/ViewJobDetails"||!/^\d{4,10}$/.test(id)||!/^[a-f0-9]{32}$/i.test(client))return null
+   return u.origin+u.pathname+"?job="+id+"&clientkey="+client
+  }
+  if(u.hostname==="recruiting.paylocity.com"&&!/^\/Recruiting\/Jobs\/Details\/\d{4,10}(?:\/[\w-]+){0,2}\/?$/i.test(u.pathname))return null
+  if(u.hostname.endsWith(".applytojob.com")&&!/^\/apply\/[\w-]{5,30}\/[\w-]+\/?$/.test(u.pathname))return null
   if(/greenhouse\.io$/.test(u.hostname)){
    const m=u.pathname.match(/^\/([a-zA-Z0-9_-]+)\/jobs\/(\d+)\/?$/)
    return m?"https://boards-api.greenhouse.io/v1/boards/"+m[1]+"/jobs/"+m[2]+"?questions=true&pay_transparency=true":null
@@ -42,10 +51,37 @@ export function probeTarget(input){
   return u.href
  }catch{return null}
 }
+// Workday's public requisition response carries application status separately
+// from JobPosting markup. An unavailable JSON endpoint cannot establish closure.
+async function workday(url,j,request){
+ const u=new URL(url)
+ const path=u.pathname.match(/^\/(?:[a-z]{2}-[A-Z]{2}\/)?([\w-]+)(\/job\/[\w./~-]+)$/)
+ if(!u.hostname.endsWith(".myworkdayjobs.com")||!path)return
+ const [,site,slug]=path
+ try{
+  const api=u.origin+"/wday/cxs/"+u.hostname.split(".")[0]+"/"+site+slug
+  const res=await request(api,{redirect:"manual",signal:AbortSignal.timeout(2800)})
+  if(!res.ok||Number(res.headers.get("content-length"))>1100000)return
+  const body=await res.text()
+  if(body.length>1100000)return
+  const info=JSON.parse(body).jobPostingInfo
+  if(!info||info.jobPostingSiteId!==site||!info.jobReqId||!slug.replace(/-\d+$/,"").endsWith("_"+info.jobReqId)&&!slug.endsWith("_"+info.jobReqId))return
+  const canonical=probeTarget(info.externalUrl)
+  if(!canonical||new URL(canonical).origin!==u.origin||!new URL(canonical).pathname.endsWith("/"+site+slug))return
+  const city=norm(j.location?.split(",")[0])
+  if(norm(info.title)!==norm(j.title)||!city||!norm(info.location).includes(city))return
+  if(info.posted===false||Date.parse(info.endDate)<=Date.now())return removed()
+  if(info.canApply!==true||info.posted!==true||info.jobDescription?.length<320||
+     !Number.isFinite(Date.parse(info.startDate))||Date.parse(info.startDate)>Date.now()+86400000)return
+  return {...state("open","Employer is accepting applications"),requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
+ }catch{return}
+}
 export async function inspect(j,request=fetch){
  const url=probeTarget(j.url)
  if(!url)return uncertain()
  try{
+  const exact=await workday(url,j,request)
+  if(exact)return exact
   const res=await request(url,{redirect:"manual",signal:AbortSignal.timeout(3700)})
   if(res.status===410||res.status===404)return removed()
   if(!res.ok||Number(res.headers.get("content-length"))>1750000)return uncertain()
@@ -94,16 +130,17 @@ export async function checkEmployer(j,fresh=false){
  return result
 }
 export async function attachChecks(rows,fresh=false){
- const hosts=new Set()
- const possible=rows.filter(j=>!j.availability&&probeTarget(j.url))
+ const hosts=new Map()
+ const possible=rows.filter(j=>(!j.availability||j.availability.status==="posted"&&j.url?.includes(".myworkdayjobs.com/"))&&probeTarget(j.url))
  const active=possible.filter(j=>{
    const h=new URL(j.url).hostname
-   if(hosts.has(h))return false
-   hosts.add(h);return true
- }).slice(0,8)
+   const count=hosts.get(h)||0
+   if(count>=3)return false
+   hosts.set(h,count+1);return true
+ }).slice(0,10)
  await Promise.all(active.map(async j=>{
   const {requirements,...availability}=await checkEmployer(j,fresh)
-  j.availability=availability
+  if(availability.status!=="unknown"||!j.availability)j.availability=availability
   if(requirements)j.employerText=requirements
  }))
  for(const j of rows)if(!j.availability)j.availability=uncertain()

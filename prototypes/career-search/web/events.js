@@ -130,6 +130,32 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="detailCheck"||k==="redoCheck"){
+    const [id,key,choice]=tail
+    const j=s.result?.jobs.find(row=>row.id===id)
+    if(!j||!/^[a-zA-Z0-9_-]+$/.test(id))return
+    if(k==="redoCheck")j.replies={}
+    else{
+      const question=j.screen.questions.find(q=>q.key===key)
+      if(!question||!(key==="detail"?["skip","save"]:["yes","no","skip"]).includes(choice))return
+      const input=a.closest(".quickCheck").querySelector("input")
+      const text=choice==="save"?input?.value.trim().slice(0,220):""
+      if(choice==="save"&&!text){input?.focus();return}
+      j.replies={...j.replies,[key]:{choice,text}}
+    }
+    const before=a.closest(".quickCheck").getBoundingClientRect().top
+    const open=[...document.querySelectorAll(".otherMatches[open]")].map(d=>d.id)
+    go("results",true)
+    for(const item of open){const d=document.getElementById(item);if(d)d.open=true}
+    const card=document.querySelector('[data-vacancy="'+id+'"] .quickCheck')
+    if(card){
+      const section=card.closest("details")
+      if(section)section.open=true
+      card.focus({preventScroll:true})
+      window.scrollBy(0,card.getBoundingClientRect().top-before)
+    }
+    return
+  }
   if(k==="scope"||k==="radiusmore"){
     if(!s.result)return
     if(k==="radiusmore"){
