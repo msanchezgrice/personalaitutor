@@ -311,6 +311,18 @@ function applicant() {
     ].filter((t) => t?.trim()),
   };
 }
+// Keep the next decision visible. Board exports may include several pages
+// of employment terms in the same field as the actual minimum qualifications.
+function postingExtract(text,check){
+  const excerpt=String(text||"").trim()
+  const question=String(check||"").trim()
+  const lead=question&&question.length<=260?question:excerpt.length>260?"Check the full requirements on the employer’s site before you apply.":""
+  const paragraph=t=>t?"<p>"+esc(t)+"</p>":""
+  const more=[question,excerpt].filter((x,i,all)=>x&&x!==lead&&all.indexOf(x)===i)
+  const full=more.join(" ")
+  return paragraph(lead)+(full.length>260?
+    '<details class="postingExtract"><summary>Read the posting excerpt</summary>'+more.map(paragraph).join("")+'</details>':paragraph(full))
+}
 function comparison() {
   const a = s.fit;
   return a
@@ -325,10 +337,10 @@ function comparison() {
             "</p></details>"
           : "") +
         "</div>" +
-        ((current().requirements||a.unknown) && !a.unknown.includes("?")
-          ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
-            esc(current().requirements || a.unknown) +
-            "</p></div>"
+        ((current().requirements||a.unknown)
+          ? '<div class="fitrow ask"><span>What to confirm</span>' +
+            postingExtract(current().requirements,a.unknown) +
+            "</div>"
           : "")
     : '<div class="fitrow"><span>What they need</span><p>' +
         esc(current().need || current().summary) +
@@ -583,9 +595,8 @@ function draft() {
             : pass) +
           "</div><h3>" +
           (d.eligibility ? "Check before you apply" : "The employer may ask") +
-          "</h3><p>" +
-          esc(d.eligibility || d.verify) +
-          "</p>" +
+          "</h3>" +
+          postingExtract(d.eligibility,d.verify) +
           buttonRow(
             btn("Review next steps", "handoff") +
               btn2("Build résumé PDF", "resume", "file") +
@@ -696,9 +707,9 @@ function handoff() {
           ) +
           divider +
           (d.eligibility
-            ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
-              esc(d.eligibility) +
-              "</p></div>"
+            ? '<div class="fitrow ask"><span>What to confirm</span>' +
+              postingExtract(d.eligibility,d.verify) +
+              "</div>"
             : "") +
           "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. If applications are open, upload your files there and answer the employer’s questions. Nothing is sent automatically.</p>" +
           buttonRow(

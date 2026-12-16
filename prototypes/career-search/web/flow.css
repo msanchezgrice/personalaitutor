@@ -634,3 +634,6 @@
 .prepItem[aria-pressed=true]>span:first-child:after{content:"✓";line-height:1}
 .prepItem small{margin-top:6px}
 .accessNote p{overflow-wrap:anywhere}
+.postingExtract{margin:10px 0 16px;overflow-wrap:anywhere}
+.postingExtract summary{font-size:15px;color:#1e42cb;font-weight:650;padding:8px 0;cursor:pointer}
+.postingExtract p{font-size:15px;line-height:1.55}
