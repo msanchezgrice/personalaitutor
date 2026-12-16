@@ -53,3 +53,8 @@ describe("funnel events", () => {
     }
   });
 });
+
+test("persists job outcomes independently of ordinary studio clicks", () => {
+  expect(shouldPersistClientFunnelEvent("job_studio_outcome")).toBe(true);
+  expect(shouldPersistClientFunnelEvent("job_studio_click")).toBe(false);
+});

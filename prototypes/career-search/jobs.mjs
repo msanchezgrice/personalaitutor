@@ -1,3 +1,4 @@
+import {extraFeeds,mergeOpenings} from "./feeds.mjs";
 import atlas from "./data/atlas.json" with {type:"json"};
 import map from "./data/map.json" with {type:"json"};
 import zipData from "./data/zip.json" with {type:"json"};
@@ -335,7 +336,7 @@ export async function publicListing(rec, p, r) {
 export const summarize = ({ desc, remoteId, query, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false }) {
+export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds }) {
   let used = 0;
   const cache = new Map();
   async function invoke(payload) {
@@ -359,7 +360,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       fail(502, "Job results could not be verified.");
     return obj;
   }
-  async function run(q, p, r, page = 1) {
+  async function run(q, p, r, page = 1, fresh=false) {
     const queries = titles(q),
       payload = {
         job_titles: queries,
@@ -386,29 +387,19 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
             j.title.toLowerCase().includes(x.toLowerCase()),
         ),
     );
-    const [provider, ...boards] = await Promise.allSettled([
+    const [provider, extra, ...boards] = await Promise.allSettled([
       invoke(payload),
+      page===1?extras({token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]}),
       ...direct.map((j) => publicListing(j, p, r)),
     ]);
     const jobs = boards.map((o) => o.value).filter(Boolean),
       obj = provider.value;
-    if (!obj && !jobs.length) throw provider.reason;
-    for (const item of obj?.jobs || []) {
-      const j = normalize(item, p, r, queries);
-      if (
-        j &&
-        !jobs.some(
-          (o) =>
-            o.id === j.id ||
-            [o.company, o.title, o.location].join().toLowerCase() ===
-              [j.company, j.title, j.location].join().toLowerCase(),
-        )
-      )
-        jobs.push(j);
-    }
+    if(!obj&&!jobs.length&&(!extra.value||page>1))throw provider.reason;
+    const primary=(obj?.jobs||[]).map(row=>normalize(row,p,r,queries)).filter(Boolean);
     return {
-      jobs,
-      partial: !obj,
+      jobs:mergeOpenings([...jobs,...(extra.value?.jobs||[]),...primary]),
+      sources:[...(obj?["Hirebase"]:[]),...(extra.value?.sources||[])],
+      partial:!obj||!extra.value||!!extra.value.partial,
       more: page < Math.min(8, obj?.total_pages || 1),
       place: p.label,
       queries,
@@ -428,7 +419,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       key = JSON.stringify([q.toLowerCase(), p, r, page]);
     const prev = cache.get(key);
     if (!fresh && prev && prev.until > Date.now()) return prev.value;
-    const value = run(q, p, r, page);
+    const value = run(q, p, r, page, fresh);
     if (cache.size>=96) cache.delete(cache.keys().next().value);
     cache.set(key, { until: Date.now() + 600000, value });
     try {
@@ -451,3 +442,4 @@ export async function verifyJob(job, search) {
   );
 }
 export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";
+export {pipeJob,boardJob,mergeOpenings} from "./feeds.mjs";

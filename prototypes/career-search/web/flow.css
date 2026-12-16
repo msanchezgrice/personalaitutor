@@ -448,3 +448,52 @@
 .nextSkill summary{cursor:pointer;padding-top:15px}
 .nextSkill button{margin-top:10px}
 .marketMethod summary{cursor:pointer;font-size:15px;color:#203dc5;font-weight:650}.targetOutlook{margin:10px 0 18px}
+
+/* Career decisions and role practice */
+.mapV2 .head{margin-bottom:18px}
+.mapV2 .head h1{letter-spacing:-.055em}
+.moves,.learning{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.evidenceStrip,.kept,.feedActions{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.evidenceStrip{padding:15px 20px;background:#eaf0ff;border-radius:14px;margin-bottom:22px;color:#36476c;font-size:15px}
+.evidenceStrip b{color:#203dc5}
+.moveCard{display:flex;flex-direction:column;padding:clamp(19px,2vw,27px);border:1px solid #dbe2ef;border-radius:22px;background:#fff;box-shadow:0 5px 12px #1d306606;overflow-wrap:anywhere}
+.moveCard:first-child{border-color:#a5b8ff}
+.laneTitle{display:flex;align-items:center;gap:10px;color:#203dc5;font-weight:700;font-size:15px}
+.laneTitle span{display:grid;place-items:center;background:#eaf0ff;color:#2143dc;width:36px;height:36px;flex-shrink:0;border-radius:50%;font-variant-numeric:tabular-nums}
+.moveCard:nth-child(2) .laneTitle span{background:#ffedba;color:#774b03}
+.moveCard:last-child .laneTitle span{background:#e6defd;color:#593aa6}
+.moveCard h2,.learning h2,.savedMoves h2,.moreMoves h2{margin:18px 0 9px;font-size:clamp(22px,2vw,28px);letter-spacing:-.045em;line-height:1.12}
+.moveCard p,.learning p{font-size:16px;line-height:1.5;margin:0 0 20px;color:#445470}
+.laneFoot{margin-top:auto;padding-top:15px;border-top:1px solid #e2e6f0}
+.laneFoot small{color:#43526c;display:block;font-weight:600;margin-bottom:14px;font-size:14px}
+.laneFoot button{width:100%}
+.mapV2 .routeNote,.feedSource{color:#51617e;font-size:14px;margin:15px 0 20px}
+.mapV2 .marketReference h2{margin-top:4px}
+.savedMoves h2,.learning h2{margin-top:9px}
+.kept{font-size:15px;margin:10px 0}
+.learning{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}
+.learning .paper{padding:clamp(19px,2.4vw,32px);overflow-wrap:anywhere}
+.learning progress{width:100%;height:8px;accent-color:#2245e8;display:block;margin:16px 0}
+.learning .learnStep{width:100%;display:flex;align-items:flex-start;text-align:left;gap:13px;padding:16px 2px;font-size:15px;line-height:1.5;border-radius:0;border:0;border-top:1px solid #dde4f1;color:#445470;background:transparent;font-weight:400;white-space:normal;height:auto;min-height:0;box-shadow:none}
+.learnStep b,.road small{display:block;color:#172541;font-size:16px;margin-bottom:4px}
+.learnStep .learnCheck{display:grid;place-items:center;font-size:14px;font-weight:700;color:#203dc5;background:#eaf0ff;border-radius:50%;height:29px;width:29px;flex-shrink:0}
+.learnStep[aria-pressed=true] .learnCheck{color:white;background:#2245e8}
+.learning .learnStep:hover{color:#1939bd}
+.learning .caseNote,.caseNote{background:#f0f4ff;border-radius:14px;margin:16px 0;padding:16px 19px;font-size:16px;line-height:1.5;color:#283c64}
+.learning .sampleOutput p{white-space:pre-wrap;margin:12px 0}
+.feedActions{margin-top:15px;padding-top:12px;border-top:1px solid #e3e8f1;justify-content:space-between}
+.feedActions button{font-size:14px}
+.road>div{border-left:2px solid #ccd7ff;position:relative;padding:0 0 21px 20px;margin-left:6px}
+.road>div:last-child{border-color:transparent;padding-bottom:2px}
+.road>div:before{content:"";display:block;position:absolute;top:3px;left:-7px;width:12px;height:12px;background:#2245e8;border-radius:50%;box-shadow:0 0 0 4px #fff}
+.road>div:last-child:before{background:#ffb613}
+.road small{font-weight:500;font-size:14px;color:#576681}
+.road h3{font-size:20px;margin:3px 0;letter-spacing:-.03em}
+@media(max-width:850px){
+ .moves,.learning{grid-template-columns:minmax(0,1fr);gap:14px}
+ .moveCard h2{margin-top:11px}
+ .moveCard p{margin-bottom:14px}
+ .laneFoot{padding-top:11px}
+ .evidenceStrip{padding:13px 16px;gap:4px}
+ .learning .actions>button{max-width:100%;white-space:normal}
+}

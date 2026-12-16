@@ -721,10 +721,10 @@ function handoff() {
           ),
       ) +
       buttonRow(
-        btn("Find another job", "another", "secondary", "search") +
+        btn("Find another job", "another", "secondary", "search") + aLink("My career map","map") +
           aLink("All applications", "library", "file"),
       ) +
-      "</aside></div>",
+      resultFeedback(j)+"</aside></div>",
   );
 }
 function prep() {

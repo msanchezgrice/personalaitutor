@@ -130,6 +130,70 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="classic"||k==="month"||k==="future")return go(k);
+  if(k==="path"||k==="searchpath"){
+    const plan=plans().find(r=>r.id===v);
+    if(!plan)return;
+    s.lane=v;
+    reportMove("view");
+    if(k==="path"&&v==="month")return go("month");
+    if(k==="path"&&v==="future"){
+      s.goalMarket=plan.code?(await call("locate",{location:s.loc,code:plan.code}).catch(()=>null))?.market:null;
+      return go("future");
+    }
+    s.destination={query:plan.title,code:plan.code};s.region=s.loc;
+    s.range=s.radius;s.query=plan.title;s.result=null;go("results");
+    return loadJobs();
+  }
+  if(k==="week"||k==="mile"){
+    const prop=k==="week"?"weeks":"miles";
+    const done=new Set(s[prop]||[]);
+    if(done.has(+v))done.delete(+v);else done.add(+v);
+    s[prop]=[...done];reportMove("progress");
+    return go(s.step,true);
+  }
+  if(k==="makework"){
+    if([0,1,2].some(i=>!s["sample"+i].trim()))return fail("Answer each question to finish your sample.");
+    s.sampleReady=true;
+    s.weeks=[...new Set([...(s.weeks||[]),0])];reportMove("progress");
+    return go("month",true);
+  }
+  if(k==="samplefile"){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([sampleText(plans()[1])],{type:"text/plain;charset=utf-8"}));
+    a.download="practice-sample.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return;
+  }
+  if(k==="editsample"){s.sampleReady=false;return go("month",true)}
+  if(k==="forgetlead"){
+    const saved=s.savedLeads.find(r=>r.id===v);
+    if(saved)reportMove("unsave",saved);
+    s.savedLeads=s.savedLeads.filter(o=>o.id!==v);return go("map",true);
+  }
+  if(k==="feedback"){
+    const job=s.result.jobs[+tail[1]],kind=tail[0];
+    if(!job)return;
+    if(kind==="wrong"){
+      const ids=new Set(s.dismissed||[]);
+      if(ids.has(job.id))ids.delete(job.id);else ids.add(job.id);
+      s.dismissed=[...ids];
+      reportMove("wrong",job,ids.has(job.id));
+    }else{
+      s.savedLeads=(s.savedLeads||[]).filter(j=>j.id!==job.id);
+      if(kind==="save"){
+        const {title,company,url,id,source}=job;
+        s.savedLeads.unshift({title,company,url,id,source});
+      }
+      reportMove(kind,job);
+    }
+    return go("results",true);
+  }
+  if(k==="outcome"){
+    s.outcomes||={};
+    const set=s.outcomes[s.job.id]!==v;
+    s.outcomes[s.job.id]=set?v:"";
+    reportMove(v,s.job,set);
+    return go("handoff",true);
+  }
   if (k === "usecv") {
     const lines = pendingImport
       .flatMap((x, i) =>
@@ -244,6 +308,7 @@ async function click(ev) {
       stage: k === "applied" ? "applied" : "draft",
     });
     keepRow(r.draft);
+    reportMove("applied",s.job,k==="applied");
     return go("handoff", true);
   }
   if (k === "explore" && s.step === "explore") return go(s.from || "landing");
@@ -351,6 +416,9 @@ async function click(ev) {
         "Name one task that’s changing or choose a different priority.",
       );
     const info=await call("locate", {location:s.loc,code:e.occupationCode(s.key,s.role),years:s.years,currentPay:s.currentPay});
+    const signature=[s.role,s.key,s.office,s.level,s.goal,...s.picked].join("|");
+    if(signature!==s.signature)Object.assign(s,{sampleReady:false,sample0:"",sample1:"",sample2:"",weeks:[],miles:[],signature});
+    s.lane="now";
     s.destination=null;
     s.market=info.market;
     s.reference=info.reference;
@@ -360,6 +428,7 @@ async function click(ev) {
     return;
   }
   if (k === "bridgejob" || (k === "job" && v.length < 3)) {
+    s.lane="now";
     s.destination = k === "bridgejob" ? adjacent()[+v] : null;
     s.query = s.destination ? s.destination.query : options()[+v].name;
     s.region = s.loc;
@@ -369,6 +438,7 @@ async function click(ev) {
     return loadJobs();
   }
   if (k === "direct") {
+    s.lane="now";s.destination=null;
     s.region = s.loc;
     s.query = "";
     s.range = s.radius;
@@ -553,7 +623,7 @@ async function loadJobs(more = false, refresh = false) {
     for (const morePage of morePages) {
       if(morePage.status!=="fulfilled")break;
       const batch=morePage.value;
-      r={...batch,jobs:[...r.jobs,...batch.jobs.filter(j=>!r.jobs.some(x=>x.id===j.id))]};
+      r={...batch,sources:r.sources,partial:r.partial||batch.partial,jobs:[...r.jobs,...batch.jobs.filter(j=>!r.jobs.some(x=>x.id===j.id))]};
       q.page++;
       if(!r.more)break;
     }
@@ -571,7 +641,11 @@ async function loadJobs(more = false, refresh = false) {
     radius: q.radius,
     page:q.page,
   };
+  if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
+  for(const job of s.result.jobs.filter(j=>j.screen?.match&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
+    if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
+  }
 }
 async function tailor() {
   const profile = applicant();
@@ -585,7 +659,13 @@ async function tailor() {
   editing = false;
   go("draft");
 }
+function reportMove(action,job,active=true){
+  const i=job?(s.result?.jobs||[]).findIndex(x=>x.id===job.id):-1;
+  const props=e.outcome(s.lane||"now",action,i,job?.source,job?.id);
+  if(props)window.jobStudio?.track("outcome",action,{...props,active});
+}
 const loading = {
+  path:"Opening your path…",searchpath:"Comparing live openings…",bridgejob:"Checking local openings…",
   strengthen: "Revising your application and checking the new details…",
   tailor:
     "Writing your letter and checking each claim against your experience…",
@@ -600,6 +680,7 @@ const loading = {
 };
 document.addEventListener("click", async (ev) => {
   const a = ev.target.closest("a");
+  if(a?.dataset.application)reportMove("handoff",s.job);
   if (
     a?.dataset.application &&
     $("#visited") &&

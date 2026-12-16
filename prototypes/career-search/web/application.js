@@ -7,7 +7,7 @@ const foot = () =>
     ? aLink("Saved drafts", "library", "file", "quiet")
     : "") +
   aLink("Start a new search", "reset", "again", "quiet") +
-  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase via Treg. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
+  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase and JobsPipe via Treg and selected employers via Greenhouse, Lever and Ashby. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
   esc(DB.credits) +
   "</details>";
 const cleanLines = (t) =>
@@ -102,7 +102,7 @@ function vacancy(j) {
     '</div><div class="checked7">' +
     (j.source === "Greenhouse"
       ? "Employer checked"
-      : "Indexed · " + esc(j.date || "US")) +
+      : esc(j.source)+" · " + esc(j.date || "US")) +
     "</div></div><h2>" +
     esc(j.title) +
     '</h2><div class="jobmeta">' +
@@ -119,7 +119,7 @@ function vacancy(j) {
         employer(j, "Posting") +
         (saved ? aLink("Saved draft", "saved:" + j.id) : ""),
     ) +
-    "</div></article>"
+    "</div>"+progressButtons(j)+"</article>"
   );
 }
 function results() {
@@ -128,12 +128,14 @@ function results() {
       .map((o, i) => chip(o.name, "job:" + i))
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
-  const rows=r?.jobs||[], matches=rows.filter(j=>j.screen?.match),others=rows.filter(j=>!j.screen?.match);
+  const rows=r?.jobs||[], dismissed=new Set(s.dismissed||[]);
+  const matches=rows.filter(j=>j.screen?.match&&!dismissed.has(j.id));
+  const others=rows.filter(j=>!j.screen?.match||dismissed.has(j.id)).sort((a,b)=>Number(dismissed.has(a.id))-Number(dismissed.has(b.id)));
   const grouped=()=> (matches.length ? '<h2>Matches worth a closer look</h2><p>These jobs appear to meet your experience and pay requirements. Confirm the details with each employer.</p><div class="jobs6">'+matches.map(vacancy).join("")+"</div>" : '<div class="fitPrefs"><h3>'+(!s.currentPay?(s.reference&&s.region===s.loc?"How pay compares":"Want to compare pay?"):"No verified step up on this page")+'</h3><p>'+(!s.currentPay?(s.reference&&s.region===s.loc?"Percentages compare posted starting rates with the "+["lower quartile","median","upper quartile"][s.reference.at]+" for "+esc(s.market.title)+" in "+esc(s.reference.place)+". Enter your pay for a personal comparison.":"Add your current pay to compare it with listed starting rates."):"We couldn’t confirm both higher starting pay and relevant experience. Check other openings or search a wider area.")+'</p>'+aLink("Edit priorities","goals","edit")+'</div>')+
  (others.length?'<details class="expand otherMatches" '+(matches.length?'':'open')+'><summary>Other openings to check ('+others.length+')</summary><p>Pay or qualifications still need review. These are search results, not recommendations.</p><div class="jobs6">'+others.map(vacancy).join("")+'</div></details>':'');
   return journey(
-    "map",
-    "Live job search",
+    s.lane==="month"||s.lane==="future"?s.lane:"map",
+    s.lane==="month"?"Practice goal · job requirements":s.lane==="future"?"Longer-term goal · openings":"Apply now · live search",
     heading,
     s.floor
       ? "Your target is " +
@@ -144,6 +146,7 @@ function results() {
       jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
     ) +
+      (r?.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
       (r?.outlook?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
@@ -156,7 +159,7 @@ function results() {
           (r.partial
             ? note(
                 "Some results unavailable",
-                "Only openings checked directly with employers are shown.",
+                "One or more sources could not respond. We’re showing results from the available feeds.",
                 "warm",
               )
             : "") +
@@ -311,7 +314,7 @@ const pages = {
   work,
   choose,
   goals,
-  map,
+  map:pathMap,classic,month:monthView,future:longerView,
   landing,
   results,
   fit,

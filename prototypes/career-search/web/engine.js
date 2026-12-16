@@ -486,8 +486,188 @@ function careerEngine(db) {
       return [{code:target,name,query,shared:table.skills[shared],gap:table.skills[gap],task:role.tasks[0],level}];
     });
   }
+  // Time horizons describe a next action, never a claim of eligibility.
+  function movePlan({key,role,history="",office=false,options=[],level=0}) {
+    const code=occupationCode(key,role);
+    const links=pathways(code,{higher:true});
+    const primary=options[0]||role||"Office Assistant";
+    const group=code?.slice(0,2);
+    const who=norm(role);
+    const desk=key==="warehouse"||code==="53-7062.00";
+    let now=primary,month=primary,future=links.find(v=>v.level>0)?.query||links[0]?.query||options[2]||"Operations Coordinator";
+    let bridge=links.find(v=>v.query===future);
+    let step=bridge?.gap||"Documenting a decision";
+    let task=db.occupations[code]?.tasks?.[0]||history.split(".")[0]?.slice(0,130)||"Organize a real request from start to finish";
+    let project="A one-page work sample",brief="Use this task as the starting point. "+task;
+    let instructions=["Choose a recent example you can describe without private details.","Write the decision you faced and what you used to make it.","Show the result in a short sample and ask a colleague what is unclear.","Revise the sample. Match it to a requirement in a current opening."];
+    let inputs=["What was requested?","What decision did you make and why?","What changed, or what would you measure?"];
+    let proof=bridge?.task||"Compare the responsibilities of two employers and find a small project you could own.";
+    let connection="Start with the work you already know. Check each employer’s minimum requirements.";
+    let stretch="Compare training, credentials and pay before investing in a longer move.";
+    let goalCode=bridge?.code, monthCode=code,nowCode=code;
+    if(desk){
+      now=office?"Administrative Assistant":"Inventory Control Specialist";
+      nowCode=office?"43-6014.00":"43-5071.00";
+      month="Dispatch Coordinator";monthCode="43-5032.00";
+      future="Logistics Coordinator";goalCode="13-1081.00";
+      connection=office?"Use the records, calls and paperwork from your shift in a desk role. Check typing and calendar requirements.":"Bring your stock checks and recordkeeping to inventory control. Check how much of each shift is on the floor.";
+      if(office&&!/call|paperwork|file|record|excel/i.test(history))connection="Explore desk work near you. Confirm how much filing, phone and scheduling experience each role requires.";
+      step="Rescheduling orders and updating customers";
+      project="A dispatch handoff";
+      brief="Order 184 was due at 10 am. The driver now expects 11:30 am. The customer closes at noon and unloading takes 20 minutes. A second driver can arrive at 11 am.";
+      inputs=["Which driver would you send and why?","What arrival time would you give the customer?","What should the next dispatcher confirm?"];
+      instructions=["Write a handoff for the delayed order below. Explain your timing.","Build a tracker for three orders with promised times, drivers and status.","Practice a phone update. Ask someone to repeat back the new arrival time.","Compare your tracker with two dispatch openings. Add one missing field and save a sample."];
+      proof="Plan a day of deliveries in a spreadsheet. Show where delays would occur, who needs an update and what the change costs.";
+      stretch="Move from tracking one order to coordinating several routes. Look for employers that accept operational experience in place of a degree.";
+    }else if(key==="product"||/\bproduct manager\b/.test(who)){
+      now="Product Manager";month="Product Manager";future=Number(level)>=3?"Group Product Manager":"Senior Product Manager";
+      nowCode=monthCode=goalCode=null;
+      step="Making a case for a product investment";project="A decision memo";
+      brief="A new account flow increased signups but fewer customers finished setup. A team can change one screen this week.";
+      inputs=["Which segment or step would you investigate?","What would you change, and what would you leave alone?","How would you decide whether to keep the change?"];
+      instructions=["Draft a decision memo using the example below.","Build a before-and-after funnel with clearly labeled example data.","Get a design or engineering critique and document the tradeoff.","Use the revised memo to rehearse a prioritization interview."];
+      proof="Own a cross-team release and show what you changed after measuring adoption.";
+      stretch="Collect evidence of decisions across teams, coaching and responsibility for outcomes.";
+    }else if(key==="register"||key==="retail"||/^41-20/.test(code||"")){
+      now=code==="41-2011.00"?"Bank Teller":"Personal Banker";nowCode=now==="Bank Teller"?"43-3071.00":null;month="Member Service Representative";monthCode="43-3071.00";
+      future="Branch Operations Manager";goalCode="11-3031.00";
+      connection="Retail experience can count toward branch customer service. Look for training and registration requirements.";
+      step="Handling a customer request at a branch";project="A customer case note";
+      brief="A member has a pending card charge they do not recognize. They want to know who will follow up and when.";
+      inputs=["What question would you ask first?","What would you record without including private details?","Who should follow up and when?"];
+      proof="Find an opportunity to coordinate a shift and train a new colleague. Compare branch leadership requirements.";
+    }else if(group==="29"&&/nurs/.test(who)){
+      now=role;month="Nurse Educator";monthCode="29-1141.00";future="Clinical Education Manager";goalCode="11-9111.00";
+      step="Planning a teaching session";project="A lesson for a new colleague";
+      brief="You have ten minutes to introduce the shift handoff process to a new team member. Use a fictional example.";
+      inputs=["What should the learner be able to do?","How will you demonstrate it?","How will you check that they are ready?"];
+      proof="Document a teaching session and learner feedback. Verify the license, degree and specialty requirements with the employer.";
+      stretch="A teaching sample can demonstrate skill. Licensure, degrees and clinical experience must be met separately.";
+    }else if(group==="43"||key==="admin"||key==="support"){
+      now=options[0]||"Administrative Assistant";
+      month="Patient Access Representative";monthCode="43-6013.00";
+      future="Office Manager";goalCode="11-3012.00";step="Scheduling and insurance follow-up";
+      project="A registration follow-up note";brief="A new patient is booked for Friday. A referral is missing and the referring office closes at 3 pm today. Use fictional details.";
+      inputs=["Who do you need to reach first?","What needs to be confirmed before Friday?","What will you tell the next person covering the desk?"];
+      proof="Run a small scheduling improvement and track cancellations or response time.";
+    }else if(key==="design"||/designer/.test(who)){
+      now=/senior/.test(who)?"Senior Graphic Designer":"Graphic Designer";month="Brand Designer";monthCode="27-1024.00";future="Art Director";goalCode="27-1011.00";
+      step="Turning a brief into a consistent visual system";project="A small campaign brief";
+      brief="A neighborhood store needs a window sign and a mobile announcement for a weekend event.";
+      inputs=["Who should the campaign reach?","Which elements should stay the same across formats?","How will you know the message was clear?"];
+      proof="Direct a campaign across three formats. Show how you interpreted feedback and guided another contributor.";
+    }
+    // Specialize by transferable work. A practice route can explore a different
+    // employer title, but is never evidence of having held that position.
+    const practice=(next,goal,skill,name,situation,questions,evidence)=>{
+      month=next;future=goal;step=skill;project=name;brief=situation;inputs=questions;proof=evidence;
+      nowCode=now===role?code:null;monthCode=null;goalCode=null;
+      stretch=evidence;
+    };
+    const work=norm(history+" "+role);
+    if(!desk&&key!=="product"){
+      if(code==="15-1244.00"){
+        now="Systems Engineer";
+        practice("Network Engineer","Infrastructure Manager","Planning a maintenance window","A maintenance plan",
+          "A team needs to move a shared service over the weekend. One branch opens earlier than the others.",
+          ["Who needs the service first?","What would you check before switching?","When would you switch back?"],
+          "Show how you planned staffing, handled a service interruption and explained the cost of downtime.");
+      }else if(code==="15-1241.00"){
+        now="Cloud Engineer";
+        practice("Platform Engineer","Cloud Architect","Comparing the cost of cloud services","A cost comparison",
+          "A reporting system runs for two hours each night. Its monthly bill has doubled with no increase in reports.",
+          ["What would you compare on the last two bills?","What change would you try first?","How would you check report delivery and savings?"],
+          "Show a design decision that balanced cost, reliability and needs across teams.");
+      }else if(code==="15-1211.00"){
+        now=/lead|senior/.test(who)?"Senior Business Analyst":"Business Analyst";
+        practice("Product Owner","Product Manager","Prioritizing customer requests","A release decision",
+          "Two customers need a report at different times. There is room to make one change before renewal.",
+          ["Which problem would you address first?","How would you test acceptance?","How would you explain the tradeoff to the other customer?"],
+          "Own a release decision and document how customers used the result.");
+      }else if(code==="15-1212.00"){
+        now="Information Security Analyst";
+        practice("IT Risk Analyst","Information Security Manager","Explaining risk to a business owner","A risk review",
+          "A vendor has not sent its annual review documents. The renewal is due in one week.",
+          ["What documents are missing?","Who can approve a delay?","What date would you set for follow-up?"],
+          "Lead a review with business owners and show how you tracked agreed actions to completion.");
+      }else if(code==="15-1232.00"){
+        now="IT Support Specialist";
+        practice("Desktop Support Technician","Systems Administrator","Planning a software rollout","A support checklist",
+          "A department is updating its scheduling app. Five people need to keep answering calls during the update.",
+          ["Who would test the update first?","How would you keep the phones staffed?","How would you check the team can work again?"],
+          "Take responsibility for a small rollout. Record success checks, recovery steps and support requests.");
+      }else if(code==="11-3131.00"||key==="ld"||/teacher/.test(who)&&/executive|nonprofit/.test(work)){
+        const leader=/executive|nonprofit/.test(work);
+        now=leader?"Program Director":"Training Manager";
+        practice(leader?"Education Program Manager":"Instructional Designer",leader?"Director of Marketing":"Director of Learning and Development",
+          "Measuring the effect of training","A program evaluation",
+          "Attendance doubled at a workshop, but the same questions keep coming in afterward.",
+          ["What should attendees be able to do?","Which activity will you change?","How would you check their progress a week later?"],
+          leader?"Assemble a portfolio of audience growth, campaigns and budgets you led. Verify current paid media requirements.":"Show how you allocated a training budget and measured performance across teams.");
+      }else if(code==="13-1071.00"||["talent","hr"].includes(key)){
+        const benefits=/benefits|payroll/.test(work);
+        now=benefits?"Benefits Specialist":"Human Resources Specialist";
+        practice(benefits?"Benefits Analyst":"HR Generalist","Human Resources Manager","Reconciling employee records","A discrepancy report",
+          "An enrollment list shows 52 new starters. The payroll report shows 49. Use fictional records only.",
+          ["Which dates and records would you compare?","How would you handle the three unmatched entries?","Who should confirm the correction?"],
+          "Lead an enrollment or hiring cycle and document how you improved accuracy. Check local employment law requirements.");
+        goalCode="11-3121.00";
+      }else if(code==="29-2042.00"||/emergency medical technician/.test(who)){
+        now="Emergency Department Technician";
+        practice("Patient Care Coordinator","EMS Supervisor","Coordinating a transfer","A transfer handoff",
+          "A fictional transfer is delayed. The receiving team needs a new time and the transport desk needs confirmation.",
+          ["Which time has changed?","Who needs the update?","How will you confirm receipt?"],
+          "Document shift leadership and training. Check local certification and field experience requirements first.");
+      }else if(code==="43-4051.00"||key==="support"){
+        const claims=/claims|insurance/.test(work);
+        const center=/call center|call centre/.test(work);
+        now=/support/.test(who)?"Customer Support Specialist":"Customer Service Representative";
+        practice(claims?"Claims Representative":center?"Claims Adjuster Trainee":"Client Services Specialist",
+          claims||center?"Claims Supervisor":"Customer Service Supervisor",
+          "Resolving a delayed request","A customer follow-up plan",
+          claims||center?"A caller has sent a receipt twice. The claim still shows missing documents and a decision is due Friday.":"A customer has reported a billing error twice and is due to renew tomorrow. Two different teams replied.",
+          ["What will you check before replying?","What can you promise today?","Who owns the next update and when?"],
+          "Coach a colleague through a difficult case. Track repeat contacts and explain how you improved the handoff.");
+      }
+    }
+    if(month===now){
+      const second=options.find(t=>t&&norm(t)!==norm(now)&&norm(t)!==norm(future))||links.find(t=>t.query!==now&&t.query!==future)?.query;
+      if(second){month=second;monthCode=links.find(t=>t.query===month)?.code||null;}
+    }
+
+    if(future===now)future=links.find(x=>x.query!==now)?.query||(now==="Operations Coordinator"?"Project Coordinator":"Operations Coordinator");
+    const jobCode=(name,candidate)=>{
+      const hits=candidates(name);
+      return hits.length===1?occupationCode(hits[0].key,name)||candidate:candidate;
+    };
+    if(!goalCode)goalCode=jobCode(future,null);
+    if(now!==role&&(!nowCode||nowCode===code))nowCode=jobCode(now,null);
+    if(month!==role&&(!monthCode||monthCode===code))monthCode=jobCode(month,null);
+    const weeks=instructions;
+    if(project!=="A one-page work sample"&&instructions[0].startsWith("Choose a recent")){
+      weeks[0]="Draft "+project.toLowerCase()+" using the scenario below.";
+      weeks[1]="Find two current openings and highlight where they mention "+step.toLowerCase()+".";
+      weeks[2]="Ask a colleague to review the sample for clarity and missing information.";
+    }
+    return [
+      {id:"now",title:now,code:nowCode,description:connection},
+      {id:"month",title:month,code:monthCode,description:step,project,brief,inputs,weeks},
+      {id:"future",title:future,code:goalCode,description:stretch,steps:[
+        "Compare two "+future+" openings. List mandatory education, certifications and years of experience.",
+        proof,
+        "Ask a hiring manager or mentor to review your evidence. Check starting pay and training costs before committing."
+      ]}
+    ];
+  }
+  function outcome(lane,action,index,source,id){
+    if(!["now","month","future"].includes(lane)||!["view","save","unsave","wrong","interview","offer","handoff","applied","progress"].includes(action))return null;
+    const posting=/^[a-f0-9]{32}$/.test(id||"")?Number.parseInt(id.slice(0,12),16):undefined;
+    return {version:2,posting,rank:Math.max(0,Math.min(16,Number(index)+1||0)),now:lane==="now",month:lane==="month",future:lane==="future",
+      pipe:source==="JobsPipe",national:source==="Hirebase",direct:["Greenhouse Direct","Lever","Ashby"].includes(source),[action]:true};
+  }
+
   return {
-    occupationCode,pathways,
+    movePlan,outcome,occupationCode,pathways,
     norm,
     flags,
     bridges,
