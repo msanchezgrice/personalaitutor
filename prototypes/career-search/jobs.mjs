@@ -1,3 +1,6 @@
+import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs"
+import {routeQueries,routeId} from "./paths.mjs"
+export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
 import {checkEmployer} from "./availability.mjs";
 import {localSearch} from "./local.mjs";
 import {programSearch,programUrl,fetchProgram} from "./programs.mjs";
@@ -352,7 +355,7 @@ export async function publicListing(rec, p, r) {
 export const summarize = ({ desc, employerText, remoteId, query, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds }) {
+export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
   let used = 0;
   const cache = new Map();
   async function invoke(payload) {
@@ -421,7 +424,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1, entry=false }, fresh = false) => {
+  return async ({ title, location, radius, page = 1, entry=false,transition="" }, fresh = false) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -431,9 +434,10 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       page > 8
     )
       fail(400, "Check search radius and page.");
+    transition=page===1?routeId(transition):""
     const q = clean(title, 92),
-      aliases=entry===true&&page===1 ? entryTitles(q) : [],
-      key = JSON.stringify([q.toLowerCase(), p, r, page, aliases,entry===true]);
+      aliases=transition?routeQueries[transition]:entry===true&&page===1 ? entryTitles(q) : [],
+      key = JSON.stringify([q.toLowerCase(), p, r, page, aliases,entry===true,transition]);
     const prev = cache.get(key);
     if (!fresh && prev && prev.until > Date.now()) return prev.value;
     const primary=run(q,p,r,page,fresh);
@@ -441,15 +445,16 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
     // can bring a different title into the list. Recheck with the original query.
     const standard = !aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
       const a=main.value,b=other.value;
-      const leads=(b?.jobs||[]).filter(j=>entryEvidence(j)).map(j=>({...j,adjacent:true}));
+      const leads=(b?.jobs||[]).filter(j=>transition||entryEvidence(j)).map(j=>({...j,adjacent:true}));
       if(!a&&!leads.length)throw main.reason;
       return {...(a||b),jobs:mergeOpenings([...(a?.jobs||[]),...leads]),
         sources:[...new Set([...(a?.sources||[]),...(b?.sources||[])])],more:!!a?.more,
         partial:!a||!b||!!a.partial||!!b.partial};
     });
-    const value=!local?standard:page>1||!p.abbr?standard.then(part=>({...part,requireLive:true,refresh:fresh})):Promise.allSettled([
-      standard,localSearch({title:q,p,r,token,fresh,expand:entry===true}),
-      entry===true?programSearch(q,p,r,zipData,fresh):Promise.resolve({jobs:[],sources:[]})
+    const value=!local&&!transition?standard:page>1||!p.abbr?standard.then(part=>({...part,requireLive:true,refresh:fresh})):Promise.allSettled([
+      standard,local?localSearch({title:q,p,r,token:transition?null:token,fresh,expand:entry===true}):{jobs:[],sources:[]},
+      transition?employerSearch({transition,p,r,fresh}):{jobs:[],sources:[]},
+      local&&entry===true&&(!transition||["bank","health"].includes(transition))?programSearch(q,p,r,zipData,fresh):Promise.resolve({jobs:[],sources:[]})
     ]).then(parts=>{
       const successful=parts.map(v=>v.value).filter(Boolean)
       if(!successful.some(d=>d.sources?.length||d.jobs.length))throw parts[0].reason||new Error("No source available")
@@ -471,6 +476,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
   };
 }
 export async function verifyJob(job, search) {
+  if(job.source==="Local employer")return recheckEmployer(job)
   if (job.source === "Greenhouse") {
     const rec = registry.jobs.find((j) => j.id === job.remoteId);
     return rec && (await publicListing(rec, {}, 100));

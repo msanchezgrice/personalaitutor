@@ -512,3 +512,21 @@
 .employerGuide>div p,.employerGuide>p{font-size:15px;line-height:1.55;color:#455572}
 .otherMatches>summary{line-height:1.35}
 .vacancy .checked7{font-size:13px;line-height:1.5;color:#485a72}
+
+.pathChoice{margin:24px 0;padding:clamp(16px,3vw,26px);background:#f3f6ff;border:1px solid #cbd6fa;border-radius:18px}
+.pathChoice h2{font-size:clamp(21px,2.4vw,28px);line-height:1.15;margin:10px 0 8px;letter-spacing:-.04em}
+.pathChoice p,.pathExplain p,.pathReview li{font-size:16px;line-height:1.5;margin:6px 0;color:#425374}
+.routeOptions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.routeOptions button{font-size:16px;padding:12px 17px;line-height:1.3;font-weight:650;color:#243354;background:#fff;border:1px solid #b4c4e1;border-radius:12px;min-height:48px;text-align:left}
+.routeOptions button:hover{border-color:#2544dc}
+.routeOptions button[aria-pressed=true]{background:#203fce;color:#fff;border-color:#203fce}
+.routeOptions button[aria-pressed=true]:before{content:"✓ ";font-weight:800}
+.routeQuestion{padding:12px 0 25px;border:none;min-width:0}
+.routeQuestion legend{font-size:19px;line-height:1.36;font-weight:720;letter-spacing:-.025em;padding:0;max-width:100%}
+.routeQuestion .routeOptions{margin-top:0}
+.routeQuestion+.routeQuestion{border-top:0}
+.pathExplain{padding:16px 18px;margin:4px 0 20px;background:#f2f6fc;border-radius:14px}
+.routeSearch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pathReview{margin-top:14px}.pathReview h2{font-size:21px;margin:0}
+.pathReview ul{padding:0 0 0 20px;margin:12px 0 0}
+@media(max-width:600px){.pathChoice .routeOptions button{width:100%}.routeOptions button{padding:10px 13px}.routeQuestion legend{font-size:18px}}

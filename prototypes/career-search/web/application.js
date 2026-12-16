@@ -184,7 +184,7 @@ function results() {
           ". Compare base pay and ask about any details the employer left out."
       : "Search by job title. Leave the location blank for openings across the United States.",
     container(
-      jobFields() + '<div class="tokens">' + alternatives + "</div>",
+      (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
     ) +
       (r?.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
@@ -207,7 +207,7 @@ function results() {
                 "<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>" +
                   buttonRow(aLink("Search nationwide", "nation", "search")),
               )) +
-          (s.lane==="now"?trainingGuides(r.query):"")+
+          (s.lane==="now"&&!r.transition?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
@@ -352,7 +352,7 @@ const pages = {
   intro,
   work,
   choose,
-  goals,
+  goals,routecheck,
   map:pathMap,classic,month:monthView,future:longerView,
   landing,
   results,

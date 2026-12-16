@@ -1,4 +1,4 @@
-import {shortlist} from "./matching.mjs";
+import {shortlist,routeCriteria} from "./matching.mjs";
 import {checkFitBatch} from "./writer.mjs";
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -128,6 +128,7 @@ export function api({
     if (action === "jobs") {
       rate("jobs", 150);
       const query = {
+        transition:args.entry===true&&["bank","claims","health","logistics"].includes(args.transition)?args.transition:"",
         title: clean(args.title, 92),
         location: clean(args.location, 80),
         radius: Number(args.radius || 25),
@@ -136,8 +137,8 @@ export function api({
       };
       const prefs=args.criteria||{};
       const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
-      const criteria={...prefs,market:benchmarkFor(market,prefs)};
-      const result = await shortlist(await search(query, !!args.refresh), {...args,criteria}, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const criteria={...prefs,...routeCriteria(query,prefs),market:benchmarkFor(market,prefs)};
+      const result = await shortlist(await search(query, !!args.refresh), {...query,criteria}, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );

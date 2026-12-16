@@ -121,6 +121,15 @@ export function boardJob(spec,j,p,r,queries){
 // Focus first-party lookups on employers active in the searched market.
 // The national feeds remain available in every state.
 const boards=[
+  ["Greenhouse","oldsecondnationalbank","Old Second National Bank","IL IN WI"],
+  ["Greenhouse","onemedical","One Medical","AZ CA NY NJ IL TX WA MA DC CO GA OR NC VA MD"],
+  ["Greenhouse","cargomatic","Cargomatic","CA NJ GA NY IL TX"],
+  ["Greenhouse","shipmonk","ShipMonk","PA NV TX CA FL KY"],
+  ["Greenhouse","flexport","Flexport","IL TX OH PA CA NY NJ WA GA"],
+  ["Greenhouse","oscar","Oscar Health","NY NJ AZ CA TX FL"],
+  ["Greenhouse","pieinsurance","Pie Insurance","CO IL CA TX NY"],
+  ["Greenhouse","sidecarhealth","Sidecar Health","OH GA CA FL"],
+
   ["Greenhouse","compeerfinancial","Compeer Financial","IL IA WI MN"],
   ["Greenhouse","inspiraeducation","Inspira Education","NY NJ"],
   ["Greenhouse","successacademycharterschool","Success Academy","NY NJ"],

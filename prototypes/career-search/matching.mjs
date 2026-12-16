@@ -1,5 +1,19 @@
+import engine from "./web/engine.js"
+import {data,clean} from "./jobs.mjs"
+import {routeId} from "./paths.mjs"
+import {checkConditions,inRoute} from "./paths.mjs"
 import {attachChecks} from "./availability.mjs"
 import {entryEvidence,unrelatedAmount} from "./entry.mjs"
+let routeEngine
+export function routeCriteria(query,prefs={}){
+  const transition=query.entry===true?routeId(query.transition):""
+  routeEngine??=engine(data("map"))
+  const facts=routeEngine.transitionFacts(transition,prefs.answers)
+  const hours=["full","part"].includes(prefs.hours)?prefs.hours:""
+  return {transition,answers:facts.answers,hours,
+    office:prefs.office===true||facts.answers.desk==="yes",
+    history:clean([facts.history,clean(prefs.history,2100)].filter(Boolean).join(" "),2100)}
+}
 // Match conservatively. An estimate, a range ceiling or a different pay period cannot establish an increase.
 const value = x => Number.isFinite(+x) && +x > 0 ? +x : null
 const degree = s => /doctor|ph\.?d/i.test(s) ? 5 : /master|mba/i.test(s)?4:/bachelor/i.test(s)?3:/associate/i.test(s)?2:/high school|ged/i.test(s)?1:0
@@ -31,6 +45,8 @@ export function evaluateJob(j, preferences={}){
   const money=targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
     (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
   const gaps=[],verify=[]
+  checkConditions(j,preferences,gaps,verify)
+  if(target&&comparable&&minimum<target)verify.unshift("Starting pay is below your minimum. Check the rate before you apply.")
   const req=j.requirements||j.summary||""
   if(targetOnly)verify.push("Ask what the starting base pay would be")
   else if(variable)verify.push("Verify hours, contract length and guaranteed base pay")
@@ -113,8 +129,8 @@ export function evaluateJob(j, preferences={}){
 const proofLevel=j=>({open:2,posted:1})[j.availability?.status]||0
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
-  let rows=result.jobs.map(j=>({...j,screen:evaluateJob(j,preferences)}))
-   .filter(j=>!j.screen.gaps.length&&(!j.adjacent||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
+  let rows=result.jobs.filter(j=>inRoute(args.transition,j.title)).map(j=>({...j,screen:evaluateJob(j,preferences)}))
+   .filter(j=>!j.screen.gaps.length&&(!j.adjacent||args.transition||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
    .sort((a,b)=>b.screen.rank-a.screen.rank)
   if(result.requireLive){
     await attachChecks(rows,!!result.refresh)

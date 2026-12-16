@@ -1,6 +1,7 @@
 const e = careerEngine(DB);
 const blank = () => ({
   step: "landing",
+  transition:"",answers:{},hours:"",
   lane:"now",sample0:"",sample1:"",sample2:"",sampleReady:false,weeks:[],miles:[],savedLeads:[],dismissed:[],
   role: "",
   key: null,
@@ -56,7 +57,7 @@ const chapter = {
   intro: 0,
   choose: 0,
   work: 0,
-  goals: 0,
+  goals: 0,routecheck:0,
   map: 0,classic:0,month:0,future:0,
   results: 1,
   fit: 1,
@@ -308,6 +309,45 @@ function work() {
       ),
   );
 }
+function suggestedChange(){
+  return e.transition(s.role,s.key)
+}
+function chosenChange(){
+  const t=suggestedChange()
+  return t&&t.id===s.transition?t:null
+}
+function answered(){
+  return e.transitionFacts(chosenChange()?.id,s.answers)
+}
+function routeChoice(){
+  const t=suggestedChange()
+  if(!t)return ""
+  return '<section class="pathChoice"><div class="over">A move worth exploring</div><h2>'+esc(t.name)+'</h2><p>'+esc(t.why)+'</p><div class="routeOptions">'+
+    [[t.id,"Explore "+t.titles[0]+" jobs"],["","See a wider range of jobs"]].map(([id,label])=>'<button type="button" data-do="choosepath:'+id+'" aria-pressed="'+(s.transition===id)+'">'+esc(label)+'</button>').join("")+
+    '</div></section>'
+}
+function routecheck(){
+  const t=chosenChange()
+  if(!t)return goals()
+  return shell("goals",title(t.name,"A few details about the job","These answers help us check requirements. Leave anything blank if you’re unsure.")+
+   panel(t.questions.map((q,i)=>'<fieldset class="routeQuestion"><legend>'+esc(q.label)+'</legend><div class="routeOptions">'+
+     [...q.options,["","Not sure"]].map(([value,name])=>'<button type="button" data-do="answer:'+q.id+':'+value+'" aria-pressed="'+((s.answers?.[q.id]||"")===value)+'">'+esc(name)+'</button>').join("")+
+     '</div></fieldset>').join("")+
+    '<div class="pathExplain"><b>Next, your career map</b><p>See openings to explore, one skill to practice and a longer-term job to work toward.</p></div>'+
+    action("See my career map","finishroute")+aLink("Skip these questions","skiproute")),false)
+}
+function routeSummary(){
+  const t=chosenChange()
+  if(!t)return ""
+  const selected=answered().answers
+  const info=t.questions.flatMap(q=>{
+    const item=q.options.find(o=>o[0]===selected[q.id])
+    return item?['<li>'+esc(q.label)+' <b>'+esc(item[1])+'</b></li>']:[]
+  })
+  return '<section class="pathChoice pathReview"><div class="spread wrap"><h2>'+esc(t.name)+'</h2>'+aLink(info.length?"Edit answers":"Add details","routecheck","edit")+'</div>'+
+    (info.length?'<ul>'+info.join("")+'</ul>':'<p>We’ll flag requirements you still need to confirm.</p>')+'</section>'
+}
+
 function goals() {
   return shell(
     "work",
@@ -333,7 +373,8 @@ function goals() {
             )
             .join("") +
           "</div>" +
-          (s.key === "warehouse"
+          routeChoice()+
+          (s.key === "warehouse" && !chosenChange()
             ? '<label class="deskSwitch"><input type="checkbox" id="office" ' +
               (s.office ? "checked" : "") +
               "><span><strong>I want a desk job</strong><small>Show me office roles that use my warehouse experience.</small></span></label>"
@@ -378,6 +419,7 @@ function goals() {
               [5, 10, 15, 25, 50, 100].map((x) => [x, x + " miles"]),
             ),
           ) +
+          selectLine("Which hours would work?", "hours", [["","Open to either"],["full","Full-time only"],["part","Part-time only"]]) +
           fieldLine(
             "Schedule or workplace needs (optional)",
             "limits",
@@ -386,7 +428,7 @@ function goals() {
           small(
             "Enter a city and state or ZIP to search near home. Leave blank for the entire US.",
           ) +
-          action("See my career map", "build"),
+          action(chosenChange()?"Check this path":"See my career map", "build"),
       ),
   );
 }
@@ -641,7 +683,7 @@ function bridgePanel(){
 }
 
 function plans(){
-  return e.movePlan({key:s.key,role:s.role,history:selected().concat(s.scope).join(" "),office:s.office,
+  return e.movePlan({transition:chosenChange()?.id,key:s.key,role:s.role,history:selected().concat(s.scope).join(" "),office:s.office,
     options:options().map(x=>x.name),level:s.level});
 }
 function pathMap(){
@@ -660,6 +702,7 @@ function pathMap(){
   const detail=picked.slice(0,2).map(t=>esc(t.replace(/\.$/,""))).join(" · ");
   const saved=(s.savedLeads||[]).map(j=>'<div class="kept">'+esc(j.title)+' · '+esc(j.company)+' '+employer(j,"View posting")+' '+aLink("Remove","forgetlead:"+j.id)+'</div>').join("");
   return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Choose a job to explore today, practice a skill or plan a longer move. You can switch paths anytime.")+
+    routeSummary()+
     (detail?'<div class="evidenceStrip"><b>From your experience</b><span>'+detail+'</span></div>':"")+
     '<div class="moves">'+cards+'</div><p class="routeNote">Look for openings that offer training or accept related experience. Check starting pay and requirements before applying.</p>'+
     (saved?'<section class="paper savedMoves"><h2>Saved in this tab</h2>'+saved+'</section>':"")+

@@ -42,7 +42,7 @@ function clearJob() {
 }
 function start(key) {
   Object.assign(s, {
-    picked: [],
+    picked: [],transition:"",changeRole:"",answers:{},hours:"",
     office: false,
     key,
     scope: "",
@@ -130,6 +130,21 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="choosepath"){
+    if(v&&v!==suggestedChange()?.id)return
+    if(s.transition!==v){s.transition=v;s.answers={}}
+    return go("goals",true)
+  }
+  if(k==="routecheck")return go(chosenChange()?"routecheck":"goals")
+  if(k==="answer"){
+    const [key,value]=tail
+    const q=chosenChange()?.questions.find(q=>q.id===key)
+    if(!q||value&&!q.options.some(x=>x[0]===value))return
+    s.answers={...s.answers,[key]:value}
+    go("routecheck",true)
+    document.querySelector('[data-do="answer:'+key+':'+value+'"]')?.focus({preventScroll:true})
+    return
+  }
   if(k==="classic"||k==="month"||k==="future")return go(k);
   if(k==="path"||k==="searchpath"){
     const plan=plans().find(r=>r.id===v);
@@ -401,6 +416,11 @@ async function click(ev) {
     if ($("#bridge") && s.bridge === "11" && s.own.trim()) s.own = s.own.trim();
     if (!s.floor && ["product", "desk", "teaching"].includes(careerKind()))
       s.unit = "year";
+    const suggestion=suggestedChange()
+    if(suggestion&&s.changeRole!==s.role){
+      s.transition=suggestion.id;s.answers={};s.changeRole=s.role
+      if(s.office&&suggestion.id==="logistics")s.answers.desk="yes"
+    }
     return go("goals");
   }
   if (k === "keep") {
@@ -418,8 +438,13 @@ async function click(ev) {
       return fail(
         "Name one task that’s changing or choose a different priority.",
       );
+    if(chosenChange())return go("routecheck")
+  }
+  if(["build","finishroute","skiproute"].includes(k)){
+    if(k==="skiproute")s.answers={}
+    if(s.transition==="logistics")s.office=s.answers?.desk==="yes"
     const info=await call("locate", {location:s.loc,code:e.occupationCode(s.key,s.role),years:s.years,currentPay:s.currentPay});
-    const signature=[s.role,s.key,s.office,s.level,s.goal,s.scope,s.own,s.bridge,...selected()].join("|");
+    const signature=[s.role,s.key,s.transition,s.hours,JSON.stringify(answered().answers),s.office,s.level,s.goal,s.scope,s.own,s.bridge,...selected()].join("|");
     if(signature!==s.signature)Object.assign(s,{sampleReady:false,sample0:"",sample1:"",sample2:"",weeks:[],miles:[],signature});
     s.lane="now";
     s.destination=null;
@@ -607,12 +632,13 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
+    transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
     entry:s.lane==="now",
     location: s.region,
     radius: s.range,
     page,
     refresh,
-    criteria:{code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
+    criteria:{answers:answered().answers,hours:s.hours,code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
   };
   // Fetch only a resolved occupation. The job feed stays useful if the public tables fail.
   const target=s.destination?.query===q.title?s.destination.code:null;
@@ -622,7 +648,7 @@ async function loadJobs(more = false, refresh = false) {
   ]);
   let r=first;
   // Look a little farther when the first page has no supported raise.
-  if (!more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
+  if (!q.transition && !more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
     const morePages=await Promise.allSettled([2,3].map(page=>call("jobs",{...q,page})));
     for (const morePage of morePages) {
       if(morePage.status!=="fulfilled")break;
@@ -638,7 +664,7 @@ async function loadJobs(more = false, refresh = false) {
       ...r.jobs.filter((j) => !old.jobs.some((x) => j.id === x.id)),
     ];
   s.result = {
-    ...r,
+    ...r,transition:q.transition,
     outlook:context?.market,
     query: q.title,
     location: q.location,
@@ -669,6 +695,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active});
 }
 const loading = {
+  finishroute:"Building your career map…",skiproute:"Building your career map…",
   path:"Opening your path…",searchpath:"Comparing live openings…",bridgejob:"Checking local openings…",
   strengthen: "Revising your application and checking the new details…",
   tailor:

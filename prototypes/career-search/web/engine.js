@@ -487,7 +487,108 @@ function careerEngine(db) {
     });
   }
   // Time horizons describe a next action, never a claim of eligibility.
-  function movePlan({key,role,history="",office=false,options=[],level=0}) {
+  const binary=(id,label,fact)=>({id,label,options:[["yes","Yes",fact],["no","No"]]});
+  const changes={
+    bank:{
+      name:"Retail to branch banking",
+      why:"Banks often look for people who can handle money accurately and put customers at ease.",
+      questions:[
+        binary("cash","Have you handled cash at work?","I handled cash in a customer-facing role."),
+        binary("saturday","Can you work Saturdays?"),
+        binary("registration","Would you complete a banking registration if the job requires it?")
+      ],
+      titles:["Bank Teller","Member Service Representative","Personal Banker"],
+      codes:["43-3071.00","43-4051.00","43-4141.00"],
+      now:"Compare teller and branch service jobs that accept retail experience. Check branch hours and any cash-handling minimum.",
+      skill:"explaining a customer’s options at a branch",project:"A branch service note",
+      brief:"A customer expected a deposit today. The account shows it as pending. You can see the deposit date, but the release time is unclear.",
+      inputs:["What would you ask the customer?","How would you explain what you can confirm?","What follow-up would you record for the branch team?"],
+      practice:["Draft a clear explanation of the pending deposit.","Turn it into a short handoff another teller could use.","Rehearse the conversation with a colleague. Remove any promises you cannot support.","Compare your note with the service duties in a real branch opening."],
+      beyond:"Move from everyday transactions to longer conversations about accounts. Some banker roles require registration and sales experience.",
+      evidence:"Prepare one example of identifying a customer need, explaining options and following up."
+    },
+    claims:{
+      name:"Customer service to insurance claims",
+      why:"Turning a difficult call into a clear record is part of opening a claim. Some employers train new hires and pay for licensing.",
+      questions:[
+        binary("calls","Have you handled customer calls and kept case notes?","I handled customer calls and recorded case notes."),
+        binary("licensed","Do you currently hold an insurance adjuster license?","I hold an insurance adjuster license."),
+        binary("weekend","Can you work rotating weekends?")
+      ],
+      titles:["Claims Customer Service Representative","Claims Adjuster Trainee","Claims Adjuster"],
+      codes:["43-9041.00","13-1031.00","13-1031.00"],
+      now:"Look for claims intake and policy support openings. Some require insurance experience or a license on day one.",
+      skill:"taking a first report of a loss",project:"A claim intake summary",
+      brief:"A customer calls about damage to a parked car. They have photos and an estimate but cannot say when the damage happened. A colleague will call back tomorrow.",
+      inputs:["What facts can you record now?","What information should the next person collect?","What would you tell the caller about the next step?"],
+      practice:["Separate what the caller saw from what is still unknown.","Write a short intake note with the missing details.","Practice explaining the callback without promising coverage.","Compare two trainee listings for paid study time, exams and starting pay."],
+      beyond:"A trainee role can lead to handling claims independently. Licensing rules and employer exam deadlines vary.",
+      evidence:"Ask a recruiter when licensing is required and whether the employer pays for the course, exam and study hours."
+    },
+    logistics:{
+      name:"Warehouse to logistics",
+      why:"Your knowledge of how orders move can transfer to a dispatch desk. Some clerk jobs still involve loading or lifting.",
+      questions:[
+        binary("systems","Have you recorded shipments in a spreadsheet or inventory system?","I recorded shipments in a spreadsheet or inventory system."),
+        binary("contact","Have you coordinated with drivers or carriers?","I coordinated shipments with drivers or carriers."),
+        binary("desk","Do you need a desk job without loading or lifting?")
+      ],
+      titles:["Logistics Clerk","Dispatch Coordinator","Logistics Coordinator"],
+      codes:["43-5071.00","43-5032.00","13-1081.00"],
+      now:"Check shipping records, order tracking and dispatch support roles. Compare how much time each job spends on the warehouse floor.",
+      skill:"rescheduling orders and updating customers",project:"A dispatch handoff",
+      brief:"Order 184 was due at 10 am. The driver now expects 11:30 am. The customer closes at noon and unloading takes 20 minutes. A second driver can arrive at 11 am.",
+      inputs:["Which driver would you send and why?","What arrival time would you give the customer?","What should the next dispatcher confirm?"],
+      practice:["Write a dispatch handoff for the delayed order.","Make a tracker for three shipments with promised times, drivers and status.","Rehearse a customer update. Check that the new time is clear.","Compare your tracker with a local job description and add one missing detail."],
+      beyond:"Move from tracking one order to planning several shipments. Look for employers that count inventory or receiving work.",
+      evidence:"Show how you would track overlapping pickups and record the impact of a delay."
+    },
+    health:{
+      name:"Healthcare support to technical care",
+      why:"Some clinics train new technicians on the clock. Other roles require certification before you can start.",
+      questions:[
+        {id:"credential",label:"Which credential do you currently hold?",options:[["emt","EMT","I have a current EMT credential."],["cna","CNA","I have a current CNA credential."],["phleb","Phlebotomy","I have a current phlebotomy certification."],["dialysis","Dialysis","I have a current dialysis technician certification."],["none","None of these"]]},
+        binary("patient","Have you worked directly with patients?","I have worked directly with patients."),
+        binary("early","Can you start a shift before 7 am?")
+      ],
+      titles:["Patient Care Technician","Phlebotomy Technician","Certified Hemodialysis Technician"],
+      codes:["31-1131.00","31-9097.00","29-2099.00"],
+      now:"Compare technician jobs by what they require on your first day. Look for paid training if you still need a credential.",
+      skill:"organizing a visit and a handoff",project:"A clinic scheduling note",
+      brief:"A clinic has an 8 am booking. The transport service changed pickup time and the front desk is waiting for a new arrival estimate. The next appointment is at 9 am.",
+      inputs:["Which scheduling facts are confirmed?","Who should get the timing update?","What would you record for the next shift?"],
+      practice:["Draft a handoff for the schedule change using fictional details.","Find a trainee opening and list the requirements for day one.","Ask a clinic which certification costs are covered and whether training is paid.","Save your handoff and compare it with the posting’s communication duties."],
+      beyond:"Compare dialysis programs that provide supervised training. A scheduling sample can show communication skills. Clinical credentials require formal training.",
+      evidence:"Ask about supervised hours, examination deadlines and whether the clinic pays certification costs."
+    }
+  };
+  function transition(role,key){
+    const s=norm(role)
+    if(/\b(?:director|manager|educator|registered nurse|engineer|physician|supervisor)\b/.test(s))return null
+    const id=/\b(?:medical assistant|patient care|emt|emergency medical|nursing assistant|paramedic|cna|healthcare support|clinical assistant)\b/.test(s)?"health":
+      key==="warehouse"||/\b(?:warehouse|stock clerk|inventory clerk|shipping clerk|receiving clerk)\b/.test(s)?"logistics":
+      ["register","retail"].includes(key)||/\b(?:retail|cashier|store associate)\b/.test(s)?"bank":
+      /\b(?:customer service|call cent(?:er|re)|customer support|contact center|client service|front desk|hotel receptionist)\b/.test(s)?"claims":""
+    return id?{id,...changes[id]}:null
+  }
+  function transitionFacts(id,raw={}){
+    const answers={},facts=[]
+    for(const q of Object.hasOwn(changes,id)?changes[id].questions:[]){
+      const hit=q.options.find(([key])=>key===raw?.[q.id])
+      if(hit){answers[q.id]=hit[0];if(hit[2])facts.push(hit[2])}
+    }
+    return {answers,facts,history:facts.join(" ")}
+  }
+  function transferPlan(t){
+    return [
+      {id:"now",title:t.titles[0],code:t.codes[0],description:t.now},
+      {id:"month",title:t.titles[1],code:t.codes[1],description:t.skill,project:t.project,brief:t.brief,inputs:t.inputs,weeks:t.practice},
+      {id:"future",title:t.titles[2],code:t.codes[2],description:t.beyond,steps:["Look at two local openings and separate required credentials from preferences.",t.evidence,"Compare first-day pay, training costs and the time needed to qualify before committing."]}
+    ]
+  }
+
+  function movePlan({key,role,history="",office=false,options=[],level=0,transition:chosen}) {
+    if(chosen&&transition(role,key)?.id===chosen)return transferPlan(changes[chosen]);
     const code=occupationCode(key,role);
     const links=pathways(code,{higher:true});
     const primary=options[0]||role||"Office Assistant";
@@ -712,7 +813,7 @@ function careerEngine(db) {
   }
 
   return {
-    movePlan,outcome,occupationCode,pathways,
+    transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
     norm,
     flags,
     bridges,

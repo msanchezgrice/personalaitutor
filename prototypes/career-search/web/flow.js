@@ -305,6 +305,7 @@ function applicant() {
       ...(s.imports || []),
       s.scope,
       s.detail,
+      ...answered().facts,
       ...(s.picked || []).map((n) => role().tasks[n]),
     ].filter((t) => t?.trim()),
   };
