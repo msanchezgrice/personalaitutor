@@ -38,9 +38,15 @@ export function refinePosting(job){
 // These are questions, never inferred applicant facts. Answers belong to this
 // posting. Only yes can introduce the fixed first-person statement into fit review.
 const prompts=[
+ ["weeklyHours",/\bAverage Hours:?\s*30\+ hours per week/i,"Does an average of 30 or more hours a week work for you?","I am available to work an average of 30 or more hours a week."],
+ ["shelf",/\brequired to lift, carry, and place product weighing up to 45 pounds on shelves/i,"This job includes stocking shelves with items up to 45 pounds. Does that work for you?","I am comfortable with the stocking duties in this posting."],
+ ["supportYear",/\bminimum of 1 year of experience \(internships applicable\),? with experience supporting executives and participating in office management/i,"Do you have a year of work or internship experience, including executive support and office management?","I have at least a year of experience, including supporting executives and helping manage an office."],
  ["driving",/\bvalid driver['’]s license and (?:have )?at least (?:one|1) year of driving experience\b/i,"Do you have a valid driver’s license and at least a year of driving experience?","I hold a valid driver’s license and have at least one year of driving experience."],
  ["mobility",/\btravel (?:of )?up to (\d+)% during the first year/i,"",""],
  ["placement",/\b(?:position|placement) anywhere in the United States\b/i,"Could you relocate anywhere in the US for a permanent placement?","I can relocate within the United States for a permanent placement."],
+ ["cashYear",/\b(?:at least |minimum (?:of )?)?(?:1|one) year of cash[- ]handling experience\b/i,"Have you handled cash at work for at least a year?","I have at least one year of experience handling cash at work."],
+ ["spanish",/\b(?:fluency in Spanish is required|Spanish (?:fluency )?required|bilingual (?:English[ /-]+Spanish|Spanish[ /-]+English) required)\b/i,"Can you work with customers in Spanish?","I can assist customers in Spanish."],
+ ["trainingHours",/\b(?:must attend|mandatory|requires?) (?:a )?(\d+)[- ]week (?:paid )?training\b/i,"Can you attend every week of the required training?","I am available for the full training period."],
  ["domestic",/\bsix months to one year related experience in domestic operations\b/i,"Have you spent at least six months coordinating domestic shipments?","I have at least six months of domestic shipping operations experience."],
  ["imports",/\b(?:air import experience|experience in (?:air )?import operations|experience in (?:the )?air import)\b/i,"Have you worked on air imports?","I have worked on air imports."],
  ["clearance",/\b(?:active|current) (?:DoD )?(?:SECRET|TS\/SCI) clearance\b/i,"Do you hold the active clearance listed for this job?","I hold the active clearance listed for this job."],
@@ -73,14 +79,14 @@ const prompts=[
  ["onsite",/\b(?:on[- ]site|in[- ]office|in[- ]person|hybrid schedule)\b/i,"Can you work at this location on the days required?","I can work at the posted location on the required days."]
 ]
 export function followUps(j,p={}){
- const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000)
+ const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000).replaceAll("&bull;"," ")
  const out=[]
  for(const [key,pattern,question,fact] of prompts){
   if(key==="degree"&&/degree or (?:gained |have )?(?:relevant |equivalent )?(?:professional )?experience/i.test(text))continue
   if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue
   const m=pattern.exec(text)
   if(!m||key==="diploma"&&p.education!==""&&p.education!=null||pattern.test(p.history||""))continue
-  if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&p.answers?.cash||key==="travel"&&out.some(q=>["trainingTravel","mobility"].includes(q.key))||
+  if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&(p.answers?.cash||out.some(q=>q.key==="cashYear"))||key==="travel"&&out.some(q=>["trainingTravel","mobility"].includes(q.key))||
     key==="office"&&out.some(q=>q.key==="excel")||key==="registration"&&p.answers?.registration)continue
   const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?]/).pop()
   const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?]/)[0]
@@ -94,7 +100,8 @@ export function followUps(j,p={}){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
   }else out.push({key,question:ask,fact,quote})
  }
- return out.slice(0,3)
+ const fixed=new Set(["driving","mobility","placement","trainingTravel","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
+ return out.sort((a,b)=>Number(fixed.has(b.key))-Number(fixed.has(a.key))).slice(0,3)
 }
 export function orderJobs(a,b){
  return (b.screen.score??b.screen.rank)-(a.screen.score??a.screen.rank)||(a.distance??Infinity)-(b.distance??Infinity)

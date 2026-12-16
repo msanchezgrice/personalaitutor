@@ -128,6 +128,12 @@ function availabilityLabel(j){
 // These are preparation tasks. Completing one never changes a qualification,
 // the match score, or the facts sent to the application writer.
 const nextActions={
+  supportYear:["Office experience","Count internships and jobs where you supported executives and helped run an office. Write down the dates and one responsibility from each."],
+  weeklyHours:["Weekly schedule","Compare the average hours to your availability. Ask which shifts change each week and how much notice you get."],
+  shelf:["Stocking duties","Ask how much of the shift involves stocking shelves, how often you lift and what equipment is provided."],
+  cashYear:["Cash handling","Add up the months you took payments or balanced a till. Include part-time roles and check how the employer counts them."],
+  spanish:["Customer conversations","Check whether the role involves speaking, writing or both. Ask what the language assessment covers."],
+  trainingHours:["Required training","Ask for the dates, location, daily hours and pay during training. Compare them with your availability."],
   driving:["Driving history","Check your license expiration and the date you started driving. If you’re short of a year, ask whether it counts at the start date."],
   mobility:["Travel","Compare a month with two weeks away against your schedule. Ask who arranges travel and pays expenses."],
   placement:["Relocation","List where you could move. Ask how placements are assigned and whether relocation costs are covered."],
@@ -214,7 +220,7 @@ function questionPanel(j){
   const button=(v,t)=>'<button type="button" data-do="detailCheck:'+j.id+':'+next.key+':'+v+'">'+t+'</button>'
   const input=next.key==="detail"
   const number=qs.indexOf(next)+1
-  return '<div class="quickCheck" tabindex="-1"><div class="askTop">About this opening'+(count>1?" · "+number+" of "+count:"")+'</div><b>'+esc(next.question)+'</b>'+
+  return '<div class="quickCheck" tabindex="-1"><div class="askTop">Check your fit'+(count>1?" · "+number+" of "+count:"")+'</div><b>'+esc(next.question)+'</b>'+(next.key==='weeklyHours'&&j.screen.minimumAge?'<small>The employer also requires applicants to be 18 or older.</small>':'')+
     (next.key==="registration"?'<small>Some banks handle registration after hiring. Check the timing in the posting.</small>':"")+
     (next.quote?'<details><summary>Why we ask</summary><p>'+esc(next.quote)+'</p></details>':"")+
     (input?'<input type="text" aria-label="Your answer for this opening" maxlength="220" placeholder="A short answer is enough">':"")+
@@ -308,7 +314,7 @@ function results() {
       .map((o, i) => chip(o.name, "job:" + i))
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
-  const all=(r?.jobs||[]).filter(j=>!j.track||onTrack(j,s.viewTrack||"move"))
+  const all=(r?.jobs||[]).filter(j=>s.accessOnly?j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind):!j.track||onTrack(j,s.viewTrack||"move"))
     .sort((a,b)=>viewScore(b)-viewScore(a))
   const rows=all.filter(j=>!j.outside), farther=all.filter(j=>j.outside), dismissed=new Set(s.dismissed||[]);
   const flagged=rows.filter(j=>followScore(j)<0&&!dismissed.has(j.id))
@@ -355,7 +361,7 @@ function results() {
           price() +
           (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
-    (r?searchComparison(r):"")+
+    (r?searchComparison(r)+saveBar(r):"")+
       (r?'<details class="editSearch"><summary>Edit search · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</summary>':"")+
       container(
       (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
@@ -521,6 +527,7 @@ function library() {
   );
 }
 const pages = {
+  watches,
 
   cv,
   prep,
@@ -539,3 +546,36 @@ const pages = {
   library,
   explore,
 };
+
+let watchList=[],watchResults={},watchStorage="",watchCloud=false
+const unreadCount=()=>watchList.reduce((n,w)=>n+w.unread.length,0)
+const watchButton=()=>watchList.length?aLink("Saved searches"+(unreadCount()?" · "+unreadCount()+" new":""),"watches","search","quiet"):""
+const watchPolicy=()=>watchCloud?"We check employer sites daily. You’ll see new openings here.":"Saved in this browser. We check employer sites when you return after a day."
+function saveBar(r){
+ const leads=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind))
+ const access=leads.length?'<button type="button" aria-pressed="'+!!s.accessOnly+'" data-do="accessOnly">'+(s.accessOnly?"Show all openings":"Related experience or paid training · "+leads.length)+'</button>':""
+ return '<section class="watchBar" aria-label="Keep looking"><div>'+access+watchButton()+'</div><details><summary>Save this search</summary><p>'+watchPolicy()+' We keep job titles, skills, location and search preferences. Your résumé and descriptions stay out of saved searches.</p>'+btn("Save search","saveWatch","secondary","search")+'</details></section>'
+}
+function watches(){
+ const date=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})
+ const list=watchList.map(w=>{
+   const {title,currentTitle,location,radius,criteria,skills}=w.spec
+   const jobs=watchResults[w.id],c=criteria
+   const term=c.unit==="hour"?"/hr":"/yr"
+   const pay=c.floor&&c.floor>c.currentPay?"From "+amount(c.floor)+term:c.currentPay?"Above "+amount(c.currentPay)+term:"Any pay"
+   const controls=(t,a)=>aLink(t,a+":"+w.id,"","quiet")
+   const cards=jobs?[...jobs].sort((a,b)=>Number(w.unread.includes(b.id))-Number(w.unread.includes(a.id))).map(j=>
+     '<article>'+(w.unread.includes(j.id)?'<span class="watchNew">New</span>':"")+'<h3>'+esc(j.title)+'</h3><p>'+esc(j.company)+' · '+esc(j.location)+' · '+esc(salary(j))+'</p>'+
+      (j.screen?.access?'<p><b>'+esc(j.screen.access.label)+'</b> · '+esc(j.screen.access.quote)+'</p>':"")+
+      (j.screen?.questions||[]).map(q=>'<p>'+esc(q.question)+'</p>').join("")+
+      '<a href="'+esc(j.url)+'" target="_blank" rel="noopener noreferrer">View employer posting ↗</a></article>').join(""):""
+   return '<section class="watchCard"><div class="over">'+(w.paused?"Paused":w.unread.length?w.unread.length+" new":"Watching")+' · Last checked '+esc(date(w.checked))+'</div><h2>'+esc(title)+'</h2>'+
+     '<p>'+esc(location)+(location.includes(",")?" · "+radius+" mi":"")+' · '+pay+(c.office?' · Desk work':'')+(c.hours==="full"?" · Full time":c.hours==="part"?" · Part time":"")+'</p>'+
+     (skills.length||currentTitle?'<p class="watchHint">Also looking for '+esc([currentTitle,...skills].filter(Boolean).join(" · "))+'</p>':"")+
+     (w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
+     '<div class="actions">'+(w.paused?"":btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
+     controls(w.paused?"Resume":"Pause","pauseWatch")+(w.unread.length&&jobs?controls("Mark as seen","readWatch"):"")+controls("Remove","deleteWatch")+'</div>'+
+     (!w.paused&&jobs?'<div role="status">'+(jobs.length?'<p>'+jobs.length+' openings to review. Check the requirements before applying.</p>'+cards:'<p>No openings met these filters on the employer sites we checked. Your search stays saved.</p>')+'</div>':"")+'</section>'
+ }).join("")
+ return journey("closeWatches","Job search","Saved searches",watchPolicy()+" Alerts follow your pay and distance settings. Confirm the full requirements with each employer.",list||'<p>No saved searches yet. Use “Save this search” on your results page.</p>',false)
+}

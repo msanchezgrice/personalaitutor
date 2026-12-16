@@ -1,3 +1,7 @@
+import {watchDevice,refreshDue,watchQuery} from "../../../prototypes/career-search/watch.mjs"
+import {boardSources,inventory,unpack} from "../../../prototypes/career-search/catalog.mjs"
+import {buildDirectory} from "../../../prototypes/career-search/directory.mjs"
+import {useBoards} from "../../../prototypes/career-search/jobs.mjs"
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
 import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
@@ -21,16 +25,20 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  const items=()=>db.from("job_studio_items")
  const mine=()=>items().select("draft,stage,edited").eq("owner",owner).not("draft","is",null).order("written",{ascending:false})
  const expiry=async()=>userId&&live?await billing().expiry(owner):null
- const cap={jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
+ const cap={watch:32,jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
  if(!Number.isInteger(cap))fail(404,"Unknown action.")
  const limit=async(k,n)=>{
    if(!await run(db.rpc("job_studio_take",{k,cap:n})))fail(429,"Please pause and try again in a little while.")
  }
- await Promise.all([limit(action+":"+digest(ip),cap),...(["jobs","draft","fit","check","checkout"].includes(action)?[limit("global:"+action,cap*12)]:[])])
+ await Promise.all([limit(action+":"+digest(ip),cap),...(["watch","jobs","draft","fit","check","checkout"].includes(action)?[limit("global:"+action,cap*12)]:[])])
  if(previousOwner)await run(db.rpc("job_studio_link",{guest:previousOwner,member:owner}))
+ const watchCloud=enabled()&&!!userId
+ if(["jobs","check","watch","draft","checkout"].includes(action))await loadBoards(db).catch(()=>{})
+ if(action==="watch")return watchCloud?watchAction(db,owner,args):watchDevice(args)
  if(action==="status"){
    const [stored,until]=await Promise.all([run(mine()),expiry()])
-   return {drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
+   const watches=watchCloud?(await run(db.from("job_studio_watches").select("state").eq("owner",owner))).map(r=>visible(r.state)):[]
+   return {watches,watchCloud,drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
  }
  if(action==="read-resume")return readResume(args)
  if(action==="locate"){
@@ -101,4 +109,72 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  }
  if(!patch)fail(400,"Check your changes.")
  return {draft:view(await run(onItem(items().update(patch)).select("draft,stage,edited").single()))}
+}
+
+let cacheTime=0
+const enabled=()=>process.env.JOB_SEARCH_ALERTS==="enabled"
+async function loadBoards(db,force=false){
+ if(!enabled()||!force&&Date.now()-cacheTime<900000)return
+ const boards=await run(db.from("job_studio_boards").select("board"))
+ useBoards(boards.map(r=>r.board))
+ cacheTime=Date.now()
+}
+const visible=({seen,...rest})=>rest
+async function watchAction(db,owner,args){
+ const table=()=>db.from("job_studio_watches")
+ const mine=()=>table().select("state,revision").eq("owner",owner)
+ if(args.op==="save"){
+   const {watch}=await watchDevice(args)
+   const prev=await run(mine())
+   const same=prev.find(r=>r.state.id===watch.id)
+   if(same)return {watch:visible(same.state)}
+   if(prev.length>=5)fail(409,"Remove a saved search before adding another.")
+   await run(table().insert({owner,id:watch.id,state:watch,due_at:new Date(Date.now()+86400000).toISOString()}))
+   return {watch:visible(watch)}
+ }
+ const id=clean(args.id,32)
+ const row=await run(mine().eq("id",id).maybeSingle())
+ if(!row)fail(404,"This search is no longer saved. Reload the page.")
+ const own=q=>q.eq("owner",owner).eq("id",id)
+ if(args.op==="delete"){await run(own(table().delete()));return {removed:true}}
+ let state=row.state,jobs
+ if(args.op==="pause")state={...state,paused:!!args.paused}
+ else if(args.op==="read")state={...state,unread:[]}
+ else if(args.op==="check"&&!state.paused){
+   const out=await watchDevice({...state,op:"check"})
+   state=out.watch;jobs=out.jobs
+ }else fail(409,"Resume your search to see new jobs.")
+ const due_at=state.paused?null:new Date(state.checked+86400000).toISOString()
+ const updates=await run(own(table().update({state,revision:row.revision+1,due_at})).eq("revision",row.revision).select("id"))
+ if(!updates.length)fail(409,"This search changed. Reload to see the latest results.")
+ return {watch:visible(state),jobs}
+}
+export async function updateSearches(db){
+ if(!enabled())return {enabled:false}
+ const start=Date.now(),limited=new Set()
+ // Rotate through the configured boards daily. A failed fetch cannot retire a board.
+ const idx=Math.floor(start/3600000)%24
+ const slice=boardSources.filter((_,n)=>n%24===idx)
+ let refreshed=0
+ for(const {provider,slug} of slice){
+   try{
+    const raw=await inventory(provider,slug,limited)
+    const record=unpack(provider,slug,raw)
+    const board=buildDirectory([record])[0]||{provider,slug,name:record.name,jobs:[]}
+    await run(db.from("job_studio_boards").upsert({source:provider+":"+slug,board,refreshed:new Date().toISOString()}))
+    refreshed++
+   }catch{continue}
+ }
+ await loadBoards(db,true)
+ const rows=await run(db.rpc("job_studio_watch_batch"))
+ const result=await refreshDue(rows,async spec=>{
+   if(Date.now()-start>210000)throw Error("Retry next hour")
+   return watchQuery(spec)
+ },async({owner,id,revision},state)=>{
+    const due_at=new Date(Date.now()+(state.failed?3600000:86400000)).toISOString()
+    const updated=await run(db.from("job_studio_watches").update({state,due_at,revision:revision+1})
+       .eq("owner",owner).eq("id",id).eq("revision",revision).select("id"))
+    return updated.length>0
+ })
+ return {...result,refreshed,boardsDue:slice.length}
 }

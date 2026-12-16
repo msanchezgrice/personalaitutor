@@ -1,3 +1,10 @@
+import initialDirectory from "./data/employer-index.json" with {type:"json"}
+let directory=initialDirectory
+export function useBoards(boards){
+ const byKey=new Map([...initialDirectory,...boards].map(b=>[b.provider+":"+b.slug,b]))
+ directory=[...byKey.values()]
+}
+import {directorySearch,readBoardJob} from "./directory.mjs"
 import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs"
 import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
@@ -463,6 +470,10 @@ export function makeSearch({ token, dedicated = false, request = fetch, maxRecor
       const {terms,routes}=skillPlan(discovery)
       const calls=[extras({p,r,queries:null,fresh})]
       if(local&&p.abbr){
+        calls.push(directorySearch(directory,p,r,discovery))
+        if(discovery.some(x=>["Retail sales","Cash handling","Inventory","Customer service"].includes(x)))calls.push(employerSearch({transition:"store",p,r,fresh}))
+        if(discovery.some(x=>["Patient care","Office support","Scheduling","Recordkeeping","Clinical education"].includes(x)))calls.push(employerSearch({transition:"clinic",p,r,fresh}))
+        if(discovery.some(x=>["Inventory","Orders & shipping","Customer service","Office support"].includes(x)))calls.push(employerSearch({transition:"supply",p,r,fresh}))
         for(const title of terms.slice(0,2))calls.push(localSearch({title,p,r,token:null,fresh,expand:true}))
         if(discovery.some(label=>["Customer service","Retail sales","Cash handling","Phone support","Troubleshooting"].includes(label)))calls.push(employerSearch({transition:"service",p,r,fresh}))
         if(discovery.some(label=>["Customer service","Retail sales","Cash handling","Patient care"].includes(label)))calls.push(programSearch("Customer Service",p,r,zipData,fresh))
@@ -530,6 +541,13 @@ export async function verifyJob(job,search){
   return refinePosting(live)
 }
 async function fetchJob(job, search) {
+  if(job.indexed){
+    const employer=directory.find(b=>b.name===job.company&&b.jobs.some(([id])=>id===job.remoteId))
+    if(!employer)return
+    const {provider,slug,name}=employer
+    const row=await readBoardJob({provider,slug,name,id:job.remoteId,title:job.title,location:job.location},locate(job.location),25)
+    return row?.id===job.id&&row.url===job.url?{...row,distance:job.distance}:undefined
+  }
   if(job.source==="Local employer")return recheckEmployer(job)
   if (job.source === "Greenhouse") {
     const rec = registry.jobs.find((j) => j.id === job.remoteId);

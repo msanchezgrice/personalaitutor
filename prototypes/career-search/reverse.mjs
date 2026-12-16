@@ -6,10 +6,10 @@ const signals=[
  ["Inventory",/inventory|cycle counts?|stock control|stock records|rf scann\w*|warehouse (?:transfers?|records)|stock replenishment/,"Inventory Coordinator","logistics"],
  ["Orders & shipping",/shipping|receiving|dispatch\w*|shipment\w*|freight|logistics|carriers?|warehouse|track\w* orders|order (?:fulfillment|entry|processing)|route planning/,"Logistics Coordinator","logistics"],
  ["Scheduling",/scheduling|schedul\w* (?:pickups|appointments|meetings|visits)|appointments?|reservations?|calendar management/,"Scheduling Coordinator"],
- ["Cash handling",/cash handling|handl\w* cash|cashier\w*|cash transactions?|cash (?:and digital )?payments?|point of sale|cash register|process\w* payments?/,"Bank Teller","bank"],
+ ["Cash handling",/cash handling|handl\w* cash|cashier\w*|cash transactions?|cash (?:and digital )?payments?|point of sale|cash register|cash[- ]handling|process\w* payments?/,"Bank Teller","bank"],
  ["Customer service",/(?:customer|client|member|guest|retail) (?:service\w*|support|questions|care|assistance)|help\w* customers|assist\w* customers|front desk|receptionist/,"Client Services Representative","bank"],
  ["Phone support",/answer\w* (?:phone|calls|inbound)|call cent\w*|inbound calls|contact cent\w*|high.volume calls|phone (?:support|calls)|telephone inquiries/,"Customer Service Representative","claims"],
- ["Retail sales",/retail sales|product knowledge|sales associate\w*|recommend\w* products|cross.sell\w*|selling products/,"Personal Banker","bank"],
+ ["Retail sales",/retail sales|product knowledge|sales associate\w*|store associate|recommend\w* products|cross.sell\w*|selling products/,"Personal Banker","bank"],
  ["Claims",/(?:insurance|process\w*|medical|benefit) claims|claims (?:intake|paperwork|adjust\w*|processing)/,"Claims Specialist","claims"],
  ["Recordkeeping",/recordkeeping|data entry|enter\w* data|maintain\w* records|case notes|document\w* (?:calls|cases|records)|tablet records/,"Records Clerk"],
  ["Office support",/administrative (?:assistant|support|duties|work)|office (?:support|administration|paperwork)|clerical|executive assistant/,"Office Coordinator"],
@@ -52,7 +52,7 @@ const specialisms=[
  [/\b(?:recruiter|human resources|talent acquisition|payroll)\b/i,["Recruiting","HR operations","Employee benefits","Payroll"]]
 ]
 const related=[
- [/management trainee|pharmacy technician.*apprentice|financial services representative|teller|banker|member service|cashier|retail|sales associate|personal bank|branch associate|customer service|client service|customer support|customer care|call cent|claims|service representative|reception|front desk|contact cent|client support|patient (?:access|services)/i,["Retail sales","Cash handling","Customer service","Phone support","Claims","Scheduling","Recordkeeping","Office support","Patient care"]],
+ [/store associate|banking associate|management trainee|pharmacy technician.*apprentice|financial services representative|teller|banker|member service|cashier|retail|sales associate|personal bank|branch associate|customer service|client service|customer support|customer care|call cent|claims|service representative|reception|front desk|contact cent|client support|patient (?:access|services)/i,["Retail sales","Cash handling","Customer service","Phone support","Claims","Scheduling","Recordkeeping","Office support","Patient care"]],
  [/customs|brokerage|inventory|materials|shipping|dispatch|freight|logistics|orders?|operations (?:clerk|agent|assistant|coordinator|associate)|import|export|supply chain|transportation|warehouse/i,["Inventory","Orders & shipping","Customer service","Recordkeeping","Office support","Scheduling"]],
  [/clerical|assist(?:ant|ance)|administra|coordinator|scheduler|clerk|secretary|records|office support/i,["Office support","Scheduling","Recordkeeping","Phone support","Accounting","HR operations","Excel"]],
  [/help desk|service desk|support technician|technical support|systems? analyst|it support/i,["Systems & networks","Troubleshooting","Business analysis"]],
@@ -112,3 +112,4 @@ export function bridgeFor(j,p,labels){
  const pay=!certain?"unknown":+p.floor>0?"meets":comparable&&+p.currentPay>0&&low>+p.currentPay?"higher":"listed"
  return {skills,pay,boost:Math.min(4,skills.length)*14+(pay==="meets"||pay==="higher"?75:pay==="listed"?20:0)}
 }
+export const knownSkills=labels=>signals.filter(s=>Array.isArray(labels)&&labels.includes(s.label)).map(s=>s.label)

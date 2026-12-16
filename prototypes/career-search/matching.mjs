@@ -148,6 +148,7 @@ export async function shortlist(result, args, judge){
       // for a requirement. Screen again from the actual requisition.
       const s=j.screen=evaluateJob(j,preferences)
       s.access=accessFor(j,preferences)
+      s.minimumAge=/at least 18 years old required/i.test(j.employerText||"")
       s.questions=j.availability.status==="unknown"?[]:followUps(j,preferences)
       if(j.availability.status!=="open"){
         s.raise=false;s.scenario=null;s.money="Check pay with the employer"
@@ -259,7 +260,7 @@ export async function compareJobs(search,args,criteria,judge){
  const wider=!args.strictRadius&&hasCity&&nextMiles[radius]||null
  const tracks=[{...query,radius:wider||radius}]
  if(currentTitle)tracks.push({...tracks[0],title:currentTitle,transition:"",entry:false})
- const labels=args.reverse===true?skillsFrom(criteria.history):[]
+ const labels=args.reverse===true?(criteria.savedSkills??skillsFrom(criteria.history)):[]
  if(labels.length)tracks.push({...tracks[0],title:"By skills",transition:"",entry:false,discovery:labels})
  // Search concurrently. Reconsider explicit entry routes that a title-only
  // search would discard. Preserve the original query for the opening recheck.

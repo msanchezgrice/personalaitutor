@@ -7,6 +7,7 @@ function go(v, stay = false) {
 
   const top = window.scrollY;
   $("#stage").innerHTML = head() + pages[v]() + foot();
+  if(watchList.length&&["landing","library","map"].includes(v))$("header").insertAdjacentHTML("afterend",'<div id="watchReturn">'+watchButton()+'</div>')
   let career = $('header [data-do="tour"]');
   if (career && v !== "explore")
     career.outerHTML =
@@ -141,6 +142,8 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(["watches","closeWatches","saveWatch","checkWatch","pauseWatch","deleteWatch","readWatch"].includes(k))return manageWatch(k,v)
+  if(k==="accessOnly"){s.accessOnly=!s.accessOnly;return go("results",true)}
   if(k==="raiseGoal"||k==="clearPay"){
     if(k==="clearPay"){
       s.currentPay=s.floor=$("#currentPay").value=$("#floor").value=""
@@ -191,6 +194,7 @@ async function click(ev) {
     return
   }
   if(k==="scope"||k==="radiusmore"){
+    s.accessOnly=false
     if(!s.result)return
     if(k==="radiusmore"){
       if(!s.result.jobs.some(j=>onTrack(j,s.viewTrack)&&j.outside)){
@@ -743,6 +747,7 @@ async function loadJobs(more = false, refresh = false) {
     ];
   if(!more){
     s.showFarther=false
+    s.accessOnly=false
     s.viewTrack=firstTrack(r)
   }
   s.result = {
@@ -777,6 +782,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active});
 }
 const loading = {
+  checkWatch:"Checking employer sites…",saveWatch:"Saving your search…",
   finishroute:"Building your career map…",skiproute:"Building your career map…",
   path:"Opening your path…",searchpath:"Comparing live openings…",bridgejob:"Checking local openings…",
   strengthen: "Revising your application and checking the new details…",
@@ -866,6 +872,7 @@ async function boot() {
   try {
     const out = await call("status");
     if(typeof signal!=="undefined" && signal.aborted)return;
+    initWatches(out)
     account = out.account;
     authReady = out.canLogin;
     const priorOwner = sessionStorage.getItem("owner");
@@ -941,6 +948,7 @@ async function boot() {
       go(s.job ? "wall" : "landing");
       toast("Checkout canceled. Your first draft is still available.");
     } else go(s.step);
+    void refreshWatches()
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
@@ -949,3 +957,70 @@ async function boot() {
   }
 }
 boot();
+
+function initWatches(out){
+ watchStorage="career-search:v1:"+(out.owner||"local")
+ watchCloud=!!out.watchCloud
+ try{
+  const list=watchCloud?out.watches:JSON.parse(localStorage.getItem(watchStorage)||"[]")
+  watchList=list.filter(w=>/^[a-f0-9]{32}$/.test(w.id)&&w.spec&&Array.isArray(w.unread)&&Array.isArray(w.spec.skills)).slice(0,5)
+ }catch{watchList=[]}
+}
+function putWatch(next){
+ if(!watchCloud){
+  try{localStorage.setItem(watchStorage,JSON.stringify(next))}
+  catch{throw Error("Your browser couldn’t save this search. Check your storage settings.")}
+ }
+ watchList=next
+}
+async function checkWatch(w){
+ const {watch,jobs}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
+ if(!watchCloud){
+   const stored=JSON.parse(localStorage.getItem(watchStorage)||"[]")
+   if(!stored.find(x=>x.id===w.id&&!x.paused&&x.checked===w.checked)){watchList=stored;return}
+   watchList=stored
+ }
+ if(!watchList.includes(w)&&watchCloud)return
+ putWatch(watchList.map(x=>x.id===w.id?watch:x))
+ watchResults[w.id]=jobs
+}
+async function refreshWatches(){
+ if(watchCloud)return
+ for(const w of watchList){
+   if(w.paused||Date.now()-w.checked<86400000||typeof signal!=="undefined"&&signal.aborted)continue
+   try{await checkWatch(w)}catch{w.failed=true}
+   if(typeof signal!=="undefined"&&signal.aborted)return
+   if(s.step==="watches"&&!working)go("watches",true)
+   else if($("#watchReturn"))$("#watchReturn").innerHTML=watchButton()
+ }
+}
+async function manageWatch(k,id){
+ if(k==="closeWatches")return go(s.watchBack==="results"&&s.result?"results":s.watchBack==="library"?"library":"landing")
+ if(k==="watches"){s.watchBack=s.step;return go("watches")}
+ if(k==="saveWatch"){
+   if(!watchStorage)throw Error("Please reload before saving a search.")
+   const r=s.result
+   const spec={title:r.query,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
+     criteria:{floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
+       history:[s.role,s.scope,...selected()].join(". ").slice(0,2100)}}
+   const {watch}=await call("watch",{op:"save",spec,seen:r.jobs.map(j=>j.id).slice(-512)})
+   if(!watchList.some(x=>x.id===watch.id)){
+     if(watchList.length>=5)throw Error("Remove one of your five saved searches first.")
+     putWatch([watch,...watchList])
+   }
+   s.watchBack="results"
+   go("watches")
+   return toast("Search saved")
+ }
+ const w=watchList.find(x=>x.id===id)
+ if(!w)return
+ if(k==="checkWatch")await checkWatch(w)
+ else{
+  const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
+  const paused=!w.paused
+  const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[]}
+  if(op!=="read")delete watchResults[id]
+  putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
+ }
+ go("watches",true)
+}

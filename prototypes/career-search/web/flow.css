@@ -637,3 +637,18 @@
 .postingExtract{margin:10px 0 16px;overflow-wrap:anywhere}
 .postingExtract summary{font-size:15px;color:#1e42cb;font-weight:650;padding:8px 0;cursor:pointer}
 .postingExtract p{font-size:15px;line-height:1.55}
+
+.watchBar,.watchCard,#watchReturn{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.watchBar{margin:0 0 16px;padding:12px 0;border-bottom:1px solid #dce3f1}
+.watchBar>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.watchBar summary,.watchBar [data-do=accessOnly],.watchCard a{color:#2142ca;font-weight:710;cursor:pointer}
+.watchBar [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.watchBar details[open]{width:100%}
+.watchCard{display:block;padding:clamp(16px,4vw,28px);border:1px solid #d4def0;background:white;border-radius:18px;margin-bottom:18px;overflow-wrap:anywhere}
+.watchCard h2,.watchCard h3{margin:8px 0;line-height:1.15}
+.watchCard article{padding:18px 0;border-top:1px solid #dce3f1}
+.watchCard p,.watchBar p{margin:9px 0 16px;color:#495875;line-height:1.55}
+.watchCard .actions{display:flex;flex-wrap:wrap;gap:12px}
+.watchCard .watchHint{font-size:15px}
+.watchNew{background:#e4edff;color:#1038b6;padding:4px 10px;font-weight:700;border-radius:12px}
+#watchReturn{max-width:1100px;margin:auto;padding:8px 5%;justify-content:flex-end}

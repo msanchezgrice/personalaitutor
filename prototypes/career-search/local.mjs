@@ -31,7 +31,8 @@ const groups=[
 ]
 const cities={NY:"CityOfNewYork",NJ:"CityOfNewYork",CA:"CityAndCountyOfSanFrancisco1",PA:"CityOfPhiladelphia",TX:"CityOfSanAntonio"}
 const civic=new Set(Object.values(cities))
-const employers=new Set([...civic,...groups.flatMap(g=>g[2])])
+import boards from "./data/board-sources.json" with {type:"json"}
+const employers=new Set([...boards.smart,...civic,...groups.flatMap(g=>g[2])])
 export const localTerms=q=>groups.find(g=>g[0].test(q))?.[1]||[]
 const memo=new Map()
 async function cached(k,fn,fresh){

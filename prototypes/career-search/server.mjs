@@ -1,3 +1,4 @@
+import {watchDevice} from "./watch.mjs"
 import {compareJobs,routeCriteria} from "./matching.mjs";
 import {checkFitBatch} from "./writer.mjs";
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
@@ -125,6 +126,7 @@ export function api({
       const market=await marketFor(args.code,place,data("map"));
       return {place:place.label,market,reference:benchmarkFor(market,args)};
     }
+    if (action === "watch") {rate("watch-"+sid,24);return watchDevice(args)}
     if (action === "jobs") {
       rate("jobs", 150);
       const query = {
