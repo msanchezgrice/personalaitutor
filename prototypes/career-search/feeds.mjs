@@ -72,12 +72,13 @@ export function pipeRequest(p,r,queries,limit=20){
   const filter={job_title_or:queries,job_country_code_or:["US"],status:"active",posted_at_max_age_days:30,limit};
   if(p.abbr)filter.region_or=["US-"+p.abbr];
   if(p.city){
-    const towns=new Map();
+    const towns=new Map(),states=new Set(filter.region_or);
     for(const [,city,state,,lat,lng] of data("zip")){
-      if(state!==p.abbr||Math.abs(p.lat-lat)>r/65)continue;
+      if(!state||Math.abs(p.lat-lat)>r/65)continue;
       const d=distance(p,Number(lat),Number(lng));
-      if(d<=r)towns.set(city,(towns.get(city)||0)+1);
+      if(d!==null&&d<=r){towns.set(city,(towns.get(city)||0)+1);states.add("US-"+state);}
     }
+    filter.region_or=[...states];
     filter.city_or=[...new Set([p.city,...[...towns].sort((a,b)=>b[1]-a[1]).map(([name])=>name)])].slice(0,15);
   }
   return filter;

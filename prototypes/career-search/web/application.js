@@ -110,7 +110,7 @@ function vacancy(j) {
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
     paybar(j) +
-    (j.screen?.match?'<div class="whyMatch"><b>Experience and pay match</b><p>'+esc(j.screen.reason)+'</p></div>':j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
+    (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
     "<p>" +
     esc(j.summary.length > 178 ? snip + "…" : j.summary) +
     '</p><div class="bottom6">' +
@@ -129,9 +129,9 @@ function results() {
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
   const rows=r?.jobs||[], dismissed=new Set(s.dismissed||[]);
-  const matches=rows.filter(j=>j.screen?.match&&!dismissed.has(j.id));
-  const others=rows.filter(j=>!j.screen?.match||dismissed.has(j.id)).sort((a,b)=>Number(dismissed.has(a.id))-Number(dismissed.has(b.id)));
-  const grouped=()=> (matches.length ? '<h2>Matches worth a closer look</h2><p>These jobs appear to meet your experience and pay requirements. Confirm the details with each employer.</p><div class="jobs6">'+matches.map(vacancy).join("")+"</div>" : '<div class="fitPrefs"><h3>'+(!s.currentPay?(s.reference&&s.region===s.loc?"How pay compares":"Want to compare pay?"):"No verified step up on this page")+'</h3><p>'+(!s.currentPay?(s.reference&&s.region===s.loc?"Percentages compare posted starting rates with the "+["lower quartile","median","upper quartile"][s.reference.at]+" for "+esc(s.market.title)+" in "+esc(s.reference.place)+". Enter your pay for a personal comparison.":"Add your current pay to compare it with listed starting rates."):"We couldn’t confirm both higher starting pay and relevant experience. Check other openings or search a wider area.")+'</p>'+aLink("Edit priorities","goals","edit")+'</div>')+
+  const matches=rows.filter(j=>j.screen?.experienceFit&&!dismissed.has(j.id));
+  const others=rows.filter(j=>!j.screen?.experienceFit||dismissed.has(j.id)).sort((a,b)=>Number(dismissed.has(a.id))-Number(dismissed.has(b.id)));
+  const grouped=()=> (matches.length ? '<h2>Matches worth a closer look</h2><p>'+(s.currentPay?'The listed starting pay is above your current pay. Check required tools, credentials and duties before applying.':'Your experience appears relevant. Add your current pay to check for an increase. Any market comparison is an estimate.')+'</p><div class="jobs6">'+matches.map(vacancy).join("")+"</div>" : '<div class="fitPrefs"><h3>'+(!s.currentPay?(s.reference&&s.region===s.loc?"How pay compares":"Want to compare pay?"):"No verified step up on this page")+'</h3><p>'+(!s.currentPay?(s.reference&&s.region===s.loc?"Percentages compare posted starting rates with the "+["lower quartile","median","upper quartile"][s.reference.at]+" for "+esc(s.market.title)+" in "+esc(s.reference.place)+". Enter your pay for a personal comparison.":"Add your current pay to compare it with listed starting rates."):"We couldn’t confirm both higher starting pay and relevant experience. Check other openings or search a wider area.")+'</p>'+aLink("Edit priorities","goals","edit")+'</div>')+
  (others.length?'<details class="expand otherMatches" '+(matches.length?'':'open')+'><summary>Other openings to check ('+others.length+')</summary><p>Pay or qualifications still need review. These are search results, not recommendations.</p><div class="jobs6">'+others.map(vacancy).join("")+'</div></details>':'');
   return journey(
     s.lane==="month"||s.lane==="future"?s.lane:"map",

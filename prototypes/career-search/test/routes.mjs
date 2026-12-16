@@ -89,3 +89,24 @@ test("give each career an actionable bridge without repeating the immediate sear
   assert.ok(path[1].brief.length>50)
  }
 })
+test("border searches include nearby states and title variants while honoring the same radius",async()=>{
+ const {pipeRequest}=await import("../feeds.mjs")
+ const a=api.locate("Stevensville, MI")
+ const q=pipeRequest(a,35,api.titles("Bank Teller"))
+ assert.ok(q.region_or.includes("US-IN")&&q.region_or.includes("US-MI"))
+ assert.ok(q.city_or.includes("South Bend"))
+ assert.ok(q.job_title_or.includes("Relationship Banker"))
+ assert.deepEqual(pipeRequest(a,5,["Bank Teller"]).region_or,["US-MI"])
+ assert.ok(api.titles("Emergency Department Technician").includes("ER Technician"))
+})
+test("recognize supported experience without inventing a raise when current pay is blank",async()=>{
+ const candidate={...job(),requirements:"Office assistant experience"}
+ const criteria={market:{at:1,hour:[16,18,20]},history:"Office assistant experience",unit:"hour"}
+ const check=async (opts,fit="supported")=>(await match.shortlist({jobs:[candidate]},{title:candidate.title,criteria:{...criteria,...opts}},async()=>[{fit,index:0,id:candidate.id,reason:"Office experience"}])).jobs[0].screen
+ const row=await check({})
+ assert.equal(row.experienceFit,true)
+ assert.equal(row.match,false)
+ assert.equal(row.raise,false)
+ assert.ok(!(await check({floor:28})).experienceFit)
+ assert.ok(!(await check({},"unknown")).experienceFit)
+})

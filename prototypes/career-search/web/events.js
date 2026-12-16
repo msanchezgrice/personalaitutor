@@ -416,7 +416,7 @@ async function click(ev) {
         "Name one task that’s changing or choose a different priority.",
       );
     const info=await call("locate", {location:s.loc,code:e.occupationCode(s.key,s.role),years:s.years,currentPay:s.currentPay});
-    const signature=[s.role,s.key,s.office,s.level,s.goal,...s.picked].join("|");
+    const signature=[s.role,s.key,s.office,s.level,s.goal,s.scope,s.own,s.bridge,...selected()].join("|");
     if(signature!==s.signature)Object.assign(s,{sampleReady:false,sample0:"",sample1:"",sample2:"",weeks:[],miles:[],signature});
     s.lane="now";
     s.destination=null;
@@ -643,7 +643,7 @@ async function loadJobs(more = false, refresh = false) {
   };
   if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
-  for(const job of s.result.jobs.filter(j=>j.screen?.match&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
+  for(const job of s.result.jobs.filter(j=>j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
     if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
   }
 }

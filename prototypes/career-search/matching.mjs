@@ -84,17 +84,25 @@ export async function shortlist(result, args, judge){
   const rows=result.jobs.map(j=>({...j,screen:evaluateJob(j,preferences)}))
    .filter(j=>!j.screen.gaps.length)
    .sort((a,b)=>b.screen.rank-a.screen.rank)
-  const choices=rows.filter(j=>j.screen.raise&&j.screen.verify.length===0&&j.requirements).slice(0,7)
+  // A missing personal wage is not a reason to skip the qualification review.
+  // Keep experience-only leads separate even if their posted rate beats the benchmark.
+  const floor=value(preferences.floor)
+  const choices=rows.filter(j=>{
+    if(j.screen.verify.length||!j.requirements)return false
+    if(value(preferences.currentPay))return j.screen.raise
+    if(floor&&(!j.listed||j.estimated||j.pay?.[2]!==preferences.unit||!(j.pay[0]>=floor)))return false
+    return !j.screen.scenario||j.screen.scenario.delta>0
+  }).slice(0,7)
   if(choices.length&&judge&&preferences.history) {
     const checks=await judge(choices,preferences).catch(()=>[])
     for(const [i,j] of choices.entries()){
       const check=checks.find(c=>c.index===i&&c.id===j.id)
       if (!check)continue
       if(check.fit==='missing')j.screen.gaps.push(check.reason)
-      else if(check.fit==='supported'&&check.reason&&!check.unknown) {j.screen.match=true;j.screen.reason=check.reason}
+      else if(check.fit==='supported'&&check.reason&&!check.unknown) {j.screen.experienceFit=true;j.screen.match=j.screen.raise;j.screen.reason=check.reason}
       else j.screen.verify.push(check.unknown||check.reason||"Review the requirements")
     }
   }
-  const filtered=rows.filter(j=>!j.screen.gaps.length).sort((a,b)=>Number(b.screen.match)-Number(a.screen.match))
+  const filtered=rows.filter(j=>!j.screen.gaps.length).sort((a,b)=>Number(!!b.screen.experienceFit)-Number(!!a.screen.experienceFit))
   return {...result,jobs:filtered.slice(0,16),excluded:result.jobs.length-filtered.length}
 }
