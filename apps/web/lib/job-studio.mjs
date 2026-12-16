@@ -63,13 +63,15 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  const check=async()=>{
    const current=await verifyJob(job,search)
    if(!current||current.desc!==job.desc||JSON.stringify(current.pay)!==JSON.stringify(job.pay))fail(409,"This posting changed or is no longer in the results. Refresh the search before continuing.")
+   return {...job,availability:current.availability}
  }
  if(action==="fit")return {analysis:await matchRole(job,facts(args.profile),ai)}
- if(action==="check"){await check();return {job:summarize(job)}}
+ if(action==="check")return {job:summarize(await check())}
  if(action==="checkout"){
    if(!userId||!live)fail(403,"Sign in to continue to checkout.")
    if(row.draft||!(await run(mine().limit(1))).length||await expiry())fail(409,"This draft does not need a new pass.")
-   await check()
+   const confirmed=await check()
+   if(confirmed.availability?.status!=="open")fail(409,"We couldn’t verify this opening, so we paused checkout. Choose a confirmed opening or refresh your search.")
    return {url:await billing().checkout(owner,id)}
  }
  if(action==="draft"){

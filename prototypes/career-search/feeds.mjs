@@ -112,9 +112,10 @@ export function boardJob(spec,j,p,r,queries){
   const range=j.salaryRange;
   const pay=lever&&range?.currency==="USD"?wage(range.min,range.max,({"per-hour-wage":"hour","per-year-salary":"year"})[range.interval]):[];
   const desc=lever?[j.descriptionPlain,...(j.lists||[]).map(l=>l.text+" "+l.content),j.additionalPlain].filter(Boolean).join(" "):ash?j.descriptionPlain:j.content;
-  return posting(p,r,queries,{company:spec.company,title,desc,date:ash?j.publishedAt:lever?new Date(j.createdAt):j.first_published,
+  const result=posting(p,r,queries,{company:spec.company,title,desc,date:ash?j.publishedAt:lever?new Date(j.createdAt):j.first_published,
     url,source:lever||ash?spec.source:"Greenhouse Direct",place,remoteId:j.id,pay,
     terms:lever?j.categories?.commitment||"":ash?j.employmentType||"":"",kind:/hybrid/i.test(j.workplaceType||label)?"Hybrid":"On site"});
+  return result&&{...result,availability:{status:"open",at:Date.now(),method:"Active employer board"}};
 }
 
 // Focus first-party lookups on employers active in the searched market.

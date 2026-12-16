@@ -1,3 +1,4 @@
+import {attachChecks} from "./availability.mjs"
 import {entryEvidence,unrelatedAmount} from "./entry.mjs"
 // Match conservatively. An estimate, a range ceiling or a different pay period cannot establish an increase.
 const value = x => Number.isFinite(+x) && +x > 0 ? +x : null
@@ -19,18 +20,20 @@ export function evaluateJob(j, preferences={}){
   const current=value(currentPay),target=value(floor),[lo,hi,period]=j.pay||[]
   const terms=[j.title,j.desc,j.requirements].filter(Boolean).join(" ")
   const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(terms)
-  const variable=contingent||/\b(part[- ]?time|seasonal|temporary|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
+  const variable=targetOnly||contingent||/\b(part[- ]?time|seasonal|temporary|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&!variable&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
   const comparable=advertised && unit===period
   const estimate=(!current && advertised)?scenario(preferences.market,period,minimum):null
   const delta=comparable&&current?Math.round((minimum-current)*100)/100:null
   const raise=delta!==null&&delta>0&&(!target||minimum>=target)
-  const money=unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
+  const money=targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
     (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
   const gaps=[],verify=[]
   const req=j.requirements||j.summary||""
-  if(variable)verify.push("Verify hours, contract length and guaranteed base pay")
+  if(targetOnly)verify.push("Ask what the starting base pay would be")
+  else if(variable)verify.push("Verify hours, contract length and guaranteed base pay")
   if(/\b(licen[cs]e|certification|clearance|credential)\s+(?:is\s+)?required\b/i.test(terms)) verify.push("Check required credentials")
   if(/daytime only|no nights/i.test(limits||"")&&/mandatory overnight|overnight shifts? required/i.test(terms))gaps.push("Requires overnight work")
   const minYears=Number.isFinite(j.minYears)?j.minYears:null
@@ -82,13 +85,16 @@ export function evaluateJob(j, preferences={}){
   }
   const evidence=new Set(norm(history)),overlap=[...new Set(norm(req+' '+j.desc?.slice(0,720)))].filter(t=>evidence.has(t))
   if(!overlap.length)verify.push("Check related work experience")
-  if(!j.location?.includes(',')&&j.kind!=='Remote')verify.push("Check workplace location")
+  if(!j.location?.includes(',')&&j.kind!=='Remote'&&!j.employerText)verify.push("Check workplace location")
   const signal=entryEvidence(j,history)
   const entry=signal?.kind==="transfer"&&!history?undefined:signal
   const elevated=/\b(?:vice president|VP|SVP|executive director|chief|head of)\b/i
   if(elevated.test(j.title)&&!elevated.test([history,preferences.requested].join(" "))&&!verify.includes("Check seniority"))verify.push("Check seniority")
   if(/\b(?:SAFE|NMLS|FINRA) (?:registration|registered)\b/i.test(terms))verify.unshift("Check registration and licensing eligibility")
   if(/\b(?:bilingual|fluent in|fluency in)\b/i.test(j.title)&&!/\b(?:bilingual|fluent|fluency)\b/i.test(history||""))verify.unshift("Check the language requirement")
+  if(/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(req)&&!/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(history||""))verify.push("Check driving and transportation requirements")
+  if(/\b(?:high school diploma|high school degree|GED)\b/i.test(req)&&!(+education>=1)&&!verify.some(v=>/school/i.test(v)))verify.push("Confirm your high school diploma or equivalent")
+  if(office&&/\b(?:auto glass|installation technician|delivery driver|field installer|warehouse loader)\b/i.test(j.title))gaps.push("Primarily field work")
   const credential=String(j.title).match(/\b(?:LVN|LPN|RN|CNA|CDL|licensed|physician assistant|nurse practitioner|registered nurse|CPA|attorney|pharmacist)\b/i)
   if(credential&&!String(history||"").toLowerCase().includes(credential[0].toLowerCase()))
     verify.unshift("Confirm the credential for "+credential[0])
@@ -99,17 +105,45 @@ export function evaluateJob(j, preferences={}){
   const rank=(elevated.test(j.title)&&verify.includes("Check seniority")?-100:0)+(priority?(entry.kind==="paid"?36:entry.kind==="transfer"?29:19):0)-(below?35:0)+(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
   return {rank,entry,priority,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
+const proofLevel=j=>({open:2,posted:1})[j.availability?.status]||0
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
-  const rows=result.jobs.map(j=>({...j,screen:evaluateJob(j,preferences)}))
-   .filter(j=>!j.screen.gaps.length&&(!j.adjacent||j.screen.entry))
+  let rows=result.jobs.map(j=>({...j,screen:evaluateJob(j,preferences)}))
+   .filter(j=>!j.screen.gaps.length&&(!j.adjacent||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
    .sort((a,b)=>b.screen.rank-a.screen.rank)
+  if(result.requireLive){
+    await attachChecks(rows,!!result.refresh)
+    rows=rows.filter(j=>j.availability.status!=="closed")
+    for(const j of rows){
+      const s=j.screen
+      if(j.availability.status!=="open"){
+        s.raise=false;s.scenario=null;s.money="Check pay with the employer"
+        s.priority=false
+        s.verify.unshift("Confirm the job is still open on the employer’s site.")
+      }else if(j.employerText){
+        // Check the actual posting before an index summary can receive a fit label.
+        s.verify=s.verify.filter(v=>v!=="Check workplace location")
+        const direct=evaluateJob({...j,desc:j.employerText,requirements:j.employerText},preferences)
+        s.gaps.push(...direct.gaps)
+        s.verify=[...new Set([...s.verify,...direct.verify])]
+        if(!direct.raise&&s.raise){s.raise=false;s.money=direct.money;s.delta=null}
+        if(!direct.scenario&&s.scenario){s.scenario=null;s.money=direct.money}
+        if(direct.verify.includes("Ask what the starting base pay would be")){s.unrelatedPay=true;s.money=direct.money}
+        if(s.verify.length)s.priority=false
+        if(direct.entry)s.entry=direct.entry
+      }
+    }
+    for(const j of rows)if(j.screen.verify.length)j.screen.priority=false
+    rows=rows.filter(j=>!j.screen.gaps.length)
+    rows.sort((a,b)=>proofLevel(b)-proofLevel(a))
+  }
   // A missing personal wage is not a reason to skip the qualification review.
   // Keep experience-only leads separate even if their posted rate beats the benchmark.
   const floor=value(preferences.floor)
   const choices=rows.filter(j=>{
-    if(j.screen.verify.length||!j.requirements)return false
-    if(value(preferences.currentPay))return j.screen.raise
+    if(result.requireLive&&j.availability.status!=="open")return false
+    if(j.screen.verify.length||(!j.requirements&&!j.employerText)||j.exploreOnly)return false
+    if(value(preferences.currentPay)&&!result.requireLive)return j.screen.raise
     if(floor&&(j.screen.unrelatedPay||!j.listed||j.estimated||j.pay?.[2]!==preferences.unit||!(j.pay[0]>=floor)))return false
     return !j.screen.scenario||j.screen.scenario.delta>0
   }).slice(0,7)
@@ -119,10 +153,17 @@ export async function shortlist(result, args, judge){
       const check=checks.find(c=>c.index===i&&c.id===j.id)
       if (!check)continue
       if(check.fit==='missing')j.screen.gaps.push(check.reason)
-      else if(check.fit==='supported'&&check.reason&&!check.unknown) {j.screen.experienceFit=true;j.screen.match=j.screen.raise;j.screen.reason=check.reason}
+      else if(check.fit==='supported'&&check.reason&&!check.unknown&&(!result.requireLive||j.availability?.status==="open"&&(!value(preferences.currentPay)||j.screen.raise))) {j.screen.experienceFit=true;j.screen.match=j.screen.raise;j.screen.reason=check.reason}
       else j.screen.verify.push(check.unknown||check.reason||"Review the requirements")
     }
   }
   const filtered=rows.filter(j=>!j.screen.gaps.length).sort((a,b)=>Number(!!b.screen.experienceFit)-Number(!!a.screen.experienceFit))
-  return {...result,jobs:filtered.slice(0,16),excluded:result.jobs.length-filtered.length}
+  const seen=new Set()
+  const diverse=result.requireLive?filtered.filter(j=>{
+    const k=[j.availability.status,j.company.toLowerCase().replace(/[^a-z0-9]/g,"")].join(":")
+    if(seen.has(k))return false
+    seen.add(k);return true
+  }):filtered
+  const first=new Set(diverse)
+  return {...result,jobs:[...diverse,...filtered.filter(j=>!first.has(j))].sort((a,b)=>proofLevel(b)-proofLevel(a)).slice(0,16),excluded:result.jobs.length-filtered.length}
 }

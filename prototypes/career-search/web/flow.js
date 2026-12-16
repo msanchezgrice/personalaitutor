@@ -675,8 +675,8 @@ function handoff() {
     d = record();
   return journey(
     "draft",
-    "Ready to apply",
-    "Apply on " + j.company + "’s site.",
+    j.availability?.status==="open"?"Ready to apply":"Check the posting first",
+    (j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
     "Download your files here. Your drafts will be here when you come back.",
     '<div class="split6"><div>' +
       container(
@@ -697,7 +697,7 @@ function handoff() {
               esc(d.eligibility) +
               "</p></div>"
             : "") +
-          "<h3>Finish on the employer’s site</h3><p>The application opens in a new tab. Upload your files there, answer the employer’s questions and submit. Nothing is sent automatically.</p>" +
+          "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. If applications are open, upload your files there and answer the employer’s questions. Nothing is sent automatically.</p>" +
           buttonRow(
             employer(j, "Open employer application", "primary send6", true),
           ) +

@@ -209,7 +209,8 @@ export function api({
         )
           fail(409, "This draft does not require a new pass.");
         rate("checkout", 10);
-        await check(job);
+        const confirmed=await check(job);
+        if(confirmed.availability&&confirmed.availability.status!=="open")fail(409,"We couldn’t verify this opening. Refresh the search or choose another job.");
         const url = await billing.checkout(sid, id);
         event(sid, "test_checkout_opened");
         return { url };

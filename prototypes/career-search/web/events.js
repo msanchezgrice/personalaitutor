@@ -170,6 +170,7 @@ async function click(ev) {
     s.savedLeads=s.savedLeads.filter(o=>o.id!==v);return go("map",true);
   }
   if(k==="feedback"){
+    const expanded=[...document.querySelectorAll(".otherMatches[open]")].map(d=>d.id);
     const job=s.result.jobs[+tail[1]],kind=tail[0];
     if(!job)return;
     if(kind==="wrong"){
@@ -185,7 +186,9 @@ async function click(ev) {
       }
       reportMove(kind,job);
     }
-    return go("results",true);
+    go("results",true);
+    for(const id of expanded){const d=document.getElementById(id);if(d)d.open=true;}
+    return;
   }
   if(k==="outcome"){
     s.outcomes||={};

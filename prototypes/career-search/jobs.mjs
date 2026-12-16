@@ -1,3 +1,6 @@
+import {checkEmployer} from "./availability.mjs";
+import {localSearch} from "./local.mjs";
+import {programSearch,programUrl,fetchProgram} from "./programs.mjs";
 import {entryEvidence,entryTitles,unrelatedAmount} from "./entry.mjs";
 import {extraFeeds,mergeOpenings} from "./feeds.mjs";
 import atlas from "./data/atlas.json" with {type:"json"};
@@ -339,16 +342,17 @@ export async function publicListing(rec, p, r) {
     weight: rec.weight,
     question: rec.check,
     source: "Greenhouse",
+    availability:{status:"open",method:"Employer application available",at:Date.now()},
     fields: raw.questions
       .filter((q) => q.required && q.label.length < 65)
       .map((q) => q.label),
     checked: Date.now(),
   };
 }
-export const summarize = ({ desc, remoteId, query, ...j }) => ({
+export const summarize = ({ desc, employerText, remoteId, query, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds }) {
+export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds }) {
   let used = 0;
   const cache = new Map();
   async function invoke(payload) {
@@ -429,13 +433,13 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       fail(400, "Check search radius and page.");
     const q = clean(title, 92),
       aliases=entry===true&&page===1 ? entryTitles(q) : [],
-      key = JSON.stringify([q.toLowerCase(), p, r, page, aliases]);
+      key = JSON.stringify([q.toLowerCase(), p, r, page, aliases,entry===true]);
     const prev = cache.get(key);
     if (!fresh && prev && prev.until > Date.now()) return prev.value;
     const primary=run(q,p,r,page,fresh);
     // Related titles get their own page budget. Only actual employer language
     // can bring a different title into the list. Recheck with the original query.
-    const value = !aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
+    const standard = !aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
       const a=main.value,b=other.value;
       const leads=(b?.jobs||[]).filter(j=>entryEvidence(j)).map(j=>({...j,adjacent:true}));
       if(!a&&!leads.length)throw main.reason;
@@ -443,6 +447,19 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
         sources:[...new Set([...(a?.sources||[]),...(b?.sources||[])])],more:!!a?.more,
         partial:!a||!b||!!a.partial||!!b.partial};
     });
+    const value=!local?standard:page>1||!p.abbr?standard.then(part=>({...part,requireLive:true,refresh:fresh})):Promise.allSettled([
+      standard,localSearch({title:q,p,r,token,fresh,expand:entry===true}),
+      entry===true?programSearch(q,p,r,zipData,fresh):Promise.resolve({jobs:[],sources:[]})
+    ]).then(parts=>{
+      const successful=parts.map(v=>v.value).filter(Boolean)
+      if(!successful.some(d=>d.sources?.length||d.jobs.length))throw parts[0].reason||new Error("No source available")
+      const all=successful.flatMap(d=>d.jobs)
+      // Prefer a current employer record over a duplicate from an index.
+      const jobs=mergeOpenings(all.sort((a,b)=>Number(!!b.availability)-Number(!!a.availability)))
+      return {place:p.label,queries:titles(q),more:false,...parts[0].value,jobs,
+        sources:[...new Set(successful.flatMap(d=>d.sources||[]))],
+        partial:parts.some(v=>!v.value||v.value.partial),requireLive:true,refresh:fresh}
+    })
     if (cache.size>=96) cache.delete(cache.keys().next().value);
     cache.set(key, { until: Date.now() + 600000, value });
     try {
@@ -458,11 +475,19 @@ export async function verifyJob(job, search) {
     const rec = registry.jobs.find((j) => j.id === job.remoteId);
     return rec && (await publicListing(rec, {}, 100));
   }
+  if(job.source==="Employer careers"&&programUrl(job.url)){
+    const current=await fetchProgram(job.url)
+    return current?.id===job.id&&current.location===job.location&&current.title===job.title?{...current,distance:job.distance}:undefined
+  }
   const fresh = await search(job.query, true);
-  return fresh.jobs.find(
+  const record=fresh.jobs.find(
     (o) =>
-      o.id === job.id && o.title === job.title && o.company === job.company,
-  );
+      o.id === job.id && o.title === job.title && o.company === job.company && o.location===job.location,
+  )
+  if(!record||!fresh.requireLive)return record
+  const {requirements,...availability}=await checkEmployer(record,true)
+  if(availability.status==="closed")return
+  return {...record,availability}
 }
 export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";
 export {pipeJob,boardJob,mergeOpenings} from "./feeds.mjs";

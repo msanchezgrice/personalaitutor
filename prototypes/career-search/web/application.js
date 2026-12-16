@@ -7,7 +7,7 @@ const foot = () =>
     ? aLink("Saved drafts", "library", "file", "quiet")
     : "") +
   aLink("Start a new search", "reset", "again", "quiet") +
-  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase and JobsPipe via Treg and selected employers via Greenhouse, Lever and Ashby. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
+  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase and JobsPipe via Treg and selected employers via Greenhouse, Lever, Ashby, SmartRecruiters and employer career sites. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
   esc(DB.credits) +
   "</details>";
 const cleanLines = (t) =>
@@ -88,6 +88,20 @@ const jobFields = () =>
   ) +
   btn("Search", "search", "primary", "search") +
   "</div>";
+function trainingGuides(q){
+  const resources=[
+    [/cashier|customer|reception|retail|pharm|medical|patient|health|nurs|clinical|claims/i,"Walgreens","Pharmacy technician apprenticeship","Earn while you train. Check your state’s registration rules and the hours at each store.","https://jobs.walgreens.com/en/pharmtechlicense"],
+    [/maintenance|construction|installer|technician trainee|auto|apprentice|fleet|repair|mechanic/i,"Safelite","Auto glass technician training","Look for trainee roles. Check the starting rate, driving requirements and outdoor work before applying.","https://careers.safelite.com/"],
+    [/medical|phlebotom|patient|nurs|clinical|EMT|health|caregiver/i,"DaVita","Patient care technician","Explore dialysis care. Ask the clinic about training pay, shifts and certification deadlines.","https://careers.davita.com/patient-care-technician"]
+  ].filter(([pattern])=>pattern.test(q));
+  return resources.length?'<section class="employerGuide"><h2>Learn on the job</h2><p>These are employer programs. Check for a local opening before making plans.</p>'+resources.map(([,name,role,tip,url])=>'<div><b>'+name+'</b><a rel="noreferrer" target="_blank" href="'+url+'">'+role+' ↗</a><p>'+tip+'</p></div>').join("")+'</section>':"";
+}
+function availabilityLabel(j){
+  const a=j.availability;
+  if(!a||a.status==="unknown")return "Status unconfirmed";
+  const day=new Date(a.at).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  return esc((a.status==="posted"?"Posted by employer":/application/i.test(a.method)?"Application link found":"Active on employer board")+" · "+day);
+}
 function entryNote(j){
   const entry=j.screen?.entry;
   if(!entry)return "";
@@ -106,9 +120,7 @@ function vacancy(j) {
     '"><div class="spread wrap"><div class="over">' +
     esc(j.company) +
     '</div><div class="checked7">' +
-    (j.source === "Greenhouse"
-      ? "Employer checked"
-      : esc(j.source)+" · " + esc(j.date || "US")) +
+    availabilityLabel(j) +
     "</div></div><h2>" +
     esc(j.title) +
     '</h2><div class="jobmeta">' +
@@ -120,8 +132,9 @@ function vacancy(j) {
     (j.screen?.entry?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
     buttonRow(
-      btn("Check my fit", "job:" + j.id, "secondary") +
-        employer(j, "Posting") +
+      (j.availability?.status==="open"
+          ?btn("Check my fit", "job:" + j.id, "secondary") + employer(j, "Posting")
+          :employer(j,"Check posting")+btn("Review fit", "job:" + j.id,"secondary")) +
         (saved ? aLink("Saved draft", "saved:" + j.id) : ""),
     ) +
     "</div>"+progressButtons(j)+"</article>"
@@ -134,25 +147,31 @@ function results() {
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
   const rows=r?.jobs||[], dismissed=new Set(s.dismissed||[]);
-  const matches=rows.filter(j=>j.screen?.experienceFit&&!dismissed.has(j.id));
+  const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id));
+  const matches=active.filter(j=>j.screen?.experienceFit);
+  const training=active.filter(j=>!matches.includes(j)&&(j.program||j.screen?.entry?.kind==="paid"));
   const seen=new Set();
-  const openings=rows.filter(j=>{
+  const openings=active.filter(j=>{
+    if(training.includes(j))return false;
     if(!j.screen?.priority||j.screen.experienceFit||dismissed.has(j.id))return false;
     const company=j.company.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(seen.has(company))return false;
     seen.add(company);return true;
   }).slice(0,5);
-  const others=rows.filter(j=>!matches.includes(j)&&!openings.includes(j))
-    .sort((a,b)=>Number(dismissed.has(a.id))-Number(dismissed.has(b.id)));
+  const checks=active.filter(j=>![...training,...openings,...matches].includes(j));
+  const posted=rows.filter(j=>!dismissed.has(j.id)&&j.availability?.status==="posted");
+  const others=rows.filter(j=>!active.includes(j)&&!posted.includes(j));
   const cards=list=>'<div class="jobs6">'+list.map(vacancy).join("")+'</div>';
-  const grouped=()=> (matches.length?'<h2>Matches worth a closer look</h2><p>'+
-    (s.currentPay?'The listed starting pay is above your current pay. Confirm the requirements with each employer.':'Your experience looks relevant. Add your pay to compare it with the starting rate.')+'</p>'+cards(matches):"")+
-    (openings.length?'<section class="entryShelf"><h2>Where your experience could count</h2><p>These listings mention related work, training or flexible requirements. We included nearby roles you could try. Check the details before you apply.</p>'+
-      (!s.currentPay?'<p>Pay comparisons use a market estimate. '+aLink("Enter my pay","goals","edit")+'</p>':"")+cards(openings)+'</section>':"")+
-    (!matches.length&&!openings.length?'<div class="fitPrefs"><h3>What to check first</h3><p>'+
-      (!s.currentPay?"Add your current pay to check for a raise. Market estimates can differ from your actual earnings.":"We couldn’t confirm both higher starting pay and relevant experience. Try a wider area or review the other openings below.")+
-      '</p>'+aLink("Edit priorities","goals","edit")+'</div>':"")+
-    (others.length?'<details class="expand otherMatches" '+(matches.length||openings.length?'':'open')+'><summary>Other openings to check ('+others.length+')</summary><p>These results still need a closer look at pay, hours or qualifications.</p>'+cards(others)+'</details>':"");
+  const shelf=(list,title,copy)=>list.length?'<section class="entryShelf"><h2>'+title+'</h2><p>'+copy+'</p>'+cards(list)+'</section>':"";
+  const fold=(list,id,title,copy,open=false)=>list.length?'<details id="'+id+'" class="expand otherMatches" '+(open?'open':'')+'><summary>'+title+' ('+list.length+')</summary><p>'+copy+'</p>'+cards(list)+'</details>':"";
+  const grouped=()=>
+    shelf(matches,"Your experience lines up",s.currentPay?"The posted starting rate is higher than the pay you entered. Confirm the schedule and requirements.":"Your background fits the listed experience. Add your pay to compare starting rates.")+
+    shelf(training,"Get paid while you train","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
+    shelf(openings,"Where your skills transfer","These employers mention related experience or training. Check how your background fits.")+
+    (!active.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
+    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!training.length&&!openings.length)+
+    fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
+    fold(others,"uncheckedJobs","Unconfirmed or set aside","These leads may have closed or you set them aside. Check the employer’s site before you draft.");
   return journey(
     s.lane==="month"||s.lane==="future"?s.lane:"map",
     s.lane==="month"?"Practice goal · job requirements":s.lane==="future"?"Longer-term goal · openings":"Apply now · live search",
@@ -170,10 +189,7 @@ function results() {
       (r?.outlook?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
-          rows.length +
-          " result" +
-          (rows.length === 1 ? "" : "s") +
-          " shown</b>" +
+          active.length + " active · " + (rows.length-active.length) + " to review</b>" +
           aLink("Refresh results", "refresh", "again") +
           "</div>" +
           (r.partial
@@ -189,6 +205,7 @@ function results() {
                 "<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>" +
                   buttonRow(aLink("Search nationwide", "nation", "search")),
               )) +
+          (s.lane==="now"?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
