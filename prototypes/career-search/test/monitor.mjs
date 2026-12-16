@@ -34,9 +34,10 @@ test("a discovered opening is re-read from the correct employer before it can be
 })
 test("new hourly employer site ties the Apply control to its official board",()=>{
  const url="https://careers.aldi.us/job/chicago/full-time-store-associate/61/104697213040"
- const data={"@type":"JobPosting",datePosted:today,title:"Full-Time Store Associate",url,description:"Work with customers, handling cash and processing sales. Training is included. Starting wage $21.50 per hour.",identifier:{value:"FULLT245533"},jobLocation:{address:{addressLocality:"Chicago",addressRegion:"Illinois",addressCountry:"US"}}}
+ const data={"@type":"JobPosting",datePosted:today,title:"Full-Time Store Associate",url,description:"&bull; Work with customers, handling cash and processing sales. &#8226; Training is included. Starting wage $21.50 per hour.",identifier:{value:"FULLT245533"},jobLocation:{address:{addressLocality:"Chicago",addressRegion:"Illinois",addressCountry:"US"}}}
  const read=host=>readEmployer(url,'<script type="application/ld+json">'+JSON.stringify(data)+'</script><a href="https://'+host+'/ALD1001ALDII/JobBoard/6647d81e-bfc0-495d-9526-499f2b399965/OpportunityDetail?opportunityId=9d9ff8ef-0ba2-4182-bfa5-484b50f0885e">Apply</a>',locate("Chicago, IL"),10,"store")
  assert.equal(read("recruiting2.ultipro.com")?.availability?.status,"open")
+ assert.doesNotMatch(read("recruiting2.ultipro.com").employerText,/&bull;|&#8226;/)
  assert.notEqual(read("other.org")?.availability?.status,"open")
 })
 test("prioritize the missing must-haves over a routine software mention",()=>{

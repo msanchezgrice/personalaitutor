@@ -49,7 +49,7 @@ function resolveSource(url,id){
   return /^\/job\/[\w-]+\/[\w-]+\/\d+\/\d+\/?$/.test(path)?s:undefined
  }catch{return}
 }
-const plain=s=>clean(String(s||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&#(?:39|x27);/gi,"'").replace(/&(?:ndash|mdash);/g,"–"),15000)
+const plain=s=>clean(String(s||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&(?:bull|#8226|#x2022);/gi," ").replace(/&#(?:39|x27);/gi,"'").replace(/&(?:ndash|mdash);/g,"–"),15000)
 const slug=t=>String(t||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")
 function addressCandidates(p,r){
  const names=new Map()
