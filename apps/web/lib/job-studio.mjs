@@ -38,7 +38,7 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
     return {place:place.label,market,reference:benchmarkFor(market,args)}
   }
  if(action==="jobs"){
-   const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1}
+   const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1,entry:args.entry===true}
    if(query.title.length<2)fail(400,"Enter a job title.")
    const prefs=args.criteria||{}
    const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"))

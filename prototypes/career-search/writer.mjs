@@ -82,7 +82,7 @@ const send = async (
         ...(model.startsWith("gpt-5")
           ? {
               reasoning: {
-                effort: model.startsWith("gpt-5.5") ? "low" : "none",
+                effort: name==="edit_cover_letter"||model.startsWith("gpt-5.5") ? "low" : "none",
               },
             }
           : {}),
@@ -239,14 +239,37 @@ attribution,
 "Write one short interview question about the applicant's own work tied to the new role. Coach with one specific sentence, never assuming extra facts. Keep questions separate from the application. Verify asks for a missing practical requirement. NextQuestion invites evidence. Keep the other fields very brief."
 ].join(" ")
 const letterBrief=[
-attribution,
-"Compose an original, gracious, formal US cover letter in the applicant’s voice. Write 75 to 105 words in total. Keep the voice human and direct. The application already supplies Dear Hiring Manager, a thank-you sentence and the signature. Write only the opening, connection and closing. Put supporting fact IDs ONLY in sourceIds. Never put numbers, lists, notes or citations in the prose.",
-"First paragraph, two or three short sentences. Begin with I am applying for the exact position at this employer. Then connect one distinctive aspect of the work to the applicant’s own motivation. Preserve their best phrase. Mention the specific product or service and who benefits from it. Where possible combine the personal reason and employer detail in ONE sentence. Do not explain the company to its employees. Do not repeat a point.",
-"Second paragraph, two sentences. Summarize the scope of the person’s career, not their tasks. Present one strength that ties their experience to the role. Avoid projects, tools, metrics, anecdotes, lists and claims that they previously served the new audience. Cut filler about how the experience fits the role. Keep sentences under 24 words. A manager can describe the decisions they own. A career changer can explain what they know from the other side of the operation.",
-"Style example only, unrelated to this job. I am applying for the Client Services Coordinator position at Brookside. I would like to help families feel at ease arranging care, especially when they are new to the clinic. My background in hotel reception has given me a good understanding of how people feel when they arrive somewhere unfamiliar. I would bring that same patience to Brookside’s front desk. Never borrow example facts. Avoid phrases like would be rewarding, natural next step, chance to, appeals to me because, work has centered, aligns, excited, matters because, fits this role, support this work, and my background serving. Do not use a sentence with three clauses. Replace jargon with simple verbs.",
-"Closing, one short sentence inviting a conversation. Prefer I would welcome the opportunity to discuss the position with you. No thanks and no signature."
+  "Write a short, gracious US cover letter in this applicant's voice. A hiring manager should understand the move this person wants to make, the work they know and why it matters here. Sound like a real colleague, not a summary of a résumé.",
+  "opening is a two-sentence paragraph. Introduce the application formally in the first sentence with the job title and employer. Remove extra location and requisition text. In the second sentence give a focused reason to choose this work, specific to the service, industry or people served here. Write in the first person. Do not praise the company, explain its business or repeat its mission. If the applicant supplied a motive, use it once in your own words.",
+  "connection is one paragraph. Start broadly with what the applicant knows from their previous role. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. Finish with one useful connection to this employer. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
+  "closing is a brief courteous invitation to talk, one sentence under 14 words. The app adds the greeting, thanks and signature. No question or signature in your output.",
+  "Aim for about 110 words and concise sentences, each under 23 words. Cut any sentence that simply restates another. Read this style sample. Use its warm and matter-of-fact tone, but never borrow facts or copy sentences from it.",
+  "Sample opening — I am writing to apply for the Care Coordinator position at Westlake. I would particularly like to help families arrange care in the first days after a hospital stay.",
+  "Sample connection — At a hotel front desk, I learned how much it helps to reach someone who already knows the situation. Guests used to have to explain room changes twice. I started a shared log so the evening staff could pick up each request where I left off. At Westlake, I would take the same care when passing a family's arrangements on to the next coordinator.",
+  "Sample closing — I would welcome the opportunity to discuss the role with you.",
+  "Write new prose for the supplied job. Cite supporting numbered facts only in sourceIds. Never use labels such as In one example, My background includes, This role stands out, That kind of, That careful, or would be useful.",
+  attribution
 ].join(" ")
-export function letterIssue(d) {
+
+const termsForLetter=s=>String(s||"").toLowerCase().replace(/[’']/g,"").split(/[^a-z0-9]+/).filter(t=>t&&!/^(?:a|an|and|the|at|of|for|company|inc|llc|corporation)$/.test(t))
+function openingIssue(d,job){
+  const first=d.opening.split(/(?<=[.!?])\s+/)[0]
+  const words=new Set(termsForLetter(first))
+  if(!/^I (?:am (?:writing to )?apply(?:ing)?|wish to apply|would like to apply|write to apply)\b/i.test(first))
+    return "Open formally with I am writing to apply for the role at this employer."
+  for(const field of ["title","company"]){
+    const identifiers=termsForLetter(job[field]).slice(0,4)
+    if(identifiers.length&&!identifiers.some(w=>words.has(w)))return "Name the employer and job in the first sentence."
+  }
+  if(d.opening.split(/(?<=[.!?])\s+/).some(s=>s.split(/\s+/).length>32))return "Simplify the opening. Use sentences under 24 words and a single reason for applying."
+  if(d.opening.trim().length<=first.trim().length||d.connection.trim().split(/\s+/).length<24)
+    return "Add a reason for choosing this employer after the formal opening. Develop the second paragraph with a supported example and explain its relevance."
+  if(/\b(?:my background includes|in one example|that kind of|would be useful|a clear strength|my experience combines|uniquely positioned|proven track record|aligns perfectly|i am excited to leverage|dynamic team)\b/i.test(d.opening+" "+d.connection))
+    return "Replace stock language with evidence from the applicant and posting."
+  return ""
+}
+
+export function letterIssue(d,job) {
   const lines = [d.opening, d.connection, d.closing];
   if (
     lines.some(
@@ -266,7 +289,7 @@ export function letterIssue(d) {
     !d.closing.trim().endsWith(".")
   )
     return "Use first person in the evidence paragraph, then end with an invitation to discuss the role in a statement.";
-  return "";
+  return job ? openingIssue(d,job) : "";
 }
 export async function compose(
   job,
@@ -288,9 +311,8 @@ export async function compose(
     const contextForRound={...c,...(problem?{revisionNote:problem}:{})}
     const correction=problem?" Correct the unsupported wording in revisionNote. If unsure omit that claim entirely.":""
     // Both tasks depend only on the evidence. Never make a user wait for sequential drafting plus editing.
-    // Keep granular incidents and personal metrics in the résumé and interview, outside the letter writer's context.
-    const background=c.candidate.facts.filter(f=>f.id!==c.candidate.accomplishmentFactId)
-    const letterContext={...contextForRound,candidate:{...c.candidate, scope:undefined, facts:background.length?background:c.candidate.facts,accomplishmentFactId:undefined}}
+    // Both authors see the same verified facts. Only the writer chooses a narrative example.
+    const letterContext=contextForRound
     const [result,edited]=await Promise.all([
        send({key,model,request},"tailored_application",application,brief+correction,contextForRound),
        send({key,model:editor,request},"edit_cover_letter",object({opening:str,connection:str,closing:str,sourceIds:{type:"array",items:{type:"integer"}}}),letterBrief+correction,letterContext)
@@ -300,7 +322,7 @@ export async function compose(
     const id=c.candidate.accomplishmentFactId
     if (
       id &&
-      (!d.sourceIds?.includes(id) || !d.bullets?.some((b) => b.fact === id))
+      (!edited.output.sourceIds?.includes(id) || !d.bullets?.some((b) => b.fact === id))
     ) {
       problem =
         "Use the applicant’s specific accomplishment, fact " +
@@ -309,7 +331,7 @@ export async function compose(
       continue;
     }
     if (
-      letterIssue(d) || /(?:^|\s)\d+[.,]\s/.test(d.connection) ||
+      letterIssue(d,job) || /(?:^|\s)\d+[.,]\s/.test(d.connection) ||
       /\b(the|this) (candidate|applicant)\b/i.test(d.opening + d.connection) ||
       !d.bullets.length ||
       !d.sourceIds.length ||
@@ -318,7 +340,7 @@ export async function compose(
       !d.opening.trim() ||
       !d.connection.trim()
     ) {
-      problem = letterIssue(d) || "Use only the supplied valid fact IDs.";
+      problem = letterIssue(d,job) || "Use only the supplied valid fact IDs.";
       continue;
     }
     const check = await send(
@@ -327,7 +349,7 @@ export async function compose(
       checkSchema,
       attribution +
         " Time may come at either end of the sentence. Accept any faithful paraphrase within a numbered fact. Reject only if a different duty is given that duration. Explicitly future or conditional contributions are not past claims. " +
-        "The letter intentionally abstracts an accomplishment into professional strengths. Do not require mention of the incident, outcome, tools or numbers. The résumé supplies details. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check only claims about the applicant's actual history. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. Return supported true unless you can quote a specific unsupported factual claim about the applicant. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits.",
+        "Check the body example against the supplied evidence. If an accomplishment was provided, the body must convey the substance of that example. Reject added outcomes such as faster answers, time saved, avoided delays, fewer errors or a higher level of responsibility unless explicitly supported. A statement of intent is different from an achieved result. Reject invented employer details or past relationships. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check applicant history and statements of fact about the employer. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. A missing supplied example is a reason to request a revision. Otherwise return supported true unless you can quote a specific unsupported factual claim. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits.",
       {
         ...c,
         draft: {

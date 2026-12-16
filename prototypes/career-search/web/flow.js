@@ -412,7 +412,7 @@ function fit() {
     '<div class="split6"><div>' +
       container(
         '<div id="match8">' +
-          comparison() +
+          entryNote(j) + comparison() +
           "</div>" +
           more +
           buttonRow(

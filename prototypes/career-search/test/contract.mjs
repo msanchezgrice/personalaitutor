@@ -242,8 +242,8 @@ test("unsupported claims get two revisions, then fail without a usable draft", a
   };
   const model = {
     bullets: [{ fact: 1, line: "Completed a daily forklift checklist." }],
-    opening: "I operated a forklift.",
-    connection: "At your facility I would check incoming records.",
+    opening: "I am writing to apply for the Pharmacy Technician position at Employer. I would like to work directly with customers.",
+    connection: "I operated a forklift. I completed a daily checklist and would bring the same care in reviewing details to a position where customers rely on accurate information.",
     closing: "I would welcome the opportunity to discuss this role.",
     sourceIds: [1],
   };
@@ -289,8 +289,8 @@ test("application prose comes from the writer and is checked by another model", 
               { fact: 1, line: "Completed a daily forklift checklist." },
             ],
             sourceIds: [1],
-            opening: "Each day I worked through the forklift checklist.",
-            connection: "I would check what has been recorded.",
+            opening: "I am writing to apply for the Pharmacy Technician position at Employer. I would like to help customers get the support they need.",
+            connection: "I completed a forklift checklist each day. I would bring the same care in reviewing details to a position where customers rely on accurate information.",
             closing: "I would welcome the opportunity to discuss this work.",
           };
     return Response.json({
@@ -300,7 +300,7 @@ test("application prose comes from the writer and is checked by another model", 
     });
   };
   const r = await compose(job, work, { key: "test", request });
-  assert.equal(r.opening, "Each day I worked through the forklift checklist.");
+  assert.equal(r.opening, "I am writing to apply for the Pharmacy Technician position at Employer. I would like to help customers get the support they need.");
   assert.equal(models.length, 3);
   assert.equal(r.editedBy, models[1]);
   assert.notEqual(models[0], models[1]);
@@ -524,7 +524,7 @@ test("a draft retries if the selected achievement is missing from a résumé bul
       data = JSON.parse(payload.input),
       action = payload.text.format.name;
     if(action==="edit_cover_letter") {
-       assert(!data.candidate.facts.some(f=>f.id===2));
+       assert(data.candidate.facts.some(f=>f.id===2&&f.text===actor.accomplishment));
     } else assert.equal(data.candidate.accomplishmentFactId, 2);
     if (action === "tailored_application") drafts++;
     if (action === "verify_applicant_claims") checks++;
@@ -532,8 +532,8 @@ test("a draft retries if the selected achievement is missing from a résumé bul
       action === "verify_applicant_claims"
         ? { supported: true }
         : {
-            opening: "My work has involved record keeping.",
-            connection: "I added a lookup field to the register.",
+            opening: "I am writing to apply for the Pharmacy Technician position at Employer. I would like to help customers get the support they need.",
+            connection: "I kept records and added a lookup field to the register. In this role I would bring the same attention to the information customers need.",
             closing: "I would welcome the chance to discuss the position.",
             sourceIds: [2],
             bullets: [
@@ -667,14 +667,13 @@ test("scope check rejects borrowing tenure for another duty and keeps separate r
     if (action === "tailored_application") attempts++;
     const out = isCheck
       ? {
-          supported: data.draft.opening === launch,
+          supported: data.draft.connection.startsWith(launch),
           edits: "The four years only apply to launches.",
           issue: "scope",
         }
       : {
-          opening:
-            attempts === 1 ? "For four years, I managed checkout." : launch,
-          connection: "I managed checkout for the store.",
+          opening: "I am writing to apply for the Pharmacy Technician position at Employer. I would like to help customers get the support they need.",
+          connection: (attempts === 1 ? "For four years, I managed checkout." : launch) + " I managed checkout for the store. I would bring that experience to helping customers complete their purchases and resolve their questions.",
           closing: "I would welcome a conversation about the position.",
           sourceIds: [1, 2],
           bullets: [
@@ -693,7 +692,7 @@ test("scope check rejects borrowing tenure for another duty and keeps separate r
   };
   const draft = await compose(job, profile, { key: "fixture", request });
   assert.equal(attempts, 2);
-  assert.equal(draft.opening, launch);
+  assert.ok(draft.connection.startsWith(launch));
   assert.deepEqual(
     draft.bullets.map((b) => b.fact),
     [1, 2],

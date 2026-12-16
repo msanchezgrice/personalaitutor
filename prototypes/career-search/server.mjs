@@ -132,6 +132,7 @@ export function api({
         location: clean(args.location, 80),
         radius: Number(args.radius || 25),
         page: args.page || 1,
+        entry: args.entry===true,
       };
       const prefs=args.criteria||{};
       const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));

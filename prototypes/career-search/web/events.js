@@ -604,6 +604,7 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
+    entry:s.lane==="now",
     location: s.region,
     radius: s.range,
     page,

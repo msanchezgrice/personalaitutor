@@ -1,3 +1,4 @@
+import {unrelatedAmount} from "./entry.mjs";
 // All providers receive occupational terms and an approximate market only.
 // Links and text remain untrusted. Reuse the same URL and job title filters.
 import {clean,locate,distance,data,matchesTitle,safeLink,digest} from "./jobs.mjs";
@@ -54,7 +55,7 @@ function observed(j){
   const lo=sums[0],hi=sums[1]||lo;
   if(!lo||sums.length>2)return [];
   const amounts=Array.from((j.description||"").replaceAll(",","").matchAll(/\$\s*(\d+(?:\.\d+)?)(k)?/ig),m=>Number(m[1])*(m[2]?1000:1));
-  if(!amounts.includes(lo))return [];
+  if(!amounts.includes(lo)||unrelatedAmount(j.description,lo))return [];
   const period=/hour|\bhrs?\b/i.test(raw)?"hour":/annual|year|\byr\b/i.test(raw)||Number(j.min_annual_salary)===lo?"year":"";
   return wage(lo,hi,period);
 }

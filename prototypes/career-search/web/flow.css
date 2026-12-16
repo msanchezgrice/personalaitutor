@@ -497,3 +497,11 @@
  .evidenceStrip{padding:13px 16px;gap:4px}
  .learning .actions>button{max-width:100%;white-space:normal}
 }
+
+.entryShelf{margin:28px 0 18px}
+.entryShelf>h2{margin-bottom:6px;letter-spacing:-.04em}
+.entryShelf>p{max-width:72ch;color:#435375;margin:6px 0 16px;line-height:1.55}
+.entryNote{margin:14px 0 10px;background:#f2f5ff;border-left:3px solid #3151de;padding:13px 15px;border-radius:3px 12px 12px 3px;overflow-wrap:anywhere}
+.entryNote b{color:#213dba;font-size:16px}
+.entryNote p{font-size:15px;color:#263652;line-height:1.5;margin:6px 0}
+.entryNote small{font-size:14px;color:#4a5973;line-height:1.45;display:block}

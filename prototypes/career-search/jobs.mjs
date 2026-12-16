@@ -1,3 +1,4 @@
+import {entryEvidence,entryTitles,unrelatedAmount} from "./entry.mjs";
 import {extraFeeds,mergeOpenings} from "./feeds.mjs";
 import atlas from "./data/atlas.json" with {type:"json"};
 import map from "./data/map.json" with {type:"json"};
@@ -283,7 +284,7 @@ export function normalize(j, p, r, queries) {
     minYears: Number.isFinite(j.yoe_range?.min) ? j.yoe_range.min : null,
     education: clean(j.education_level,90),
     estimated: /estimated (?:salary|pay)|salary estimate|typical pay|ote only|on.target earnings/i.test(desc),
-    listed: !!money(j.salary_range)[0] && (desc.replace(/,/g,"").match(/\$\s*\d+(?:\.\d+)?[kK]?/g)||[]).some(t=>Math.abs(parseFloat(t.slice(1))*(/k$/i.test(t)?1000:1)-money(j.salary_range)[0])<0.001),
+    listed: !!money(j.salary_range)[0] && !unrelatedAmount(desc,money(j.salary_range)[0]) && (desc.replace(/,/g,"").match(/\$\s*\d+(?:\.\d+)?[kK]?/g)||[]).some(t=>Math.abs(parseFloat(t.slice(1))*(/k$/i.test(t)?1000:1)-money(j.salary_range)[0])<0.001),
     requirements: text(j.description?.split(/<h2[^>]*>Requirements<\/h2>/i)[1]?.split(/<h2/i)[0] || j.requirements_summary || "").slice(0,1350),
     desc,
     summary: text(j.requirements_summary || desc).slice(0, 245),
@@ -371,8 +372,8 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       fail(502, "Job results could not be verified.");
     return obj;
   }
-  async function run(q, p, r, page = 1, fresh=false) {
-    const queries = titles(q),
+  async function run(q, p, r, page = 1, fresh=false, override=null) {
+    const queries = override||titles(q),
       payload = {
         job_titles: queries,
         geo_locations: [
@@ -416,7 +417,7 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1 }, fresh = false) => {
+  return async ({ title, location, radius, page = 1, entry=false }, fresh = false) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -427,10 +428,21 @@ export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement 
     )
       fail(400, "Check search radius and page.");
     const q = clean(title, 92),
-      key = JSON.stringify([q.toLowerCase(), p, r, page]);
+      aliases=entry===true&&page===1 ? entryTitles(q) : [],
+      key = JSON.stringify([q.toLowerCase(), p, r, page, aliases]);
     const prev = cache.get(key);
     if (!fresh && prev && prev.until > Date.now()) return prev.value;
-    const value = run(q, p, r, page, fresh);
+    const primary=run(q,p,r,page,fresh);
+    // Related titles get their own page budget. Only actual employer language
+    // can bring a different title into the list. Recheck with the original query.
+    const value = !aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{
+      const a=main.value,b=other.value;
+      const leads=(b?.jobs||[]).filter(j=>entryEvidence(j)).map(j=>({...j,adjacent:true}));
+      if(!a&&!leads.length)throw main.reason;
+      return {...(a||b),jobs:mergeOpenings([...(a?.jobs||[]),...leads]),
+        sources:[...new Set([...(a?.sources||[]),...(b?.sources||[])])],more:!!a?.more,
+        partial:!a||!b||!!a.partial||!!b.partial};
+    });
     if (cache.size>=96) cache.delete(cache.keys().next().value);
     cache.set(key, { until: Date.now() + 600000, value });
     try {
