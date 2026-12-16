@@ -3,15 +3,33 @@ const value = x => Number.isFinite(+x) && +x > 0 ? +x : null
 const degree = s => /doctor|ph\.?d/i.test(s) ? 5 : /master|mba/i.test(s)?4:/bachelor/i.test(s)?3:/associate/i.test(s)?2:/high school|ged/i.test(s)?1:0
 const annual = n => '$'+n.toLocaleString('en-US',{maximumFractionDigits:2})
 const norm = t => String(t||'').toLowerCase().replace(/\b(ing|ed)\b/g,'').split(/[^a-z0-9]+/).filter(x=>x.length>3&&!/^(that|have|with|from|this|their|role|experience|your|work|working|years|using|other|will|were|responsible|about|good|team|tasks|skills|including|than|more|high|school|diploma|preferred)$/.test(x)).map(x=>x.replace(/(?:ies|s|ing|ed)$/,'').slice(0,6))
+// A market reference never substitutes for user-confirmed income.
+function scenario(market, period, minimum) {
+  if (!market || !minimum || !["year","hour"].includes(period)) return null;
+  const values=market[period];
+  if (!Array.isArray(values)||values.length!==3||values.some(n=>!Number.isFinite(n)||n<=0)||
+      values[0]>values[1]||values[1]>values[2]||![0,1,2].includes(market.at)) return null;
+  const basis=values[market.at],delta=Math.round((minimum-basis)*100)/100;
+  return {basis,period,delta,pct:Math.round(delta*1000/basis)/10,
+    position:minimum>values[2]?"above-upper":delta>0?"above":"below"};
+}
 export function evaluateJob(j, preferences={}){
   const {currentPay, floor, unit, years, education, office, history, limits}=preferences
   const current=value(currentPay),target=value(floor),[lo,hi,period]=j.pay||[]
-  const minimum=value(lo), comparable=!!minimum && unit===period && !j.estimated && j.listed===true
+  const terms=[j.title,j.desc,j.requirements].filter(Boolean).join(" ")
+  const variable=/\b(part[- ]?time|seasonal|temporary|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const minimum=value(lo), advertised=!!minimum&&!variable&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
+  const comparable=advertised && unit===period
+  const estimate=(!current && advertised)?scenario(preferences.market,period,minimum):null
   const delta=comparable&&current?Math.round((minimum-current)*100)/100:null
   const raise=delta!==null&&delta>0&&(!target||minimum>=target)
-  const money=raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
+  const money=variable?"Check hours and pay terms":estimate?
+    (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
   const gaps=[],verify=[]
   const req=j.requirements||j.summary||""
+  if(variable)verify.push("Verify hours, contract length and guaranteed base pay")
+  if(/\b(licen[cs]e|certification|clearance|credential)\s+(?:is\s+)?required\b/i.test(terms)) verify.push("Check required credentials")
+  if(/daytime only|no nights/i.test(limits||"")&&/mandatory overnight|overnight shifts? required/i.test(terms))gaps.push("Requires overnight work")
   const minYears=Number.isFinite(j.minYears)?j.minYears:null
   const knownYears=years!==""&&years!=null&&Number.isFinite(+years)
   if(minYears>0){
@@ -52,8 +70,8 @@ export function evaluateJob(j, preferences={}){
   const evidence=new Set(norm(history)),overlap=[...new Set(norm(req+' '+j.desc?.slice(0,720)))].filter(t=>evidence.has(t))
   if(!overlap.length)verify.push("Check related work experience")
   if(!j.location?.includes(',')&&j.kind!=='Remote')verify.push("Check workplace location")
-  const rank=(gaps.length?-500:0)+(raise?75:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
-  return {rank,raise,money,delta,gaps,verify,match:false}
+  const rank=(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
+  return {rank,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}

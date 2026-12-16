@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
-import {makeSearch,verifyJob,clean,fail,digest,locate,summarize} from '../../../prototypes/career-search/jobs.mjs'
+import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
 import {readResume} from '../../../prototypes/career-search/resume.mjs'
 import {shortlist} from '../../../prototypes/career-search/matching.mjs'
 import {facts,checkFitBatch,compose,matchRole} from '../../../prototypes/career-search/writer.mjs'
@@ -32,12 +32,17 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
    return {drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
  }
  if(action==="read-resume")return readResume(args)
- if(action==="locate")return {place:locate(args.location).label}
+ if(action==="locate"){
+    const place=locate(args.location)
+    const market=await marketFor(args.code,place,data("map"))
+    return {place:place.label,market,reference:benchmarkFor(market,args)}
+  }
  if(action==="jobs"){
    const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1}
    if(query.title.length<2)fail(400,"Enter a job title.")
    const prefs=args.criteria||{}
-   const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
+   const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"))
+   const criteria={market:benchmarkFor(market,prefs),history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit}
    const result=await shortlist(await search(query,args.refresh===true),{...query,criteria},(jobs,p)=>checkFitBatch(jobs,p,ai))
    const rows=result.jobs.map(j=>({owner,job:j.id,listing:{...j,query},checked:new Date().toISOString()}))

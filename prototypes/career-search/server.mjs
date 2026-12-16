@@ -16,7 +16,7 @@ import {
   digest,
   clean,
   fail,
-  locate,
+  locate,data,marketFor,benchmarkFor,
 } from "./jobs.mjs";
 import { accounts } from "./accounts.mjs";
 import { readResume } from "./resume.mjs";
@@ -120,7 +120,11 @@ export function api({
         );
         return { draft: d };
       });
-    if (action === "locate") return { place: locate(args.location).label };
+    if (action === "locate") {
+      const place=locate(args.location);
+      const market=await marketFor(args.code,place,data("map"));
+      return {place:place.label,market,reference:benchmarkFor(market,args)};
+    }
     if (action === "jobs") {
       rate("jobs", 150);
       const query = {
@@ -129,7 +133,10 @@ export function api({
         radius: Number(args.radius || 25),
         page: args.page || 1,
       };
-      const result = await shortlist(await search(query, !!args.refresh), args, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const prefs=args.criteria||{};
+      const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
+      const criteria={...prefs,market:benchmarkFor(market,prefs)};
+      const result = await shortlist(await search(query, !!args.refresh), {...args,criteria}, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );
@@ -266,7 +273,7 @@ export function start() {
     "'use strict';\n" +
     read("web/engine.js") +
     "\nconst DB=" +
-    read("data/map.json").replaceAll("<", "\\u003c") +
+    JSON.stringify({...JSON.parse(read("data/map.json")),atlas:JSON.parse(read("data/atlas.json"))}).replaceAll("<", "\\u003c") +
     ";\n" +
     ["intake", "application", "pdf", "flow", "events"]
       .map((n) => read("web/" + n + ".js"))

@@ -1,9 +1,10 @@
+import atlas from "./data/atlas.json" with {type:"json"};
 import map from "./data/map.json" with {type:"json"};
 import zipData from "./data/zip.json" with {type:"json"};
 import verified from "./data/verified.json" with {type:"json"};
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
-export const data = name => ({map,zip:zipData,verified})[name];
+export const data = name => ({map:{...map,atlas},zip:zipData,verified})[name];
 export const digest = (s) => createHash("sha256").update(s).digest("hex");
 export function fail(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -95,6 +96,22 @@ const tidyURL = (u) => {
 };
 const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
 const names = {
+  "help desk analyst":["Service Desk Analyst","IT Support Analyst","Help Desk Technician"],
+  "it support specialist":["Desktop Support Specialist","Help Desk Technician","Service Desk Technician"],
+  "accounts payable clerk":["Accounts Payable Specialist","Accounts Payable Assistant","AP Clerk"],
+  "administrative assistant":["Administrative Coordinator","Office Assistant","Office Coordinator"],
+  "patient access representative":["Patient Registration Representative","Patient Access Specialist","Patient Services Representative"],
+  "emergency medical technician":["EMT","Emergency Department Technician","ER Technician"],
+  "nurse educator":["Clinical Nurse Educator","Clinical Educator","Nursing Educator"],
+  "hr specialist":["Human Resources Specialist","HR Generalist","Human Resources Generalist"],
+  "human resources specialist":["HR Specialist","HR Generalist","Human Resources Generalist"],
+  "graphic designer":["Production Designer","Visual Designer","Brand Designer"],
+  "business systems analyst":["IT Business Analyst","Business Analyst","Systems Analyst"],
+  "learning and development specialist":["Training Specialist","Learning Specialist","Training Coordinator"],
+  "cloud engineer":["Cloud Infrastructure Engineer","Cloud Systems Engineer","Cloud Administrator"],
+  "bank teller":["Teller","Branch Banker","Member Service Representative"],
+  "medical receptionist":["Patient Services Representative","Medical Office Assistant","Patient Scheduler"],
+  "logistics coordinator":["Transportation Coordinator","Shipping Coordinator","Logistics Specialist"],
   "inventory control specialist": [
     "Inventory Control Clerk",
     "Warehouse Support Specialist",
@@ -116,6 +133,15 @@ const names = {
 const titleIndex = new Map();
 for (const f of data("map").families)
   titleIndex.set(f.titles[0].toLowerCase(), f.titles.slice(1, 3));
+// Expand only a catalog label, never reinterpret a free-form or senior title.
+const commonTitles=new Map();
+for(const {titles:[canonical,...aliases]} of Object.values(map.occupations)){
+  const senior=/\b(senior|director|chief|lead|executive|supervisor|manager|partner|principal|president|intern|trainee)s?\b/i;
+  const termsOfLabel=new Set(terms(canonical).map(s=>s.replace(/s$/,"")));
+  const filtered=aliases.filter(name=>name.length<=65&&name.length>3&&!/[(),/@]/.test(name)&&
+    (!senior.test(name)||senior.test(canonical))&&terms(name).some(t=>termsOfLabel.has(t.replace(/s$/,""))));
+  commonTitles.set(clean(canonical,92).toLowerCase(),filtered)
+}
 export function titles(t) {
   let q = clean(t, 92);
   if (q.length < 2 || /https?:|@|[\r\n]/i.test(String(t)) || !/\p{L}/u.test(q))
@@ -130,7 +156,7 @@ export function titles(t) {
     /(ers|ants|ors|ians|sts|ives|des|rks|ses|les|ics|ges|ces|rds|tes)$/i,
     (m) => m.slice(0, -1),
   );
-  return [...new Set([q, ...variants, single])].slice(0, 4);
+  return [...new Set([q, ...variants, single, ...(commonTitles.get(q.toLowerCase())||[])])].slice(0, 4);
 }
 function money(x) {
   if (!x || x.currency !== "USD") return [];
@@ -406,3 +432,4 @@ export async function verifyJob(job, search) {
       o.id === job.id && o.title === job.title && o.company === job.company,
   );
 }
+export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";

@@ -27,6 +27,7 @@ const journey = (back, k, h, p, b, wide = true) =>
 const amount = (n) =>
   "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
 function salary(j) {
+  if(j.estimated || (j.source==="Hirebase" && !j.listed))return "Pay unconfirmed";
   const [a, b, u] = j.pay;
   if (!a && !b) return "Pay unlisted";
   return (
@@ -128,7 +129,7 @@ function results() {
       .join("");
   const heading = r ? "Openings in " + r.place : "Search US openings";
   const rows=r?.jobs||[], matches=rows.filter(j=>j.screen?.match),others=rows.filter(j=>!j.screen?.match);
-  const grouped=()=> (matches.length ? '<h2>Matches worth a closer look</h2><p>These jobs appear to meet your experience and pay requirements. Confirm the details with each employer.</p><div class="jobs6">'+matches.map(vacancy).join("")+"</div>" : '<div class="fitPrefs"><h3>'+(!s.currentPay?"Want to compare pay?":"No verified step up on this page")+'</h3><p>'+(!s.currentPay?"Add your current pay to compare it with listed starting rates.":"We couldn’t confirm both higher starting pay and relevant experience. Check other openings or search a wider area.")+'</p>'+aLink("Edit priorities","goals","edit")+'</div>')+
+  const grouped=()=> (matches.length ? '<h2>Matches worth a closer look</h2><p>These jobs appear to meet your experience and pay requirements. Confirm the details with each employer.</p><div class="jobs6">'+matches.map(vacancy).join("")+"</div>" : '<div class="fitPrefs"><h3>'+(!s.currentPay?(s.reference&&s.region===s.loc?"How pay compares":"Want to compare pay?"):"No verified step up on this page")+'</h3><p>'+(!s.currentPay?(s.reference&&s.region===s.loc?"Percentages compare posted starting rates with the "+["lower quartile","median","upper quartile"][s.reference.at]+" for "+esc(s.market.title)+" in "+esc(s.reference.place)+". Enter your pay for a personal comparison.":"Add your current pay to compare it with listed starting rates."):"We couldn’t confirm both higher starting pay and relevant experience. Check other openings or search a wider area.")+'</p>'+aLink("Edit priorities","goals","edit")+'</div>')+
  (others.length?'<details class="expand otherMatches" '+(matches.length?'':'open')+'><summary>Other openings to check ('+others.length+')</summary><p>Pay or qualifications still need review. These are search results, not recommendations.</p><div class="jobs6">'+others.map(vacancy).join("")+'</div></details>':'');
   return journey(
     "map",
@@ -143,6 +144,7 @@ function results() {
       jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
     ) +
+      (r?.outlook?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
           rows.length +

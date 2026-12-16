@@ -458,7 +458,36 @@ function careerEngine(db) {
       ],
     ];
   };
+  function occupationCode(key,title) {
+    const current=byId(key);
+    if(!current||key==="custom") return null;
+    if(key.startsWith("o:"))return current.key.slice(2);
+    const id=current.code;
+    if(id && db.occupations[id])return id;
+    if(id && db.occupations[id+".00"])return id+".00";
+    const choices=(idx.get(norm(title))||[]).filter(x=>x.startsWith("o:"));
+    if(choices.length===1)return choices[0].slice(2);
+    return ({warehouse:"53-7062.00",admin:"43-6014.00",register:"41-2011.00",retail:"41-2031.00",
+      support:"43-4051.00",talent:"13-1071.00",hr:"13-1071.00",design:"27-1024.00",
+      project:"13-1082.00",ld:"11-3131.00",instruction:"13-1151.00",hotel:"43-4081.00"})[key]||null;
+  }
+  function pathways(code,{higher=false}={}) {
+    const queries={"43-5071.00":"Inventory Control Specialist","43-5032.00":"Dispatch Coordinator","43-3071.00":"Bank Teller"};
+    const table=db.atlas;
+    const items=table?.links[code];
+    if(!Array.isArray(items))return [];
+    return items.flatMap(([target,shared,gap,level])=>{
+      const role=db.occupations[target];
+      if(!role?.tasks?.length||(higher&&level<0))return [];
+      const name=role.titles[0];
+      const alias=role.titles.slice(1).find(t=>t.length<60&&!/[(),/]/.test(t)&&!/\b(chief|senior|lead|partner|principal|president|director|executive)\b/i.test(t));
+      const query=queries[target]||(name.length>92?alias:null)||name;
+      if(query.length>92)return [];
+      return [{code:target,name,query,shared:table.skills[shared],gap:table.skills[gap],task:role.tasks[0],level}];
+    });
+  }
   return {
+    occupationCode,pathways,
     norm,
     flags,
     bridges,

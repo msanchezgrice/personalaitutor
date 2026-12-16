@@ -350,14 +350,18 @@ async function click(ev) {
       return fail(
         "Name one task that’s changing or choose a different priority.",
       );
-    await call("locate", { location: s.loc });
+    const info=await call("locate", {location:s.loc,code:e.occupationCode(s.key,s.role),years:s.years,currentPay:s.currentPay});
+    s.destination=null;
+    s.market=info.market;
+    s.reference=info.reference;
     s.query = "";
     s.result = null;
     go("map");
     return;
   }
-  if (k === "job" && v.length < 3) {
-    s.query = options()[+v].name;
+  if (k === "bridgejob" || (k === "job" && v.length < 3)) {
+    s.destination = k === "bridgejob" ? adjacent()[+v] : null;
+    s.query = s.destination ? s.destination.query : options()[+v].name;
     s.region = s.loc;
     s.range = s.radius;
     s.result = null;
@@ -534,9 +538,15 @@ async function loadJobs(more = false, refresh = false) {
     radius: s.range,
     page,
     refresh,
-    criteria:{currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
+    criteria:{code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
   };
-  let r = await call("jobs", q);
+  // Fetch only a resolved occupation. The job feed stays useful if the public tables fail.
+  const target=s.destination?.query===q.title?s.destination.code:null;
+  const [first,context]=await Promise.all([
+    call("jobs",q),
+    target?call("locate",{location:q.location,code:target}).catch(()=>null):null
+  ]);
+  let r=first;
   // Look a little farther when the first page has no supported raise.
   if (!more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
     const morePages=await Promise.allSettled([2,3].map(page=>call("jobs",{...q,page})));
@@ -555,6 +565,7 @@ async function loadJobs(more = false, refresh = false) {
     ];
   s.result = {
     ...r,
+    outlook:context?.market,
     query: q.title,
     location: q.location,
     radius: q.radius,

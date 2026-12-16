@@ -448,7 +448,7 @@ function map() {
               "Use your list of changing tasks to check each description. Ask which duties still take the most time.",
             ][s.goal],
     ) +
-      summary() +
+      summary() + marketReference() +
       '<div class="deck ' +
       (list.length < 3 ? "few" : "") +
       '">' +
@@ -498,6 +498,7 @@ function map() {
       small(
         "These are search ideas. Pay, job availability, hours and qualifications still need checking.",
       ) +
+      bridgePanel() +
       '<details class="expand"><summary>Why these options?</summary><p>' +
       esc(
         isCur
@@ -599,4 +600,41 @@ function fillExplorer() {
       )
       .join("") +
     aLink("Try an unlisted job", "openfree", "edit");
+}
+
+function marketReference(m=s.market,target=false){
+  if(!m)return "";
+  const bands=m.bands, outlook=m.national;
+  const annual=bands?.year?.length&&(s.unit==="year"||!bands?.hour?.length);
+  const values=bands?.[annual?"year":"hour"];
+  const money=n=>"$"+n.toLocaleString("en-US", {minimumFractionDigits:annual?0:2,maximumFractionDigits:2});
+  const reference=target?null:s.reference;
+  return '<aside class="marketReference"><div class="over">'+(target?'Occupation behind this search':'Your field today')+'</div><h2>'+esc(target?m.title:s.role)+'</h2>'+
+    (values?.length?'<p><strong>'+money(values[1])+(annual?' a year':' an hour')+'</strong> median in '+esc(bands.place)+'. The middle half earn '+money(values[0])+' to '+money(values[2])+'.</p>'+
+      '<details class="marketMethod"><summary>How we chose this benchmark</summary><p>Occupation used · '+esc(m.title)+'</p>'+
+      (reference?'<p>We’ll compare openings with '+money(values[reference.at])+' ('+["lower quartile","median","upper quartile"][reference.at]+'). '+(s.years===""?"We use the median when experience is unknown.":"Years in this field help us choose a reference point.")+' Your actual pay may differ.</p>':'')+
+      '<a href="'+esc(m.src)+'" target="_blank" rel="noopener noreferrer">2025 wage data</a></details>':'')+
+    (outlook?'<p>Across the US, this occupation is projected to '+(outlook.growth===0?'hold steady':(outlook.growth>0?'grow ':'shrink ')+Math.abs(outlook.growth)+'%')+' from 2025 to 2035, with about '+outlook.openings.toLocaleString("en-US")+' openings a year, including replacements. <a href="'+esc(m.ts)+'" target="_blank" rel="noopener noreferrer">See projection</a></p>':'')+
+    '</aside>';
+}
+function adjacent(){
+  const warehouse=s.key==="warehouse";
+  const primary=new Set(options().map(o=>e.norm(o.name)));
+  return e.pathways(e.occupationCode(s.key,s.role),{higher:s.goal===1})
+    .filter(p=>!warehouse||!s.office||["43-5071.00","43-5032.00"].includes(p.code))
+    .filter(p=>p.query.length<=92&&!primary.has(e.norm(p.query))).slice(0,3);
+}
+function bridgePanel(){
+  const adjacentRoles=adjacent();
+  if(!adjacentRoles.length)return "";
+  return '<section class="bridgePanel"><h2>What could you learn next?</h2><p>Explore a related job. These suggestions compare typical duties across occupations. You may already have some of these skills.</p>'+
+    adjacentRoles.map((p,i)=>{
+      const example={"43-5071.00":"Build a spreadsheet that compares delivery dates and shipping costs for three orders. Pick a carrier for each order and explain why.",
+      "43-5032.00":"Turn a late pickup into a work order. Include the new time, who needs an update and what the driver should do next."}[p.code];
+      return '<details class="nextSkill"><summary>'+esc(p.query)+'</summary>'+
+        '<p><b>What carries over</b> · '+esc(p.code==="43-5071.00"?"Keeping track of stock as it moves":p.code==="43-5032.00"?"Coordinating orders across a team":p.shared)+'</p><p><b>Skill to check</b> · '+esc(p.code==="43-5071.00"?"Using a spreadsheet to compare shipping options":p.code==="43-5032.00"?"Giving clear updates when plans change":p.gap)+'</p>'+
+        '<p><b>'+(example?'Try this':'A typical task')+'</b> · '+esc(example||p.task)+'</p>'+
+        (p.level>0?'<p>This field typically requires more training. Check the education and experience in each posting.</p>':'')+
+        btn("Find openings","bridgejob:"+i,"secondary")+'</details>';
+    }).join("")+'</section>';
 }

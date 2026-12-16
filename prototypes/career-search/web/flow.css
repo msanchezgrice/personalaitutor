@@ -437,3 +437,14 @@
 .whyMatch{background:#edf3ff;border-radius:12px;padding:14px 16px;margin:12px 0;color:#193fa9}
 .whyMatch p{margin:6px 0 0}.confirmMatch{font-weight:650;color:#805510}
 .otherMatches{padding-block:20px}.otherMatches>summary{font-size:18px}.jobs6{margin-top:20px}
+
+.marketReference,.bridgePanel{margin:22px 0 28px;padding:clamp(16px,2vw,26px);background:#f0f5ff;border-radius:16px;line-height:1.5}
+.marketReference h2,.bridgePanel h2{font-size:clamp(20px,2.2vw,24px);line-height:1.22;margin:6px 0}
+.marketReference p,.bridgePanel p{font-size:16px;color:#394967;margin:8px 0}
+.marketReference a,.nextSkill summary{color:#203dc5;font-weight:700}
+.marketReference a{font-size:14px;text-underline-offset:3px}
+.bridgePanel{background:white;border:1px solid #e0e5f0}
+.nextSkill{border-top:1px solid #d9e0ef;margin-top:14px}
+.nextSkill summary{cursor:pointer;padding-top:15px}
+.nextSkill button{margin-top:10px}
+.marketMethod summary{cursor:pointer;font-size:15px;color:#203dc5;font-weight:650}.targetOutlook{margin:10px 0 18px}
