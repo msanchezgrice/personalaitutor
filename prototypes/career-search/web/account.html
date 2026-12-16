@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Save your applications · My AI Skill Tutor</title>
+<style>/*JOB_CSS*/ body{background:#f5f7fc;color:#0f1e3e}main.auth{width:min(460px,92%);margin:8vh auto}.auth h1{font-size:clamp(34px,5vw,46px);margin:15px 0 12px;letter-spacing:-.04em}.auth p{line-height:1.5}.auth .paper{margin:25px 0}.auth button{width:100%;margin:20px 0 0}.auth a{color:#2444ef;font-weight:700}.auth .kicker{margin:32px 0 8px}.auth [hidden]{display:none}.auth #issue{color:#98341d}.auth .footnote{font-size:14px;color:#53617b}.auth input{min-width:0}.auth .quiet{width:auto}</style></head>
+<body><main class="auth"><a href="/">← Back to my application</a><div class="kicker">My AI Skill Tutor</div><h1 id="heading">Keep your work.</h1><p id="subtitle">Sign in or create a free account. Your drafts and any job search pass will be here on your next device.</p>
+<div class="paper"><button class="primary" id="google" disabled>Continue with Google</button>
+<button class="secondary" id="linkedin" disabled>Continue with LinkedIn</button>
+<p id="issue" role="alert"></p><p id="progress" role="status">Opening secure sign-in…</p></div><p class="footnote">Your first application stays free. No charge when you sign in.</p></main>
+<script crossorigin="anonymous" data-clerk-publishable-key="__PK__" src="__ISSUER__/npm/@clerk/clerk-js@5/dist/clerk.headless.browser.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+const statusText=t=>el("progress").textContent=t
+let attempt, creating=false, busy=false
+function error(e){el('issue').textContent=e.errors?.[0]?.longMessage||e.errors?.[0]?.message||e.message||'Could not sign in.';statusText('')}
+async function finish(session){
+ if(!session)throw Error('Please finish account verification to continue.')
+ await Clerk.setActive({session})
+ const token=await Clerk.session.getToken({skipCache:true})
+ const r=await fetch('/api/identify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})})
+ if(!r.ok)throw Error((await r.json()).error)
+ location.replace('/?signedin=1')
+}
+async function oauth(strategy){
+ try{statusText('Opening sign-in…')
+  await Clerk.client.signIn.authenticateWithRedirect({strategy,redirectUrl:location.origin+'/account?callback=1',redirectUrlComplete:location.origin+'/account?complete=1'})
+ }catch(e){error(e)}
+}
+;(async()=>{
+ await Clerk.load()
+ if(new URLSearchParams(location.search).has('callback')){
+  await Clerk.handleRedirectCallback({signInForceRedirectUrl:'/account?complete=1',signUpForceRedirectUrl:'/account?complete=1'})
+  return
+ }
+ if(Clerk.session){await finish(Clerk.session.id);return}
+ for(const [id,method] of [['google','oauth_google'],['linkedin','oauth_linkedin_oidc']]){el(id).disabled=false;el(id).onclick=()=>oauth(method)}
+ statusText('')
+})().catch(error)
+</script></body></html>

@@ -1,0 +1,39 @@
+import { auth } from "@clerk/nextjs/server";
+import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
+import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { studio } from "@/lib/job-studio.mjs";
+
+export const runtime = "nodejs";
+export const maxDuration = 180;
+const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+export async function POST(req:NextRequest,{params}:{params:Promise<{action:string}>}) {
+ const {action}=await params;
+ const origin=req.headers.get("origin");
+ if (!origin || new URL(origin).host!==req.headers.get("host")||!req.headers.get("content-type")?.startsWith("application/json"))
+    return reply({error:"Open this page again to continue."},403);
+ const max=action==="read-resume"?4100000:32000;
+ if (Number(req.headers.get("content-length"))>max) return reply({error:"That file is too large."},413);
+ const raw=await req.text();
+ if (raw.length>max) return reply({error:"Please shorten this entry."},413);
+ let args;
+ try{args=JSON.parse(raw)}catch{return reply({error:"Please check your entry."},400)}
+ if (!args||typeof args!=="object"||Array.isArray(args)) return reply({error:"Check your entry."},400);
+ const secure=origin.startsWith("https://");
+ const name=secure?"__Host-studio":"studio-dev";
+ const old=req.cookies.get(name)?.value;
+ try{
+   const {userId}=await auth();
+   const guest=old&&/^[a-f0-9]{64}$/.test(old)?old:userId?null:randomBytes(32).toString("hex");
+   const ip=(req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"local").split(",")[0].trim();
+   const live=origin==="https://www.myaiskilltutor.com"&&process.env.CAREER_LIVE_PAYMENTS==="enabled";
+   const out=reply(await studio(getSupabaseAdminClient(),action,args,{userId,guest,ip,live}));
+   if(guest)out.cookies.set(name,userId?"":guest,{path:"/",secure,httpOnly:true,sameSite:"lax",maxAge:userId?0:2592000});
+   return out;
+ }catch(e){
+   const status=e instanceof Error&&"status" in e?Number(e.status):500;
+   if(e instanceof Error&&[400,403,404,409,413,422,429,502,503].includes(status))return reply({error:e.message},status);
+   console.error("Job application request failed",action,status);
+   return reply({error:"We couldn’t complete this step. Your existing work is safe. Please retry."},500);
+ }
+}

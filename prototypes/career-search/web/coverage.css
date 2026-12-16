@@ -1,0 +1,421 @@
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 690;
+  color: var(--ink);
+  min-width: 0;
+  margin-top: 20px;
+}
+.control input,
+.control select,
+.control textarea {
+  width: 100%;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.45;
+  min-height: 48px;
+  color: var(--ink);
+}
+.control textarea {
+  resize: vertical;
+}
+.control:first-child,
+.choices.zero {
+  margin-top: 0;
+}
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+.duo .control {
+  margin-top: 0;
+}
+.duo:first-child {
+  margin: 0;
+}
+.duo.pay {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.helper {
+  margin-top: 10px;
+  line-height: 1.45;
+}
+.sm .helper {
+  margin: 0;
+}
+.presets {
+  margin: 26px 4px;
+}
+.subhead {
+  font-size: 17px;
+  font-weight: 700;
+}
+.tokens {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.tokens:empty,
+.warn:empty {
+  display: none;
+}
+.token,
+.out {
+  padding: 9px 14px;
+  border: 1px solid #bdc9e3;
+  background: white;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 12px;
+  color: #2041c9;
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.token:hover,
+.out:hover {
+  border-color: var(--blue);
+  background: #edf2ff;
+}
+.warn {
+  font-size: 15px;
+  margin-top: 14px;
+  color: #9d3802;
+}
+.change {
+  background: #f6f8fc;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-top: 22px;
+}
+.keep {
+  margin-top: 10px;
+  font-weight: 700;
+  color: #253eb8;
+}
+.keep:empty {
+  display: none;
+}
+.facts {
+  display: flex;
+  gap: 0 28px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  background: #e8efff;
+  border-radius: 14px;
+  color: #183673;
+}
+.facts .rowline {
+  border: 0;
+  padding: 4px 0;
+  max-width: 100%;
+}
+.facts .rowline p {
+  color: #27406e;
+}
+.deck {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 22px;
+}
+.deck.few {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+}
+.route {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 24px 22px;
+  border-radius: 17px;
+}
+.route:first-child {
+  border-color: #335af4;
+  box-shadow: 0 0 0 1px #335af4;
+}
+.route h2,
+.jobgrid h2 {
+  font-size: 27px;
+  line-height: 1.11;
+  letter-spacing: -0.04em;
+}
+.route h2 {
+  margin: 12px 0;
+}
+.route p,
+.jobgrid p,
+.expand p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.route p {
+  margin-bottom: 18px;
+}
+.route .why {
+  font-size: 15px;
+  color: #253f72;
+  border-left: 3px solid #fbba15;
+  padding-left: 12px;
+}
+.question {
+  font-size: 14px;
+  line-height: 1.5;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  color: #415471;
+}
+.route button {
+  margin-top: 20px;
+  font-size: 16px;
+  min-height: 50px;
+  padding: 10px 9px;
+}
+.expand {
+  border-block: 1px solid #d7dfec;
+  margin: 25px 0 18px;
+  padding: 16px 0;
+}
+.expand summary,
+.credits summary {
+  font-weight: 675;
+  cursor: pointer;
+}
+.expand p {
+  margin-top: 12px;
+}
+.jobgrid {
+  display: grid;
+  grid-template-columns: 0.87fr 1.13fr;
+  gap: 22px;
+  align-items: start;
+}
+.jobgrid > * {
+  min-width: 0;
+}
+.jobgrid .paper {
+  padding: 24px;
+}
+.jobgrid h3 {
+  font-size: 23px;
+}
+.jobgrid .primary {
+  font-size: 16px;
+}
+.jobgrid .actions {
+  gap: 10px;
+}
+.real {
+  padding: 22px;
+  border-radius: 14px;
+  background: #fff7df;
+  border: 1px solid #f2e4bb;
+  margin-top: 18px;
+}
+.real .over {
+  color: #82520b;
+}
+.real .fine,
+.jobgrid .helper {
+  font-size: 14px;
+}
+.real p,
+.real h3,
+.jobgrid .subhead + p {
+  margin-top: 10px;
+}
+.jobgrid .real a {
+  font-size: 14px;
+}
+.jobgrid .secondary {
+  font-size: 15px;
+  background: white;
+}
+.credits {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5b6b85;
+  width: min(1170px, 90%);
+  margin: 0 auto 32px;
+}
+.credits summary {
+  color: #344468;
+}
+.item {
+  display: flex;
+  width: 100%;
+  padding: 17px 0;
+  justify-content: space-between;
+  text-align: left;
+  gap: 20px;
+  align-items: center;
+  border-top: 1px solid #d8dfed;
+}
+.item:hover {
+  color: var(--blue);
+}
+.item small {
+  display: block;
+  color: #566988;
+  margin-top: 4px;
+  font-size: 15px;
+}
+.item svg {
+  flex: none;
+}
+.pag {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.pag button {
+  margin-right: 12px;
+}
+.subnav .meta {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.content,
+.credits {
+  overflow-wrap: anywhere;
+}
+main:focus {
+  outline: 0;
+}
+.choices.picklist {
+  margin-top: 18px;
+}
+.sm {
+  gap: 8px;
+}
+.jobgrid .tokens {
+  gap: 5px;
+}
+.jobgrid .tokens a {
+  padding: 9px 11px;
+}
+@media (max-width: 850px) {
+  .deck,
+  .jobgrid {
+    grid-template-columns: 1fr;
+  }
+  .route {
+    padding: 21px;
+  }
+  .deck .route h2 {
+    font-size: 25px;
+  }
+  .route .question {
+    font-size: 15px;
+  }
+  .jobgrid .paper {
+    padding: 20px;
+  }
+  .pathnav {
+    display: none;
+  }
+  .facts {
+    gap: 8px 20px;
+  }
+  .duo.pay {
+    grid-template-columns: 1fr 1fr;
+  }
+  .duo.pay label:last-child {
+    grid-column: span 2;
+  }
+  .credits {
+    margin-top: 0;
+  }
+  .top .quiet {
+    font-size: 13px;
+    padding-left: 3px;
+    margin-left: 0;
+  }
+  .actions .primary {
+    max-width: 100%;
+  }
+}
+@media (max-width: 610px) {
+  .duo:not(.pay) {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .sm .helper {
+    font-size: 13px;
+  }
+  .control {
+    font-size: 15px;
+    margin-top: 16px;
+  }
+  .helper {
+    font-size: 14px;
+  }
+  .subnav {
+    margin-bottom: 17px;
+  }
+  .top .quiet svg {
+    display: none;
+  }
+  .route button {
+    width: 100%;
+  }
+  .jobgrid .primary {
+    padding: 12px;
+  }
+  .content .head h1 {
+    font-size: 34px;
+  }
+  .foot .actions {
+    gap: 5px;
+  }
+  .foot .quiet {
+    padding-left: 0;
+    margin-left: 0;
+    border: 0;
+    margin-right: 10px;
+  }
+  .intro .choices {
+    margin: 10px 0;
+  }
+  .tokens .token {
+    font-size: 13px;
+  }
+  .jobgrid .real {
+    padding: 20px;
+  }
+  .picklist .choice {
+    font-size: 15px;
+  }
+  .jobgrid .control select {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .promise .link {
+    display: inline-flex;
+    margin-top: 5px;
+  }
+  .top .meta {
+    display: none;
+  }
+  .brand {
+    white-space: nowrap;
+  }
+  .promise > div > .m16 {
+    margin-top: 9px;
+  }
+  .subnav .quiet {
+    flex: none;
+  }
+  .actions .link {
+    line-height: 1.35;
+  }
+}

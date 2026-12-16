@@ -1,0 +1,408 @@
+import map from "./data/map.json" with {type:"json"};
+import zipData from "./data/zip.json" with {type:"json"};
+import verified from "./data/verified.json" with {type:"json"};
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
+export const data = name => ({map,zip:zipData,verified})[name];
+export const digest = (s) => createHash("sha256").update(s).digest("hex");
+export function fail(status, message) {
+  throw Object.assign(new Error(message), { status });
+}
+export function clean(t, n = 120) {
+  return typeof t === "string"
+    ? t
+        .replace(/[\u0000-\u001f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, n)
+    : "";
+}
+const flat = (t) =>
+  clean(t)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+const postal = new Map(),
+  cities = new Map(),
+  regions = new Map();
+for (const [zip, city, abbr, state, lat, lng] of data("zip")) {
+  if (!abbr || ["MH", "FM"].includes(abbr)) continue;
+  const p = { city, abbr, state, lat: Number(lat), lng: Number(lng) };
+  postal.set(zip, p);
+  for (const name of [abbr, state]) {
+    const k = flat(city + name);
+    if (!cities.has(k)) cities.set(k, p);
+    regions.set(flat(name), { state, abbr });
+  }
+}
+export function locate(input) {
+  const loc = clean(input, 80);
+  if (!loc || ["usa", "us", "nationwide", "unitedstates"].includes(flat(loc)))
+    return { label: "United States" };
+  const p = postal.get(loc) || cities.get(flat(loc)) || regions.get(flat(loc));
+  if (!p)
+    fail(
+      400,
+      "Enter a five-digit US ZIP, city and state, or a state. Leave it blank for nationwide results.",
+    );
+  return { ...p, label: p.city ? p.city + ", " + p.abbr : p.state };
+}
+export function distance(p, a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(p.lat))
+    return null;
+  const rad = (x) => (x * Math.PI) / 180;
+  const k =
+    Math.sin(rad(a - p.lat) / 2) ** 2 +
+    Math.cos(rad(a)) * Math.cos(rad(p.lat)) * Math.sin(rad(b - p.lng) / 2) ** 2;
+  return 7918 * Math.asin(Math.min(1, Math.sqrt(k)));
+}
+export function safeLink(s) {
+  try {
+    const u = new URL(s);
+    if (
+      u.protocol !== "https:" ||
+      u.username ||
+      u.password ||
+      u.port ||
+      !u.hostname.includes(".") ||
+      isIP(u.hostname) ||
+      /\.(local|internal|localhost|test)$/.test(u.hostname)
+    )
+      return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+const text = (t) =>
+  clean(
+    String(t || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;|&gt;/g, " "),
+    8500,
+  );
+const registry = data("verified");
+const tidyURL = (u) => {
+  let url = new URL(u);
+  for (const k of [...url.searchParams.keys()])
+    if (/^utm_|^gh_src$|^source$/i.test(k)) url.searchParams.delete(k);
+  url.hash = "";
+  url.searchParams.sort();
+  return url.href.replace(/\/$/, "");
+};
+const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
+const names = {
+  "inventory control specialist": [
+    "Inventory Control Clerk",
+    "Warehouse Support Specialist",
+    "Inventory Specialist",
+  ],
+  "shipping clerk": [
+    "Shipping and Receiving Clerk",
+    "Shipping & Receiving Clerk",
+    "Shipping Coordinator",
+  ],
+  "dispatch coordinator": ["Logistics Coordinator", "Dispatcher"],
+  "registered nurse": ["Staff Nurse", "RN"],
+  "retail sales associate": ["Retail Associate"],
+  "customer service representative": [
+    "Customer Support Specialist",
+    "Customer Service Associate",
+  ],
+};
+const titleIndex = new Map();
+for (const f of data("map").families)
+  titleIndex.set(f.titles[0].toLowerCase(), f.titles.slice(1, 3));
+export function titles(t) {
+  let q = clean(t, 92);
+  if (q.length < 2 || /https?:|@|[\r\n]/i.test(String(t)) || !/\p{L}/u.test(q))
+    fail(400, "Enter a job title without contact information.");
+  // Plural occupation labels are often poor exact queries.
+  const variants =
+    names[q.toLowerCase()] ||
+    (titleIndex.get(q.toLowerCase()) || []).filter((a) =>
+      terms(q).every((t) => terms(a).includes(t)),
+    );
+  const single = q.replace(
+    /(ers|ants|ors|ians|sts|ives|des|rks|ses|les|ics|ges|ces|rds|tes)$/i,
+    (m) => m.slice(0, -1),
+  );
+  return [...new Set([q, ...variants, single])].slice(0, 4);
+}
+function money(x) {
+  if (!x || x.currency !== "USD") return [];
+  const unit = {
+    hourly: "hour",
+    hour: "hour",
+    yearly: "year",
+    annual: "year",
+    annually: "year",
+    year: "year",
+  }[x.period];
+  const a = Number(x.min) || null,
+    b = Number(x.max) || null;
+  return unit &&
+    (a === null || a > 0) &&
+    (b === null || b > 0) &&
+    (a > 0 || b > 0) &&
+    !(a && b && a > b)
+    ? [a, b, unit]
+    : [];
+}
+function terms(q) {
+  return q
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(
+      (x) =>
+        x.length > 1 && !["and", "of", "the", "in", "for", "to"].includes(x),
+    );
+}
+export function normalize(j, p, r, queries) {
+  const url = safeLink(j.application_link),
+    title = clean(j.job_title),
+    company = clean(j.company_name);
+  if (!url || !title || !company || !j._id || !Array.isArray(j.locations))
+    return null;
+  if (
+    !queries.some(
+      (q) => terms(q).length && terms(q).every((t) => terms(title).includes(t)),
+    )
+  )
+    return null;
+  const queryWords = queries[0]?.toLowerCase();
+  if (
+    queryWords?.endsWith("product manager") &&
+    /\bproduct (pr|marketing|public relations) manager\b/i.test(title)
+  )
+    return null;
+  if (queryWords === "office assistant" && /executive assistant/i.test(title))
+    return null;
+  const places = j.locations
+    .filter((x) => x.country === "United States")
+    .map((x) => {
+      const [lon, lat] = x.coordinates?.coordinates || [];
+      const city = x.city || x.address?.split(",")[0] || "";
+      const town =
+        /\b(high school|middle school|elementary school|shopping center)\b/i.test(
+          city,
+        )
+          ? ""
+          : city;
+      return {
+        label: clean([...new Set([town, x.region].filter(Boolean))].join(", ")),
+        region: x.region,
+        d: distance(p, lat, lon),
+      };
+    })
+    .filter((x) =>
+      p.city ? x.d !== null && x.d <= r : p.state ? x.region === p.state : true,
+    )
+    .sort((a, b) => (a.d ?? 1e6) - (b.d ?? 1e6));
+  if (!places.length) return null;
+  const place = places[0],
+    desc = text(j.description);
+  if (!desc) return null;
+  return {
+    id: idFor(url),
+    remoteId: String(j._id),
+    url,
+    title,
+    company,
+    location: place.label || clean(j.location_raw),
+    distance: place.d === null ? null : Math.round(place.d),
+    kind: clean(j.location_type),
+    ...(/\bdaytime hours\b/i.test(desc)
+      ? {
+          shift: ["Daytime hours", clean(j.location_type)]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : {}),
+    date: clean(j.date_posted, 10),
+    pay: money(j.salary_range),
+    minYears: Number.isFinite(j.yoe_range?.min) ? j.yoe_range.min : null,
+    education: clean(j.education_level,90),
+    estimated: /estimated (?:salary|pay)|salary estimate|typical pay|ote only|on.target earnings/i.test(desc),
+    listed: !!money(j.salary_range)[0] && (desc.replace(/,/g,"").match(/\$\s*\d+(?:\.\d+)?[kK]?/g)||[]).some(t=>Math.abs(parseFloat(t.slice(1))*(/k$/i.test(t)?1000:1)-money(j.salary_range)[0])<0.001),
+    requirements: text(j.description?.split(/<h2[^>]*>Requirements<\/h2>/i)[1]?.split(/<h2/i)[0] || j.requirements_summary || "").slice(0,1350),
+    desc,
+    summary: text(j.requirements_summary || desc).slice(0, 245),
+    source: "Hirebase",
+    checked: Date.now(),
+  };
+}
+export async function publicListing(rec, p, r) {
+  const { board, id, city, version } = rec;
+  const [lat, lng] = registry.places[city];
+  const d = distance(p, lat, lng);
+  if (p.city ? d > r : p.state && p.abbr !== "IL") return;
+  const res = await fetch(
+    "https://boards-api.greenhouse.io/v1/boards/" +
+      board +
+      "/jobs/" +
+      id +
+      "?questions=true&pay_transparency=true",
+    { signal: AbortSignal.timeout(20000) },
+  );
+  if (!res.ok) return;
+  const raw = await res.json(),
+    url = "https://job-boards.greenhouse.io/" + board + "/jobs/" + id;
+  const desc = text(
+    raw.content?.replaceAll("&lt;", "<").replaceAll("&gt;", ">"),
+  );
+  if (
+    raw.absolute_url !== url ||
+    raw.updated_at !== version ||
+    raw.title.trim() !== rec.title ||
+    !raw.location.name.includes(city) ||
+    !rec.anchors.every((k) => desc.toLowerCase().includes(k.toLowerCase())) ||
+    !raw.questions?.length
+  )
+    return;
+  return {
+    id: idFor(url),
+    remoteId: id,
+    url,
+    company: rec.company,
+    title: rec.title,
+    location: city + ", IL",
+    distance: d === null ? null : Math.round(d),
+    kind: "On site",
+    pay: rec.pay.length ? [rec.pay[0], rec.pay[1], rec.pay[2] || "hour"] : [],
+    date: raw.first_published.slice(0, 10),
+    summary: rec.what,
+    desc: rec.what + " " + rec.need + " " + rec.shift + " " + rec.note,
+    need: rec.need,
+    note: rec.note,
+    shift: rec.shift,
+    weight: rec.weight,
+    question: rec.check,
+    source: "Greenhouse",
+    fields: raw.questions
+      .filter((q) => q.required && q.label.length < 65)
+      .map((q) => q.label),
+    checked: Date.now(),
+  };
+}
+export const summarize = ({ desc, remoteId, query, ...j }) => ({
+  ...j,
+});
+export function makeSearch({ token, maxRecords = 500, pageSize = 60, supplement = false }) {
+  let used = 0;
+  const cache = new Map();
+  async function invoke(payload) {
+    if (!token) fail(503, "The national jobs account is unavailable.");
+    if (used + payload.limit > maxRecords)
+      fail(
+        429,
+        "Search volume is high. Try again shortly. Existing results are still available.",
+      );
+    used += payload.limit;
+    const res = await fetch("https://treg.to/call/hirebase.jobs.search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Treg-Token": token },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok)
+      fail(502, "Job search is temporarily unavailable. Please try again.");
+    const obj = await res.json();
+    if (!Array.isArray(obj.jobs))
+      fail(502, "Job results could not be verified.");
+    return obj;
+  }
+  async function run(q, p, r, page = 1) {
+    const queries = titles(q),
+      payload = {
+        job_titles: queries,
+        geo_locations: [
+          {
+            country: "United States",
+            ...(p.state ? { region: p.state } : {}),
+            ...(p.city ? { city: p.city } : {}),
+          },
+        ],
+        ...(p.city
+          ? { geofilter_params: { mode: "auto", radius: r, unit: "mi" } }
+          : {}),
+        days_ago: 30,
+        limit: pageSize,
+        page,
+      };
+    const direct = registry.jobs.filter(
+      (j) =>
+        supplement && page === 1 &&
+        queries.some(
+          (x) =>
+            x.toLowerCase() === j.title.split(" (")[0].toLowerCase() ||
+            j.title.toLowerCase().includes(x.toLowerCase()),
+        ),
+    );
+    const [provider, ...boards] = await Promise.allSettled([
+      invoke(payload),
+      ...direct.map((j) => publicListing(j, p, r)),
+    ]);
+    const jobs = boards.map((o) => o.value).filter(Boolean),
+      obj = provider.value;
+    if (!obj && !jobs.length) throw provider.reason;
+    for (const item of obj?.jobs || []) {
+      const j = normalize(item, p, r, queries);
+      if (
+        j &&
+        !jobs.some(
+          (o) =>
+            o.id === j.id ||
+            [o.company, o.title, o.location].join().toLowerCase() ===
+              [j.company, j.title, j.location].join().toLowerCase(),
+        )
+      )
+        jobs.push(j);
+    }
+    return {
+      jobs,
+      partial: !obj,
+      more: page < Math.min(8, obj?.total_pages || 1),
+      place: p.label,
+      queries,
+    };
+  }
+  return async ({ title, location, radius, page = 1 }, fresh = false) => {
+    const p = locate(location),
+      r = Number(radius || 25);
+    if (
+      ![5, 10, 15, 25, 35, 50, 100].includes(r) ||
+      !Number.isInteger(page) ||
+      page < 1 ||
+      page > 8
+    )
+      fail(400, "Check search radius and page.");
+    const q = clean(title, 92),
+      key = JSON.stringify([q.toLowerCase(), p, r, page]);
+    const prev = cache.get(key);
+    if (!fresh && prev && prev.until > Date.now()) return prev.value;
+    const value = run(q, p, r, page);
+    if (cache.size>=96) cache.delete(cache.keys().next().value);
+    cache.set(key, { until: Date.now() + 600000, value });
+    try {
+      return await value;
+    } catch (err) {
+      cache.delete(key);
+      throw err;
+    }
+  };
+}
+export async function verifyJob(job, search) {
+  if (job.source === "Greenhouse") {
+    const rec = registry.jobs.find((j) => j.id === job.remoteId);
+    return rec && (await publicListing(rec, {}, 100));
+  }
+  const fresh = await search(job.query, true);
+  return fresh.jobs.find(
+    (o) =>
+      o.id === job.id && o.title === job.title && o.company === job.company,
+  );
+}

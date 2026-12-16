@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
-import { LandingPage } from "@/components/landing/landing-page";
-import { LANDING_FAQS, LANDING_META_DESCRIPTION, LANDING_META_TITLE } from "@/components/landing/landing-content";
-import { getAuthSeed } from "@/lib/auth";
+import { JobStudio } from "@/components/job-studio";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+const LANDING_META_TITLE = "Find your next job and get ready for it | My AI Skill Tutor";
+const LANDING_META_DESCRIPTION = "Compare jobs with your experience and pay goals. Turn your work history into a tailored résumé and cover letter for a real opening.";
 import {
   BRAND_NAME,
   BRAND_FACEBOOK_URL,
@@ -33,19 +35,6 @@ const websiteLd = {
   "@type": "WebSite",
   name: BRAND_NAME,
   url: appBaseUrl,
-};
-
-const homeFaqLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: LANDING_FAQS.map((entry) => ({
-    "@type": "Question",
-    name: entry.question,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: entry.answer,
-    },
-  })),
 };
 
 /** JSON for a <script type="application/ld+json">, with "<" escaped so no string can close the tag. */
@@ -86,21 +75,14 @@ export const metadata: Metadata = {
 
 };
 
-// Per request: the header depends on the visitor's session.
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  // A failed session lookup must never take the landing page down: render signed out.
-  const seed = await getAuthSeed().catch(() => null);
-  const signedIn = Boolean(seed?.userId);
-
+export default function HomePage() {
+  const intro = readFileSync(join(process.cwd(),"public","career-studio","intro.html"),"utf8");
   return (
     <>
-      <LandingPage signedIn={signedIn} />
-      <HomePageTracking />
+      <JobStudio intro={intro} />
+      <HomePageTracking variant="job_studio" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(websiteLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeFaqLd) }} />
     </>
   );
 }

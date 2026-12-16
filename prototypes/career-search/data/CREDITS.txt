@@ -1,0 +1,4 @@
+This product includes information from the O*NET® 31.1 Database (https://www.onetcenter.org/database.html) by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the CC BY 4.0 license (https://creativecommons.org/licenses/by/4.0/). O*NET® is a trademark of USDOL/ETA. My AI Skill Tutor selected, normalized and combined some title, occupation, task and relationship records and added prompts. USDOL/ETA has not approved, endorsed, or tested these modifications.
+Source terms https://www.onetcenter.org/license_db.html
+
+ZIP codes and city coordinates are adapted from the GeoNames US postal code data at https://download.geonames.org/export/zip/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Selected fields and filtered records cover the 50 states and Washington, DC. Distance uses approximate coordinates.

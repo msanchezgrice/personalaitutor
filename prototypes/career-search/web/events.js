@@ -1,0 +1,746 @@
+function go(v, stay = false) {
+  $("#toast").classList.remove("show");
+  s.step = v;
+  $("#stage").dataset.step=v;
+  window.jobStudio?.track("step",v);
+  if (v !== "draft") recovered = false;
+
+  const top = window.scrollY;
+  $("#stage").innerHTML = head() + pages[v]() + foot();
+  let career = $('header [data-do="tour"]');
+  if (career && v !== "explore")
+    career.outerHTML =
+      historyRows.length || account
+        ? aLink("My applications", "library", "file", "quiet")
+        : aLink("Sign in", "signin", "lock", "quiet");
+  if (v === "cv") cvPreview();
+  if (v === "fit" && !s.fit && !s.fitIssue && !record()) analyze();
+  if (v === "explore") fillExplorer();
+  if (!stay) {
+    window.scrollTo(0, 0);
+    $("main").focus({ preventScroll: true });
+  } else window.scrollTo(0, top);
+  document.title =
+    $("h1").innerText.replace(/\n/g, " ") + " · My AI Skill Tutor";
+}
+function fail(m) {
+  $("#error").innerText = m;
+  $("#error").scrollIntoView({ block: "nearest" });
+}
+function clearJob() {
+  Object.assign(s, {
+    lo: "",
+    hi: "",
+    payUnit: s.unit,
+    company: "",
+    task: "",
+    example: "",
+    proof: "",
+    gap: -1,
+    sample: false,
+  });
+}
+function start(key) {
+  Object.assign(s, {
+    picked: [],
+    office: false,
+    key,
+    scope: "",
+    keep: "",
+    level: 0,
+    bridge: "",
+    own: "",
+  });
+  clearJob();
+  go("work");
+}
+function lookup() {
+  s.role = s.role.trim();
+  if (!s.role && !s.detail.trim())
+    return fail("Add a title or one task to continue.");
+  if (!s.role) s.role = "My work";
+  const matches = e.candidates(s.role);
+  if (matches.length > 1) return go("choose");
+  start(matches[0]?.key || "custom");
+}
+document.addEventListener("input", (ev) => {
+  const a = ev.target,
+    k = a.id;
+  if (!k || (!Object.hasOwn(s, k) && !["filter", "group"].includes(k))) return;
+  s[k] = k === "office" ? a.checked : a.value;
+  if (k === "story") {
+    const submit = document.querySelector('[data-do="tailor"]');
+    if (submit && (!historyRows.length || signed()))
+      submit.textContent = a.value.trim()
+        ? "Draft with my example"
+        : "Skip and draft";
+    persist();
+  }
+  if (k.startsWith("cv") && s.step === "cv") cvPreview();
+  if (k === "cvName" && s.step !== "cv") {
+    a.removeAttribute("aria-invalid");
+    if ($("#signIssue")) $("#signIssue").textContent = "";
+    persist();
+  }
+  if (k === "detail") s.keep = "";
+  if (k === "task" || k === "company") {
+    s.sample = false;
+    s.proof = "";
+    s.example = "";
+  }
+  if (k === "filter" || k === "group") {
+    s.page = 0;
+    fillExplorer();
+  }
+  if (k === "role")
+    $("#typeahead").innerHTML = e
+      .suggest(s.role)
+      .map((v, i) => chip(v, "suggest:" + i))
+      .join("");
+  if (["lo", "hi", "payUnit"].includes(k))
+    $("#comparison").textContent = compared();
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && ev.target.id === "role") lookup();
+});
+async function click(ev) {
+  const a = ev.target.closest("button");
+  if (!a) return;
+  if (a.dataset.field) {
+    const k = a.dataset.field,
+      i = Number(a.dataset.value);
+    if (k === "picked") {
+      s.picked = s.picked.includes(i)
+        ? s.picked.filter((x) => x !== i)
+        : s.picked.concat(i);
+      s.keep = "";
+    } else {
+      if (k === "gap" && s.gap !== i) {
+        s.proof = "";
+        s.example = "";
+      }
+      if (k === "goal" && i !== 2) s.keep = "";
+      s[k] = i;
+    }
+    go(s.step, true);
+    document
+      .querySelector('[data-field="' + k + '"][data-value="' + i + '"]')
+      ?.focus({ preventScroll: true });
+    return;
+  }
+  let [k, ...tail] = (a.dataset.do || "").split(":"),
+    v = tail.join(":");
+  if (k === "usecv") {
+    const lines = pendingImport
+      .flatMap((x, i) =>
+        $("#choice" + i).checked ? [$("#line" + i).value.trim()] : [],
+      )
+      .filter(Boolean);
+    if (!lines.length || lines.length > 6)
+      return fail("Choose one to six lines or skip for now.");
+    if (lines.some((x) => /@|https?:|\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(x)))
+      return fail("Remove contact details from the selected lines.");
+    s.imports = lines;
+    s.cvName = importName;
+    s.cvContact = importContact;
+    if (importFrom === "intro") s.role = $("#suggestedRole").value.trim();
+    pendingImport = [];
+    s.fit = null;
+    s.fitIssue = false;
+    if (importFrom === "intro" && s.role) return lookup();
+    return go(importFrom);
+  }
+  if (k === "forgetcv") {
+    s.imports = [];
+    s.fit = null;
+    s.fitIssue = false;
+    s.cvName = s.cvContact = "";
+    return go(s.step);
+  }
+  if (k === "signin" || (k === "checkout" && !account)) {
+    if (!authReady)
+      return fail("Sign-in is unavailable. Your draft is still saved here.");
+    sessionStorage.setItem(
+      "login-next",
+      k === "checkout" ? "checkout" : s.step,
+    );
+    persist();
+    location.assign(window.jobStudio ? "/sign-in?redirect_url=%2F%3Fsignedin%3D1" : "/account");
+    return;
+  }
+  if (k === "signout") {
+    if(!window.jobStudio)await call("logout");
+    sessionStorage.removeItem("national-preview-v1");
+    sessionStorage.removeItem("login-next");
+    sessionStorage.removeItem("owner");
+    location.replace(window.jobStudio?"/sign-out":"/");
+    return;
+  }
+  if (
+    editing &&
+    s.step === "draft" &&
+    ["resume", "handoff", "letterpdf", "copy"].includes(k)
+  )
+    return fail("Save your edits or cancel before leaving this draft.");
+  if (k === "resume") {
+    cvFrom = s.step;
+    return go("cv");
+  }
+  if (
+    ["letterpdf", "copy"].includes(k) &&
+    !s.cvName.trim() &&
+    !manualSignature(currentDraft().body)
+  ) {
+    if (s.step !== "draft" || editing) {
+      editing = false;
+      go("draft");
+    }
+    const signer = $("#cvName");
+    if (signer) {
+      signer.setAttribute("aria-invalid", "true");
+      $("#signIssue").textContent =
+        "Add your name to sign the letter before you copy or download it.";
+      signer.focus();
+      signer.scrollIntoView({ block: "center" });
+      return;
+    }
+    return fail(
+      "Add your name below the letter so it’s signed when you send it.",
+    );
+  }
+  if (k === "letterpdf") return pdfDownload(true);
+  if (k === "pdf") {
+    if (
+      !s.cvName.trim() ||
+      !s.cvContact.trim() ||
+      !s.cvCompany.trim() ||
+      !s.cvDates.trim()
+    )
+      return fail(
+        "Add your name, a way to reach you, employer and dates to finish the résumé.",
+      );
+    return pdfDownload(false);
+  }
+  if (k === "copyanswer")
+    return s.rehearse?.trim()
+      ? copy(s.rehearse)
+      : fail("Write your answer first.");
+  if (k === "strengthen") {
+    if (!s.inputFocus.trim())
+      return fail("Add a real example to update your application.");
+    const profile = {
+      ...record().profile,
+      accomplishment: s.inputFocus.trim(),
+      items: [s.inputFocus, ...record().profile.items],
+    };
+    const r = await call("draft", { id: s.job.id, profile, revise: true });
+    keepRow(r.draft);
+    s.inputFocus = "";
+    return go("draft");
+  }
+  if (k === "applied" || k === "undoapply") {
+    const r = await call("stage", {
+      id: s.job.id,
+      stage: k === "applied" ? "applied" : "draft",
+    });
+    keepRow(r.draft);
+    return go("handoff", true);
+  }
+  if (k === "explore" && s.step === "explore") return go(s.from || "landing");
+  if (k === "intro" && s.step === "work") {
+    return go("intro");
+  }
+  if (
+    k === "intro" ||
+    k === "landing" ||
+    k === "goals" ||
+    k === "map" ||
+    k === "choose" ||
+    k === "work"
+  )
+    return go(k);
+  if (k === "reset") {
+    s = blank();
+    editing = false;
+    return go("landing");
+  }
+  if (k === "tour" || k === "explore") {
+    if (s.step === "explore") return go(s.from || "landing");
+    s.from = s.step;
+    s.group = "interview";
+    s.filter = "";
+    s.page = 0;
+    return go("explore");
+  }
+  if (k === "more" || k === "prev") {
+    s.page += k === "more" ? 1 : -1;
+    fillExplorer();
+    $("#explist").scrollIntoView();
+    return;
+  }
+  if (k === "try") {
+    s = blank();
+    s.role = e.byId(v).titles[0];
+    return start(v);
+  }
+  if (k === "openfree") {
+    s = blank();
+    return go("intro");
+  }
+  if ((k === "demo" && v === "0") || k === "example") return warehouse();
+  if (k === "demo" && ex[v]?.[1] === "product") {
+    s = {
+      ...blank(),
+      role: "Product Manager",
+      key: "product",
+      picked: [1, 2, 3],
+      detail:
+        "I managed checkout for an online store. I used customer feedback and weekly usage reports to plan improvements. I worked with engineers on API design and shipped features across web and mobile.",
+      scope:
+        "I set priorities with engineering and design and led launches for four years.",
+      level: 3,
+      unit: "year",
+      loc:"78701",floor:"150000",currentPay:"135000",years:"4",education:"3",limits:"Hybrid in Austin, up to three days a week in the office",
+      goal: 1,
+    };
+    return go("work");
+  }
+  if (k === "demo") {
+    s = blank();
+    s.role = ex[v][0];
+    if (v == 5)
+      s.detail =
+        "I coordinate rooftop garden visits and help visitors choose plants.";
+    return start(ex[v][1]);
+  }
+
+  if (k === "lookup") return lookup();
+  if (k === "pick") return start(e.candidates(s.role)[v].key);
+  if (k === "suggest") {
+    s.role = e.suggest(s.role)[v];
+    $("#role").value = s.role;
+    $("#typeahead").innerHTML = "";
+    return;
+  }
+  if (k === "custom") return start("custom");
+  if (k === "priorities") {
+    if (!selected().length)
+      return fail("Select a task or add one in your own words.");
+    if ($("#bridge") && s.bridge === "")
+      return fail("Choose the type of work you want to keep.");
+    if ($("#bridge") && s.bridge === "11" && !s.own.trim())
+      return fail("Add a job or search phrase you want to explore.");
+    if ($("#bridge") && s.bridge === "11" && s.own.trim()) s.own = s.own.trim();
+    if (!s.floor && ["product", "desk", "teaching"].includes(careerKind()))
+      s.unit = "year";
+    return go("goals");
+  }
+  if (k === "keep") {
+    s.keep = selected()[v];
+    $("#keeptext").textContent = "Keep · " + s.keep;
+    return;
+  }
+
+  if (k === "build") {
+    if (s.goal < 0) return fail("Pick the reason that matters most to you.");
+    if(s.years!==""&&(!/^\d{1,2}(?:\.\d)?$/.test(s.years)||+s.years>80))return fail("Enter your years of related experience, or leave this blank.");
+    if (!$("#currentPay").checkValidity()||!$("#floor").checkValidity())
+      return fail("Enter a positive amount or leave it blank.");
+    if (s.goal === 2 && !s.avoid.trim())
+      return fail(
+        "Name one task that’s changing or choose a different priority.",
+      );
+    await call("locate", { location: s.loc });
+    s.query = "";
+    s.result = null;
+    go("map");
+    return;
+  }
+  if (k === "job" && v.length < 3) {
+    s.query = options()[+v].name;
+    s.region = s.loc;
+    s.range = s.radius;
+    s.result = null;
+    go("results");
+    return loadJobs();
+  }
+  if (k === "direct") {
+    s.region = s.loc;
+    s.query = "";
+    s.range = s.radius;
+    s.result = null;
+    go("results");
+    $("#query").focus();
+    return;
+  }
+  if (k === "search" || k === "nation" || k === "morejobs" || k === "refresh") {
+    if (k === "nation") {
+      s.region = "";
+      go("results");
+    }
+    return loadJobs(k === "morejobs", k === "refresh");
+  }
+  if (k === "job") {
+    s.story = "";
+    s.interest="";
+    s.fit = null;
+    s.fitIssue = false;
+    s.rehearse = "";
+    s.inputFocus = "";
+    s.job = s.result.jobs.find((j) => j.id === v);
+    s.editing = false;
+    return go("fit");
+  }
+  if (k === "tailor") return tailor();
+  if (k === "saved") {
+    const d = historyRows.find((d) => d.job.id === v);
+    s.job = d.job;
+    s.rehearse = "";
+    s.inputFocus = "";
+    s.fit = null;
+    editing = false;
+    return go("draft");
+  }
+  if (k === "editBullets") {
+    editing = true;
+    go("draft");
+    $("#resume").focus();
+    return;
+  }
+  if (k === "edit" || k === "cancel") {
+    editing = k === "edit";
+    return go("draft", true);
+  }
+  if (k === "save") {
+    const row = await call("save", {
+      id: s.job.id,
+      resume: $("#resume").value,
+      letter: $("#letter").value,
+    });
+    keepRow(row.draft);
+    editing = false;
+    return go("draft");
+  }
+  if (k === "pdf") return pdfDownload();
+  if (k === "notes") {
+    const j = current(),
+      d = record(),
+      x = currentDraft();
+    return download(
+      [
+        j.title,
+        j.company,
+        j.url,
+        "",
+        x.resume,
+        "",
+        x.letter,
+        "",
+        "Check before applying",
+        d.verify,
+        "",
+        "Interview practice",
+        d.interviewQuestion,
+        "",
+        "Question to ask",
+        d.askTheEmployer,
+      ].join("\n"),
+      "My-application-notes",
+    );
+  }
+  if (k === "copy") return copy(currentDraft().letter);
+  if (k === "handoff") {
+    const r = await call("check", { id: s.job.id });
+    s.job = r.job;
+    return go("handoff");
+  }
+  if (k === "another") {
+    if (!s.result) return go("intro");
+    go("results");
+    return;
+  }
+  if (k === "checkout") {
+    try {
+      const response = await call("checkout", { id: s.job.id });
+      location.assign(response.url);
+    } catch (error) {
+      $("#stripeinfo").innerHTML =
+        note("Checkout is unavailable", esc(error.message), "warm") +
+        buttonRow(
+          aLink("Retry", "checkout", "again"),
+        );
+    }
+    return;
+  }
+  if (Object.hasOwn(pages, k)) {
+    editing = false;
+    return go(k);
+  }
+}
+function warehouse() {
+  s = {
+    ...blank(),
+    role: "Warehouse worker",
+    key: "warehouse",
+    picked: [4, 5],
+    detail:
+      "I updated inventory records in Excel, checked quantities and totals, and handled part requests from coworkers.",
+    scope:
+      "For two years, I answered calls from other departments and filed inventory paperwork for the warehouse team.",
+    level: 2,
+    goal: 0,
+    office: true,
+    limits: "",currentPay:"18",floor:"21",years:"2",education:"1",
+    loc: "60540",
+    radius: "25",
+  };
+  go("work");
+}
+function keepRow(d) {
+  let n = historyRows.findIndex((x) => x.job.id === d.job.id);
+  if (n < 0) historyRows.push(d);
+  else historyRows[n] = d;
+}
+function persist() {
+  if (s.step === "importReview") return;
+  sessionStorage.setItem("national-preview-v1", JSON.stringify(s));
+}
+async function call(k, data = {}) {
+  const r = await fetch((window.jobStudio?"/api/tools/job-studio/":"/api/") + k, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(166000),
+  });
+  const o = await r.json();
+  if (!r.ok) throw Error(o.error || "Request unavailable.");
+  window.jobStudio?.track("request",k,{count:o.jobs?.length,matched:o.jobs?.filter(j=>j.screen?.match).length,gate:o.gate===true});
+  return o;
+}
+async function loadJobs(more = false, refresh = false) {
+  if (s.query.trim().length < 2) return fail("Enter a job title.");
+  let old = s.result;
+  const page =
+    more &&
+    old &&
+    old.query === s.query &&
+    old.location === s.region &&
+    old.radius === s.range
+      ? old.page + 1
+      : 1;
+  const q = {
+    title: s.query,
+    location: s.region,
+    radius: s.range,
+    page,
+    refresh,
+    criteria:{currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
+  };
+  let r = await call("jobs", q);
+  // Look a little farther when the first page has no supported raise.
+  if (!more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
+    const morePages=await Promise.allSettled([2,3].map(page=>call("jobs",{...q,page})));
+    for (const morePage of morePages) {
+      if(morePage.status!=="fulfilled")break;
+      const batch=morePage.value;
+      r={...batch,jobs:[...r.jobs,...batch.jobs.filter(j=>!r.jobs.some(x=>x.id===j.id))]};
+      q.page++;
+      if(!r.more)break;
+    }
+  }
+  if (page > 1)
+    r.jobs = [
+      ...old.jobs,
+      ...r.jobs.filter((j) => !old.jobs.some((x) => j.id === x.id)),
+    ];
+  s.result = {
+    ...r,
+    query: q.title,
+    location: q.location,
+    radius: q.radius,
+    page:q.page,
+  };
+  go("results", more);
+}
+async function tailor() {
+  const profile = applicant();
+  persist();
+  const r = await call("draft", { id: s.job.id, profile });
+  if (r.gate) {
+    s.connected = r.connected;
+    return go("wall");
+  }
+  keepRow(r.draft);
+  editing = false;
+  go("draft");
+}
+const loading = {
+  strengthen: "Revising your application and checking the new details…",
+  tailor:
+    "Writing your letter and checking each claim against your experience…",
+  search: "Finding openings on employer sites…",
+  job: "Checking local openings…",
+  refresh: "Refreshing openings…",
+  morejobs: "Loading more openings…",
+  handoff: "Rechecking the opening…",
+  checkout: "Opening secure checkout…",
+  connect: "Starting secure pairing…",
+  recheck: "Checking Stripe…",
+};
+document.addEventListener("click", async (ev) => {
+  const a = ev.target.closest("a");
+  if (
+    a?.dataset.application &&
+    $("#visited") &&
+    record()?.stage !== "applied"
+  ) {
+    call("stage", { id: s.job.id, stage: "started" })
+      .then((x) => keepRow(x.draft))
+      .catch(() => {});
+  }
+  if (a?.dataset.application && $("#visited") && record()?.stage !== "applied")
+    $("#visited").innerHTML =
+      '<div class="opened6">You opened the job posting. Finish your application there.</div>';
+  const b = ev.target.closest("button");
+  if (!b || !b.closest("#stage,#modal") || working) return;
+  if(b.dataset.do)window.jobStudio?.track("click",b.dataset.do.split(":")[0]);
+  let k = b.dataset.do?.split(":")[0];
+  if (k === "job" && b.dataset.do.length > 12) k = "";
+  if ($("#error")) $("#error").textContent = "";
+  working = true;
+  const hint = document.createElement("div");
+  hint.className = "progress7";
+  hint.role = "status";
+  if (loading[k]) {
+    hint.textContent = loading[k];
+    document.body.append(hint);
+    $("#stage").setAttribute("inert", "");
+  }
+  const messageTimer =
+    k === "tailor" || k === "strengthen"
+      ? setTimeout(() => {
+          hint.textContent =
+            "Checking your work history and the employer’s requirements…";
+        }, 6200)
+      : null;
+  try {
+    await click(ev);
+    if (s.step !== "setup") persist();
+  } catch (err) {
+    if (
+      k === "tailor" &&
+      /couldn’t match every sentence/.test(err.message) &&
+      $("#story")
+    ) {
+      const story = $("#story");
+      story.focus();
+      if (story.value.trim()) {
+        fail(
+          "We couldn’t verify every detail in the draft. Your example is saved. Try drafting again or edit the example.",
+        );
+        return;
+      }
+      story.setAttribute("aria-invalid", "true");
+      fail(
+        "Let’s use a specific example. " +
+          (s.fit?.question || "What did you do in a similar situation?") +
+          " Your answers are still here.",
+      );
+    } else if ($("#error")) fail(err.message);
+    else toast(err.message);
+  } finally {
+    working = false;
+    if (messageTimer) clearTimeout(messageTimer);
+    hint.remove();
+    $("#stage").removeAttribute("inert");
+  }
+});
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  let saved = sessionStorage.getItem("national-preview-v1");
+  try {
+    const out = await call("status");
+    if(typeof signal!=="undefined" && signal.aborted)return;
+    account = out.account;
+    authReady = out.canLogin;
+    const priorOwner = sessionStorage.getItem("owner");
+    if (priorOwner && priorOwner !== out.owner && priorOwner !== out.previousOwner) saved = null;
+    if (out.owner) sessionStorage.setItem("owner", out.owner);
+    else sessionStorage.removeItem("owner");
+    historyRows = out.drafts;
+    expiry = out.expiry;
+    if (s.step !== "landing") return;
+    if (saved) s = { ...blank(), ...JSON.parse(saved) };
+    if (s.step === "importReview") s.step = "intro";
+    if (["practice", "proof"].includes(s.step))
+      s.step =
+        s.job && record() ? "prep" : historyRows.length ? "library" : "landing";
+    if (params.has("signedin")) {
+      const back = sessionStorage.getItem("login-next");
+      sessionStorage.removeItem("login-next");
+      if (back === "checkout" && s.job && historyRows.length) {
+        s.step = "wall";
+      } else if (historyRows.length) s.step = "library";
+      else if (!saved) s.step = "landing";
+    }
+    if (
+      !Object.hasOwn(pages, s.step) ||
+      (["handoff", "draft"].includes(s.step) && !record())
+    )
+      s = blank();
+    if (params.has("checkout")) {
+      const confirmed = await call("confirm", {
+        checkout: params.get("checkout"),
+      });
+      expiry = confirmed.expiry;
+      if (expiry > Date.now() && confirmed.job === s.job?.id) {
+        $("#stage").innerHTML =
+          head() +
+          journey(
+            "library",
+            "Payment confirmed",
+            "Your 30-day pass is active.",
+            "We’re preparing your next application. You’ll find both drafts in My applications.",
+            panel(
+              '<div class="paid8"><b>$19 paid · One time</b><p>Access through ' +
+                new Date(expiry).toLocaleDateString() +
+                ". No automatic renewal.</p></div><h3>" +
+                esc(s.job.title) +
+                "</h3><p>" +
+                esc(s.job.company) +
+                '</p><div class="bar8"></div>',
+            ),
+            false,
+          );
+        working = true;
+        const hint = document.createElement("div");
+        hint.className = "progress7";
+        hint.setAttribute("role", "status");
+        hint.textContent = "Pass active. Preparing your next application…";
+        document.body.appendChild(hint);
+        try {
+          recovered = true;
+          await tailor();
+          recovered = true;
+          go("draft");
+          toast("Your job search pass is active.");
+        } catch (err) {
+          go("fit");
+          fail("Your pass is active. " + err.message);
+        } finally {
+          working = false;
+          hint.remove();
+        }
+      } else go("library");
+    } else if (params.has("cancelled")) {
+      go(s.job ? "wall" : "landing");
+      toast("Checkout canceled. Your first draft is still available.");
+    } else go(s.step);
+    if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
+    persist();
+  } catch (err) {
+    go(historyRows.length ? "library" : "landing");
+    toast(err.message);
+  }
+}
+boot();

@@ -1,0 +1,96 @@
+import {randomUUID} from 'node:crypto'
+import {createPassClient,liveOrigin} from './job-search-pass.mjs'
+import {makeSearch,verifyJob,clean,fail,digest,locate,summarize} from '../../../prototypes/career-search/jobs.mjs'
+import {readResume} from '../../../prototypes/career-search/resume.mjs'
+import {shortlist} from '../../../prototypes/career-search/matching.mjs'
+import {facts,checkFitBatch,compose,matchRole} from '../../../prototypes/career-search/writer.mjs'
+
+const search=makeSearch({token:process.env.TREG_TOKEN,maxRecords:Infinity})
+const ai={key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}
+const billing=()=>createPassClient({origin:liveOrigin})
+const view=r=>r.draft && ({...r.draft,stage:r.stage||"draft",...(r.edited?{edit:r.edited}:{})})
+async function run(promise){
+ const {data,error}=await promise
+ if(error){console.error("job studio",error.code);fail(503,"We couldn’t load your applications. Please try again.")}
+ return data
+}
+export async function studio(db,action,args,{userId,guest,ip,live}){
+ const owner=digest(userId?"account:"+userId:"guest:"+guest)
+ const previousOwner=userId&&guest?digest("guest:"+guest):null
+ const items=()=>db.from("job_studio_items")
+ const mine=()=>items().select("draft,stage,edited").eq("owner",owner).not("draft","is",null).order("written",{ascending:false})
+ const expiry=async()=>userId&&live?await billing().expiry(owner):null
+ const cap={jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
+ if(!Number.isInteger(cap))fail(404,"Unknown action.")
+ const limit=async(k,n)=>{
+   if(!await run(db.rpc("job_studio_take",{k,cap:n})))fail(429,"Please pause and try again in a little while.")
+ }
+ await Promise.all([limit(action+":"+digest(ip),cap),...(["jobs","draft","fit","check","checkout"].includes(action)?[limit("global:"+action,cap*12)]:[])])
+ if(previousOwner)await run(db.rpc("job_studio_link",{guest:previousOwner,member:owner}))
+ if(action==="status"){
+   const [stored,until]=await Promise.all([run(mine()),expiry()])
+   return {drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
+ }
+ if(action==="read-resume")return readResume(args)
+ if(action==="locate")return {place:locate(args.location).label}
+ if(action==="jobs"){
+   const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1}
+   if(query.title.length<2)fail(400,"Enter a job title.")
+   const prefs=args.criteria||{}
+   const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
+     years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit}
+   const result=await shortlist(await search(query,args.refresh===true),{...query,criteria},(jobs,p)=>checkFitBatch(jobs,p,ai))
+   const rows=result.jobs.map(j=>({owner,job:j.id,listing:{...j,query},checked:new Date().toISOString()}))
+   if(rows.length)await run(items().upsert(rows,{onConflict:"owner,job"}))
+   return {...result,jobs:result.jobs.map(summarize)}
+ }
+ if(action==="confirm"){
+   if(!live||!userId)fail(403,"Sign in to confirm your pass.")
+   const job=await billing().confirm(clean(args.checkout,188),owner)
+   return {job,expiry:await expiry()}
+ }
+ const id=clean(args.id,60)
+ if(!/^[0-9a-f]{32}$/.test(id))fail(400,"Choose a job first.")
+ const onItem=q=>q.eq("owner",owner).eq("job",id)
+ const row=await run(onItem(items().select("*")).maybeSingle())
+ if(!row)fail(404,"Search for this opening again.")
+ const job=row.listing
+ const check=async()=>{
+   const current=await verifyJob(job,search)
+   if(!current||current.desc!==job.desc||JSON.stringify(current.pay)!==JSON.stringify(job.pay))fail(409,"This posting changed or is no longer in the results. Refresh the search before continuing.")
+ }
+ if(action==="fit")return {analysis:await matchRole(job,facts(args.profile),ai)}
+ if(action==="check"){await check();return {job:summarize(job)}}
+ if(action==="checkout"){
+   if(!userId||!live)fail(403,"Sign in to continue to checkout.")
+   if(row.draft||!(await run(mine().limit(1))).length||await expiry())fail(409,"This draft does not need a new pass.")
+   await check()
+   return {url:await billing().checkout(owner,id)}
+ }
+ if(action==="draft"){
+   if(row.draft&&!args.revise)return {draft:view(row)}
+   const profile=facts(args.profile),ticket=randomUUID()
+   const permission=await run(db.rpc("job_studio_claim",{who:owner,post:id,ticket}))
+   if(permission==="pass")return {gate:true,connected:live}
+   if(permission!=="ok")fail(409,"Please wait for the current draft to finish.")
+   try{
+     if(Date.now()-Date.parse(row.checked)>8*60000)await check()
+     const draft={job:summarize(job),...await compose(job,profile,ai)}
+     const result=await run(onItem(items().update({draft,edited:null,written:new Date().toISOString(),lease:null,until_at:null})).eq("lease",ticket).select("draft,stage,edited").single())
+     return {draft:view(result)}
+   }catch(e){
+     await onItem(items().update({lease:null,until_at:null})).eq("lease",ticket)
+     throw e
+   }
+ }
+ if(!row.draft)fail(404,"Choose a saved application.")
+ let patch
+ if(action==="stage"&&["draft","started","applied"].includes(args.stage))patch={stage:args.stage}
+ if(action==="save"){
+   const resume=String(args.resume||"").trim().slice(0,2400),letter=String(args.letter||"").trim().slice(0,3200)
+   if(!resume||!letter)fail(400,"Keep at least one résumé line and your letter.")
+   patch={edited:{resume,letter}}
+ }
+ if(!patch)fail(400,"Check your changes.")
+ return {draft:view(await run(onItem(items().update(patch)).select("draft,stage,edited").single()))}
+}

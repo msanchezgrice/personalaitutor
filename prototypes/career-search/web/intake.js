@@ -1,0 +1,602 @@
+const e = careerEngine(DB);
+const blank = () => ({
+  step: "landing",
+  role: "",
+  key: null,
+  picked: [],
+  detail: "",
+  scope: "",
+  level: 0,
+  bridge: "",
+  own: "",
+  goal: -1,
+  office: false,
+  avoid: "",
+  floor: "",
+  currentPay:"",years:"",education:"",interest:"",
+  unit: "hour",
+  loc: "",
+  radius: "25",
+  limits: "",
+  route: 0,
+  company: "",
+  task: "",
+  lo: "",
+  hi: "",
+  payUnit: "hour",
+  gap: -1,
+  example: "",
+  proof: "",
+  sample: false,
+  query: "",
+  region: "",
+  range: "25",
+  keep: "",
+  imports: [],
+  story: "",
+  inputFocus: "",
+  fit: null,
+  cvName: "",
+  cvContact: "",
+  cvCompany: "",
+  cvDates: "",
+  cvOther: "",
+  rehearse: "",
+});
+let s = blank();
+let toastTimeout,
+  historyRows = [],
+  expiry,
+  ready = false,
+  editing = false,
+  working = false;
+const brands = ["Career map", "Openings", "Application", "Next steps"];
+const chapter = {
+  intro: 0,
+  choose: 0,
+  work: 0,
+  goals: 0,
+  map: 0,
+  results: 1,
+  fit: 1,
+  draft: 2,
+  handoff: 3,
+  wall: 3,
+  library: 3,
+};
+const labels = [
+  "Find a job that fits",
+  "I want to earn more",
+  "Parts of my job are changing",
+];
+const role = () => e.form(s.key, s.role);
+const selected = () =>
+  s.picked
+    .map((k) => role().tasks[k])
+    .concat(s.detail.trim() ? [s.detail.trim()] : [], s.imports || []);
+const options = () =>
+  e.routes(
+    role(),
+    s.goal,
+    s.bridge,
+    s.own,
+    s.avoid,
+    s.picked,
+    s.keep,
+    s.level,
+    s.office,
+  ).sort((a,b)=>s.key==="product"&&+s.years<5 ? Number(a.name.startsWith("Senior "))-Number(b.name.startsWith("Senior ")):0);
+const chosen = () => options()[s.route];
+const fieldLine = (label, key, ph = "", type = "text", max = 110) =>
+  '<label class="control">' +
+  label +
+  '<input autocomplete="off" id="' +
+  key +
+  '" value="' +
+  esc(s[key]) +
+  '" placeholder="' +
+  esc(ph) +
+  '" type="' +
+  type +
+  '" ' +
+  (type === "number"
+    ? 'min="0.01" max="9999999" step="0.01" inputmode="decimal"'
+    : 'maxlength="' + max + '"') +
+  "></label>";
+const selectLine = (label, key, list) =>
+  '<label class="control">' +
+  label +
+  '<select id="' +
+  key +
+  '">' +
+  list
+    .map(
+      ([k, v]) =>
+        "<option " +
+        (String(s[key]) === String(k) ? "selected" : "") +
+        ' value="' +
+        esc(k) +
+        '">' +
+        esc(v) +
+        "</option>",
+    )
+    .join("") +
+  "</select></label>";
+const notearea = (label, key, ph, rows = 2) =>
+  '<label class="control">' +
+  label +
+  '<textarea rows="' +
+  rows +
+  '" id="' +
+  key +
+  '" maxlength="640" placeholder="' +
+  esc(ph) +
+  '">' +
+  esc(s[key]) +
+  "</textarea></label>";
+const money = [
+  ["hour", "Per hour"],
+  ["year", "Per year"],
+];
+const divider = '<div class="rule"></div>';
+const grid = (a, b) => '<div class="duo">' + a + b + "</div>";
+const small = (t) => '<div class="fine helper">' + t + "</div>";
+const sub = (t) => '<div class="subhead">' + t + "</div>";
+const action = (title, key) =>
+  '<div class="actions">' +
+  btn(title, key) +
+  '</div><p role="alert" class="warn" id="error"></p>';
+const chip = (label, k) =>
+  '<button data-do="' + k + '" class="token">' + esc(label) + "</button>";
+function shell(back, inside, wide = false) {
+  return (
+    '<main tabindex="-1" class="content ' +
+    (wide ? "" : "narrow") +
+    '"><div class="subnav">' +
+    aLink("Back", back, "left", "quiet") +
+    '<div class="meta">' +
+    esc(
+      s.step === "intro"
+        ? "Free career map"
+        : s.step === "explore"
+          ? "Preview tools"
+          : s.role,
+    ) +
+    "</div></div>" +
+    inside +
+    "</main>"
+  );
+}
+const panel = (x) => '<div class="paper">' + x + "</div>";
+const ex = [
+  ["Warehouse worker", "warehouse"],
+  ["Registered nurse", "c:registered-nurse"],
+  ["Security guard", "guard"],
+  ["Clinical training manager", "clinical"],
+  ["Museum technician", "o:25-4013.00"],
+  ["Sky garden host", "custom"],
+  ["Product manager", "product"],
+];
+function intro() {
+  return shell(
+    "landing",
+    title(
+      "Your experience",
+      "What do you do?",
+      "Start with a job title, describe a task or upload a résumé. You only need one to start.",
+    ) +
+      panel(
+        importBlock() +
+          fieldLine(
+            "Job title or type of work",
+            "role",
+            "For example, office clerk or customer support",
+            "text",
+            140,
+          ) +
+          '<div class="tokens" id="typeahead"></div>' +
+          notearea(
+            "What’s a typical task? (optional)",
+            "detail",
+            "A task you do often or a problem you’ve solved.",
+          ) +
+          action("Continue", "lookup"),
+      ) +
+      '<div class="presets">' +
+      sub("Try an example") +
+      '<div class="tokens">' +
+      ex.map(([t, k], i) => chip(t, "demo:" + i)).join("") +
+      "</div></div>",
+  );
+}
+function choose() {
+  const matches = e.candidates(s.role);
+  return shell(
+    "intro",
+    title(
+      "One job at a time",
+      "Which work should we build on?",
+      "Choose the work you want to carry into your next job. You can change this later.",
+    ) +
+      '<div class="choices">' +
+      matches
+        .map(
+          (p, i) =>
+            '<button data-do="pick:' +
+            i +
+            '" class="choice">' +
+            ico("chev") +
+            "<span>" +
+            esc(p.titles[0]) +
+            "<small>" +
+            esc(p.tasks.slice(0, 2).join(" · ") || "Use my description") +
+            "</small></span></button>",
+        )
+        .join("") +
+      '<button class="choice" data-do="custom">' +
+      ico("edit") +
+      "Use my own description</button></div>",
+  );
+}
+function work() {
+  const f = role(),
+    free = f.type === "custom",
+    b = free || !f.tasks.length,
+    target = free ? s.role : f.label;
+  return shell(
+    e.candidates(s.role).length > 1 ? "choose" : "intro",
+    title(
+      free ? "Your work, in your words" : esc(target),
+      esc(f.ask),
+      free
+        ? "We’ll keep your title and use the work you describe to find other search terms."
+        : f.tasks.length
+          ? "Select the tasks you’ve done. We’ll use them to find jobs and write your application."
+          : "Use your own words.",
+    ) +
+      panel(
+        (!free
+          ? '<div class="spread wrap sm">' +
+            small("Working title · " + esc(f.label)) +
+            aLink("Different work", "custom", "edit") +
+            "</div>"
+          : "") +
+          importBlock() +
+          (f.tasks.length
+            ? '<div class="choices picklist">' +
+              f.tasks
+                .map((x, i) => option("picked", i, esc(x), "", true))
+                .join("") +
+              "</div>"
+            : "") +
+          notearea(
+            free || !f.tasks.length
+              ? "Tell us one thing you do"
+              : "Your own example (optional)",
+            "detail",
+            "Describe a task you handled and how you did it.",
+          ) +
+          (b
+            ? selectLine("Which part do you want to keep?", "bridge", [
+                ["", "Choose one"],
+                ...e.bridges.map((a, i) => [i, a[0]]),
+              ]) +
+              fieldLine(
+                "Another job title to explore (optional)",
+                "own",
+                "A job you’ve seen or want to try",
+              )
+            : "") +
+          (f.type === "family" ? small(esc(f.check)) : "") +
+          notearea(
+            f.type === "family"
+              ? "Which tools, responsibilities or credentials do you have? (optional)"
+              : esc(f.check) + " (optional)",
+            "scope",
+            examples().tool,
+            2,
+          ) +
+          selectLine("How did you work?", "level", [
+            [0, "I’m not sure / it varied"],
+            [1, "Learning with support"],
+            [2, "Working independently"],
+            [3, "Leading projects or training others"],
+            [4, "Managing people or budgets"],
+          ]) +
+          action("Choose what matters", "priorities"),
+      ),
+  );
+}
+function goals() {
+  return shell(
+    "work",
+    title(
+      "Your priorities",
+      "What matters most?",
+      "Pick your main reason. You can still set a pay target with any choice.",
+    ) +
+      panel(
+        '<div class="choices zero">' +
+          labels
+            .map((x, i) =>
+              option(
+                "goal",
+                i,
+                x,
+                [
+                  "Keep the tasks you like and change the hours, setting or commute.",
+                  "Look for jobs that can meet a specific pay target.",
+                  "A task is being automated, hours are shrinking or a role may go away.",
+                ][i],
+              ),
+            )
+            .join("") +
+          "</div>" +
+          (s.key === "warehouse"
+            ? '<label class="deskSwitch"><input type="checkbox" id="office" ' +
+              (s.office ? "checked" : "") +
+              "><span><strong>I want a desk job</strong><small>Show me office roles that use my warehouse experience.</small></span></label>"
+            : "") +
+          (s.goal === 2
+            ? '<section class="change">' +
+              fieldLine(
+                "What’s changing or disappearing?",
+                "avoid",
+                examples().changing,
+              ) +
+              small("Which of your other skills would you like to use more?") +
+              '<div class="tokens">' +
+              selected()
+                .map((x, i) => chip(x, "keep:" + i))
+                .join("") +
+              '</div><div id="keeptext" class="keep">' +
+              (s.keep ? "Keep · " + esc(s.keep) : "") +
+              "</div></section>"
+            : fieldLine(
+                "Any task you want less of? (optional)",
+                "avoid",
+                examples().less,
+              )) +
+          '<div class="fitPrefs"><h3>What would make this a step up?</h3><p>These details are optional. We compare the bottom of the posted range with your current base pay, using the same pay period.</p>'+
+          grid(fieldLine("Current base pay ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),selectLine("Pay period","unit",money))+
+          grid(
+            fieldLine(
+              "Minimum you’d accept ($)",
+              "floor",
+              s.unit === "year" ? "For example, 85000" : "For example, 24",
+              "number",
+            ),
+            fieldLine("Years doing related work","years","For example, 2","text",4),
+          ) +
+          selectLine("Highest education completed", "education", [["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]]) + "</div>" +
+          grid(
+            fieldLine("US city, state or ZIP (optional)", "loc", "Chicago, IL"),
+            selectLine(
+              "Search radius",
+              "radius",
+              [5, 10, 15, 25, 50, 100].map((x) => [x, x + " miles"]),
+            ),
+          ) +
+          fieldLine(
+            "Schedule or workplace needs (optional)",
+            "limits",
+            examples().must,
+          ) +
+          small(
+            "Enter a city and state or ZIP to search near home. Leave blank for the entire US.",
+          ) +
+          action("See my career map", "build"),
+      ),
+  );
+}
+const reasons = ["Similar work", "More responsibility", "Different day-to-day"];
+const price = () =>
+  s.floor
+    ? "$" +
+      Number(s.floor).toLocaleString("en-US", { maximumFractionDigits: 2 }) +
+      "/" +
+      (s.unit === "hour" ? "hr" : "year")
+    : "";
+const filters = () =>
+  [
+    price() ? price() + " or more" : "",
+    s.loc ? s.loc + " · " + s.radius + " mi" : "",
+    s.limits,
+  ].filter(Boolean);
+const levels = [
+  "",
+  "Learning with support",
+  "Independent work",
+  "Leading projects or training",
+  "Managing people or budgets",
+];
+const summary = () =>
+  '<div class="facts">' +
+  row("Build on", esc(s.keep || selected().join(" • "))) +
+  (s.avoid ? row("Move away from", esc(s.avoid)) : "") +
+  (filters().length ? row("Check for", esc(filters().join(" · "))) : "") +
+  (Number(s.level) ? row("Your scope", esc(levels[s.level])) : "") +
+  (s.scope ? row("Your context", esc(s.scope)) : "") +
+  "</div>";
+function map() {
+  const f = role(),
+    list = options(),
+    isCur = f.type === "interview",
+    desk = s.key === "warehouse" && s.office;
+  const top = [
+    "Jobs that build on your day",
+    "Where to look for better pay",
+    "Where your skills still count",
+  ][s.goal];
+  const desc = [
+    "Choose one direction to compare with a real job posting.",
+    "Compare pay ranges before deciding. When pay is missing, ask the employer before investing time.",
+    "Look for work that uses what you want to keep. Ask how much of the changing task each employer still expects.",
+  ][s.goal];
+  return shell(
+    "goals",
+    title(
+      "Your free career map",
+      desk ? "Office jobs to explore" : top,
+      desk
+        ? "Pick a role to see openings near you. Each one uses a different part of your experience."
+        : isCur
+          ? desc
+          : [
+              "Compare duties and entry requirements with the work you want to keep.",
+              "Compare the starting pay for each search with your target. These directions have no verified wage ranking.",
+              "Use your list of changing tasks to check each description. Ask which duties still take the most time.",
+            ][s.goal],
+    ) +
+      summary() +
+      '<div class="deck ' +
+      (list.length < 3 ? "few" : "") +
+      '">' +
+      list
+        .map(
+          (r, i) =>
+            '<article class="paper route"><div class="over">' +
+            esc(
+              isCur
+                ? desk
+                  ? ["Office support", "Administration", "Customer support"][
+                      r.i
+                    ]
+                  : reasons[r.i]
+                : f.type === "custom"
+                  ? "Search idea " + (i + 1)
+                  : r.i === 0
+                    ? "Same field"
+                    : "Related search",
+            ) +
+            "</div><h2>" +
+            esc(r.name) +
+            "</h2><p>" +
+            esc(r.desc.replace(/[.]$/, "")) +
+            ".</p>" +
+            (r.why ? '<p class="why">' + esc(r.why) + "</p>" : "") +
+            '<div class="question">' +
+            (r.overlap
+              ? "This may still include the task you want less of."
+              : isCur
+                ? r.i === 1 &&
+                  Number(s.level) < 3 &&
+                  /(lead|supervisor|director|manager)/i.test(r.name)
+                  ? "Check whether the employer needs prior leadership experience."
+                  : r.check
+                : "Confirm duties, seniority and entry requirements before applying.") +
+            "</div>" +
+            btn(
+              "Find openings",
+              "job:" + i,
+              i === 0 ? "primary" : "secondary",
+            ) +
+            "</article>",
+        )
+        .join("") +
+      "</div>" +
+      small(
+        "These are search ideas. Pay, job availability, hours and qualifications still need checking.",
+      ) +
+      '<details class="expand"><summary>Why these options?</summary><p>' +
+      esc(
+        isCur
+          ? desk
+            ? "You asked for a desk job. We chose office roles where people often start with record keeping or answering questions."
+            : "We used your work area to show a similar role, a possible step up and a change in duties. Your tasks, priorities and responsibilities influence the order."
+          : f.type === "custom"
+            ? "You chose a kind of work to keep. These are possible search terms for that skill. No title has been assigned to you."
+            : "These are search terms drawn from our title catalog and related occupations. Confirm that they describe your actual skills.",
+      ) +
+      "</p>" +
+      (desk ? "" : row("Check before applying", esc(f.check))) +
+      (f.type === "family" && s.picked.length
+        ? row("Look for", esc(s.picked.map((i) => f.skills[i]).join(" • ")))
+        : "") +
+      '</details><div class="actions">' +
+      aLink("Search any job title", "direct", "search") +
+      aLink("Change my priorities", "goals", "edit") +
+      aLink("Change my work", "work", "again") +
+      "</div>",
+    true,
+  );
+}
+const types = {
+  interview: "Guided",
+  family: "Original map",
+  occupation: "Occupation",
+};
+function explore() {
+  return shell(
+    s.from || "landing",
+    title(
+      "Coverage guide",
+      "Try a different background.",
+      "38 guided paths, 137 original role families and 1,016 US occupations. Select any role to see the questions it asks.",
+    ) +
+      panel(
+        '<div class="duo">' +
+          fieldLine(
+            "Filter by job title",
+            "filter",
+            "Try teacher, security or florist",
+          ) +
+          selectLine("Source", "group", [
+            ["interview", "Guided paths"],
+            ["family", "Original career map"],
+            ["occupation", "US occupations"],
+            ["all", "All sources"],
+          ]) +
+          '</div><div id="explist"></div>',
+      ),
+    true,
+  );
+}
+function fillExplorer() {
+  const k = e.norm(s.filter),
+    g = s.group || "interview";
+  const all = [
+    ...DB.interviews,
+    ...DB.families.map((x) => ({ key: "c:" + x.key })),
+    ...Object.keys(DB.occupations).map((x) => ({ key: "o:" + x })),
+  ]
+    .map((x) => e.byId(x.key))
+    .filter(
+      (t) =>
+        (g === "all" || t.type === g) &&
+        (!k || t.titles.some((a) => e.norm(a).includes(k))),
+    );
+  const i = (s.page || 0) * 30;
+  $("#explist").innerHTML =
+    '<div class="spread pag">' +
+    small(
+      all.length
+        ? "" +
+            (i + 1) +
+            "–" +
+            Math.min(i + 30, all.length) +
+            " of " +
+            all.length
+        : "No results. Try all sources or use your own words.",
+    ) +
+    "<div>" +
+    (i ? aLink("Previous", "prev", "left") : "") +
+    (i + 30 < all.length ? aLink("Next", "more", "right") : "") +
+    "</div></div>" +
+    all
+      .slice(i, i + 30)
+      .map(
+        (t) =>
+          '<button data-do="try:' +
+          esc(t.key) +
+          '" class="item"><span><b>' +
+          esc(t.titles[0]) +
+          "</b><small>" +
+          esc(t.ask || t.tasks[0] || "Describe the work you did") +
+          "</small></span>" +
+          ico("right") +
+          "</button>",
+      )
+      .join("") +
+    aLink("Try an unlisted job", "openfree", "edit");
+}

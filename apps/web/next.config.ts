@@ -1,7 +1,9 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+execFileSync(process.execPath, ["prototypes/career-search/assets.cjs"], {cwd:repoRoot});
 const repoEnv = fileURLToPath(new URL("../../.env", import.meta.url));
 
 try {

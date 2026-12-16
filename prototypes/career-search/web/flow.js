@@ -1,0 +1,763 @@
+let account = false,
+  authReady = false,
+  recovered = false,
+  matchEpoch = 0,
+  pendingImport = [],
+  importTitle = "",
+  importFrom = "intro",
+  cvFrom = "draft",
+  rolePreset = "",
+  importName = "",
+  importContact = "";
+Object.assign(chapter, { prep: 3, cv: 2, importReview: 0 });
+const careerKind = () => {
+  const t = (s.role + " " + s.key).toLowerCase();
+  if (/product manage|product owner| product$|growth lead|^pm$/.test(t))
+    return "product";
+  if (/warehouse|stock|material handl|order pick|shipping clerk/.test(t))
+    return "warehouse";
+  if (/nurse|medic|health|patient|clinical|pharmac/.test(t)) return "care";
+  if (/school|teacher|instruct|tutor/.test(t)) return "teaching";
+  if (/retail|cashier|customer|store|sales associate/.test(t))
+    return "customer";
+  if (
+    /developer|engineer|analyst|design|software|research|director|manager|accountant/.test(
+      t,
+    )
+  )
+    return "desk";
+  return "custom";
+};
+function examples() {
+  const t = careerKind(),
+    lead = Number(s.level) >= 3;
+  const exact = {
+    guard: [
+      "Overnight patrols",
+      "Automated gate access",
+      "Day shifts at one location",
+      "Sites you covered or incidents you handled",
+    ],
+    eval: [
+      "Repeated ratings",
+      "Automated scoring",
+      "Remote, flexible hours",
+      "What you evaluated and how you recorded a decision",
+    ],
+    talent: [
+      "Scheduling interviews",
+      "Automated screening",
+      "Hybrid, limited travel",
+      "Roles you recruited for or hiring tools you used",
+    ],
+    hr: [
+      "Entering employee records",
+      "Automated screening",
+      "Hybrid, limited travel",
+      "Employee services or hiring tasks you handled",
+    ],
+    clinical: [
+      "Travel between sites",
+      "Online orientation",
+      "Weekdays, limited travel",
+      "Who you trained and what you taught",
+    ],
+    hotel: [
+      "Overnight shifts",
+      "Mobile check-in",
+      "Day shifts, no split shifts",
+      "Front desk systems or guest requests you handled",
+    ],
+    instruction: [
+      "Formatting slides",
+      "Automated course authoring",
+      "Remote, occasional travel",
+      "Who the course was for and what they learned",
+    ],
+    ld: [
+      "Organizing class schedules",
+      "Online orientation",
+      "Weekdays, limited travel",
+      "Programs you managed or teams you trained",
+    ],
+    admin: [
+      "Calendar updates",
+      "Automated scheduling",
+      "Weekdays, hybrid",
+      "Schedules, records or events you managed",
+    ],
+    environment: [
+      "Routine permit paperwork",
+      "Automated compliance reports",
+      "Local field visits",
+      "Permits, inspections or projects you worked on",
+    ],
+    support: [
+      "Back-to-back calls",
+      "Automated support chats",
+      "Remote, daytime hours",
+      "A customer problem you helped resolve",
+    ],
+  }[s.key];
+  const x =
+    exact ||
+    {
+      product: [
+        "Weekly status reports",
+        "Automated release reporting",
+        "Remote, no overnight travel",
+        "A launch, a decision you owned or an adoption metric",
+      ],
+      warehouse: [
+        "Overnight shifts",
+        "Automatic inventory updates",
+        "Day shift, no weekends",
+        "Records you maintained or questions you answered",
+      ],
+      care: [
+        "Overnight shifts",
+        "Automated charting",
+        "No rotating shifts",
+        "Care setting, tools or credentials you hold",
+      ],
+      teaching: [
+        "After-hours grading",
+        "Automated lesson planning",
+        "Within my school district",
+        "Age group, subject or teaching tools",
+      ],
+      customer: [
+        "Cold calls",
+        "Self-service checkout",
+        "Consistent hours",
+        "Customer issues you handled or tools you used",
+      ],
+      desk: [
+        "Manual reporting",
+        "Routine reports are automated",
+        "Hybrid, limited travel",
+        "Projects, tools or a decision you made",
+      ],
+      custom: [
+        "One duty you’d like to do less often",
+        "Which part of your work is different now?",
+        "Preferred hours, commute or work setting",
+        "Tools you use or work you take responsibility for",
+      ],
+    }[t];
+  return {
+    less: x[0],
+    changing: x[1],
+    must: x[2],
+    tool:
+      lead && !["product", "care"].includes(t)
+        ? "A decision you owned or a team you coordinated"
+        : x[3],
+  };
+}
+function importBlock() {
+  return (
+    '<div class="upload8"><label class="pick8"><span>' +
+    ico("file") +
+    (s.imports?.length
+      ? "Replace résumé · " + s.imports.length + " facts selected"
+      : "Add a résumé <span> (optional)</span>") +
+    '</span><span class="kind8">PDF, DOCX or TXT</span><input id="resumeFile" type="file" accept=".txt,.pdf,.docx" aria-label="Upload résumé"></label>' +
+    (s.imports?.length
+      ? '<div class="under8">' +
+        s.imports.map((x) => "<p>" + esc(x) + "</p>").join("") +
+        aLink("Remove résumé details", "forgetcv") +
+        "</div>"
+      : "") +
+    "</div>"
+  );
+}
+function readLines(t) {
+  const lines = t
+    .split(/\n+/)
+    .map((l) =>
+      l
+        .replace(/^[\s•‣▪*–—-]+/, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean);
+  const items = [
+    ...new Set(
+      lines.filter(
+        (l) =>
+          l.length > 12 &&
+          !/@|https?:|\bwww\.|\+?\d[\d\s()-]{7,}\d|linkedin\.com/i.test(l) &&
+          !/(^education$|^professional summary$|^work experience$|^relevant skills$)/i.test(
+            l,
+          ),
+      ),
+    ),
+  ].slice(0, 36);
+  importTitle =
+    lines
+      .slice(0, 6)
+      .find(
+        (l) =>
+          l.length < 76 &&
+          /\b(manager|associate|handler|analyst|lead|developer|operator|teacher|assistant|engineer|nurse|specialist|technician|coordinator|clerk|designer|driver|accountant|director|cashier|technologist|scientist|planner|chef|consultant|aide|supervisor|receptionist|worker|guard|auditor|representative|attendant|evaluator|instructor|recruiter|cashier|trainer|consultant)\b/i.test(
+            l,
+          ),
+      )
+      ?.split(/\s(?:\||·)\s/)[0] || "";
+  importName =
+    lines[0]?.length < 60 &&
+    !/@|\d|resume|curriculum|résumé/i.test(lines[0]) &&
+    lines[0] !== importTitle
+      ? lines[0]
+      : "";
+  importContact = lines
+    .slice(0, 6)
+    .filter((l) => /@|\d{3}[\s)-]+\d{3}/.test(l))
+    .join(" · ")
+    .slice(0, 140);
+  pendingImport = items.filter((l) => l !== importTitle && l !== importName);
+  if (!pendingImport.length)
+    throw Error(
+      "No work examples found. Paste a task or try a different file.",
+    );
+}
+document.addEventListener("change", async (ev) => {
+  if (ev.target.id !== "resumeFile" || working) return;
+  const file = ev.target.files[0];
+  if (!file) return;
+  const node = ev.target.closest(".upload8"),
+    hint = document.createElement("p");
+  node.appendChild(hint);
+  hint.className = "helper";
+  hint.textContent = "Reading your résumé…";
+  try {
+    if (file.size > 3000000) throw Error("Choose a file up to 3 MB.");
+    working = true;
+    importFrom = s.step;
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const result = await call("read-resume", {
+      content: data,
+      format: file.name.split(".").pop().toLowerCase(),
+    });
+    readLines(result.text);
+    go("importReview");
+  } catch (err) {
+    hint.textContent = err.message;
+    ev.target.value = "";
+  } finally {
+    working = false;
+  }
+});
+function importReview() {
+  return journey(
+    importFrom,
+    "Your résumé",
+    "What should we use?",
+    "Select up to six lines that show what you did. You can edit them here. We’ll use the selected lines along with the tasks you confirm.",
+    panel(
+      (importFrom === "intro"
+        ? '<label class="control">Job title<input id="suggestedRole" value="' +
+          esc(s.role || importTitle) +
+          '" placeholder="Your current or previous job"></label>'
+        : "") +
+        '<div class="lines8">' +
+        pendingImport
+          .map(
+            (l, i) =>
+              '<div><input type="checkbox" id="choice' +
+              i +
+              '" aria-label="Include line ' +
+              (i + 1) +
+              '"><textarea rows="' +
+              Math.min(8, Math.max(2, Math.ceil(l.length / 31))) +
+              '" aria-label="Résumé line ' +
+              (i + 1) +
+              '" id="line' +
+              i +
+              '" maxlength="440">' +
+              esc(l) +
+              "</textarea></div>",
+          )
+          .join("") +
+        "</div>" +
+        buttonRow(
+          btn("Use selected experience", "usecv") +
+            aLink("Skip for now", importFrom),
+        ),
+    ),
+    false,
+  );
+}
+function applicant() {
+  return {
+    role: s.role || record()?.profile.role,
+    level: levels[s.level] || "",
+    accomplishment: s.story.trim(),
+    interest: s.interest || "",
+    items: [
+      s.story,
+      ...(s.imports || []),
+      s.scope,
+      s.detail,
+      ...(s.picked || []).map((n) => role().tasks[n]),
+    ].filter((t) => t?.trim()),
+  };
+}
+function comparison() {
+  const a = s.fit;
+  return a
+    ? '<div class="fitrow"><span>What they need</span><p>' +
+        esc(a.requirement) +
+        '</p></div><div class="fitrow okay"><span>Where you fit</span><p>' +
+        esc(a.relevant) +
+        "</p>" +
+        (a.source
+          ? "<details><summary>See your evidence</summary><p>" +
+            esc(a.evidence) +
+            "</p></details>"
+          : "") +
+        "</div>" +
+        ((current().requirements||a.unknown) && !a.unknown.includes("?")
+          ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
+            esc(current().requirements || a.unknown) +
+            "</p></div>"
+          : "")
+    : '<div class="fitrow"><span>What they need</span><p>' +
+        esc(current().need || current().summary) +
+        '</p></div><div class="fitrow okay"><span>From your experience</span><p>' +
+        esc(applicant().items[0]) +
+        "</p></div>" +
+        small(
+          s.fitIssue
+            ? "Check the full posting for requirements."
+            : "Comparing the posting with your experience…",
+        );
+}
+function storyPrompt() {
+  const job = current();
+  if (s.fit?.question) return { question: s.fit.question, hint: s.fit.example };
+  const tasks = selected().join(" ");
+  if (
+    /office|administrative|records|clerk/i.test(job.title) &&
+    /records?|spreadsheet|excel/i.test(tasks)
+  ) {
+    return {
+      question:
+        "When did a record you kept help someone get the right information?",
+      hint: "Tell us what you looked up or changed and who it helped.",
+    };
+  }
+  if (
+    /product manager/i.test(job.title) &&
+    /launch|customer|feedback|adoption/i.test(tasks)
+  ) {
+    return {
+      question:
+        "When did customer feedback or usage data change a product decision you made?",
+      hint: "Describe the change and what you noticed afterward, if you know.",
+    };
+  }
+  const task = selected().find((t) => t.length < 68 && !/[@<>]/.test(t));
+  return {
+    question: task
+      ? "You mentioned “" +
+        task.replace(/[.]$/, "") +
+        "”. When did that help solve a problem?"
+      : "What’s one problem you helped solve that relates to this " +
+        job.title +
+        " job?",
+    hint: "What did you do and what changed? A sentence is enough.",
+  };
+}
+function storyFields() {
+  const prompt = storyPrompt();
+  return (
+    '<label class="storyLabel" for="story">' +
+    esc(prompt.question) +
+    '</label><p id="storyTip">' +
+    esc(prompt.hint) +
+    "</p>" +
+    '<textarea id="story" rows="3" aria-describedby="storyTip" maxlength="640" placeholder="One time, I…">' +
+    esc(s.story) +
+    "</textarea>"
+  );
+}
+function fit() {
+  const j = current(),
+    d = record();
+  const more = !d
+    ? '<div class="prompt8 storyBox"><div class="storyTitle"><strong>One example for your letter</strong><span>Optional</span></div>' +
+      '<div id="storyFields" aria-live="polite">' +
+      (s.fit || s.story || s.fitIssue
+        ? storyFields()
+        : '<p class="waitingQ">Choosing a question based on your experience and this job…</p>') +
+      "</div>" +
+      '<details class="expand"><summary>What interests you about this job? (optional)</summary>'+notearea("A reason to make the opening personal","interest","What would you enjoy helping this team or its customers do?",3)+'</details>'+
+      (!s.imports?.length ? importBlock() : "") +
+      "</div>"
+    : "";
+  return journey(
+    "results",
+    j.company,
+    j.title,
+    historyRows.length
+      ? "See how your experience fits this job."
+      : "Your first résumé and cover letter are free.",
+    '<div class="split6"><div>' +
+      container(
+        '<div id="match8">' +
+          comparison() +
+          "</div>" +
+          more +
+          buttonRow(
+            btn(
+              d
+                ? "Open saved application"
+                : historyRows.length && !signed()
+                  ? "See options for this application"
+                  : s.story.trim()
+                    ? "Draft with my example"
+                    : "Skip and draft",
+              d ? "saved:" + j.id : "tailor",
+            ) + aLink("Edit experience", "work", "edit"),
+          ),
+        "evidence8",
+      ) +
+      "</div><aside>" +
+      jobFacts(j) +
+      "</aside></div>",
+  );
+}
+async function analyze() {
+  const id = s.job.id,
+    t = ++matchEpoch,
+    p = applicant();
+  try {
+    const { analysis: a } = await call("fit", { id, profile: p });
+    if (t !== matchEpoch || id !== s.job?.id || s.step !== "fit") return;
+    a.evidence = p.items[a.source - 1];
+    s.fit = a;
+    persist();
+    const n = $("#match8");
+    if (n) n.innerHTML = comparison();
+    const fields = $("#storyFields");
+    if (fields && !$("#story")) fields.innerHTML = storyFields();
+  } catch {
+    if (t === matchEpoch && s.step === "fit" && s.job.id === id) {
+      s.fitIssue = true;
+      $("#match8").innerHTML = comparison();
+      if ($("#storyFields") && !$("#story"))
+        $("#storyFields").innerHTML = storyFields();
+    }
+  }
+}
+// The editor stores the body only. Name and contact stay on this device.
+function manualSignature(text) {
+  return /(?:^|\n)(?:sincerely|best(?: regards)?|kind regards|regards|yours sincerely|respectfully|thank you)[,!]?\s*\n[^\n]+\s*$/i.test(
+    text.trim(),
+  );
+}
+function currentDraft() {
+  const d = record(),
+    j = d.job;
+  const opening =
+    "Please accept my application for the " +
+    j.title +
+    " position at " +
+    j.company +
+    ".";
+  const first = d.letterVersion === 3 ? d.opening : d.letterVersion === 2 ? opening + " " + d.opening : opening;
+  const evidence = d.letterVersion >= 2 ? d.connection : d.opening;
+  const invitation =
+    d.letterVersion >= 2
+      ? d.closing
+      : "I would welcome the opportunity to discuss how my experience could contribute to your team.";
+  const generated = [
+    "Dear Hiring Manager,",
+    first,
+    evidence,
+    "Thank you for considering my application. " + invitation,
+  ].join("\n\n");
+  const body = d.edit?.letter?.trim() || generated;
+  const name = s.cvName?.trim() || "";
+  const letter =
+    manualSignature(body) || !name ? body : body + "\n\nSincerely,\n" + name;
+  return {
+    body,
+    letter,
+    resume: d.edit?.resume || d.bullets.map((b) => b.line).join("\n"),
+  };
+}
+function signatureLine(v) {
+  if (manualSignature(v.body)) return "";
+  return (
+    '<div class="signature"><span>Sincerely,</span><label><span class="srSign">Name for the signature</span><input id="cvName" aria-label="Name for the signature" autocomplete="name" placeholder="Add your name" aria-describedby="signIssue" maxlength="110" value="' +
+    esc(s.cvName) +
+    '"></label><small id="signIssue" role="alert"></small></div>'
+  );
+}
+function draft() {
+  const d = record(),
+    v = currentDraft(),
+    j = d.job;
+  const editor =
+    field("Résumé bullets, one per line", "resume", v.resume, 6) +
+    field("Cover letter", "letter", v.body, 16).replace(
+      'maxlength="800"',
+      'maxlength="3200"',
+    ) +
+    buttonRow(btn("Save edits", "save") + aLink("Cancel", "cancel"));
+  const body =
+    '<div class="spread wrap"><h3>Cover letter</h3>' +
+    buttonRow(aLink("Edit", "edit", "edit") + aLink("Copy", "copy", "copy")) +
+    '</div><p class="letter6">' +
+    esc(v.body) +
+    "</p>" +
+    signatureLine(v) +
+    divider +
+    '<div class="spread wrap"><h3>Résumé highlights</h3>' +
+    aLink("Build résumé", "resume", "file") +
+    '</div><ul class="bullets6">' +
+    cleanLines(v.resume)
+      .map((x) => "<li>" + esc(x) + "</li>")
+      .join("") +
+    "</ul>" +
+    '<details class="expand"><summary>Sources for these lines</summary>' +
+    d.bullets
+      .map((b) => row(esc(b.line), esc(d.profile.items[b.fact - 1])))
+      .join("") +
+    (d.edit
+      ? small("These references describe the original draft before your edits.")
+      : "") +
+    "</details>";
+  const improve =
+    s.job?.id === s.result?.jobs?.find((o) => o.id === j.id)?.id &&
+    !d.edit &&
+    d.nextQuestion
+      ? '<details class="expand"' +
+        (!d.profile.accomplishment && d.profile.items.length < 2
+          ? " open"
+          : "") +
+        "><summary>Add a detail to strengthen your letter</summary>" +
+        notearea(
+          esc(d.nextQuestion),
+          "inputFocus",
+          "A specific decision, change or result",
+          3,
+        ) +
+        buttonRow(btn("Update this draft", "strengthen", "secondary")) +
+        "</details>"
+      : "";
+  const pass = signed()
+    ? "Pass active through " + new Date(expiry).toLocaleDateString()
+    : "Saved draft";
+  return journey(
+    s.result ? "fit" : "library",
+    j.company,
+    "Your application",
+    j.title + " · " + j.location,
+    (recovered
+      ? '<div class="receipt8" role="status"><b>Payment confirmed · $19</b><p>30 days of tailored applications, through ' +
+        new Date(expiry).toLocaleDateString() +
+        ". No automatic renewal. We saved both applications to your account.</p></div>"
+      : "") +
+      '<div class="split6"><div>' +
+      (editing
+        ? ""
+        : '<a class="jumpFiles" href="#application-files">Go to downloads and next steps ↓</a>') +
+      container(editing ? editor : body + improve, "writing") +
+      '</div><aside id="application-files" tabindex="-1">' +
+      container(
+        '<div class="over">' +
+          (historyRows[0]?.job.id === j.id
+            ? "First application · free"
+            : pass) +
+          "</div><h3>" +
+          (d.eligibility ? "Check before you apply" : "The employer may ask") +
+          "</h3><p>" +
+          esc(d.eligibility || d.verify) +
+          "</p>" +
+          buttonRow(
+            btn("Review next steps", "handoff") +
+              btn2("Build résumé PDF", "resume", "file") +
+              btn2("Cover letter PDF", "letterpdf", "down"),
+          ) +
+          divider +
+          small(account ? "Saved to your account" : "Saved in this browser") +
+          buttonRow(
+            account
+              ? aLink("All applications", "library", "file")
+              : aLink("Save to a free account", "signin", "lock"),
+          ),
+        "spec6",
+      ) +
+      "</aside></div>",
+  );
+}
+function cv() {
+  const v = currentDraft();
+  return journey(
+    cvFrom,
+    "Résumé builder",
+    "A résumé you can send.",
+    "Start with your tailored bullets. Add contact information and work history for a clean, unbranded PDF.",
+    '<div class="split6">' +
+      container(
+        grid(
+          fieldLine("Full name", "cvName", "Your name"),
+          fieldLine(
+            "Email or phone",
+            "cvContact",
+            "How to reach you",
+            "text",
+            180,
+          ),
+        ) +
+          grid(
+            fieldLine("Most recent employer", "cvCompany", "Company"),
+            fieldLine("Dates worked", "cvDates", "Start and end dates"),
+          ) +
+          '<h3 class="cvRole">' +
+          esc(record().profile.role) +
+          "</h3>" +
+          list(cleanLines(v.resume).map(esc)) +
+          aLink("Edit résumé bullets", "editBullets", "edit") +
+          notearea(
+            "Other experience, education or skills",
+            "cvOther",
+            "Add previous jobs, dates and details. One line per item.",
+            5,
+          ) +
+          buttonRow(
+            btn("Download résumé", "pdf") +
+              aLink("Return to application", cvFrom),
+          ),
+      ) +
+      "<aside>" +
+      container(
+        '<div class="over">Your document</div><div id="cvpreview"></div>' +
+          divider +
+          small(
+            "These contact fields stay in this tab. They’re added to your download only.",
+          ),
+      ) +
+      "</aside></div>",
+  );
+}
+function cvPreview() {
+  const el = $("#cvpreview");
+  if (el)
+    el.innerHTML =
+      "<h2>" +
+      esc(s.cvName || "Your name") +
+      "</h2><p>" +
+      esc(s.cvContact) +
+      "</p>" +
+      divider +
+      "<b>" +
+      esc(record().profile.role) +
+      "</b><p>" +
+      esc([s.cvCompany, s.cvDates].filter(Boolean).join(" · ")) +
+      "</p>" +
+      list(cleanLines(currentDraft().resume).map(esc)) +
+      '<p class="letter6">' +
+      esc(s.cvOther) +
+      "</p>";
+}
+function handoff() {
+  const j = current(),
+    d = record();
+  return journey(
+    "draft",
+    "Ready to apply",
+    "Apply on " + j.company + "’s site.",
+    "Download your files here. Your drafts will be here when you come back.",
+    '<div class="split6"><div>' +
+      container(
+        '<div class="over">' +
+          esc(j.company) +
+          "</div><h2>" +
+          esc(j.title) +
+          "</h2><p>" +
+          place(j) +
+          "</p>" +
+          buttonRow(
+            btn2(s.cvName ? "Résumé PDF" : "Build résumé", "resume", "file") +
+              btn2("Cover letter PDF", "letterpdf", "down"),
+          ) +
+          divider +
+          (d.eligibility
+            ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
+              esc(d.eligibility) +
+              "</p></div>"
+            : "") +
+          "<h3>Finish on the employer’s site</h3><p>The application opens in a new tab. Upload your files there, answer the employer’s questions and submit. Nothing is sent automatically.</p>" +
+          buttonRow(
+            employer(j, "Open employer application", "primary send6", true),
+          ) +
+          '<div id="visited" role="status">' +
+          (d.stage === "started"
+            ? "You opened the job posting. Finish your application there."
+            : "") +
+          "</div>" +
+          buttonRow(
+            d.stage === "applied"
+              ? aLink("Marked as applied · Undo", "undoapply")
+              : aLink("Mark as submitted", "applied"),
+          ),
+      ) +
+      "</div><aside>" +
+      container(
+        '<div class="over">After you apply</div><h3>Prepare for an interview</h3><p>Use an example from your work to answer a question about this role.</p>' +
+          buttonRow(
+            btn("See interview question", "prep", "secondary") +
+              aLink("Get my notes", "notes", "file"),
+          ),
+      ) +
+      buttonRow(
+        btn("Find another job", "another", "secondary", "search") +
+          aLink("All applications", "library", "file"),
+      ) +
+      "</aside></div>",
+  );
+}
+function prep() {
+  const d = record();
+  return journey(
+    "handoff",
+    d.job.company,
+    "Your interview notes",
+    d.job.title + " · Interview prep",
+    container(
+      "<h3>" +
+        esc(d.interviewQuestion) +
+        "</h3><p>" +
+        esc(
+          d.coach || "Explain what happened, what you did and what changed.",
+        ) +
+        "</p>" +
+        '<div class="quote8">' +
+        esc(d.profile.items[d.bullets[0].fact - 1]) +
+        "</div>" +
+        notearea(
+          "How would you answer?",
+          "rehearse",
+          "What happened, what you did and what changed",
+          5,
+        ) +
+        buttonRow(btn("Copy my answer", "copyanswer", "secondary", "copy")) +
+        divider +
+        '<div class="over">Ask the interviewer</div><p>' +
+        esc(d.askTheEmployer) +
+        "</p>" +
+        buttonRow(aLink("Back to my application", "handoff", "left")),
+    ),
+    false,
+  );
+}

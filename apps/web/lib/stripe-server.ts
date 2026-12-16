@@ -1,4 +1,5 @@
 import "server-only";
+import { applyJobPassEvent } from "./job-search-pass.mjs";
 
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -58,6 +59,7 @@ import { buildTrialNotice, RESEND_FROM_EMAIL_MISSING_MESSAGE, resolveResendSende
 import { getSiteUrl } from "@/lib/site";
 
 const STRIPE_WEBHOOK_EVENTS = new Set([
+  "checkout.session.async_payment_succeeded",
   "checkout.session.completed",
   "customer.subscription.created",
   "customer.subscription.updated",
@@ -1000,6 +1002,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<Bil
     return null;
   }
 
+  await applyJobPassEvent(event);
   const receivedAt = new Date().toISOString();
 
   if (event.type === "checkout.session.completed") {
