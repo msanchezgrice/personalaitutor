@@ -1264,3 +1264,22 @@ test("a scheduled refresh never drifts to the next hourly batch because the empl
    assert.ok(next<=trigger-10000)
  }
 })
+
+test("opening counts distinguish employer links from experience and never imply an unchecked job fits",()=>{
+ const base=job(1,{summary:"Help at the counter.",source:"Direct",track:"move"})
+ const unknown=job(2,{...base,id:job(2).id,availability:{status:"unknown"}})
+ const employer=job(3,{...base,id:job(3).id,availability:{status:"posted"}})
+ const supported=job(4,{...base,id:job(4).id,screen:{...base.screen,experienceFit:true,reason:"Processing payments"}})
+ const show=jobs=>render('s.lane="now";s.result='+JSON.stringify({query:"Bank Teller",place:"Chicago, IL",national:"available",radius:25,queries:[],jobs})+';results()')
+ const solo=show([base])
+ assert.match(solo,/1 application link found · 1 needs review/)
+ assert.doesNotMatch(solo,/0 to review|0 active/)
+ assert.match(solo,/class="jobOverview"/)
+ assert.match(solo,/class="jobNext"/)
+ const many=show([base,supported,employer,unknown])
+ assert.match(many,/2 application links found · 1 experience match · 1 needs review/)
+ assert.match(many,/Posted by the employer \(1\)/)
+ assert.match(many,/Unconfirmed or set aside \(1\)/)
+ assert.match(show([unknown]),/No confirmed application links/)
+ assert.doesNotMatch(show([supported]),/0 need review|0 to review/)
+})

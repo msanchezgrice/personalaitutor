@@ -700,3 +700,25 @@
 .watchCompare .actions{align-items:center}
 .watchCompare a,.watchCompare button{white-space:normal;text-align:left}
 @media(max-width:520px){.watchCompare{margin-inline:-8px;padding:14px}.watchCompare .actions{align-items:stretch;flex-direction:column;gap:6px}}
+
+/* On wide screens a single result has room for its fit check next to the job. */
+.vacancy > .jobOverview, .vacancy > .jobNext {display:contents}
+.vacancy .jobNext > p {font-size:15px;margin-bottom:18px}
+@media(min-width:940px) {
+  .jobs6 > .vacancy:only-child {
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:start;
+    gap:26px;
+  }
+  .vacancy:only-child > .jobOverview, .vacancy:only-child > .jobNext {
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+  }
+  .vacancy:only-child > .jobNext {border-left:1px solid #d9e1ed;padding-left:26px}
+  .vacancy:only-child > .jobNext > :first-child {margin-top:0}
+  .vacancy:only-child .bottom6 {margin-top:0}
+}

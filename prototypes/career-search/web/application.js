@@ -252,6 +252,15 @@ function proofNote(j){
  return '<details class="sourcePay"><summary>Pay from the employer</summary><p>'+esc(j.payEvidence)+'</p></details>'
 }
 
+function openingCounts(active,matches){
+  if(!active)return "No confirmed application links"
+  const verify=active-matches
+  return [
+    active+(active===1?" application link found":" application links found"),
+    matches&&matches+(matches===1?" experience match":" experience matches"),
+    verify&&verify+(verify===1?" needs review":" need review")
+  ].filter(Boolean).join(" · ")
+}
 function vacancy(j) {
   const saved = historyRows.some((d) => d.job.id === j.id);
   const snip = j.summary
@@ -260,8 +269,8 @@ function vacancy(j) {
     .trim();
   return (
     '<article class="paper vacancy" data-vacancy="' + esc(j.id) + '" data-source="' +
-    j.source +
-    '"><div class="spread wrap"><div class="over">' +
+    esc(j.source) +
+    '"><div class="jobOverview"><div class="spread wrap"><div class="over">' +
     esc(j.company) +
     '</div><div class="checked7">' +
     availabilityLabel(j) +
@@ -273,7 +282,7 @@ function vacancy(j) {
     "</div>" +
     federalNote(j)+(j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
     (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
-    questionPanel(j) + gapGuide(j) +
+    '</div><div class="jobNext">' + questionPanel(j) + gapGuide(j) +
     (j.screen?.access||j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
     buttonRow(
@@ -282,7 +291,7 @@ function vacancy(j) {
           :employer(j,"Check posting")+btn("Review fit", "job:" + j.id,"secondary")) +
         (saved ? aLink("Saved draft", "saved:" + j.id) : ""),
     ) +
-    "</div>"+progressButtons(j)+"</article>"
+    "</div>"+progressButtons(j)+"</div></article>"
   );
 }
 function firstTrack(r){
@@ -391,7 +400,7 @@ function results() {
             (r?.outlook&&s.viewTrack==="move"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
-          (active.length + " active · " + (rows.length-active.length) + " to review"+(s.showFarther&&farther.length?" · "+farther.length+" farther away":"")) + "</b>" +
+          (openingCounts(active.length,matches.length)+(s.showFarther&&farther.length?" · "+farther.length+" farther away":"")) + "</b>" +
           aLink("Refresh results", "refresh", "again") +
           "</div>" +
           (r.partial&&r.national==="available"&&!r.failedTrack?'<p class="partialNote">Some local sources didn’t respond. The national search is included.</p>':r.partial
