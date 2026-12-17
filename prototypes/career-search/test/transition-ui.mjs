@@ -98,3 +98,10 @@ test("an early employer card shows posting links while checks run, without a pre
  assert.match(html,/https:\/\/example.org\/j\/1200/)
  assert.doesNotMatch(html,/Qualified|Check my fit|higher pay|<Data>/i)
 })
+test("a stretch search with unverified results offers a direct return to local alternatives",()=>{
+ const h=render('s.lane="month";s.transition="logistics";s.result={query:"Dispatch Coordinator",place:"Naperville, IL",national:"available",radius:25,queries:[],jobs:[{id:"abc",source:"Example",company:"ABC",location:"Naperville",kind:"On site",pay:[],url:"https://example.org",title:"Dispatch Coordinator",summary:"Job",distance:9,availability:{status:"unknown"}}]};results()')
+ assert.ok(h.includes('data-do="path:now"'))
+ assert.match(h,/Logistics Clerk/)
+ assert.match(h,/id="uncheckedJobs"[^>]+open/)
+ assert.doesNotMatch(h,/How to get ready|Work sample/)
+})

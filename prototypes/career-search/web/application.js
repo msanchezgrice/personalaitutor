@@ -381,18 +381,20 @@ function results() {
   const cards=list=>'<div class="jobs6">'+list.map(vacancy).join("")+'</div>';
   const shelf=(list,title,copy)=>list.length?'<section class="entryShelf"><h2>'+title+'</h2><p>'+copy+'</p>'+cards(list)+'</section>':"";
   const fold=(list,id,title,copy,open=false)=>list.length?'<details id="'+id+'" class="expand otherMatches" '+(open?'open':'')+'><summary>'+title+' ('+list.length+')</summary><p>'+copy+'</p>'+cards(list)+'</details>':"";
+  const stretch=s.lane==="month"||s.lane==="future"
+  const otherRole=()=>stretch&&plans()[0].title!==r.query?buttonRow(btn2("See "+plans()[0].title+" openings","path:now")):""
   const grouped=()=>
     shelf(matches,"Your experience lines up",s.currentPay?"The posted starting rate is higher than the pay you entered. Confirm the schedule and requirements.":"Your background fits the listed experience. Add your pay to compare starting rates.")+
     shelf(accessible,"A way into the role","These employers mention related experience, training or an exception. Check the details and make a plan for what’s left.")+
     shelf(promising,"Worth a closer look","Check the details below before you spend time on an application. You can change your answers.")+
     shelf(training,"Training opportunities","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
     shelf(openings,"Related experience to check","These employers mention related experience or training. Check how your background fits.")+
-    (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
+    (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Check the listings below with each employer or try a nearby city.</p>'+otherRole()+'</div>':"")+
     fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!accessible.length&&!training.length&&!openings.length&&!promising.length)+
     shelf(reach,"Reach openings","The employer lists more experience than you entered. Review the requirement before deciding whether to apply.")+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
     fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
-    fold(others,"uncheckedJobs","Unconfirmed or set aside","These leads may have closed or you set them aside. Check the employer’s site before you draft.");
+    fold(others,"uncheckedJobs",stretch&&!active.length&&!posted.length?"Listings to verify":"Unconfirmed or set aside","These jobs may have closed or you set them aside. Check the employer’s site before you draft.",stretch&&!active.length&&!posted.length&&!flagged.length&&!others.some(j=>dismissed.has(j.id)));
   return journey(
     "map",
     s.lane==="month"?"Related role · openings":s.lane==="future"?"Reach role · openings":"Apply now · live search",
@@ -402,7 +404,7 @@ function results() {
           price() +
           (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
-    (r?searchComparison(r)+saveBar(r):"")+
+    (r?'<p class="roleSearched"><b>'+esc(r.query||s.query)+'</b> · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</p>'+searchComparison(r)+saveBar(r):"")+
       (r?'<details class="editSearch"><summary>Edit search · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</summary>':"")+
       container(
       (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
@@ -426,7 +428,7 @@ function results() {
             ? grouped():s.showFarther&&farther.length?""
             : container(
                 (farther.length?"<h2>No openings within "+Number(r.radius)+" miles</h2><p>Use the distance option above to see nearby listings.</p>":s.viewTrack==="skills"?'<h2>No openings cleared these checks</h2><p>'+(Number(s.floor)>0?'We left out jobs with lower or unconfirmed starting pay. ':'')+'Try the other searches above, or add a task you’ve done and check again.</p>':"<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>") +
-                  (s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search"))),
+                  (s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search")))+otherRole(),
               )) +
           (farther.length&&s.showFarther?'<section class="fartherSection"><h2>Just beyond '+Number(r.radius)+' miles</h2><p>These jobs are up to '+Number(r.expandedRadius)+' miles away. Confirm the work address, schedule and starting pay before you plan a commute.</p>'+cards(farther)+'</section>':"")+
           (s.viewTrack!=="move"?"":r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+

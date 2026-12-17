@@ -5,7 +5,7 @@ import {unrelatedAmount} from "./entry.mjs";
 import {clean,locate,distance,data,matchesTitle,safeLink,digest} from "./jobs.mjs";
 
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-const tidy=s=>clean(String(s||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"'),8500);
+const tidy=s=>clean(String(s||"").replace(/&amp;(?=(?:nbsp|lt|gt|quot|#39|#160);)/gi,"&").replace(/&#160;/gi," ").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"'),8500);
 const geo=s=>{try{return locate(s)}catch{return null}};
 function nearby(p,place,r){
   if(!place?.abbr)return false;
@@ -38,6 +38,9 @@ function posting(p,r,queries,{company,title,desc,date,url,source,place,remoteId,
     !link||!title||!company||!desc||(queries!==null&&!queries.some(q=>matchesTitle(q,title))))return null;
   const miles=distance(p,place.lat,place.lng);
   const text=tidy(terms+" "+desc);
+  // Greenhouse often leaves the workplace type in an introductory sentence.
+  // A product or infrastructure description containing "hybrid" isn't enough.
+  if(kind==="On site"&&/\b(?:(?:this|the) (?:role|position|job) (?:is|will be) (?:a )?hybrid(?! (?:cloud|product|system|vehicle|solution))\b|hybrid (?:work (?:schedule|arrangement|model)|schedule|role|position)\b)/i.test(text.slice(0,1800)))kind="Hybrid"
   const summary=clean(text,245);
   const required=text.match(/(?:minimum qualifications|what you need|requirements|what you bring|qualifications)(?:\s|:)+(.{20,1200})/i)?.[1]||"";
   return {id:digest(canonical(link)).slice(0,32),remoteId:String(remoteId),url:link,title:clean(title,156),

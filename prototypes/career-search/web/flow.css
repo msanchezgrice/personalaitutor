@@ -751,3 +751,4 @@
  .searchState p,.earlyCard span{font-size:15px}
  .earlyCard a,.searchState button{display:flex;align-items:center;min-height:40px}
 }
+.roleSearched{display:block;font-size:16px;color:#455575;line-height:1.4;margin:18px 0 6px;overflow-wrap:anywhere}.roleSearched b{color:#152b57}

@@ -52,7 +52,14 @@ export default async function SignUpPage({
   const fromValue = signUpFromValue(params?.from);
   const planValue = signUpFromValue(params?.plan);
   const offerPanel =
-    fromValue === "practice" ? (
+    careerReturn ? (
+      <section>
+        <span className={styles.eyebrow}>Free account · No card needed</span>
+        <h1>Save your applications.</h1>
+        <p>Keep your drafts and interview notes together. You can choose which searches to save and whether to get job emails.</p>
+        <div className={styles.art}><StudioPrint kind="route" /></div>
+      </section>
+    ) : fromValue === "practice" ? (
       <section data-testid="practice-signup">
         <span className={styles.eyebrow}>Free workspace · No card</span>
         <h1>Keep your brief private.</h1>
@@ -80,14 +87,7 @@ export default async function SignUpPage({
         </a>
         <div className={styles.columns}>
           <div className={styles.intro}>
-            {careerReturn ? (
-              <section>
-                <span className={styles.eyebrow}>Free account · No card needed</span>
-                <h1>Save your applications.</h1>
-                <p>Keep your drafts and interview notes together. You can choose which searches to save and whether to get job emails.</p>
-                <div className={styles.art}><StudioPrint kind="route" /></div>
-              </section>
-            ) : offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (
+            {offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (
               <section>
                 <span className={styles.eyebrow}>AI-readiness score</span>
                 <h1>Your score is saved. Now raise it.</h1>

@@ -57,3 +57,14 @@ test("server previews contain only a checked link, title, employer and place wit
  for(const patch of [{url:"http://example.org"},{availability:{status:"posted"}},{exactMiles:25.01},{listed:false},{pay:[19,28,"hour"]},{location:"Austin, TX",distance:null}])assert.ok(!preview({...job,...patch}))
  assert.ok(!preview(job,{...prefs,limits:"fully remote"}))
 })
+test("employer text can specify a hybrid location even when a board provides only the city",async()=>{
+ const {boardJob}=await import("../feeds.mjs")
+ const get=content=>boardJob({source:"Greenhouse",slug:"acme",company:"Acme"},{
+  id:12345,title:"Senior Product Manager",location:{name:"Austin, TX"},first_published:new Date().toISOString(),
+  absolute_url:"https://job-boards.greenhouse.io/acme/jobs/12345",content
+ },locate("78759"),25,null)
+ const j=get("POSITION LOCATION: &amp;nbsp; This role is hybrid, based out of Austin, TX. &amp;nbsp; POSITION SUMMARY: Join our technology team.")
+ assert.equal(j.kind,"Hybrid")
+ assert.doesNotMatch(j.summary,/nbsp;/)
+ assert.equal(get("Support our hybrid cloud products in this role.").kind,"On site")
+})

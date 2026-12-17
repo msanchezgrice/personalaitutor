@@ -683,7 +683,7 @@ function pathMap(){
   const cards=[now,month,future].map((r,i)=>{
     const label=["Apply now","Related role","Reach role"][i];
     const focus=String(month.description||"").replace(/[.?!]+$/,"");
-    const copy=[r.description,"See how employers use this skill on the job. "+focus+".",r.description][i];
+    const copy=[r.description,"Compare job duties and pay. Look for work that involves "+focus.charAt(0).toLowerCase()+focus.slice(1)+".",r.description][i];
     const action=["Find openings by skill","See openings","See reach openings"][i];
     const hint=[(s.loc||"United States")+(s.loc?' · '+s.radius+' mi':'')+(s.floor?" · Target "+price():""),"Compare duties and pay","Check the experience required"][i];
     return '<article class="moveCard" data-lane="'+r.id+'"><div class="laneTitle"><span>0'+(i+1)+'</span>'+label+'</div><h2>'+esc(r.title)+'</h2><p>'+esc(copy)+'</p>'+
