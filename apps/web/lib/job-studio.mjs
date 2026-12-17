@@ -1,4 +1,4 @@
-import {watchDevice,refreshDue,watchQuery} from "../../../prototypes/career-search/watch.mjs"
+import {watchDevice,refreshDue,watchQuery,nextSweep} from "../../../prototypes/career-search/watch.mjs"
 import {boardSources,inventory,unpack} from "../../../prototypes/career-search/catalog.mjs"
 import {buildDirectory} from "../../../prototypes/career-search/directory.mjs"
 import {collectFederal} from "../../../prototypes/career-search/federal.mjs"
@@ -215,7 +215,7 @@ export async function updateSearches(db,mail=null){
    if(Date.now()-start>210000)throw Error("Retry next hour")
    return watchQuery(spec,row)
  },async({owner,id,revision,state:before},state)=>{
-    const due_at=new Date(Date.now()+(state.failed?3600000:86400000)).toISOString()
+    const due_at=nextSweep(start,state.failed)
     const delta=mailEnabled()&&mail?notificationDelta(before,state):{}
     const updated=await run(db.from("job_studio_watches").update({state,...delta,due_at,revision:revision+1})
        .eq("owner",owner).eq("id",id).eq("revision",revision).select("id"))

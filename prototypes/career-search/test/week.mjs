@@ -1250,3 +1250,17 @@ test("the letter keeps the applicant voice while résumé entries start with the
  assert.equal(draft.bullets[1].line,"Use Microsoft Office.")
  assert.equal(reviewed.connection,tellerLetter.connection)
 })
+
+test("a scheduled refresh never drifts to the next hourly batch because the employer lookup ran long",async()=>{
+ const {nextSweep}=await import("../watch.mjs")
+ const hour=3600000
+ let trigger=Date.parse("2026-12-10T13:17:12Z")
+ for(let d=1;d<=7;d++){
+   const next=Date.parse(nextSweep(trigger,false))
+   assert.ok(next>trigger+23*hour&&next<=trigger+24*hour)
+   assert.ok(Date.parse(nextSweep(trigger,true))<=trigger+hour)
+   assert.ok(Date.parse(nextSweep(trigger,true))>trigger)
+   trigger+=24*hour
+   assert.ok(next<=trigger-10000)
+ }
+})

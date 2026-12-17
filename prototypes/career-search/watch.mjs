@@ -106,6 +106,13 @@ export function advance(w,r,now=Date.now()){
  const follow=followKeys([...previous,...r.jobs.filter(j=>j.indexed).map(j=>[j.id,j.directoryKey])],unread)
  return {...w,muted,days,unread,follow,seen,checked:now,partial:!!r.partial,failed:false}
 }
+// The worker runs once per hour. Schedule by the start of its hour so
+// variable network time cannot add a skipped hour after every check.
+// Reminder cooldown is independent and uses the actual acceptance time.
+export function nextSweep(start,failed){
+ const hour=3600000
+ return new Date(Math.floor(start/hour)*hour+(failed?hour:day)).toISOString()
+}
 export async function refreshDue(rows,query,save,clock=Date.now){
  let failed=0,checked=0
  for(const row of rows){
