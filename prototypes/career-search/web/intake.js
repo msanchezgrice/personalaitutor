@@ -428,8 +428,7 @@ function goals() {
 const reasons = ["Similar work", "More responsibility", "Different day-to-day"];
 const price = () =>
   s.floor
-    ? "$" +
-      Number(s.floor).toLocaleString("en-US", { maximumFractionDigits: 2 }) +
+    ? amount(s.floor) +
       "/" +
       (s.unit === "hour" ? "hr" : "year")
     : "";

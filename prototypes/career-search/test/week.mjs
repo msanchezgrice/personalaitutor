@@ -1307,3 +1307,16 @@ test("different spelling of the same weekly schedule and unrelated weekday range
   assert.deepEqual(advance(baseline({...q,precise:true},[],now),{jobs:[role]},now).unread,[role.id])
  }
 })
+
+test("the pay target and listing show cents consistently and keep annual salaries readable",()=>{
+ const text=render('s.floor="16.5";s.unit="hour";[price(),amount(19.5),amount(21),amount(19.02)].join("|")')
+ assert.equal(text,"$16.50/hr|$19.50|$21|$19.02")
+ assert.equal(render('s.floor="52000";s.unit="year";price()'),"$52,000/year")
+})
+test("the workweek warning leads to one concrete question without repeating the warning",()=>{
+ const row=job(307,{summary:"Help at the counter.",source:"Direct",track:"move",employerText:"Schedule is Monday through Friday. Schedule is Wednesday - Sunday."})
+ row.screen=evaluateJob(row,q.criteria)
+ const html=render('s.lane="now";s.result='+JSON.stringify({query:"Bank Teller",place:"Chicago, IL",national:"available",radius:25,queries:[],jobs:[row]})+';results()')
+ assert.equal(html.split("This posting lists both").length-1,1)
+ assert.match(html,/Which days and hours would I normally work/)
+})

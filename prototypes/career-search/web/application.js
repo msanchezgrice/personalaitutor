@@ -25,7 +25,10 @@ const container = (t, cl = "") =>
 const journey = (back, k, h, p, b, wide = true) =>
   shell(back, title(esc(k), esc(h), esc(p)) + b + msg, wide);
 const amount = (n) =>
-  "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  "$" + Number(n).toLocaleString("en-US", {
+    minimumFractionDigits: Math.round(Number(n) * 100) % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
 function salary(j) {
   if(j.screen?.unrelatedPay||j.estimated || (j.source==="Hirebase" && !j.listed))return "Pay unconfirmed";
   const [a, b, u] = j.pay;
@@ -193,7 +196,7 @@ function gapGuide(j){
  const steps=pending.map(q=>[q.key,...(nextActions[q.key]||["Check the requirement",q.question+" Find a dated example or ask which alternatives count."])])
  const skill=j.bridge?.skills?.[0]
  if(j.availability.status==="posted")steps.unshift(["live","Confirm the opening","Open the employer’s posting and check for an active application before preparing documents."])
- if(j.screen?.scheduleCheck)steps.unshift(["checkDays","Confirm the workweek",j.screen.scheduleCheck])
+ if(j.screen?.scheduleCheck)steps.unshift(["checkDays","Confirm the workweek","Ask the hiring team, “Which days and hours would I normally work, and would my schedule rotate?”"])
  if(!steps.length&&j.screen?.verify?.length)steps.push(["verify","Ask before applying",j.screen.verify[0].replace(/[.?!]+$/,"")+". Ask which requirements must be met on day one."])
  if(j.screen?.access&&["paid","training"].includes(j.screen.access.kind)||j.program)steps.push(["course","Training terms","Ask "+j.company+" when training starts, what you earn during it and whether any fees must be repaid if you leave."])
  if(!j.screen?.advertised)steps.push(["pay","Starting pay","Ask for the guaranteed starting rate and weekly hours, excluding bonuses and commission."])
