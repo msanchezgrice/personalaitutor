@@ -193,6 +193,7 @@ function gapGuide(j){
  const steps=pending.map(q=>[q.key,...(nextActions[q.key]||["Check the requirement",q.question+" Find a dated example or ask which alternatives count."])])
  const skill=j.bridge?.skills?.[0]
  if(j.availability.status==="posted")steps.unshift(["live","Confirm the opening","Open the employer’s posting and check for an active application before preparing documents."])
+ if(j.screen?.scheduleCheck)steps.unshift(["checkDays","Confirm the workweek",j.screen.scheduleCheck])
  if(!steps.length&&j.screen?.verify?.length)steps.push(["verify","Ask before applying",j.screen.verify[0].replace(/[.?!]+$/,"")+". Ask which requirements must be met on day one."])
  if(j.screen?.access&&["paid","training"].includes(j.screen.access.kind)||j.program)steps.push(["course","Training terms","Ask "+j.company+" when training starts, what you earn during it and whether any fees must be repaid if you leave."])
  if(!j.screen?.advertised)steps.push(["pay","Starting pay","Ask for the guaranteed starting rate and weekly hours, excluding bonuses and commission."])
@@ -281,7 +282,7 @@ function vacancy(j) {
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
     federalNote(j)+(j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
-    (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
+    (j.screen?.scheduleCheck?'<p class="confirmMatch">'+esc(j.screen.scheduleCheck)+'</p>':j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
     '</div><div class="jobNext">' + questionPanel(j) + gapGuide(j) +
     (j.screen?.access||j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +

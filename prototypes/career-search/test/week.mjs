@@ -1283,3 +1283,27 @@ test("opening counts distinguish employer links from experience and never imply 
  assert.match(show([unknown]),/No confirmed application links/)
  assert.doesNotMatch(show([supported]),/0 need review|0 to review/)
 })
+
+test("two different posted schedules warrant a question before a priority alert",()=>{
+ const text="The schedule is Wednesday - Sunday 8am–5pm. Benefits included. Schedule is Monday - Friday 8:00AM – 5:00PM."
+ const role=job(301,{desc:"Personal banker. Paid training provided.",employerText:text})
+ const s=role.screen=evaluateJob(role,q.criteria)
+ assert.match(s.verify[0],/Wednesday to Sunday.*Monday to Friday.*which/i)
+ assert.equal(s.priority,false)
+ assert.equal(s.advertised,true)
+ assert.equal(s.gaps.length,0)
+ assert.deepEqual(advance(baseline({...q,precise:true},[],now),{jobs:[role]},now).unread,[])
+ assert.deepEqual(advance(baseline({...q,precise:false},[],now),{jobs:[role]},now).unread,[role.id])
+})
+test("different spelling of the same weekly schedule and unrelated weekday ranges stay eligible",()=>{
+ for(const desc of [
+  "Schedule: Monday through Friday. Schedule is monday – friday.",
+  "Schedule is Monday to Friday. Call center hours are Wednesday to Sunday.",
+  "The training schedule is Monday to Friday. The regular schedule is Tuesday through Saturday."
+ ]){
+  const role=job(302,{desc,employerText:desc})
+  const s=role.screen=evaluateJob(role,q.criteria)
+  assert.equal(s.verify.some(m=>m.includes("which schedule")),false)
+  assert.deepEqual(advance(baseline({...q,precise:true},[],now),{jobs:[role]},now).unread,[role.id])
+ }
+})

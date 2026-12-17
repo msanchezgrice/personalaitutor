@@ -32,6 +32,19 @@ function scenario(market, period, minimum) {
   return {basis,period,delta,pct:Math.round(delta*1000/basis)/10,
     position:minimum>values[2]?"above-upper":delta>0?"above":"below"};
 }
+// Employers can publish conflicting day ranges in the same requisition.
+// Ignore business hours and temporary schedules. Keep the job available for review.
+function checkSchedule(job){
+  const text=String(job.employerText||job.desc||"")
+  const ranges=new Set()
+  const pattern=/\bschedule\s*(?:is\b|:)\s*(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*(?:[-–—]|through|to)\s*(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/gi
+  const day=d=>d[0].toUpperCase()+d.slice(1).toLowerCase()
+  for(const found of text.matchAll(pattern)){
+    if(/\b(?:training|orientation|onboarding|temporary|holiday|alternate)\s*$/i.test(text.slice(Math.max(0,found.index-24),found.index)))continue
+    ranges.add(day(found[1])+" to "+day(found[2]))
+    if(ranges.size===2)return "This posting lists both "+[...ranges].join(" and ")+". Ask which schedule applies."
+  }
+}
 export function evaluateJob(j, preferences={}){
   const {currentPay, floor, unit, years, education, office, history, limits}=preferences
   const current=value(currentPay),target=value(floor),[lo,hi,period]=j.pay||[]
@@ -131,11 +144,13 @@ export function evaluateJob(j, preferences={}){
   if(credential&&!String(history||"").toLowerCase().includes(credential[0].toLowerCase()))
     verify.unshift("Confirm the credential for "+credential[0])
   if(contingent)verify.unshift("Confirm pay during training and after any required tests")
+  const scheduleCheck=checkSchedule(j)
+  if(scheduleCheck)verify.unshift(scheduleCheck)
   // Never label an invitation as a verified match. Pay conflicts sort below plausible options.
   const below=!!(current&&comparable&&minimum<=current)||!!(target&&comparable&&minimum<target)||estimate?.delta<=0
-  const priority=!!entry&&!below&&!unrelatedPay&&!variable&&!credential&&!elevated.test(j.title)&&!verify.includes("Check the language requirement")&&!gaps.length&&!verify.some(x=>/required credentials|lists \d+\+ years/i.test(x))&&!verify.some(x=>x.startsWith("Confirm experience in"))
+  const priority=!!entry&&!scheduleCheck&&!below&&!unrelatedPay&&!variable&&!credential&&!elevated.test(j.title)&&!verify.includes("Check the language requirement")&&!gaps.length&&!verify.some(x=>/required credentials|lists \d+\+ years/i.test(x))&&!verify.some(x=>x.startsWith("Confirm experience in"))
   const rank=(elevated.test(j.title)&&verify.includes("Check seniority")?-100:0)+(priority?(entry.kind==="paid"?36:entry.kind==="transfer"?29:19):0)-(below?35:0)+(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
-  return {rank,advertised,entry,priority,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
+  return {rank,advertised,entry,priority,scheduleCheck,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
