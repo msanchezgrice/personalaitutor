@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
+import { jobSearchMail } from "@/lib/job-search-mail";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { studio } from "@/lib/job-studio.mjs";
 
@@ -27,7 +28,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
    const guest=old&&/^[a-f0-9]{64}$/.test(old)?old:userId?null:randomBytes(32).toString("hex");
    const ip=(req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"local").split(",")[0].trim();
    const live=origin==="https://www.myaiskilltutor.com"&&process.env.CAREER_LIVE_PAYMENTS==="enabled";
-   const out=reply(await studio(getSupabaseAdminClient(),action,args,{userId,guest,ip,live}));
+   const out=reply(await studio(getSupabaseAdminClient(),action,args,{userId,guest,ip,live,mail:jobSearchMail}));
    if(guest)out.cookies.set(name,userId?"":guest,{path:"/",secure,httpOnly:true,sameSite:"lax",maxAge:userId?0:2592000});
    return out;
  }catch(e){

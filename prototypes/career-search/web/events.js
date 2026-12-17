@@ -7,7 +7,7 @@ function go(v, stay = false) {
 
   const top = window.scrollY;
   $("#stage").innerHTML = head() + pages[v]() + foot();
-  if(watchList.length&&["landing","library","map"].includes(v))$("header").insertAdjacentHTML("afterend",'<div id="watchReturn">'+watchButton()+'</div>')
+  if((watchList.length||deviceWatches.length)&&["landing","library","map"].includes(v))$("header").insertAdjacentHTML("afterend",'<div id="watchReturn">'+watchButton()+'</div>')
   let career = $('header [data-do="tour"]');
   if (career && v !== "explore")
     career.outerHTML =
@@ -162,6 +162,26 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="jobMail"){
+    if(!watchCloud||!watchMail.available||!watchList.length)return
+    const r=await call("watch",{op:"mail",enabled:v==="on"})
+    watchMail.subscribed=r.subscribed===true
+    go("watches",true)
+    return toast(watchMail.subscribed?"Job emails are on":"Job emails stopped")
+  }
+  if(k==="moveWatch"){
+    const guest=deviceWatches.find(w=>w.id===v)
+    if(!watchCloud||!guest||guest.paused||!deviceKey)return
+    const {watch}=await call("watch",{op:"save",spec:guest.spec,muted:guest.muted,seen:guest.seen})
+    if(!watchList.some(x=>x.id===watch.id))putWatch([watch,...watchList])
+    deviceWatches=deviceWatches.filter(w=>w.id!==v)
+    try{
+      const other=JSON.parse(localStorage.getItem(deviceKey)||"[]").filter(w=>w.id!==v)
+      localStorage.setItem(deviceKey,JSON.stringify(other))
+    }catch{}
+    go("watches",true)
+    return toast("Search moved to your account")
+  }
   if(k==="tryWatch"){
     const [id,option]=tail,w=watchList.find(x=>x.id===id)
     if(!w||w.paused)return
@@ -893,6 +913,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active});
 }
 const loading = {
+  moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
   tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
   checkWatch:"Checking employer sites…",saveWatch:"Saving your search…",
   finishroute:"Building your career map…",skiproute:"Building your career map…",
@@ -1004,13 +1025,15 @@ async function boot() {
       sessionStorage.removeItem("login-next");
       if (back === "checkout" && s.job && historyRows.length) {
         s.step = "wall";
-      } else if (historyRows.length) s.step = "library";
+      } else if(back==="watches") s.step="watches";
+      else if (historyRows.length) s.step = "library";
       else if (!saved) s.step = "landing";
     }
     if (
       !Object.hasOwn(pages, s.step) ||
       (["handoff", "draft"].includes(s.step) && !record())
     ) s = blank();
+    if(params.get("view")==="saved-searches")s.step="watches"
     if (params.has("checkout")) {
       const confirmed = await call("confirm", {
         checkout: params.get("checkout"),
@@ -1059,7 +1082,9 @@ async function boot() {
       go(s.job ? "wall" : "landing");
       toast("Checkout canceled. Your first draft is still available.");
     } else go(s.step);
-    void refreshWatches()
+    if(s.step==="watches"&&(params.get("view")==="saved-searches"||params.has("signedin"))&&reminderTarget())
+      void openReminder(reminderTarget())
+    else void refreshWatches()
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
@@ -1072,6 +1097,24 @@ boot();
 function initWatches(out){
  watchStorage="career-search:v1:"+(out.owner||"local")
  watchCloud=!!out.watchCloud
+ accountSearches=!!out.accountSearches
+ watchMail=out.watchMail||{available:false}
+ deviceWatches=[]
+ deviceKey=""
+ // Only offer a guest-to-account move in the same signed-in tab. Never
+ // search local storage for watch keys that might belong to somebody else.
+ if(watchCloud){
+   try{
+     const slot="career-search:from:"+out.owner
+     const previous=out.previousOwner||sessionStorage.getItem(slot)
+     if(/^[a-f0-9]{64}$/.test(previous||"")&&previous!==out.owner){
+       sessionStorage.setItem(slot,previous)
+       deviceKey="career-search:v1:"+previous
+       const stored=JSON.parse(localStorage.getItem(deviceKey)||"[]")
+       deviceWatches=stored.filter(w=>w?.spec&&!w.paused&&/^[a-f0-9]{32}$/.test(w.id)).slice(0,5)
+     }
+   }catch{}
+ }
  try{
   const list=watchCloud?out.watches:JSON.parse(localStorage.getItem(watchStorage)||"[]")
   watchList=list.filter(w=>/^[a-f0-9]{32}$/.test(w.id)&&w.spec&&Array.isArray(w.unread)&&Array.isArray(w.spec.skills)).slice(0,5)
@@ -1097,6 +1140,16 @@ async function checkWatch(w){
  watchOtherCount[w.id]=otherCount
  watchChecks[w.id]=checks
  delete watchComparisons[w.id]
+}
+async function openReminder(w){
+ checkingReminder=w.id
+ go("watches",true)
+ try{await checkWatch(w)}catch{w.failed=true}
+ finally{
+   checkingReminder=""
+   if(typeof signal!=="undefined"&&signal.aborted)return
+   if(s.step==="watches")go("watches",true)
+ }
 }
 async function refreshWatches(){
  if(watchCloud)return
@@ -1137,6 +1190,7 @@ async function manageWatch(k,id){
   const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
   const paused=!w.paused
   const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[],follow:[]}
+  if(op==="delete"&&watchList.length===1)watchMail.subscribed=false
   if(op!=="read"){delete watchComparisons[id];delete watchResults[id];delete watchOtherCount[id];delete watchChecks[id]}
   putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
  }

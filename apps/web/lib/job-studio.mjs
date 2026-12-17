@@ -3,6 +3,7 @@ import {boardSources,inventory,unpack} from "../../../prototypes/career-search/c
 import {buildDirectory} from "../../../prototypes/career-search/directory.mjs"
 import {collectFederal} from "../../../prototypes/career-search/federal.mjs"
 import {useBoards,publicDirectory} from "../../../prototypes/career-search/jobs.mjs"
+import {dispatchReminders,mailEnabled,preference,notificationDelta} from "../../../prototypes/career-search/reminders.mjs"
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
 import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
@@ -20,7 +21,7 @@ async function run(promise){
  if(error){console.error("job studio",error.code);fail(503,"We couldn’t load your applications. Please try again.")}
  return data
 }
-export async function studio(db,action,args,{userId,guest,ip,live}){
+export async function studio(db,action,args,{userId,guest,ip,live,mail=null}){
  const owner=digest(userId?"account:"+userId:"guest:"+guest)
  const previousOwner=userId&&guest?digest("guest:"+guest):null
  const items=()=>db.from("job_studio_items")
@@ -36,6 +37,10 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  const watchCloud=enabled()&&!!userId
  if(["jobs","check","watch","draft","checkout"].includes(action))await loadBoards(db).catch(()=>{})
  if(action==="watch"){
+   if(args.op==="mail"){
+     if(!watchCloud||!mailEnabled()||!mail)fail(403,"Job emails are unavailable.")
+     return preference(db,args,userId,mail)
+   }
    // Keep the original employer record for verification and drafting, scoped to
    // the person opening the alert. Scheduled checks only store counts and IDs.
    const remember=async(jobs,{title,location,radius,transition})=>{
@@ -48,7 +53,9 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  if(action==="status"){
    const [stored,until]=await Promise.all([run(mine()),expiry()])
    const watches=watchCloud?(await run(db.from("job_studio_watches").select("state").eq("owner",owner))).map(r=>visible(r.state)):[]
-   return {watches,watchCloud,drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
+   const mailAvailable=!!(watchCloud&&mailEnabled()&&mail)
+   const subscribed=mailAvailable&&watches.length>0&&!!await run(db.from("job_studio_reminders").select("owner").eq("owner",owner).maybeSingle())
+   return {watches,watchCloud,accountSearches:enabled(),watchMail:{available:mailAvailable,subscribed},drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
  }
  if(action==="read-resume")return readResume(args)
  if(action==="locate"){
@@ -173,7 +180,7 @@ async function watchAction(db,owner,args,remember){
  if(!updates.length)fail(409,"This search changed. Reload to see the latest results.")
  return {watch:visible(state),jobs,otherCount,checks}
 }
-export async function updateSearches(db){
+export async function updateSearches(db,mail=null){
  if(!enabled())return {enabled:false}
  const start=Date.now(),limited=new Set()
  // Rotate through the configured boards daily. A failed fetch cannot retire a board.
@@ -207,11 +214,14 @@ export async function updateSearches(db){
  const result=await refreshDue(rows,async (spec,row)=>{
    if(Date.now()-start>210000)throw Error("Retry next hour")
    return watchQuery(spec,row)
- },async({owner,id,revision},state)=>{
+ },async({owner,id,revision,state:before},state)=>{
     const due_at=new Date(Date.now()+(state.failed?3600000:86400000)).toISOString()
-    const updated=await run(db.from("job_studio_watches").update({state,due_at,revision:revision+1})
+    const delta=mailEnabled()&&mail?notificationDelta(before,state):{}
+    const updated=await run(db.from("job_studio_watches").update({state,...delta,due_at,revision:revision+1})
        .eq("owner",owner).eq("id",id).eq("revision",revision).select("id"))
     return updated.length>0
  })
- return {...result,refreshed,publicIndex,boardsDue:slice.length}
+ const reminders=mailEnabled()&&mail&&Date.now()-start<245000?
+   await dispatchReminders(db,mail).catch(()=>({available:false})):{enabled:false}
+ return {...result,refreshed,publicIndex,boardsDue:slice.length,reminders}
 }

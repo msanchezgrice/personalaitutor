@@ -971,3 +971,169 @@ test("the factual reviewer can cut a repetitive résumé point, never the accomp
  assert.equal(position.letterTitle,"Teller")
  assert.ok(format.required.includes("keepBulletNumbers"))
 })
+
+test("a broad work selection cannot duplicate a specific payment bullet or inflate an unmeasured outcome",async()=>{
+ const profile={role:"Retail cashier",items:["I walked customers through a coupon screen.","For three years I processed cash and digital payments.","I handled cash in a customer-facing role.","I confirmed order details with a dispatcher."],accomplishment:"I walked customers through a coupon screen.",confirmations:["I handled cash in a customer-facing role.","I confirmed order details with a dispatcher.","Extraneous text never included in items."]}
+ let runs=0,checks=0,output
+ const request=async(_,opts)=>{
+   const payload=JSON.parse(opts.body)
+   const action=payload.text.format.name
+   if(action==="tailored_application"){runs++;output=JSON.parse(payload.input).candidate}
+   if(action==="verify_applicant_claims")checks++
+   const bullets=[{fact:1,line:runs===1?"Improved checkout for customers.":"Showed customers where to find the coupon screen."},
+      {fact:2,line:"Processed cash and digital payments for three years."},
+      {fact:3,line:"Handled cash in a customer-facing role."},
+      {fact:4,line:"Confirmed order details with dispatch."}]
+   const out=action==="verify_applicant_claims"?{supported:true,keepBulletNumbers:[1,2,3,4]}:action==="edit_cover_letter"?{...tellerLetter,sourceIds:[1]}:{bullets,sourceIds:[1,2,3,4]}
+   return Response.json({status:"completed",model:"test",output:[{content:[{type:"output_text",text:JSON.stringify(out)}]}]})
+ }
+ const draft=await compose(brandedJob,profile,{request,key:"demo"})
+ assert.equal(runs,2)
+ assert.equal(checks,1)
+ assert.deepEqual(draft.bullets.map(b=>b.fact),[1,2,4])
+ assert.deepEqual(output.confirmationIds,[3,4])
+ assert.doesNotMatch(JSON.stringify(output),/Extraneous/)
+})
+test("free text takes precedence over short checklist facts when drafting",()=>{
+ const p=JSON.parse(render('s.detail="I counted cash deposits twice per shift.";s.capabilities=["payments"];JSON.stringify(applicant())'))
+ assert.ok(p.confirmations.includes("I processed customer payments."))
+ assert.ok(p.items.indexOf(p.confirmations[0])>p.items.indexOf("I counted cash deposits twice per shift."))
+})
+
+
+test("reminders require both flags, a real account and explicit opt-in for new jobs",async()=>{
+ const {mailEnabled,notificationDelta}=await import("../reminders.mjs")
+ const env={JOB_SEARCH_ALERTS:"enabled",JOB_SEARCH_EMAILS:"enabled",VERCEL_ENV:"production"}
+ assert.equal(mailEnabled(env),true)
+ assert.equal(mailEnabled({...env,JOB_SEARCH_EMAILS:""}),false)
+ assert.equal(mailEnabled({...env,VERCEL_ENV:"preview"}),false)
+ const w=baseline(q,[job(1)],now)
+ const next=advance(w,{jobs:[job(1),job(2)]},now)
+ assert.deepEqual(notificationDelta(w,next),{fresh_ids:[job(2).id],fresh_at:new Date(now).toISOString()})
+ assert.deepEqual(notificationDelta(next,next),{})
+ assert.deepEqual(notificationDelta(w,{...next,failed:true}),{})
+ assert.deepEqual(notificationDelta(w,{...next,paused:true}),{})
+ assert.deepEqual(notificationDelta(w,{...next,unread:[]}),{})
+})
+test("a signed-in subscription never accepts a destination from the request or silently enrolls a guest",async()=>{
+ const {preference,emailHash}=await import("../reminders.mjs")
+ const {digest}=await import("../jobs.mjs")
+ const userId="user_recipient",owner=digest("account:"+userId)
+ const args={op:"mail",enabled:true,email:"wrong@example.org",userId:"wrong",owner:"wrong"}
+ const records=[]
+ const db={
+    async rpc(name,input){assert.equal(name,"job_studio_reminder_set");records.push(input);return {data:true}}
+ }
+ const email="MyAddress@Example.org"
+ const hooks={address:async member=>{assert.equal(member,userId);return email},prepare:async()=>({send:true})}
+ await assert.rejects(preference(db,args,null,hooks))
+ await assert.rejects(preference(db,{...args,enabled:"yes"},userId,hooks))
+ await assert.rejects(preference(db,args,userId,null))
+ await assert.rejects(preference(db,args,userId,{...hooks,address:async()=>null}))
+ await assert.rejects(preference(db,args,userId,{...hooks,prepare:async()=>({send:false,reason:"unsubscribed"})}))
+ assert.equal(records.length,0)
+ assert.deepEqual(await preference(db,args,userId,hooks),{subscribed:true})
+ assert.deepEqual(records[0],{who:owner,member:userId,recipient:emailHash(email),turn_on:true})
+ assert.doesNotMatch(JSON.stringify(records),/example.org|wrong/i)
+ await preference(db,{...args,enabled:false},userId,{...hooks,address:async()=>assert.fail()})
+ assert.equal(records.at(-1).turn_on,false)
+})
+test("a reminder uses the current verified primary address, respects suppression, rechecks at send and reuses its delivery key",async()=>{
+ const {sendReminder,emailHash}=await import("../reminders.mjs")
+ const {digest}=await import("../jobs.mjs")
+ const email="one@example.org",member="user_alpha"
+ const row={member,owner:digest("account:"+member),address_hash:emailHash(email),lease:"abc",delivery:"dedupe"}
+ let sent=[],valid=true
+ const hooks={
+  address:async id=>id===member?email:null,
+  prepare:async()=>({send:true,unsubscribeUrl:"https://test.invalid/unsubscribe",headers:{"List-Unsubscribe":"test"}}),
+  send:async msg=>{sent.push(msg);return {ok:true,messageId:"provider-1"}}
+ }
+ const check=async()=>valid
+ const first=await sendReminder(row,hooks,check)
+ assert.deepEqual(first,{status:"accepted",receipt:"provider-1"})
+ assert.equal(sent.at(-1).to,email)
+ assert.equal(sent.length,1)
+ await sendReminder({...row,lease:"changed"},hooks,check)
+ assert.equal(sent.length,2)
+ assert.equal(sent.at(-1).idempotencyKey,sent[0].idempotencyKey)
+ assert.doesNotMatch(sent[0].idempotencyKey,/example|user_alpha/)
+ valid=false
+ assert.equal((await sendReminder(row,hooks,check)).status,"cancelled")
+ valid=true
+ for(const h of [{address:async()=>"new@example.org"},{address:async()=>null},{prepare:async()=>({send:false,reason:"unsubscribed"})}]){
+    assert.equal((await sendReminder(row,{...hooks,...h},check)).status,"suppressed")
+ }
+ assert.equal((await sendReminder(row,{...hooks,prepare:async()=>({send:false,reason:"SUPPRESSION_LOOKUP_FAILED"})},check)).status,"retry")
+ assert.equal((await sendReminder(row,{...hooks,send:async()=>{throw Error("network")}},check)).status,"retry")
+ assert.equal((await sendReminder({...row,owner:"wrong"},hooks,check)).status,"suppressed")
+ assert.equal(sent.length,2)
+})
+test("email is optional, only for an authenticated saved search and separate from pause and removal",()=>{
+ const w=baseline(q,[],now)
+ const setup='watchList='+JSON.stringify([w])+';'
+ const h=render(setup+'watchCloud=true;watchMail={available:true,subscribed:false};watches()')
+ assert.match(h,/Email me about new openings/)
+ assert.match(h,/once a day/)
+ assert.doesNotMatch(h,/type="email"/)
+ assert.match(render(setup+'watchCloud=true;watchMail={available:true,subscribed:true};watches()'),/Stop job emails/)
+ assert.doesNotMatch(render(setup+'watchCloud=false;watchMail={available:true,subscribed:false};watches()'),/Email me about new openings/)
+ assert.doesNotMatch(render(setup+'watchCloud=true;watchMail={available:false};watches()'),/Email me about new openings/)
+})
+
+
+test("a guest returning after sign-in has a deliberate way to transfer a device search, with emails off",()=>{
+ const w=baseline(q,[],now)
+ const setup='watchCloud=true;deviceWatches='+JSON.stringify([w])+';'
+ const html=render(setup+'watches()')
+ assert.match(html,/Move to my account/)
+ assert.doesNotMatch(html,/Email me about new openings/)
+ assert.doesNotMatch(render(setup+'watchList=deviceWatches;watches()'),/Move to my account/)
+})
+test("the daily reminder dispatcher never counts a failed database write as a confirmed receipt",async()=>{
+ const {dispatchReminders,emailHash}=await import("../reminders.mjs")
+ const {digest}=await import("../jobs.mjs")
+ const member="user_apple",email="test@example.org"
+ const row={member,address_hash:emailHash(email),owner:digest("account:"+member),lease:"L1",delivery:"D1"}
+ let ok=false,sent=0
+ const hooks={address:async()=>email,prepare:async()=>({send:true,unsubscribeUrl:"link"}),send:async()=>{sent++;return {ok:true,messageId:"provider"}}}
+ const db={async rpc(key,args){
+   if(key==="job_studio_reminder_claim")return {data:[row]}
+   assert.equal(args.ticket,row.lease)
+   assert.equal(args.who,row.owner)
+   if(key==="job_studio_reminder_live")return {data:true}
+   assert.equal(key,"job_studio_reminder_finish")
+   assert.equal(args.outcome,"accepted")
+   assert.equal(args.provider_id,"provider")
+   return {data:ok}
+ }}
+ const unconfirmed=await dispatchReminders(db,hooks)
+ assert.equal(unconfirmed.accepted,0)
+ assert.equal(unconfirmed.unconfirmed,1)
+ ok=true
+ assert.equal((await dispatchReminders(db,hooks)).accepted,1)
+ assert.equal(sent,2)
+})
+
+test("a returning applicant sees unread openings before settings, paused watches and already seen searches",()=>{
+ const quiet=baseline({...q,title:"Earlier search"},[],now)
+ const fresh={...baseline(q,[],now),unread:[job(1).id]}
+ const stopped={...baseline({...q,title:"Paused search"},[],now),paused:true,unread:[job(2).id,job(3).id]}
+ const h=render('watchCloud=true;watchMail={available:true,subscribed:true};watchList='+JSON.stringify([quiet,stopped,fresh])+';watches()')
+ assert.ok(h.indexOf("Review new openings")>0)
+ assert.ok(h.indexOf("Review new openings")<h.indexOf("Earlier search"))
+ assert.ok(h.indexOf("Review new openings")<h.indexOf("Paused search"))
+ assert.ok(h.indexOf("Review new openings")<h.indexOf("Stop job emails"))
+})
+test("returning from a reminder selects at most one unread watch and only after signing in",()=>{
+ const quiet=baseline(q,[],now)
+ const a={...baseline({...q,title:"A teller"},[],now),unread:[job(3).id]}
+ const b={...baseline({...q,title:"B teller"},[],now+100),unread:[job(2).id]}
+ const setup='watchList='+JSON.stringify([quiet,a,b])+';'
+ assert.equal(render(setup+'watchCloud=true;reminderTarget()?.id'),b.id)
+ assert.equal(render(setup+'watchCloud=true;watchList[2].paused=true;reminderTarget()?.id'),a.id)
+ assert.equal(render(setup+'watchCloud=false;reminderTarget()'),undefined)
+ const h=render(setup+'watchCloud=true;checkingReminder=watchList[2].id;watches()')
+ assert.match(h,/Rechecking the employer posting/)
+ assert.doesNotMatch(h,new RegExp("checkWatch:"+b.id))
+})

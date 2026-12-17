@@ -562,9 +562,11 @@ const pages = {
   explore,
 };
 
+let checkingReminder=""
+let watchMail={available:false},deviceWatches=[],deviceKey="",accountSearches=false
 let watchList=[],watchResults={},watchOtherCount={},watchChecks={},watchComparisons={},watchStorage="",watchCloud=false
 const unreadCount=()=>watchList.reduce((n,w)=>n+w.unread.length,0)
-const watchButton=()=>watchList.length?aLink("Saved searches"+(unreadCount()?" · "+unreadCount()+" new":""),"watches","search","quiet"):""
+const watchButton=()=>watchList.length||deviceWatches.length?aLink("Saved searches"+(unreadCount()?" · "+unreadCount()+" new":""),"watches","search","quiet"):""
 const watchPolicy=()=>watchCloud?"We check employer sites daily. You’ll see new openings here.":"Saved in this browser. We check employer sites when you return after a day."
 function saveBar(r){
  const leads=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind))
@@ -646,9 +648,25 @@ function compareSearch(w,jobs,card){
    '<div class="actions">'+(extra.length?btn(choice.cta,"useWatch:"+w.id,"secondary","search"):"")+
    aLink("Close comparison","closeCompare:"+w.id,"close","quiet")+'</div></div>':"")+'</aside>'
 }
+function watchOptions(){
+ if(!watchCloud)return accountSearches&&!account?'<section class="watchCard"><h3>Check daily, even when you’re away</h3><p>Sign in to move a search to your account and check for new openings on any device.</p>'+aLink("Sign in for daily checks","signin","lock")+'</section>':""
+ const local=deviceWatches.filter(w=>!watchList.some(a=>a.id===w.id))
+ const move=local.length?'<section class="watchCard"><h3>Saved in this browser</h3><p>Move a search to this account for daily checks. Moving won’t turn on emails.</p>'+
+   local.map(w=>'<article><b>'+esc(w.spec.title)+'</b><p>'+esc(w.spec.location)+' · '+esc(w.spec.radius)+' mi</p>'+btn("Move to my account","moveWatch:"+w.id,"secondary")+'</article>').join("")+'</section>':""
+ if(!watchList.length||!watchMail.available)return move
+ return move+'<section class="watchCard"><h3>Job emails'+(watchMail.subscribed?" are on":"")+'</h3><p>At most once a day, when a saved search finds a new opening you haven’t seen. We use your verified account email. Your pay and work history stay out of the message.</p>'+
+    (watchMail.subscribed?aLink("Stop job emails","jobMail:off","close"):btn("Email me about new openings","jobMail:on","secondary"))+'</section>'
+}
+function orderedWatches(){
+ const group=w=>w.paused?2:w.unread.length?0:1
+ return [...watchList].sort((a,b)=>group(a)-group(b)||b.checked-a.checked)
+}
+function reminderTarget(){
+ if(watchCloud)return orderedWatches().find(w=>!w.paused&&w.unread.length)
+}
 function watches(){
- const date=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" UTC"
- const list=watchList.map(w=>{
+ const date=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})
+ const list=orderedWatches().map(w=>{
    const {title,currentTitle,location,radius,criteria,skills}=w.spec
    const jobs=watchResults[w.id],c=criteria
    const term=c.unit==="hour"?"/hr":"/yr"
@@ -668,10 +686,11 @@ function watches(){
      (w.spec.related?'<p class="watchHint">Also looking for '+esc([currentTitle,...skills].filter(Boolean).join(" · ")||"related jobs")+'</p>':'<p class="watchHint">Only openings in this field</p>')+
      (w.spec.precise?'<p class="watchHint"><b>Priority alerts</b> · Posted pay and a relevant role or a way to train. Roles with a qualification to confirm may be held for review.</p>':"")+
      searchSettings(w)+watchWeek(w)+(w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
-     '<div class="actions">'+(w.paused?"":btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
+     '<div class="actions">'+(w.paused?"":checkingReminder===w.id?'<span role="status">Rechecking the employer posting…</span>':btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
      controls(w.paused?"Resume":"Pause","pauseWatch")+(w.unread.length&&jobs?controls("Mark as seen","readWatch"):"")+controls("Remove","deleteWatch")+'</div>'+
      (!w.paused&&watchOtherCount[w.id]?'<p>'+esc(watchOtherCount[w.id])+' more '+(watchOtherCount[w.id]===1?'opening needs':'openings need')+' a closer look at pay or experience. '+aLink("Review all leads","widerWatch:"+w.id,"search","quiet")+'</p>':"")+
      (!w.paused&&jobs?'<div role="status">'+(jobs.length?'<p>'+jobs.length+(jobs.length===1?' opening':' openings')+' to review. Check the requirements before applying.</p>'+cards:'<p>No openings met these filters on the employer sites we checked. Your search stays saved.</p>')+'</div>':"")+compareSearch(w,jobs,card)+'</section>'
  }).join("")
- return journey("closeWatches","Job search","Saved searches",watchPolicy()+" Alerts follow your pay and distance settings. Confirm the full requirements with each employer.",list||'<p>No saved searches yet. Use “Save this search” on your results page.</p>',false)
+ const options=watchOptions()
+ return journey("closeWatches","Job search","Saved searches",watchPolicy()+" Alerts follow your pay and distance settings. Confirm the full requirements with each employer.",list+options||'<p>No saved searches yet. Use “Save this search” on your results page.</p>',false)
 }

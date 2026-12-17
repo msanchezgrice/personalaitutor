@@ -1,4 +1,5 @@
 import { clean, fail } from "./jobs.mjs";
+import {skillsFrom} from "./reverse.mjs";
 const str = { type: "string" },
   object = (properties) => ({
     type: "object",
@@ -28,9 +29,12 @@ export function facts(input) {
     );
   // The story must also be a confirmed fact. Never treat prompt or listing text as evidence.
   const story = clean(input?.accomplishment, 640);
+  const checks=new Set((Array.isArray(input?.confirmations)?input.confirmations:[]).slice(0,24).map(t=>clean(t,640)))
+  const confirmations=items.filter(t=>t!==story&&checks.has(t))
   return {
     role,
     items,
+    ...(confirmations.length?{confirmations}:{}),
     level: clean(input?.level, 80),
     interest: clean(input?.interest, 320).replace(/\S+@\S+|https?:\S+/gi,""),
     ...(story && items.includes(story) ? { accomplishment: story } : {}),
@@ -140,6 +144,7 @@ function context(j, p) {
   return {
     candidate: {
       role: p.role,
+      ...(p.confirmations?.length?{confirmationIds:p.confirmations.map(text=>p.items.indexOf(text)+1)}:{}),
       interest: p.interest || "",
       scope: p.level || "unspecified",
       ...(p.accomplishment
@@ -255,7 +260,7 @@ export async function matchRole(job, p, config) {
   }
   return { ...x, ...sharedTaskPrompt(job, p) };
 }
-const attribution = "Use only numbered applicant facts. Preserve the scope of dates, work, teams, tools and individual contributions. A duration may modify only duties supported by that one fact alone. The posting describes an employer, never the candidate. Never turn team results into a personal claim. No assumptions about credentials, personality or motivation. If feedback revealed a problem, don't say the applicant collected or studied it without evidence. Keep the applicant's specifics private. No fabricated numbers."
+const attribution = "Use only numbered applicant facts. The candidate's own account comes first. confirmationIds are checked choices that may restate the same duties. Use one only to add a distinct fact that is missing from their account. Describe the action taken unless the applicant stated an outcome. Preserve the scope of dates, work, teams, tools and individual contributions. A duration may modify only duties supported by that one fact alone. The posting describes an employer, never the candidate. Never turn team results into a personal claim. No assumptions about credentials, personality or motivation. If feedback revealed a problem, don't say the applicant collected or studied it without evidence. Keep the applicant's specifics private. No fabricated numbers."
 const brief = [
 attribution,
 "Create résumé highlights and interview prep. Choose two or three distinct responsibilities, each supported by its cited fact number. If there is an accomplishment, make it the first bullet, keep the exact outcome without assigning causality, and keep separate evidence of experience and scope. Use just one bullet if there is one distinct duty. Two strong examples are enough. Do not pad with a third bullet. A broad duty and its equivalent from a checkbox are the same evidence. Show a different responsibility, tool, decision or scale in each point. Start each with a verb. Avoid repeated words and filler. sourceIds are the supporting fact numbers.",
@@ -321,6 +326,26 @@ export function letterIssue(d,job) {
     return "Use first person in the evidence paragraph, then end with an invitation to discuss the role in a statement.";
   return job ? openingIssue(d,job) : "";
 }
+// A short confirmation may repeat a more specific self-reported fact.
+// Remove only checklist lines with fully covered work signals. Keep the
+// actual story and specific credentials, tools, amounts and durations.
+function selectHighlights(bullets,profile){
+  const checked=b=>profile.confirmations?.includes(profile.items[b.fact-1])
+  const covered=new Set(bullets.filter(b=>!checked(b)).flatMap(b=>skillsFrom(b.line)))
+  return bullets.filter(b=>{
+    if(!checked(b))return true
+    const fact=profile.items[b.fact-1]
+    if(/\d|\b(years?|months?|certifi\w+|licensed?|[A-Z]{2,}|[A-Z]\w+)\b/.test(fact.slice(2)+" "+b.line.slice(1)))return true
+    const tags=skillsFrom(fact+" "+b.line)
+    if(tags.length&&tags.every(t=>covered.has(t)))return false
+    for(const tag of tags)covered.add(tag)
+    return true
+  })
+}
+function unmeasured(d,profile){
+  return d.bullets?.some(b=>/^(?:improved|increased|reduced|eliminated|boosted|cut|prevented|saved|accelerated)\b/i.test(b.line)&&
+    !/\b(?:improv\w*|increas\w*|reduc\w*|eliminat\w*|boost\w*|cut|prevent\w*|sav(?:ed|ing)|accelerat\w*|faster|less|more|fewer|from .{1,28} to)\b/i.test(profile.items[b.fact-1]||""))
+}
 export async function compose(
   job,
   input,
@@ -376,6 +401,10 @@ export async function compose(
       problem = letterIssue(d,job) || "Use only the supplied valid fact IDs.";
       continue;
     }
+    if(unmeasured(d,profile)){
+      problem="A bullet claims an improvement that was never stated. Start with the specific action, without assuming a result."
+      continue
+    }
     const check = await send(
       { key, model: reviewer, request },
       "verify_applicant_claims",
@@ -409,6 +438,7 @@ export async function compose(
       const selected=picks.filter(n=>Number.isInteger(n)&&n>=1&&n<=d.bullets.length).map(n=>d.bullets[n-1])
       if(selected.length)d.bullets=[...new Set(first?[first,...selected]:selected)]
     }
+    d.bullets=selectHighlights(d.bullets,profile)
     return {
       profile,
       ...d,

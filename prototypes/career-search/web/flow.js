@@ -295,21 +295,15 @@ function importReview() {
   );
 }
 function applicant() {
+  const confirmations=[...confirmedDetails(s.job),...confirmedWork().map(x=>x.fact),
+    ...answered().facts,...(s.picked || []).map(n=>role().tasks[n])].filter(t=>t?.trim())
   return {
     role: s.role || record()?.profile.role,
     level: levels[s.level] || "",
     accomplishment: s.story.trim(),
     interest: s.interest || "",
-    items: [
-      s.story,
-      ...confirmedDetails(s.job),
-      ...confirmedWork().map(x=>x.fact),
-      ...(s.imports || []),
-      s.scope,
-      s.detail,
-      ...answered().facts,
-      ...(s.picked || []).map((n) => role().tasks[n]),
-    ].filter((t) => t?.trim()),
+    confirmations,
+    items: [s.story,s.detail,s.scope,...(s.imports || []),...confirmations].filter(t=>t?.trim()),
   };
 }
 // Keep the next decision visible. Board exports may include several pages
