@@ -587,6 +587,79 @@ function careerEngine(db) {
     ]
   }
 
+  // A suggested skill is a question, never a résumé claim.
+  const experience = {
+    dispatch: ["Scheduling pickups","I coordinated pickups and confirmed arrival times."],
+    records: ["Updating inventory records","I maintained inventory records."],
+    handoff: ["Writing shift handoffs","I documented outstanding work for the next shift."],
+    payments: ["Processing payments","I processed customer payments."],
+    balance: ["Balancing a register","I balanced a register at the end of a shift."],
+    recommend: ["Recommending products","I recommended products based on customer needs."],
+    intake: ["Collecting claim details","I collected information for insurance claims."],
+    calls: ["Resolving customer calls","I handled customer inquiries by phone."],
+    caseNotes: ["Maintaining case notes","I kept case notes and tracked follow-up actions."],
+    calendar: ["Managing calendars","I scheduled appointments and managed calendars."],
+    invoice: ["Reconciling invoices","I reconciled invoices against payment records."],
+    payroll: ["Processing payroll","I processed payroll records."],
+    benefits: ["Managing benefit enrollment","I supported employee benefits enrollment."],
+    sourcing: ["Screening candidates","I screened candidates for open positions."],
+    registration: ["Registering patients","I registered patients for appointments."],
+    clinical: ["Providing patient care","I provided direct patient care."],
+    training: ["Training colleagues","I trained colleagues on workplace procedures."],
+    lesson: ["Designing lessons","I designed lessons for learners."],
+    progress: ["Measuring learner progress","I assessed learner progress."],
+    systems: ["Supporting computer systems","I supported computer systems for users."],
+    rollout: ["Planning software updates","I helped plan and coordinate software updates."],
+    cloud: ["Managing cloud services","I managed cloud services."],
+    risk: ["Reviewing controls","I reviewed controls and documented issues."],
+    research: ["Interviewing customers","I interviewed customers about their needs."],
+    releases: ["Planning releases","I planned product releases."],
+    adoption: ["Measuring adoption","I tracked product adoption."],
+    campaigns: ["Planning campaigns","I planned marketing campaigns."],
+    brand: ["Developing brand guidelines","I developed brand guidelines."],
+    budget: ["Tracking a budget","I monitored spending against a budget."],
+    testing: ["Testing business requirements","I tested changes against business requirements."],
+    reporting: ["Building spreadsheet reports","I created reports using spreadsheets."],
+    estimates: ["Estimating materials","I estimated material needs for a project."],
+    schedule: ["Coordinating schedules","I coordinated work schedules."],
+    vendors: ["Working with suppliers","I coordinated orders with suppliers."],
+    orders: ["Checking incoming orders","I checked incoming orders for accuracy."],
+    shifts: ["Organizing shift coverage","I organized shift coverage."],
+    delivery: ["Planning routes","I planned routes and arrival times."],
+    people: ["Coordinating a team","I coordinated work across a team."],
+    quality: ["Checking completed work","I checked completed work for errors."],
+    customer: ["Helping customers","I assisted customers with their requests."]
+  }
+  function confirmed(values){
+    if(!Array.isArray(values))return []
+    return Object.keys(experience).filter(id=>values.includes(id)).map(id=>({id,label:experience[id][0],fact:experience[id][1]}))
+  }
+  function qualifications(role,history=""){
+    const groups=[
+      [/warehouse|shipping|inventory|logistics|dispatch|distribution/,"records dispatch handoff"],
+      [/nurs.*educat|clinical educat/,"training lesson progress"],
+      [/nurs|medical|patient|clinic|healthcare|phlebotom|paramedic|\bemt\b/,"clinical registration training"],
+      [/teacher|instructor|learning and development|training manager/,"lesson training progress"],
+      [/product (?:manager|owner)|growth manager/,"research releases adoption"],
+      [/business analyst|business systems|project manager|program manager/,"testing budget reporting"],
+      [/security analyst|cybersecurity|information security/,"risk systems cloud"],
+      [/engineer|cloud|help desk|it support|technical support/,"systems rollout cloud"],
+      [/marketing|design|creative/,"brand campaigns research"],
+      [/retail|teller|cashier|banker|sales associate/,"payments balance recommend"],
+      [/benefit|\bhr\b|human resources|recruit|talent/,"benefits payroll sourcing"],
+      [/customer|service rep|support specialist|receptionist|claims/,"calls caseNotes intake"],
+      [/admin|office|bookkeep|accounting|assistant/,"calendar reporting invoice"],
+      [/construction|carpenter|electrician|plumb/,"estimates vendors schedule"],
+      [/cook|chef|kitchen|restaurant/,"orders shifts vendors"],
+      [/driver|transport/,"delivery dispatch customer"]
+    ]
+    const matched=text=>groups.find(([re])=>re.test(norm(text)))?.[1]
+    return confirmed((matched(role)||matched(history)||"people quality customer").split(" "))
+  }
+  function needsContext(role,history){
+    return /\b(?:unchanged example text|pasted marketing example|personal background unavailable|example text only)\b/i.test(history)||
+      /\b(?:or|versus)\b/i.test(role)&&/\b(?:sample|example|conflict|scenario)\b/i.test(history)
+  }
   function movePlan({key,role,history="",office=false,options=[],level=0,transition:chosen}) {
     if(chosen&&transition(role,key)?.id===chosen)return transferPlan(changes[chosen]);
     const code=occupationCode(key,role);
@@ -667,7 +740,25 @@ function careerEngine(db) {
     };
     const work=norm(history+" "+role);
     if(!desk&&key!=="product"){
-      if(/\b(?:route|delivery) driver\b/.test(who)){
+      if(/clinical nurse educator|nurse educator|clinical education/.test(who)){
+        now="Clinical Nurse Educator"
+        practice("Nursing Professional Development Specialist","Clinical Education Manager","Evaluating a new staff orientation","An orientation review",
+          "A new orientation class completed every lesson. Two weeks later staff still ask who handles schedule changes. Design a short follow-up for the next class.",
+          ["What should staff be able to do?","What practice example would you use?","What would you look for two weeks later?"],
+          "Document a teaching program you led and how you measured it. Confirm current state licensure and graduate degree requirements.")
+      }else if(/(?:administrative|office) (?:support |staff )?assistant/.test(who)&&!/patient|clinical|medical|healthcare/.test(work)){
+        now="Administrative Assistant"
+        practice("Operations Coordinator","Office Manager","Reconciling office orders","A supplier follow-up",
+          "A supplier sent an invoice for 18 chairs. Your order lists 20 and the delivery receipt lists 16. The invoice is due tomorrow.",
+          ["What do the records agree on?","What would you ask the supplier to confirm?","Who needs an update before payment?"],
+          "Own a monthly supplier reconciliation and show how you handled exceptions. Compare budget and supervision requirements.")
+      }else if(/construction (?:helper|laborer)/.test(who)){
+        now="Construction Helper"
+        practice("Project Assistant","Construction Estimator","Estimating a materials order","A materials comparison",
+          "A job calls for 120 tiles. One supplier sells boxes of 10 for $38 and another sells boxes of 12 for $44. Allow ten percent extra.",
+          ["How many boxes would you order from each?","Which quote is less expensive?","What delivery details need confirmation?"],
+          "Build a cost estimate using drawings and supplier quotes. Check software and site experience requirements.")
+      }else if(/\b(?:route|delivery) driver\b/.test(who)){
         now="Delivery Driver";
         practice("Transportation Coordinator","Fleet Manager","Coordinating a route change","A routing note",
           "A road closure adds 40 minutes to two deliveries. One stop closes early and another driver is nearby.",
@@ -692,31 +783,31 @@ function careerEngine(db) {
           "New staff can explain the returns policy but struggle to choose between a refund and an exchange.",
           ["What will you demonstrate?","What example will learners try on their own?","How will you know they can apply the policy?"],
           "Build a lesson for adult learners and show how you changed it after feedback. Check which authoring tools employers request.");
-      }else if(/\b(?:it support technician|help desk technician)\b/.test(who)||code==="15-1232.00"){
+      }else if(/\b(?:it support technician|help desk technician|technical support technician)\b/.test(who)||code==="15-1232.00"){
         now="IT Support Specialist";
         practice("Desktop Support Technician","Systems Administrator","Planning a software rollout","A support checklist",
           "A department is updating its scheduling app. Five people need to keep answering calls during the update.",
           ["Who would test the update first?","How would you keep the phones staffed?","How would you check the team can work again?"],
           "Take responsibility for a small rollout. Record success checks, recovery steps and support requests.");
-      }else if(code==="15-1244.00"){
+      }else if(code==="15-1244.00"&&!/cloud/.test(who)||/systems engineer/.test(who)&&/technical support|systems troubleshooting|network|it operations/.test(work)&&!/cloud|mechanical|industrial|aerospace|electrical/.test(who)){
         now="Systems Engineer";
         practice("Network Engineer","Infrastructure Manager","Planning a maintenance window","A maintenance plan",
           "A team needs to move a shared service over the weekend. One branch opens earlier than the others.",
           ["Who needs the service first?","What would you check before switching?","When would you switch back?"],
           "Show how you planned staffing, handled a service interruption and explained the cost of downtime.");
-      }else if(code==="15-1241.00"){
+      }else if(code==="15-1241.00"||/cloud (?:infrastructure )?engineer/.test(who)){
         now="Cloud Engineer";
         practice("Platform Engineer","Cloud Architect","Comparing the cost of cloud services","A cost comparison",
           "A reporting system runs for two hours each night. Its monthly bill has doubled with no increase in reports.",
           ["What would you compare on the last two bills?","What change would you try first?","How would you check report delivery and savings?"],
           "Show a design decision that balanced cost, reliability and needs across teams.");
-      }else if(code==="15-1211.00"){
+      }else if(code==="15-1211.00"||/business systems analyst/.test(who)){
         now=/lead|senior/.test(who)?"Senior Business Analyst":"Business Analyst";
         practice("Product Owner","Product Manager","Prioritizing customer requests","A release decision",
           "Two customers need a report at different times. There is room to make one change before renewal.",
           ["Which problem would you address first?","How would you test acceptance?","How would you explain the tradeoff to the other customer?"],
           "Own a release decision and document how customers used the result.");
-      }else if(code==="15-1212.00"){
+      }else if(code==="15-1212.00"||/security analyst/.test(who)&&/cloud|cisco|cyber|computer|information security/.test(work)){
         now="Information Security Analyst";
         practice("IT Risk Analyst","Information Security Manager","Explaining risk to a business owner","A risk review",
           "A vendor has not sent its annual review documents. The renewal is due in one week.",
@@ -725,11 +816,11 @@ function careerEngine(db) {
       }else if(code==="11-3131.00"||key==="ld"||/teacher/.test(who)&&/executive|nonprofit/.test(work)){
         const leader=/executive|nonprofit/.test(work);
         now=leader?"Program Director":"Training Manager";
-        practice(leader?"Education Program Manager":"Instructional Designer",leader?"Director of Marketing":"Director of Learning and Development",
+        practice(leader?"Education Program Manager":"Instructional Designer",leader?"Director of Education":"Director of Learning and Development",
           "Measuring the effect of training","A program evaluation",
           "Attendance doubled at a workshop, but the same questions keep coming in afterward.",
           ["What should attendees be able to do?","Which activity will you change?","How would you check their progress a week later?"],
-          leader?"Assemble a portfolio of audience growth, campaigns and budgets you led. Verify current paid media requirements.":"Show how you allocated a training budget and measured performance across teams.");
+          leader?"Show how you managed a program budget, developed staff and tracked learning outcomes. Check program size and degree requirements.":"Show how you allocated a training budget and measured performance across teams.");
       }else if(code==="13-1071.00"||["talent","hr"].includes(key)){
         const benefits=/benefits|payroll/.test(work);
         now=benefits?"Benefits Specialist":"Human Resources Specialist";
@@ -813,7 +904,7 @@ function careerEngine(db) {
   }
 
   return {
-    transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
+    qualifications,confirmed,needsContext,transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
     norm,
     flags,
     bridges,

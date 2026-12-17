@@ -303,6 +303,7 @@ function applicant() {
     items: [
       s.story,
       ...confirmedDetails(s.job),
+      ...confirmedWork().map(x=>x.fact),
       ...(s.imports || []),
       s.scope,
       s.detail,
@@ -417,7 +418,7 @@ function fit() {
       "</div>"
     : "";
   return journey(
-    "results",
+    s.watchOrigin?"watchProfile":"results",
     j.company,
     j.title,
     historyRows.length
@@ -439,12 +440,12 @@ function fit() {
                     ? "Draft with my example"
                     : "Skip and draft",
               d ? "saved:" + j.id : "tailor",
-            ) + aLink("Edit experience", "work", "edit"),
+            ) + aLink("Edit experience", s.watchOrigin?"watchProfile":"work", "edit"),
           ),
         "evidence8",
       ) +
       "</div><aside>" +
-      (confirmedDetails(j).length?container('<h3>What you confirmed</h3>'+confirmedDetails(j).map(t=>'<p>'+esc(t)+'</p>').join("")+aLink("Review answers","results","edit")):"")+
+      (confirmedDetails(j).length?container('<h3>What you confirmed</h3>'+confirmedDetails(j).map(t=>'<p>'+esc(t)+'</p>').join("")+aLink("Review answers",s.watchOrigin?"watchProfile":"results","edit")):"")+
       jobFacts(j) +
       "</aside></div>",
   );

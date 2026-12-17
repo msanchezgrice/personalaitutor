@@ -1,7 +1,7 @@
 const e = careerEngine(DB);
 const blank = () => ({
   step: "landing",
-  transition:"",answers:{},hours:"",
+  transition:"",answers:{},hours:"",capabilities:[],watchOrigin:"",
   lane:"now",sample0:"",sample1:"",sample2:"",sampleReady:false,weeks:[],miles:[],savedLeads:[],dismissed:[],
   role: "",
   key: null,
@@ -72,10 +72,11 @@ const labels = [
   "Parts of my job are changing",
 ];
 const role = () => e.form(s.key, s.role);
+const confirmedWork=()=>e.confirmed(s.capabilities)
 const selected = () =>
   s.picked
     .map((k) => role().tasks[k])
-    .concat(s.detail.trim() ? [s.detail.trim()] : [], s.imports || []);
+    .concat(s.detail.trim() ? [s.detail.trim()] : [], s.imports || [],confirmedWork().map(x=>x.fact));
 const options = () =>
   e.routes(
     role(),
@@ -240,6 +241,13 @@ function choose() {
       "Use my own description</button></div>",
   );
 }
+function workChecks(){
+ const choices=e.qualifications(s.role,s.detail)
+ const visible=new Set(choices.map(x=>x.id))
+ const list=[...choices,...confirmedWork().filter(x=>!visible.has(x.id))]
+ return '<fieldset class="workChecks"><legend>Which of these have you done?</legend><p>Optional. Pick only work you’ve done yourself. We can use it in your search and résumé.</p><div>'+
+   list.map(x=>'<label><input type="checkbox" data-capability="'+x.id+'" '+(s.capabilities?.includes(x.id)?'checked':'')+'>'+esc(x.label)+'</label>').join("")+'</div></fieldset>'
+}
 function work() {
   const f = role(),
     free = f.type === "custom",
@@ -298,7 +306,7 @@ function work() {
             examples().tool,
             2,
           ) +
-          selectLine("How did you work?", "level", [
+          workChecks()+selectLine("How did you work?", "level", [
             [0, "I’m not sure / it varied"],
             [1, "Learning with support"],
             [2, "Working independently"],
@@ -373,7 +381,7 @@ function goals() {
             )
             .join("") +
           "</div>" +
-          '<div class="fitPrefs prioritiesPay"><h3>What would make a move worthwhile?</h3><p>Optional. Enter your base pay to compare starting rates. Leave either amount blank if you’re unsure.</p>'+
+          '<div class="fitPrefs prioritiesPay"><h3>What would a better offer pay?</h3><p>Optional. Use your regular pay before taxes, without overtime or bonuses. We’ll compare it with the lowest rate the employer lists.</p>'+
           selectLine("Compare pay", "unit", money)+
           grid(fieldLine("What you earn now ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),
             fieldLine("Minimum you’d take ($)","floor",s.unit==="year"?"For example, 75000":"For example, 22","number"))+
@@ -689,6 +697,7 @@ function pathMap(){
   return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Choose a job to explore today, practice a skill or plan a longer move. You can switch paths anytime.")+
     routeSummary()+
     (detail?'<div class="evidenceStrip"><b>From your experience</b><span>'+detail+'</span></div>':"")+
+    (confirmedWork().length?'<p class="confirmedWork"><b>Experience you confirmed</b> '+confirmedWork().map(x=>esc(x.label)).join(" · ")+'</p>':"")+
     '<div class="moves">'+cards+'</div><p class="routeNote">When you explore a change, we also look for jobs in your current field. Compare the starting pay and requirements before applying.</p>'+
     (saved?'<section class="paper savedMoves"><h2>Saved in this tab</h2>'+saved+'</section>':"")+
     marketReference()+

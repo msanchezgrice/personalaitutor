@@ -126,7 +126,15 @@ export function api({
       const market=await marketFor(args.code,place,data("map"));
       return {place:place.label,market,reference:benchmarkFor(market,args)};
     }
-    if (action === "watch") {rate("watch-"+sid,24);return watchDevice(args)}
+    if (action === "watch") {
+      rate("watch-"+sid,24);
+      return watchDevice(args,undefined,async (jobs,spec)=>{
+        const {title,location,radius,transition}=spec
+        const query={title,location,radius,transition,entry:true,page:1}
+        const insert=db.prepare("INSERT OR REPLACE INTO matches VALUES(?,?,?,?)")
+        for(const j of jobs)insert.run(sid,j.id,JSON.stringify({query,...j}),Date.now())
+      })
+    }
     if (action === "jobs") {
       rate("jobs", 150);
       const query = {

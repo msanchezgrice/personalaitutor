@@ -1,8 +1,18 @@
+import engine from './web/engine.js'
+import {data} from './jobs.mjs'
 import {inRoute} from "./paths.mjs"
 import {locate,clean,titles,matchesTitle,digest,fail,makeSearch,summarize} from './jobs.mjs'
 import {knownSkills,skillsFrom} from './reverse.mjs'
 import {compareJobs,routeCriteria} from './matching.mjs'
 const day=86400000
+const {confirmed}=engine(data("map"))
+function rate(c,key){
+ const v=c[key]
+ if(v==null||v==="")return null
+ if(!["hour","year"].includes(c.unit)||!/^\d+(\.\d{1,2})?$/.test(String(v))||!number(v,c.unit==="hour"?2000:10000000)||c.unit==="year"&&+v<100)
+   fail(400,"Check your pay amounts and choose per hour or per year.")
+ return +v
+}
 const number=(x,max=10000000)=>Number.isFinite(+x)&&+x>0&&+x<=max?+x:null
 function role(s,optional=false){
  const v=clean(s,92)
@@ -16,38 +26,56 @@ export function watchSpec(q){
  const {answers,transition,office,hours}=routeCriteria({...q,entry:true},c)
  return {title:role(q.title),related:q.related===true,currentTitle:q.related===true?role(q.currentTitle,true):"",location:place.label,radius,transition,
   skills:c.history?skillsFrom(c.history):knownSkills(q.skills),
-  criteria:{floor:number(c.floor),currentPay:number(c.currentPay),unit:c.unit==="year"?"year":"hour",hours,office,answers,
-    education:/^[0-5]$/.test(String(c.education))?String(c.education):"",years:number(c.years,80)??""}}
+  criteria:{floor:rate(c,"floor"),currentPay:rate(c,"currentPay"),capabilities:confirmed(c.capabilities).map(x=>x.id),unit:c.unit==="year"?"year":"hour",hours,office,answers,
+    education:/^[0-5]$/.test(String(c.education))?String(c.education):"",years:c.years===0||c.years==="0"?0:number(c.years,80)??""}}
 }
 export const watchKey=q=>digest(JSON.stringify(watchSpec(q))).slice(0,32)
 const ids=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x)))].slice(-512):[]
 export function baseline(spec,jobs,now=Date.now()){
- return {id:watchKey(spec),spec:watchSpec(spec),seen:ids(jobs.map(j=>j.id)),unread:[],checked:now,paused:false}
+ const q=watchSpec(spec)
+ return {id:watchKey(q),spec:q,seen:ids(jobs.filter(j=>eligible(j,q,now)).map(j=>j.id)),unread:[],muted:[],days:[],checked:now,paused:false}
 }
 function eligible(j,q,now){
  const {floor,currentPay,unit,hours}=q.criteria,s=j.screen
  if(!q.related&&!(q.transition?inRoute(q.transition,j.title):titles(q.title).some(t=>matchesTitle(t,j.title))))return false
  const date=Date.parse(j.date),distance=j.exactMiles??j.distance
- if(!Number.isFinite(date)||date<now-day*30||date>now+day||j.outside||s?.gaps?.length||j.rateNote||j.estimated)return false
+ if(!Number.isFinite(date)||date<now-day*30||date>now+day||j.outside||s?.gaps?.length||j.rateNote||j.estimated||s?.unrelatedPay||s?.fit?.status==="missing")return false
  if(locate(q.location).city&&(!Number.isFinite(distance)||distance>q.radius||distance<0))return false
  if(j.availability?.status!=="open"||!(Math.abs(now-Number(j.availability.at))<day))return false
  if(hours==="full"&&/part.time|per diem|temporary|seasonal/i.test(j.kind)||hours==="part"&&!/part.time/i.test(j.kind))return false
  if(floor||currentPay)return !!(j.listed&&s?.advertised&&j.pay?.[2]===unit&&j.pay[0]>currentPay&&j.pay[0]>=floor)
  return true
 }
+// Persist counts, never descriptions. A retry updates the same day without
+// counting already-seen jobs. Unavailable days must not look like zero supply.
+function activity(days,now,status,active,added=0,supported=0){
+ const date=new Date(now).toISOString().slice(0,10)
+ const history=Array.isArray(days)?days.slice(-7).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d?.date)&&d.date<=date&&Date.parse(d.date)>Date.parse(date)-day*7)
+   .map(d=>({date:d.date,status:["failed","partial"].includes(d.status)?d.status:"ok",active:d.active===null?null:count(d.active),added:count(d.added),review:count(d.review),supported:count(d.supported)})):[]
+ const prior=history.find(d=>d.date===date)
+ return [...history.filter(d=>d.date!==date),{date,status,active,added:(prior?.added||0)+added,supported:(prior?.supported||0)+supported,review:(prior?.review||0)+added-supported}].slice(-7)
+}
+const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000?n:0
 export function advance(w,r,now=Date.now()){
  if(w.paused)return w
- const current=ids(r.jobs.filter(j=>eligible(j,w.spec,now)).map(j=>j.id))
+ const muted=ids(w.muted).slice(-128)
+ const current=ids(r.jobs.filter(j=>!muted.includes(j.id)&&eligible(j,w.spec,now)).map(j=>j.id))
+ const fresh=current.filter(id=>!w.seen.includes(id))
+ const supported=fresh.filter(id=>{
+   const j=r.jobs.find(x=>x.id===id),s=j.screen
+   return j.listed&&s?.advertised&&s.match&&!s.questions?.length&&!s.verify?.length
+ }).length
+ const days=activity(w.days,now,r.partial?"partial":"ok",current.length,fresh.length,supported)
  const keep=r.partial?w.unread.filter(id=>!r.jobs.some(j=>j.id===id&&!current.includes(id))):w.unread.filter(id=>current.includes(id))
- return {...w,unread:ids([...keep,...current.filter(id=>!w.seen.includes(id))]),seen:ids([...w.seen,...current]),checked:now,partial:!!r.partial,failed:false}
+ return {...w,muted,days,unread:ids([...keep.filter(id=>!muted.includes(id)),...fresh]),seen:ids([...w.seen,...current]),checked:now,partial:!!r.partial,failed:false}
 }
-export async function refreshDue(rows,query,save){
+export async function refreshDue(rows,query,save,clock=Date.now){
  let failed=0,checked=0
  for(const row of rows){
    if(row.state.paused)continue
    let next
-   try{next=advance(row.state,await query(row.state.spec,row))}
-   catch{next={...row.state,failed:true}}
+   try{next=advance(row.state,await query(row.state.spec,row),clock())}
+   catch{next={...row.state,failed:true,days:activity(row.state.days,clock(),"failed",null)}}
    try{if(await save(row,next)===false)continue;next.failed?failed++:checked++}catch{failed++}
  }
  return {checked,failed}
@@ -57,17 +85,18 @@ const direct=makeSearch({token:"",dedicated:true,directOnly:true})
 export async function watchQuery(spec){
  const q=watchSpec(spec)
  const c={...q.criteria,...routeCriteria({...q,entry:true},q.criteria),savedSkills:q.skills}
- c.history=[c.history,...q.skills].join(". ")
+ c.history=[c.history,...q.skills,...confirmed(c.capabilities).map(x=>x.fact)].join(". ")
  const result=await compareJobs(direct,{...q,entry:true,compare:true,reverse:true,strictRadius:true,refresh:true},c)
  if(!result.jobs.length&&!result.sources?.length&&result.partial)fail(503,"We couldn't refresh this search. Please try again later.")
  return result
 }
-export async function watchDevice(args,query=watchQuery){
- const spec=watchSpec(args.spec),w=baseline(spec,ids(args.seen).map(id=>({id})))
+export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
+ const spec=watchSpec(args.spec),w={...baseline(spec,[]),seen:ids(args.seen),muted:ids(args.muted).slice(-128)}
  if(args.op==="save")return {watch:w}
  if(args.op!=="check")fail(400,"Choose a saved search.")
  const result=await query(spec)
- const watch=advance({...w,unread:ids(args.unread).filter(id=>w.seen.includes(id))},result)
- const matches=result.jobs.filter(j=>eligible(j,spec,watch.checked)).map(summarize)
- return {watch,jobs:matches}
+ const watch=advance({...w,days:args.days,unread:ids(args.unread).filter(id=>w.seen.includes(id))},result)
+ const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked))
+ await remember(matches,spec)
+ return {watch,jobs:matches.map(summarize)}
 }

@@ -43,7 +43,7 @@ function clearJob() {
 }
 function start(key) {
   Object.assign(s, {
-    picked: [],gapProgress:{},transition:"",changeRole:"",answers:{},hours:"",
+    picked: [],capabilities:[],watchOrigin:"",gapProgress:{},transition:"",changeRole:"",answers:{},hours:"",
     office: false,strictRadius:false,showFarther:false,viewTrack:"move",
     key,
     scope: "",
@@ -59,6 +59,7 @@ function lookup() {
   s.role = s.role.trim();
   if (!s.role && !s.detail.trim())
     return fail("Add a title or one task to continue.");
+  if(e.needsContext(s.role,s.detail))return fail("Tell us about one job you’ve done. Replace the example with your own title and one everyday task so we can suggest your next move.")
   if (!s.role) s.role = "My work";
   const matches = e.candidates(s.role);
   if (matches.length > 1) return go("choose");
@@ -67,6 +68,14 @@ function lookup() {
 document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
+  if(a.dataset.capability){
+    const caps=new Set(s.capabilities||[])
+    if(a.checked)caps.add(a.dataset.capability)
+    else caps.delete(a.dataset.capability)
+    s.capabilities=e.confirmed([...caps]).map(x=>x.id)
+    s.fit=null
+    return
+  }
   if (!k || (!Object.hasOwn(s, k) && !["filter", "group"].includes(k))) return;
   s[k] = ["office","strictRadius","onlyTarget"].includes(k) ? a.checked : a.value;
   if(k==="unit"&&$("#currentPay")){
@@ -142,6 +151,29 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="watchJob"||k==="hideWatch"){
+    const [id,jobId]=tail,w=watchList.find(x=>x.id===id)
+    const j=watchResults[id]?.find(x=>x.id===jobId)
+    if(!j||!w)return
+    if(k==="hideWatch"){
+      const next=watchCloud?(await call("watch",{op:"hide",id,jobId})).watch:{...w,muted:[...(w.muted||[]),jobId].slice(-128),unread:w.unread.filter(x=>x!==jobId)}
+      putWatch(watchList.map(x=>x.id===id?next:x))
+      watchResults[id]=watchResults[id].filter(x=>x.id!==jobId)
+      return go("watches",true)
+    }
+    const q=w.spec
+    const prior=s.result?.jobs?.find(x=>x.id===jobId)
+    if(prior?.replies)j.replies=prior.replies
+    if(!s.role)Object.assign(s,{key:"custom",role:q.currentTitle||"",capabilities:q.criteria.capabilities||[],level:0})
+    Object.assign(s,{job:j,watchOrigin:id,story:"",interest:"",fit:null,fitIssue:false,inputFocus:"",rehearse:""})
+    return go("watchProfile")
+  }
+  if(k==="watchFit"){
+    if(!s.role.trim()||!selected().length||e.needsContext(s.role,s.detail))return fail("Add your role and one task you’ve done so we can compare them with this opening.")
+    s.fit=null
+    s.fitIssue=false
+    return go("fit")
+  }
   if(["watches","closeWatches","saveWatch","checkWatch","pauseWatch","deleteWatch","readWatch"].includes(k))return manageWatch(k,v)
   if(k==="accessOnly"){s.accessOnly=!s.accessOnly;return go("results",true)}
   if(k==="raiseGoal"||k==="clearPay"){
@@ -169,7 +201,7 @@ async function click(ev) {
   }
   if(k==="detailCheck"||k==="redoCheck"){
     const [id,key,choice]=tail
-    const j=s.result?.jobs.find(row=>row.id===id)
+    const j=s.step==="watchProfile"&&s.job?.id===id?s.job:s.result?.jobs.find(row=>row.id===id)
     if(!j||!/^[a-zA-Z0-9_-]+$/.test(id))return
     if(k==="redoCheck")j.replies={}
     else{
@@ -180,6 +212,7 @@ async function click(ev) {
       if(choice==="save"&&!text){input?.focus();return}
       j.replies={...j.replies,[key]:{choice,text}}
     }
+    if(s.step==="watchProfile")return go("watchProfile",true)
     const before=a.closest(".quickCheck").getBoundingClientRect().top
     const open=[...document.querySelectorAll(".otherMatches[open]")].map(d=>d.id)
     go("results",true)
@@ -513,6 +546,7 @@ async function click(ev) {
     if(s.years!==""&&(!/^\d{1,2}(?:\.\d)?$/.test(s.years)||+s.years>80))return fail("Enter your years of related experience, or leave this blank.");
     if (!$("#currentPay").checkValidity()||!$("#floor").checkValidity())
       return fail("Enter a positive amount or leave it blank.");
+    if([s.currentPay,s.floor].some(x=>x!==""&&(+x<=0||s.unit==="hour"&&+x>2000||s.unit==="year"&&+x<100||+x>10000000)))return fail("Check the pay amounts. Choose per hour or per year, or leave them blank.")
     if (s.goal === 2 && !s.avoid.trim())
       return fail(
         "Name one task that’s changing or choose a different priority.",
@@ -568,6 +602,7 @@ async function click(ev) {
     s.fitIssue = false;
     s.rehearse = "";
     s.inputFocus = "";
+    s.watchOrigin=""
     s.job = s.result.jobs.find((j) => j.id === v);
     s.editing = false;
     return go("fit");
@@ -1001,9 +1036,12 @@ async function manageWatch(k,id){
    if(!watchStorage)throw Error("Please reload before saving a search.")
    const r=s.result
    const spec={title:r.query,related:$("#watchRelated").checked,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
-     criteria:{floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
+     criteria:{capabilities:s.capabilities,floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
        history:[s.role,s.scope,...selected()].join(". ").slice(0,2100)}}
-   const {watch}=await call("watch",{op:"save",spec,seen:r.jobs.map(j=>j.id).slice(-512)})
+   const muted=[...(s.dismissed||[]),...r.jobs.filter(j=>followScore(j)<0).map(j=>j.id)].slice(-128)
+   const seen=r.jobs.filter(j=>!j.outside&&j.availability?.status==="open"&&
+    (!(+s.floor||+s.currentPay)||(j.screen?.advertised&&j.pay?.[2]===s.unit&&j.pay[0]>=+s.floor&&j.pay[0]>+s.currentPay))).map(j=>j.id).slice(-512)
+   const {watch}=await call("watch",{op:"save",spec,muted,seen})
    if(!watchList.some(x=>x.id===watch.id)){
      if(watchList.length>=5)throw Error("Remove one of your five saved searches first.")
      putWatch([watch,...watchList])

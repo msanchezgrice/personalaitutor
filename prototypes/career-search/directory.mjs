@@ -65,7 +65,7 @@ export function selectJobs(index,p,r,skills,now=Date.now()){
    const score=(rankTitle.test(title)?100:0)+match.length*10-(d||0)/2+(Date.parse(date)-now)/864e5/3
    rows.push({provider,slug,name,id,title,location,score})
   }
-  if(rows.length)groups.push(rows.sort((a,b)=>b.score-a.score).slice(0,3))
+  if(rows.length)groups.push(rows.sort((a,b)=>b.score-a.score).slice(0,24))
  }
  return groups.flatMap(group=>group.map((row,i)=>({...row,score:row.score-i*22}))).sort((a,b)=>b.score-a.score)
 }
@@ -83,8 +83,15 @@ export async function readBoardJob(rec,p,r,request=fetch){
  if(!job||job.location!==location||job.company!==name)return
  return {...job,employerText:job.desc,indexed:true}
 }
+export function dailySelection(index,p,r,labels,now=Date.now()){
+ const sorted=selectJobs(index,p,r,labels,now)
+ if(sorted.length<=12)return sorted
+ const rest=sorted.slice(4)
+ const start=Math.floor(now/86400000)*8%rest.length
+ return [...sorted.slice(0,4),...rest.slice(start),...rest.slice(0,start)].slice(0,12)
+}
 export async function directorySearch(index,p,r,labels){
- const refs=selectJobs(index,p,r,labels).slice(0,10)
+ const refs=dailySelection(index,p,r,labels)
  const found=await Promise.allSettled(refs.map(row=>readBoardJob(row,p,r)))
  return {jobs:found.flatMap(r=>r.value?[r.value]:[]),sources:refs.length?["Employer directory"]:[],partial:found.some(r=>r.status==="rejected")}
 }

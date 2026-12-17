@@ -653,3 +653,19 @@
 .watchNew{background:#e4edff;color:#1038b6;padding:4px 10px;font-weight:700;border-radius:12px}
 #watchReturn{max-width:1100px;margin:auto;padding:8px 5%;justify-content:flex-end}
 .watchScope{display:flex;align-items:flex-start;gap:10px;line-height:1.4;cursor:pointer}.watchScope input[type=checkbox]{flex:none;width:20px;height:20px;margin:1px 0;accent-color:#2343ef}
+
+.workChecks{border:0;padding:0;margin:24px 0 20px;min-width:0}
+.workChecks legend{padding:0;color:#152243;letter-spacing:-.02em;font-size:18px;font-weight:750}
+.workChecks p,.confirmedWork{font-size:15px;line-height:1.55;color:#495875;margin:6px 0 14px}
+.workChecks div{display:flex;gap:8px;flex-wrap:wrap}
+.workChecks label{display:inline-flex;align-items:center;gap:10px;cursor:pointer;border:1px solid #d2dbee;border-radius:10px;min-height:44px;padding:9px 13px;font-weight:600;line-height:1.35;color:#233155;font-size:15px}
+.workChecks label:has(:checked){border-color:#2850ee;background:#edf2ff;color:#143bbb}
+.workChecks input[type=checkbox]{margin:0;flex:none;accent-color:#2849ea;width:18px;height:18px}
+.confirmedWork b{display:block;color:#1b2b4d}
+.watchWeek{margin:16px 0;padding:12px 16px;background:#f5f7fc;border-radius:12px;font-size:15px}
+.watchWeek summary{font-weight:700;cursor:pointer;color:#203960;line-height:1.5}
+.watchWeek div{padding:9px 0;display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #d8e1f0}
+.watchWeek b{flex:none}
+.watchWeek small{display:block;margin:8px 0;color:#495875}
+.watchCard article .actions{align-items:center;margin-bottom:14px}
+@media(max-width:520px){.workChecks label{width:100%}.watchWeek{padding:12px}.watchCard article .actions{flex-direction:column;align-items:stretch}}

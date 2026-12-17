@@ -527,7 +527,7 @@ function library() {
   );
 }
 const pages = {
-  watches,
+  watches,watchProfile,
 
   cv,
   prep,
@@ -554,7 +554,27 @@ const watchPolicy=()=>watchCloud?"We check employer sites daily. You’ll see ne
 function saveBar(r){
  const leads=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind))
  const access=leads.length?'<button type="button" aria-pressed="'+!!s.accessOnly+'" data-do="accessOnly">'+(s.accessOnly?"Show all openings":"Related experience or paid training · "+leads.length)+'</button>':""
- return '<section class="watchBar" aria-label="Keep looking"><div>'+access+watchButton()+'</div><details><summary>Save this search</summary><h3>'+esc(r.query)+' · '+esc(r.place)+'</h3><label class="watchScope"><input type="checkbox" id="watchRelated"> Also include my current field and different job titles that use my skills</label><p>'+watchPolicy()+' We keep job titles, skills, location and search preferences. Your résumé and descriptions stay out of saved searches.</p>'+btn("Save search","saveWatch","secondary","search")+'</details></section>'
+ return '<section class="watchBar" aria-label="Keep looking"><div>'+access+watchButton()+'</div><details><summary>Save this search</summary><h3>'+esc(r.query)+' · '+esc(r.place)+'</h3><label class="watchScope"><input type="checkbox" id="watchRelated"> Also include my current field and different job titles that use my skills</label><p>'+watchPolicy()+' We save job titles, skills, location and the pay and qualifications you chose. Your résumé and descriptions stay out of saved searches.</p>'+btn("Save search","saveWatch","secondary","search")+'</details></section>'
+}
+function watchProfile(){
+ const j=s.job
+ return journey("watches","From your saved search",j.title,j.company+" · "+j.location+" · "+salary(j),
+   '<div class="split6"><div>'+container('<h2>What should we include?</h2><p>We’ll use your own work to tailor your résumé and cover letter. You can edit both before applying.</p>'+
+   fieldLine("Current or most recent role","role","Your job title")+
+   notearea("A task or project you handled","detail","What did you do and who did it help?",3)+
+   (s.role?workChecks():"")+questionPanel(j)+
+   (followScore(j)<0?'<p role="status">You flagged a possible mismatch. Check the requirement with the employer before applying.</p>':"")+
+   buttonRow(btn("See how I fit","watchFit")))+
+   '</div><aside>'+jobFacts(j)+gapGuide(j)+'</aside></div>')
+}
+function watchWeek(w){
+ const days=(w.days||[]).filter(d=>Date.parse(d.date)>=Date.parse(new Date().toISOString().slice(0,10))-6*86400000)
+ if(!days.length)return ""
+ const added=days.reduce((n,d)=>n+Number(d.added||0),0)
+ return '<details class="watchWeek"><summary>Last 7 days · '+added+' new · '+days.length+' '+(days.length===1?"day":"days")+' checked</summary>'+
+ days.slice().reverse().map(d=>'<div><b>'+esc(new Date(d.date).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}))+'</b><span>'+
+ (d.status==="failed"?"Check failed":esc(d.added)+' new · '+esc(d.active)+' available'+(d.status==="partial"?' · Some sites unavailable':''))+'</span></div>').join("")+
+ '<small>Counts show openings when we checked, grouped by date in UTC. Jobs can close later.</small></details>'
 }
 function watches(){
  const date=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})
@@ -568,12 +588,14 @@ function watches(){
      '<article>'+(w.unread.includes(j.id)?'<span class="watchNew">New</span>':"")+'<h3>'+esc(j.title)+'</h3><p>'+esc(j.company)+' · '+esc(j.location)+' · '+esc(salary(j))+'</p>'+
       (w.spec.related&&j.track==="skills"&&j.bridge?.skills?.length?'<p>Related work · '+esc(j.bridge.skills.join(" · "))+'</p>':"")+
       (j.screen?.access?'<p><b>'+esc(j.screen.access.label)+'</b> · '+esc(j.screen.access.quote)+'</p>':"")+
-      (j.screen?.questions||[]).map(q=>'<p>'+esc(q.question)+'</p>').join("")+
+      '<p><b>Check requirements</b> · '+esc(j.screen?.questions?.[0]?.question||j.screen?.verify?.[0]||"Compare your experience with the employer’s minimums.")+'</p>'+
+      '<div class="actions">'+btn("Prepare application","watchJob:"+w.id+":"+j.id,"secondary","file")+
+      aLink("Hide this job","hideWatch:"+w.id+":"+j.id,"","quiet")+'</div>'+
       '<a href="'+esc(j.url)+'" target="_blank" rel="noopener noreferrer">View employer posting ↗</a></article>').join(""):""
    return '<section class="watchCard"><div class="over">'+(w.paused?"Paused":w.unread.length?w.unread.length+" new":"Watching")+' · Last checked '+esc(date(w.checked))+'</div><h2>'+esc(title)+'</h2>'+
      '<p>'+esc(location)+(location.includes(",")?" · "+radius+" mi":"")+' · '+pay+(c.office?' · Desk work':'')+(c.hours==="full"?" · Full time":c.hours==="part"?" · Part time":"")+'</p>'+
      (w.spec.related?'<p class="watchHint">Also looking for '+esc([currentTitle,...skills].filter(Boolean).join(" · ")||"related jobs")+'</p>':'<p class="watchHint">Only openings in this field</p>')+
-     (w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
+     watchWeek(w)+(w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
      '<div class="actions">'+(w.paused?"":btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
      controls(w.paused?"Resume":"Pause","pauseWatch")+(w.unread.length&&jobs?controls("Mark as seen","readWatch"):"")+controls("Remove","deleteWatch")+'</div>'+
      (!w.paused&&jobs?'<div role="status">'+(jobs.length?'<p>'+jobs.length+' openings to review. Check the requirements before applying.</p>'+cards:'<p>No openings met these filters on the employer sites we checked. Your search stays saved.</p>')+'</div>':"")+'</section>'

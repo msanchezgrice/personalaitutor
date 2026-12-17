@@ -34,7 +34,16 @@ export async function studio(db,action,args,{userId,guest,ip,live}){
  if(previousOwner)await run(db.rpc("job_studio_link",{guest:previousOwner,member:owner}))
  const watchCloud=enabled()&&!!userId
  if(["jobs","check","watch","draft","checkout"].includes(action))await loadBoards(db).catch(()=>{})
- if(action==="watch")return watchCloud?watchAction(db,owner,args):watchDevice(args)
+ if(action==="watch"){
+   // Keep the original employer record for verification and drafting, scoped to
+   // the person opening the alert. Scheduled checks only store counts and IDs.
+   const remember=async(jobs,{title,location,radius,transition})=>{
+     const query={title,location,radius,transition,entry:true,page:1}
+     const rows=jobs.map(j=>({owner,job:j.id,listing:{query,...j},checked:new Date().toISOString()}))
+     if(rows.length)await run(items().upsert(rows,{onConflict:"owner,job"}))
+   }
+   return watchCloud?watchAction(db,owner,args,remember):watchDevice(args,undefined,remember)
+ }
  if(action==="status"){
    const [stored,until]=await Promise.all([run(mine()),expiry()])
    const watches=watchCloud?(await run(db.from("job_studio_watches").select("state").eq("owner",owner))).map(r=>visible(r.state)):[]
@@ -120,7 +129,7 @@ async function loadBoards(db,force=false){
  cacheTime=Date.now()
 }
 const visible=({seen,...rest})=>rest
-async function watchAction(db,owner,args){
+async function watchAction(db,owner,args,remember){
  const table=()=>db.from("job_studio_watches")
  const mine=()=>table().select("state,revision").eq("owner",owner)
  if(args.op==="save"){
@@ -140,8 +149,11 @@ async function watchAction(db,owner,args){
  let state=row.state,jobs
  if(args.op==="pause")state={...state,paused:!!args.paused}
  else if(args.op==="read")state={...state,unread:[]}
+ else if(args.op==="hide"&&/^[a-f0-9]{32}$/.test(args.jobId)&&state.seen.includes(args.jobId)){
+   state={...state,muted:[...new Set([...(state.muted||[]),args.jobId])].slice(-128),unread:state.unread.filter(id=>id!==args.jobId)}
+ }
  else if(args.op==="check"&&!state.paused){
-   const out=await watchDevice({...state,op:"check"})
+   const out=await watchDevice({...state,op:"check"},undefined,remember)
    state=out.watch;jobs=out.jobs
  }else fail(409,"Resume your search to see new jobs.")
  const due_at=state.paused?null:new Date(state.checked+86400000).toISOString()

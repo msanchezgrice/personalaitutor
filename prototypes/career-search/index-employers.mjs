@@ -12,17 +12,7 @@ async function worker(){
   const {provider,slug}=queue.shift()
   try{
    const rows=process.env.EMPLOYER_INDEX_INPUT?JSON.parse(fs.readFileSync(process.env.EMPLOYER_INDEX_INPUT+"/"+(provider==="greenhouse"?"boards":"smart")+"/"+slug+".json")):await inventory(provider,slug,limited)
-   const name=rows[0]?.company_name||rows[0]?.company?.name||rows[0]?.company
-   if(!name||typeof name!=="string")throw Error("No board name")
-   const openings=rows.flatMap(j=>{
-    if(provider==="greenhouse"){
-     if(!j.absolute_url?.toLowerCase().includes("greenhouse.io/"+slug.toLowerCase()+"/jobs/"))return []
-     return [{id:j.id,title:j.title,location:j.location?.name,date:j.first_published}]
-    }
-    if(j.location?.country!=="us"||j.location?.remote||!j.location?.region)return []
-    return [{id:j.id,title:j.name,location:j.location.city+", "+j.location.region,date:j.releasedDate}]
-   })
-   saved.push({provider,slug,name,openings})
+   saved.push(unpack(provider,slug,rows))
   }catch{
    const row=last.find(x=>x.provider===provider&&x.slug===slug)
    if(row)saved.push({...row,openings:row.jobs.map(([id,title,location,date])=>({id,title,location,date}))})
