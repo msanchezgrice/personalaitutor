@@ -319,7 +319,13 @@ function searchComparison(r){
   const jobs=r.jobs||[],scope=s.viewTrack||"move"
   const count=(key,beyond)=>jobs.filter(j=>onTrack(j,key)&&!!j.outside===beyond).length
   const matchHint=key=>jobs.some(j=>onTrack(j,key)&&!j.outside&&j.screen?.experienceFit)?'<small>Relevant experience</small>':""
-  const pick=(key,label,title)=>'<button data-do="scope:'+key+'" aria-pressed="'+(scope===key)+'"><span>'+label+' · '+count(key,false)+' nearby</span><b>'+esc(title)+'</b>'+matchHint(key)+'</button>'
+  const pick=(key,label,title)=>{
+    const short={skills:"By skill",move:"New role",current:"My field"}[key]
+    const n=count(key,false)
+    return '<button data-do="scope:'+key+'" aria-pressed="'+(scope===key)+'" aria-label="'+
+      esc(short+" · "+n+" nearby · "+title)+'"><span class="trackName">'+label+' · '+n+' nearby</span><b>'+esc(title)+'</b>'+
+      '<span class="trackShort">'+short+' · '+n+'</span>'+matchHint(key)+'</button>'
+  }
   const alt=["move","current","skills"].find(k=>k!==scope&&count(k,true))||"move"
   const extra=count(scope,true),other=count(alt,true)
   const switchTrack=!extra&&other
@@ -327,15 +333,14 @@ function searchComparison(r){
     (current||r.reverse?'<div class="twoTracks'+(current&&r.reverse?' withSkills':'')+'">'+
       (r.reverse?pick("skills","By skills","Across job titles"):"")+
       pick("move","Explore a change",r.query)+(current?pick("current","Your current field",current):"")+'</div>':"")+
-    (scope==="skills"&&r.reverse?'<div class="skillIntro"><b>We looked for work you’ve done</b><p>'+r.reverse.skills.map(esc).join(" · ")+'</p><p>'+
+    (scope==="skills"&&r.reverse?'<details class="skillIntro"><summary>How we matched your skills</summary><p>'+r.reverse.skills.map(esc).join(" · ")+'</p><p>'+
       (Number(s.floor)>0?"Only openings with a posted starting rate of at least "+esc(price())+" appear here.":"Check what the employer accepts.")+
-      ' Check any remaining requirements on each job.</p>'+aLink("Edit my experience","intro","edit")+' '+aLink("Change pay or distance","goals","edit")+'</div>':"")+
+      ' Check any remaining requirements on each job.</p>'+aLink("Edit my experience","intro","edit")+' '+aLink("Change pay or distance","goals","edit")+'</details>':"")+
     (r.failedTrack===scope?'<p role="status">This search didn’t finish. Try refreshing or check the other search.</p>':"")+
-    (r.national==="available"?'<span class="indexOn">National index checked</span>':"")+
     (ring&&switchTrack?'<button data-do="radiusmore" class="extraMiles" aria-expanded="false">See '+other+' more within '+Number(ring)+' miles · '+esc(alt==="skills"?"By skills":alt==="current"?current:r.query)+'</button>':"")+
     (ring&&extra?'<button class="extraMiles" data-do="radiusmore" aria-expanded="'+!!s.showFarther+'">'+
       (s.showFarther?'Hide jobs outside '+Number(r.radius)+' miles':'Show '+extra+' more '+(extra===1?'job':'jobs')+' within '+Number(ring)+' miles')+
-      '</button><p>Your original radius is '+Number(r.radius)+' miles. We’ll keep more distant jobs separate.</p>':"")+
+      '</button>':"")+
     '</section>'
 }
 
@@ -347,11 +352,16 @@ function earlyCard(j){
   return '<article class="earlyCard"><div><b>'+esc(j.title)+'</b><span>'+esc(j.company)+' · '+esc(j.location)+'</span></div>'+
     employer(j,"View posting")+'</article>'
 }
+function outlookDetails(market){
+ return market?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(market,true)+'</details>':""
+}
 function results() {
   const r = s.result,
     alternatives = options()
       .map((o, i) => chip(o.name, "job:" + i))
       .join("");
+  const roleLabel = s.viewTrack==="skills"&&r?.reverse?"Across job titles":
+    s.viewTrack==="current"&&r?.currentTitle?r.currentTitle:r?.query||s.query;
   const heading = r ? "Openings in " + r.place : "Search US openings";
   const all=(r?.jobs||[]).filter(j=>s.accessOnly?j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind):!j.track||onTrack(j,s.viewTrack||"move"))
     .sort((a,b)=>viewScore(b)-viewScore(a))
@@ -404,7 +414,7 @@ function results() {
           price() +
           (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
-    (r?'<p class="roleSearched"><b>'+esc(r.query||s.query)+'</b>'+
+    (r?'<p class="roleSearched"><b>'+esc(roleLabel)+'</b>'+
         (r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+
         (s.floor&&!s.onlyTarget?' · Target '+esc(price()):'')+'</p>'+
         searchComparison(r)+'<div class="resultActions">'+saveBar(r)+
@@ -433,11 +443,12 @@ function results() {
                   (s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search")))+otherRole(),
               )) +
           (farther.length&&s.showFarther?'<section class="fartherSection"><h2>Just beyond '+Number(r.radius)+' miles</h2><p>These jobs are up to '+Number(r.expandedRadius)+' miles away. Confirm the work address, schedule and starting pay before you plan a commute.</p>'+cards(farther)+'</section>':"")+
-            (r?.outlook&&s.viewTrack==="move"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
+          (s.viewTrack==="move"?'<div id="marketAfterJobs">'+outlookDetails(r.outlook)+'</div>':"")+
           (s.viewTrack!=="move"?"":r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
             : "") +
+          (r.national==="available"?'<span class="indexOn">National index checked</span>':"")+
           (r.sources?.length?'<p class="feedSource">Sources checked · '+esc(r.sources.join(", "))+'</p>':"")+
           small(
             "Searched for " +

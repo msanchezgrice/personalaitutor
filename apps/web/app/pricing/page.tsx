@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
-import { LANDING_FAQ_HEADING, LANDING_FAQS, LANDING_PRICING } from "@/components/landing/landing-content";
+import { LANDING_FAQ_HEADING, LANDING_FAQS } from "@/components/landing/landing-content";
 import { PricingPlans } from "@/components/landing/pricing-plans";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
@@ -15,10 +15,11 @@ import {
   getSiteUrl,
 } from "@/lib/site";
 import styles from "@/components/landing/landing.module.css";
+import pricing from "./pricing.module.css";
 
 const PAGE_TITLE = `Pricing | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
-  "Start with a free 4-role Career Map, or unlock your portfolio site, live proof tool, verified badges & AI coach for $99 (90 days) or $49.99/mo.";
+  "Your first job application is free. More tailored applications cost $19 for 30 days. Separate training plans cost $99 for 90 days or $49.99/mo.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -90,11 +91,29 @@ export default async function PricingPage() {
           <div className={styles.pricingPageHead}>
             <p className="rm-kicker">Pricing</p>
             <h1 id="pricing-page-heading" className="rm-h1">
-              {LANDING_PRICING.heading}
+              Start your job search for free.
             </h1>
             <p className="rm-lede">
-              Get four job matches without signing up. Choose a paid plan when you want a personal AI tutor, guided projects and a portfolio site.
+              Explore career paths, compare openings and apply directly with an employer for free.
             </p>
+          </div>
+          <section className={pricing.search} data-testid="job-search-pricing" aria-label="Job search">
+            <div>
+              <h2>First application</h2>
+              <p className={pricing.price}>Free</p>
+              <p>Choose a job and tailor your résumé and cover letter. Download both, then practice for the interview. No card needed.</p>
+              <a href="/" className="rm-btn rm-btn--primary">Find jobs that fit me</a>
+            </div>
+            <div>
+              <h2>Job search pass</h2>
+              <p className={pricing.price}>$19 <span>for 30 days</span></p>
+              <p>Get a new résumé, cover letter and interview questions for each opening you choose. Pay once when you want a second tailored application.</p>
+              <strong>No automatic renewal</strong>
+            </div>
+          </section>
+          <div className={styles.pricingPageHead}>
+            <h2 className="rm-h2">Training and portfolio</h2>
+            <p className="rm-lede">These plans are separate from the job search pass. Explore the four-role Career Map for free or choose guided projects, an AI tutor and a portfolio site.</p>
           </div>
           <PricingPlans signedIn={signedIn} ctaLocation="pricing_page" headingLevel="h2" />
         </section>

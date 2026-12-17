@@ -60,7 +60,7 @@ export function evaluateJob(j, preferences={}){
   const delta=comparable&&current?Math.round((minimum-current)*100)/100:null
   const raise=delta!==null&&delta>0&&(!target||minimum>=target)
   const money=targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
-    (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
+    (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":target&&hi>=target?"Starts below your target":"Below your target"
   const gaps=[],verify=[]
   checkConditions(j,preferences,gaps,verify)
   if(j.federal)verify.push("Check the federal hiring path, grade and required documents on USAJOBS.")
@@ -298,6 +298,12 @@ export function earlyOpening(job,query,criteria){
  const candidate={...job,screen:evaluateJob(job,{...criteria,requested:query.title})}
  showTenureGap(candidate,query.reach)
  if(candidate.screen.gaps.length)return
+ if(job.employerText&&job.employerText!==job.desc){
+   const full={...job,desc:job.employerText,requirements:job.employerText}
+   const checked={...full,screen:evaluateJob(full,{...criteria,requested:query.title})}
+   showTenureGap(checked,query.reach)
+   if(checked.screen.gaps.length||query.onlyTarget&&Number(criteria.floor)>0&&!checked.screen.advertised)return
+ }
  if(query.onlyTarget&&Number(criteria.floor)>0&&(!candidate.screen.advertised||job.rateNote||
     job.pay?.[2]!==criteria.unit||job.pay[0]<+criteria.floor))return
  return {title,company,location,url}
@@ -326,12 +332,14 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  if(labels.length)tracks.push({...tracks[0],title:"By skills",transition:"",entry:false,discovery:labels})
  // Search concurrently. Reconsider explicit entry routes that a title-only
  // search would discard. Preserve the original query for the opening recheck.
- const loads=await Promise.allSettled(tracks.map(q=>Promise.resolve().then(()=>search(q,refresh))))
+ // Title checks can run as each feed returns. Only the skills comparison
+ // needs other feeds to recover roles outside the selected transition.
+ const pending=tracks.map(q=>Promise.resolve().then(()=>search(q,refresh)))
+ const all=Promise.allSettled(pending)
  if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}
  const parts=await Promise.allSettled(tracks.map(async (q,n)=>{
-   if(!loads[n].value)throw loads[n].reason
-   const raw=loads[n].value
-   const extra=q.discovery?loads.flatMap((r,i)=>i===n||!r.value?[]:r.value.jobs.filter(j=>
+   const raw=await pending[n]
+   const extra=q.discovery?(await all).flatMap((r,i)=>i===n||!r.value?[]:r.value.jobs.filter(j=>
       !inRoute(tracks[i].transition,j.title)&&accessFor(j,criteria)&&sharedSkills(j,labels).length
    ).map(j=>({...j,query:tracks[i]}))):[]
    const prefs=q.discovery?{...criteria,transition:""}:n?{...criteria,transition:"",answers:{}}:criteria

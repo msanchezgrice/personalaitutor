@@ -58,6 +58,21 @@ describe("/pricing page", () => {
     expect(html).not.toMatch(/Miguel\s+Sanchez/i);
   });
 
+  test("explains the job search pass before the separate training plans", async () => {
+    mockGetAuthSeed.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await PricingPage());
+    const search = html.split('data-testid="job-search-pricing"')[1]?.split("</section>")[0] ?? "";
+    expect(search).toContain("First application");
+    expect(search).toContain("$19");
+    expect(search).toContain("30 days");
+    expect(search).toContain("No automatic renewal");
+    expect(search).toContain('href="/"');
+    expect(search).not.toContain("checkout.stripe.com");
+    expect(html.indexOf("job-search-pricing")).toBeLessThan(html.indexOf('data-testid="pricing-plans"'));
+    expect(html).toContain("Training and portfolio");
+    expect(String(metadata.description)).toContain("$19");
+  });
+
   test("signed-in visitors get the Proof Studio CTA on /pricing", async () => {
     mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Alex" });
     const html = renderToStaticMarkup(await PricingPage());

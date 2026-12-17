@@ -77,6 +77,7 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
+          "The first tailored job application is free. The separate job search pass costs $19 once for 30 days of additional tailored applications and interview preparation. It does not renew automatically. You submit applications on the employer’s website.",
           `Primary option, "${PASS_PLAN_NAME}": ${PASS_PRICE_LABEL} grants ${PASS_DURATION_DAYS} days of full paid access from payment. It has no free trial and does not auto-renew. When the ${PASS_DURATION_DAYS} days end, paid coaching and editing tools lock while your earned verified skill badges stay verifiable permanently and your published public portfolio site remains live read-only; you can buy another ${PASS_DURATION_DAYS}-day pass or switch to a subscription anytime.`,
           [
             `7-day money-back guarantee (${PASS_PLAN_NAME}): if you buy the ${PASS_PLAN_NAME} one-time pass and request a refund within ${PASS_REFUND_DAYS} days of purchase by emailing `,

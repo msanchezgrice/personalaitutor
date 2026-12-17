@@ -1,5 +1,6 @@
 import {
   LEGAL_OPERATING_STATE,
+  LEGAL_LAST_UPDATED,
   LEGAL_OPERATOR_NAME,
   LEGAL_SITE_URL,
   contactLink,
@@ -67,6 +68,22 @@ const sections: LegalSection[] = [
       {
         kind: "p",
         text: ["This policy explains what we collect, why, who else gets it, and what you can do about it. Questions go to ", contactLink, "."],
+      },
+    ],
+  },
+  {
+    id: "job-search",
+    title: "Job searches and application drafts",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "We use your experience, pay preferences, location and answers to compare openings. We send search terms and the search area to listing providers. We send application details and job information to OpenAI to check fit and draft your materials.",
+          "We save job records, application drafts, edits and application status in our database. Your browser also keeps work in progress, including interview notes. Signing in can move guest applications from that browser to your account.",
+          "Saved searches include titles, location, distance, skills, pay preferences and qualification answers. You can move a search from your browser to your account for daily checks. You can pause or remove it under Saved searches.",
+          "If you opt in to job alerts, we use your verified account email to let you know about new openings. You can stop these alerts under Saved searches or use the unsubscribe link in the email.",
+          "You decide what to send when you apply on an employer’s site. The employer receives what you enter there.",
+        ],
       },
     ],
   },
@@ -339,6 +356,7 @@ const sections: LegalSection[] = [
       {
         kind: "list",
         items: [
+          "The __Host-studio cookie contains a random guest key for your job searches and applications. It lasts up to 30 days and clears when your guest work is linked to your account.",
           "mast_cm and mast_cm_owner: remember your latest career map and ownership key for 30 days so only the browser that created it can save or delete it.",
           "ai_tutor_attribution_v1: how you found us, for 30 days (also kept in local storage).",
           "A random visitor id in local storage, for our own step counts.",
@@ -443,7 +461,7 @@ export const PRIVACY_POLICY: LegalDocument = {
   title: "Privacy Policy",
   metaTitle: `Privacy Policy | ${LEGAL_OPERATOR_NAME}`,
   description: `What ${LEGAL_OPERATOR_NAME} collects when you draw a career map, take the assessment or use the paid plan, who receives it, and how to see, delete or opt out.`,
-  lastUpdated: "December 14, 2026",
+  lastUpdated: LEGAL_LAST_UPDATED,
   summary: [
     "We store what you give us: résumé text, career maps, your email if you give it, and what you write in the product.",
     "We send text to OpenAI to generate maps, reports and AI replies. Uploaded résumé files on the map page are read and not stored.",

@@ -100,3 +100,20 @@ test("if one close tier includes all the same roles, do not spend a second query
  const r=await run(async()=>{n++;return {jobs:[]}},{title:"Cashier",currentTitle:"Retail cashier",transition:""})
  assert.equal(n,1);assert.equal(r.currentTitle,"")
 })
+
+test("start reviewing a returned transition before a slow current job feed finishes",async()=>{
+ let done
+ const slow=new Promise(ok=>{done=ok})
+ const started=[]
+ const check=matching.compareJobs(async q=>{
+   if(!q.transition)await slow
+   const row=item(q.transition?"Claims Trainee":"Customer Support Specialist",q.transition?"1":"2")
+   return {sources:["Hirebase"],requireLive:true,jobs:[{...row,employerText:"Customer assistance, no license required."}]}
+ },base,{history:"Customer service at a desk."},async rows=>{started.push(rows[0].id);return []})
+ await new Promise(ok=>setImmediate(ok))
+ const before=[...started]
+ done()
+ const out=await check
+ assert.deepEqual(before,["1"])
+ assert.deepEqual(out.jobs.map(j=>j.id),["1","2"])
+})

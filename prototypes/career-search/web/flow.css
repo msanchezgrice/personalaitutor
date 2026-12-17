@@ -772,3 +772,19 @@
  #stage .resultActions+.desc7{gap:4px;font-size:15px}
  #stage .otherMatches .jobs6{margin-top:10px}
 }
+
+.twoTracks .trackShort{display:none}
+.compareJobs .skillIntro{padding:0;border:0;margin:0}
+.skillIntro summary{line-height:1.4;font-size:15px;color:#2340bd;font-weight:650;cursor:pointer;padding:11px 0}
+.indexOn{margin-top:20px}
+@media(max-width:630px){
+ .compareJobs{margin-top:10px}
+ .twoTracks,.twoTracks.withSkills{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:2px}
+ .twoTracks.withSkills{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .twoTracks button{padding:7px 3px;align-items:center;justify-content:center;min-height:44px;border-radius:11px;text-align:center}
+ .twoTracks .trackName,.twoTracks button b,.twoTracks small{display:none}
+ .twoTracks .trackShort{display:block;font-size:clamp(12px,3.5vw,15px);line-height:1.2;font-weight:700}
+ .compareJobs .extraMiles{margin-top:2px;font-size:14px;text-align:left;color:#2340bd;padding:9px 0;min-height:42px;border:0}
+ .compareJobs .skillIntro+.extraMiles{margin-top:-3px}
+ #stage .resultActions+.desc7{font-size:14px}
+}

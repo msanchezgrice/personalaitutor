@@ -86,8 +86,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const announce=async jobs=>{
      for(const j of jobs)if(j.availability)emit(j)
      const pending=jobs.filter(j=>!j.availability).slice(0,3).map(j=>({...j}))
-     await attachChecks(pending)
-     pending.forEach(emit)
+     await attachChecks(pending,false,emit)
    }
    const lookup=async (track,refresh)=>{
      const main=track.page===1&&track.title===query.title&&!track.discovery

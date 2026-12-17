@@ -3,7 +3,11 @@ import initialFederal from "./data/federal-index.json" with {type:"json"}
 import {federalSearch,readFederal} from "./federal.mjs"
 let publicJobs=initialFederal
 export const publicDirectory=()=>publicJobs
-export const firstOpenings=(query,emit)=>namedOpenings(directory,locate(query.location),query.radius,[query.title],emit)
+export const firstOpenings=(query,emit,lookup=namedOpenings)=>{
+  const route=query.entry===true&&routeId(query.transition)
+  const terms=route?[...new Set([query.title,...routeQueries[route]])]:[query.title]
+  return lookup(directory,locate(query.location),query.radius,terms,emit)
+}
 let directory=initialDirectory
 export function useBoards(boards){
  const updated=boards.find(b=>b.provider==="usajobs"&&b.slug==="public"&&Array.isArray(b.jobs))
@@ -101,6 +105,7 @@ export function safeLink(s) {
 const text = (t) =>
   clean(
     String(t || "")
+      .replace(/&amp;(?=(?:amp|nbsp|quot|#39|gt|lt);)/gi,"&")
       .replace(/<[^>]*>/g, " ")
       .replace(/&amp;/g, "&")
       .replace(/&nbsp;/g, " ")

@@ -9,7 +9,12 @@ const uncertain=()=>state("unknown","Employer confirmation needed")
 const removed=()=>state("closed","Applications unavailable")
 const open=()=>state("open","Employer application available")
 const cache=new Map()
-const flatten=html=>clean(String(html||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ").replace(/&(nbsp|#xa0);/gi," ").replace(/&amp;/gi,"&"),8500)
+// Greenhouse can encode punctuation inside HTML a second time. Return plain text only.
+const flatten=html=>clean(String(html||"")
+ .replace(/&amp;(?=(?:amp|lt|gt|quot|nbsp|#39|#x27|#160|#xa0);)/gi,"&")
+ .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ")
+ .replace(/&(?:nbsp|#xa0|#160);/gi," ").replace(/&#(?:39|x27);/gi,"'")
+ .replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
 const hostPatterns=[
  /^workforcenow\.adp\.com$/,
  /^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$/,
@@ -159,7 +164,7 @@ export async function checkEmployer(j,fresh=false){
  cache.set(k,{until:Date.now()+120000,result})
  return result
 }
-export async function attachChecks(rows,fresh=false){
+export async function attachChecks(rows,fresh=false,emit,check=checkEmployer){
  const hosts=new Map()
  const possible=rows.filter(j=>(!j.availability||j.availability.status==="posted"&&j.url?.includes(".myworkdayjobs.com/"))&&probeTarget(j.url))
  const active=possible.filter(j=>{
@@ -169,10 +174,11 @@ export async function attachChecks(rows,fresh=false){
    hosts.set(h,count+1);return true
  }).slice(0,10)
  await Promise.all(active.map(async j=>{
-  const {requirements,band,...availability}=await checkEmployer(j,fresh)
+  const {requirements,band,...availability}=await check(j,fresh)
   if(band)Object.assign(j,mergeRate(j,band))
   if(availability.status!=="unknown"||!j.availability)j.availability=availability
   if(requirements)j.employerText=requirements
+  if(j.availability?.status==="open")emit?.(j)
  }))
  for(const j of rows)if(!j.availability)j.availability=uncertain()
 }

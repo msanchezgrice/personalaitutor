@@ -92,3 +92,60 @@ test("a company name ending in punctuation does not give the application two sen
  assert.equal(trimLeadIn("I am applying at Weee!. I have worked here."),"I am applying at Weee! I have worked here.")
  assert.equal(trimLeadIn("I am applying at Example Inc. I have worked here."),"I am applying at Example Inc. I have worked here.")
 })
+
+test("late market figures go below the open jobs and do not shift an application link",()=>{
+ const browser=read("../web/events.js")
+ assert.doesNotMatch(browser,/\$\("\.editSearch"\)\?\.insertAdjacentHTML/)
+ assert.match(browser,/\$\("#marketAfterJobs"\)/)
+})
+test("the site’s smooth scrolling never delays a transition to the next page",()=>{
+ const web=read("../web/events.js")
+ const render=web.slice(0,web.indexOf('function fail('))
+ assert.match(render,/scrollTo\(\{[^}]*behavior:\s*"instant"/)
+})
+test("employer details decode nested Greenhouse punctuation and omit markup",async()=>{
+ const {inspect}=await import("../availability.mjs")
+ const job={title:"Logistics Coordinator",location:"Hodgkins, IL",url:"https://job-boards.greenhouse.io/example/jobs/12345"}
+ const check=await inspect(job,async()=>Response.json({title:job.title,location:{name:job.location},absolute_url:job.url,questions:[{label:"Name"}],content:"&lt;p&gt;Required Skills &amp;amp; Qualifications&amp;nbsp; &amp;#39;Excel&amp;#39;&lt;/p&gt;"}))
+ assert.equal(check.status,"open")
+ assert.equal(check.requirements,"Required Skills & Qualifications 'Excel'")
+})
+test("clarify the difference between a possible starting rate and a guaranteed raise",async()=>{
+ const {evaluateJob}=await import("../matching.mjs")
+ const run=pay=>evaluateJob({id:"x",title:"Office Clerk",desc:"Maintain records.",company:"Acme",requirements:"",pay:[...pay,"hour"],listed:true,availability:{status:"open"}},{currentPay:18,unit:"hour",floor:21})
+ assert.equal(run([19,26]).money,"Starts below your target")
+ assert.equal(run([19,26]).raise,false)
+ assert.equal(run([19,20]).money,"Below your target")
+})
+test("announce each checked link without waiting for an unrelated employer check",async()=>{
+ const {attachChecks}=await import("../availability.mjs")
+ const jobs=[1,2].map(id=>({id,title:"Office Clerk",url:"https://job-boards.greenhouse.io/example/jobs/1234"+id}))
+ const visible=[]
+ let resolve
+ const gate=new Promise(ok=>resolve=ok)
+ const checks=attachChecks(jobs,false,j=>visible.push(j.id),async j=>{
+    if(j.id===1)await gate
+    return {status:"open",requirements:"Type up reception notes"}
+ })
+ await new Promise(ok=>setImmediate(ok))
+ const first=[...visible]
+ resolve()
+ await checks
+ assert.deepEqual(first,[2])
+ assert.deepEqual(visible,[2,1])
+})
+test("streamed links respect restrictions that only appear in the full listing",async()=>{
+ const {earlyOpening}=await import("../matching.mjs")
+ const job={title:"Logistics Clerk",company:"Office",location:"Chicago, IL",source:"Hirebase",
+   availability:{status:"open"},distance:3,url:"https://example.org/apply",desc:"Track parcels in a spreadsheet.",pay:[],
+   employerText:"This position requires heavy lifting and regular forklift work."}
+ assert.equal(earlyOpening(job,{title:"Logistics Clerk",transition:"logistics",location:"Chicago, IL",radius:25},{office:true}),undefined)
+})
+test("initial employer checks use the same related titles as the selected transition",async()=>{
+ const {firstOpenings}=await import("../jobs.mjs")
+ const query={title:"Logistics Clerk",transition:"logistics",location:"60540",radius:25,entry:true}
+ const fake=(index,p,r,queries)=>queries
+ const titles=await firstOpenings(query,undefined,fake)
+ assert.ok(titles.includes("Logistics Coordinator"))
+ assert.deepEqual(await firstOpenings({...query,entry:false},undefined,fake),["Logistics Clerk"])
+})

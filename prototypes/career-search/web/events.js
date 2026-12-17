@@ -18,9 +18,9 @@ function go(v, stay = false) {
   if (v === "fit" && !s.fit && !s.fitIssue && !record()) analyze();
   if (v === "explore") fillExplorer();
   if (!stay) {
-    window.scrollTo(0, 0);
+    window.scrollTo({top:0,left:0,behavior:"instant"});
     $("main").focus({ preventScroll: true });
-  } else window.scrollTo(0, top);
+  } else window.scrollTo({top,left:0,behavior:"instant"});
   document.title =
     $("h1").innerText.replace(/\n/g, " ") + " · My AI Skill Tutor";
 }
@@ -947,7 +947,7 @@ async function loadJobs(more = false, refresh = false) {
     owner.outlook=info.market
     if(s.lane==="future")s.goalMarket=info.market
     if(s.step==="results"&&s.viewTrack==="move"&&!$(".targetOutlook")){
-      $(".editSearch")?.insertAdjacentHTML("afterend",'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(info.market,true)+'</details>')
+      $("#marketAfterJobs")?.insertAdjacentHTML("beforeend",outlookDetails(info.market))
     }
   })
   for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||onTrack(j,s.viewTrack))&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){

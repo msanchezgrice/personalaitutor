@@ -1408,3 +1408,15 @@ test("show openings before market research and give search controls a single loc
  assert.match(top,/Save this search/)
  assert.match(top,/<summary>Edit search<\/summary>/)
 })
+
+test("mobile comparison controls identify the active search and fold the explanation before job listings",()=>{
+ const item=job(1,{summary:"Help at the counter.",source:"Direct",track:"skills"})
+ const r={query:"Teller",currentTitle:"Retail cashier",reverse:{skills:["Customer service"]},place:"Chicago, IL",location:"60601",national:"available",radius:25,queries:[],jobs:[item]}
+ const show=scope=>render('s.viewTrack="'+scope+'";s.lane="now";s.result='+JSON.stringify(r)+';results()')
+ const skills=show("skills")
+ assert.match(skills,/<details class="skillIntro"><summary>/)
+ assert.match(skills,/class="roleSearched"><b>Across job titles/)
+ assert.match(show("current"),/class="roleSearched"><b>Retail cashier/)
+ assert.match(show("move"),/class="roleSearched"><b>Teller/)
+ assert.ok(skills.indexOf("National index checked")>skills.indexOf("data-vacancy="))
+})

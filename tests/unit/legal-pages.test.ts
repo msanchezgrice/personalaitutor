@@ -37,16 +37,23 @@ describe("legal pages render", () => {
       expect(html).toContain(`<h1 id="${doc.path.slice(1)}-title"`);
       expect(body).toContain(doc.title);
       expect(body).toContain(`Last updated: ${doc.lastUpdated}`);
-      expect(LEGAL_LAST_UPDATED).toBe("December 10, 2026");
+      expect(LEGAL_LAST_UPDATED).toBe("December 16, 2026");
       if (doc.path === "/privacy") {
-        expect(doc.lastUpdated).toBe("December 14, 2026");
-        expect(html).toContain('dateTime="2026-12-14"');
+        expect(doc.lastUpdated).toBe("December 16, 2026");
+        expect(html).toContain('dateTime="2026-12-16"');
+        expect(body).toContain("__Host-studio");
+        expect(body).toContain("Saved searches");
+        expect(body).toContain("job alerts");
+        expect(body).toContain("application drafts");
         expect(body).toContain("measure opens");
         expect(body).toContain("measure clicks");
         expect(body).toContain("Deleting the map deletes its quiz record");
       } else {
+        expect(body).toContain("$19");
+        expect(body).toContain("30 days");
+        expect(body).toContain("job search pass");
         expect(doc.lastUpdated).toBe(LEGAL_LAST_UPDATED);
-        expect(html).toContain('dateTime="2026-12-10"');
+        expect(html).toContain('dateTime="2026-12-16"');
       }
       expect(body).toContain("The short version");
       for (const section of doc.sections) {
