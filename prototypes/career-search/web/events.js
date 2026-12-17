@@ -1104,7 +1104,11 @@ async function boot() {
     s.quick=true
     s.detail=initial?.value||""
     if(!params.has("signedin")&&!params.has("checkout")&&!params.has("cancelled"))saved=null
+    // The free-draft form is usable before status returns. An early upload
+    // must return to this form, never the career-map landing page.
+    if(!saved)s.step="quickHome"
   }
+  const initialStep=s.step
   try {
     const out = await call("status");
     if(typeof signal!=="undefined" && signal.aborted)return;
@@ -1119,7 +1123,7 @@ async function boot() {
     else sessionStorage.removeItem("owner");
     historyRows = out.drafts;
     expiry = out.expiry;
-    if (s.step !== "landing"||working) return;
+    if (s.step !== initialStep||working) return;
     if(quickEntry&&!saved){
       s.detail=initial?.value||""
       return go("quickHome")
@@ -1197,7 +1201,7 @@ async function boot() {
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
-    if(s.step==="landing")go(quickEntry?"quickHome":historyRows.length?"library":"landing");
+    if(s.step===initialStep&&!working)go(quickEntry?"quickHome":historyRows.length?"library":"landing");
     toast(err.message);
   }
 }
