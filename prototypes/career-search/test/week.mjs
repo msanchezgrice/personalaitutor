@@ -177,3 +177,121 @@ test("a confirmed mismatch never reappears merely because a search is saved",asy
  const saved=await watchDevice({op:"save",spec:q,muted:[job(1).id,"private"]})
  assert.deepEqual(saved.watch.muted,[job(1).id])
 })
+
+test("typing a role on a returning application does not require the onboarding typeahead",()=>{
+ let input
+ const ctx=vm.createContext({DB:data("map"),document:{querySelector:()=>null,addEventListener:(k,fn)=>{if(k==="input")input=fn}}})
+ const events=read("events.js")
+ vm.runInContext(source+"\n"+events.slice(0,events.indexOf('document.addEventListener("click"'))+'\ns.step="watchProfile"',ctx)
+ assert.equal(typeof input,"function")
+ assert.doesNotThrow(()=>input({target:{id:"role",value:"Receptionist",dataset:{}}}))
+})
+test("the alert makes one opening singular and explains why a different occupation appears",()=>{
+ const item=job(5,{title:"Pharmacy Technician",track:"skills",bridge:{skills:["Cash handling"]}})
+ const w=advance(baseline({...q,related:true},[],now),{jobs:[item]},now)
+ const h=render('watchList='+JSON.stringify([w])+';watchResults[watchList[0].id]='+JSON.stringify([item])+';watches()')
+ assert.match(h,/1 opening to review/)
+ assert.match(h,/uses your experience/i)
+})
+test("confirmations saved in a focused search stay visible on return even without a role",()=>{
+ const h=render('s.role="";s.detail="";s.capabilities=["payments"];s.job='+JSON.stringify(job(1))+';watchProfile()')
+ assert.match(h,/Processing payments/)
+})
+
+test("replay follows the real alert state across seven checks, including a failed check and a closure",async()=>{
+ const {replayWeek}=await import("../replay-watch.mjs")
+ const date=n=>now+n*day
+ const open=(n,id)=>job(id,{availability:{status:"open",at:date(n)},date:new Date(date(n)).toISOString()})
+ const scans=[[open(0,1)],[open(1,1),open(1,2)],null,[open(3,2)],[],[open(5,2)],[open(6,3)],[open(7,3)]]
+ const report=await replayWeek(q,scans.map((jobs,i)=>({now:date(i),result:jobs?{jobs}:null})))
+ assert.deepEqual(report.initial,[job(1).id])
+ assert.deepEqual(report.days.map(x=>x.found?.length??null),[1,null,0,0,0,1,0])
+ assert.deepEqual(report.days[1].unread,[job(2).id])
+ assert.deepEqual(report.days[3].unread,[])
+ assert.equal(report.days[1].active,null)
+ assert.deepEqual(report.days[6].unread,[job(3).id])
+ assert.doesNotMatch(JSON.stringify(report),/Acme|https:|Chicago/)
+ await assert.rejects(replayWeek(q,[]))
+ await assert.rejects(replayWeek(q,scans.map(jobs=>({now,result:{jobs:jobs||[]}}))))
+})
+
+test("priority alerts separate adjacent leads until the posting gives a concrete reason to switch",async()=>{
+ const n=Date.now(),spec={...q,criteria:{},precise:true,related:true}
+ const side=(id,extra={})=>job(id,{track:"skills",title:"Customer service associate",date:new Date(n).toISOString(),availability:{status:"open",at:n},bridge:{skills:["Customer service"]},...extra})
+ const jobs=[side(1),side(2,{screen:{advertised:true,access:{kind:"paid",quote:"Paid training provided"}}}),
+   side(3,{title:"Bank Teller",listed:false,pay:[]}),side(4,{title:"Teller"}),
+   side(5,{title:"Teller",screen:{advertised:true,questions:[{key:"clearance"}]}})]
+ const {watch,jobs:matches,otherCount}=await watchDevice({spec,op:"check"},async()=>({jobs}))
+ assert.deepEqual(matches.map(j=>j.id),[job(2).id,job(4).id])
+ assert.equal(otherCount,3)
+ assert.equal(watch.days.at(-1).review,2)
+ assert.equal(watch.days.at(-1).supported,0)
+ assert.notEqual(watchKey(spec),watchKey({...spec,precise:false}))
+})
+test("a related claim requires an employer quote and priority roles keep an actionable next step",()=>{
+ const spec={...q,criteria:{},precise:true,related:true}
+ const side=job(1,{track:"skills",title:"Customer success rep",screen:{advertised:true,access:{kind:"related"}}})
+ const ordinary=job(2,{track:"skills",title:"Office Coordinator",bridge:{skills:["Customer service","Scheduling"]}})
+ const qualified=job(3,{track:"skills",title:"Benefits Coordinator",screen:{advertised:true,experienceFit:true}})
+ assert.deepEqual(advance(baseline(spec,[],now),{jobs:[side,ordinary,qualified]},now).unread,[qualified.id])
+})
+test("a priority search never promotes a hard conflict, even when the title is right",()=>{
+ const spec={...q,criteria:{},precise:true}
+ const jobs=[job(1,{screen:{advertised:true,minimumAge:true,questions:[{key:"weeklyHours"}]}}),job(2,{kind:"On site",employerText:"You must already hold an active TS/SCI clearance."})]
+ assert.deepEqual(advance(baseline(spec,[],now),{jobs},now).unread,[job(1).id])
+})
+test("annual and hourly base pay in common employer wording retain an explicit unit",async()=>{
+ const {startingRate}=await import("../posting.mjs")
+ assert.deepEqual(startingRate("Starting from $15/Hour. On-site training available.")?.pay,[15,15,"hour"])
+ assert.deepEqual(startingRate("Starting between: $12.20 - $16.53 / hour")?.pay,[12.2,16.53,"hour"])
+ assert.deepEqual(startingRate("Annual base pay range is between $70,000 and $72,500.")?.pay,[70000,72500,"year"])
+ for(const t of ["Starting from $17 per shift","Salary range minimum: $20.00","Up to $50,000 / year","Starting from $25/hour plus commission only","Salary: $25/hour after training"])assert.ok(!startingRate(t))
+})
+
+test("exploring held leads respects pay, hidden jobs and owner state without changing the saved search",async()=>{
+ const spec={...q,precise:true,related:true}
+ const n=Date.now()
+ const state={...baseline(spec,[],n),muted:[job(2).id]}
+ const any=(i,patch={})=>job(i,{date:new Date(n).toISOString(),availability:{status:"open",at:n},title:"Sales",...patch})
+ const before=JSON.stringify(state)
+ let stored
+ const report=await watchDevice({...state,op:"explore"},async()=>({jobs:[any(1),any(2),any(3,{pay:[13,17,"hour"]})]}),async js=>{stored=js})
+ assert.deepEqual(report.jobs.map(j=>j.id),[job(1).id])
+ assert.equal(stored.length,1)
+ assert.equal(report.watch,undefined)
+ assert.equal(before,JSON.stringify(state))
+})
+
+test("editing pay and qualifications updates results without notifying twice or losing exclusions",async()=>{
+ const n=Date.now(),w=baseline(q,[],n)
+ const live=id=>job(id,{date:new Date(n).toISOString(),availability:{status:"open",at:n}})
+ const saved={...w,muted:[job(3).id],seen:[job(1).id],unread:[job(1).id]}
+ let active
+ const newSpec={...q,criteria:{...q.criteria,years:"6",currentPay:"19",floor:"20",education:"2",capabilities:["payments","systems","phone-123"]}}
+ const r=await watchDevice({...saved,op:"revise",changes:newSpec},async spec=>{
+   assert.equal(spec.criteria.currentPay,19)
+   assert.deepEqual(spec.criteria.capabilities,["payments","systems"])
+   return {jobs:[live(1),live(2),live(3),{...live(4),pay:[18,25,"hour"]}]}
+ },async jobs=>{active=jobs})
+ assert.equal(r.watch.id,watchKey(newSpec))
+ assert.deepEqual(r.jobs.map(j=>j.id),[live(1).id,live(2).id])
+ assert.equal(active.length,2)
+ assert.equal(r.watch.spec.criteria.years,6)
+ assert.equal(r.watch.spec.criteria.education,"2")
+ assert.deepEqual(r.watch.unread,[])
+ assert.deepEqual(r.watch.muted,[job(3).id])
+ assert.deepEqual(advance(r.watch,{jobs:active},n).unread,[])
+ await assert.rejects(watchDevice({...saved,op:"revise",changes:{...newSpec,criteria:{floor:-1}}}))
+})
+test("a visitor can correct current pay and experience from the saved search",()=>{
+ const w=baseline(q,[])
+ const h=render('watchList='+JSON.stringify([w])+';watches()')
+ assert.match(h,/Edit pay and experience/)
+ for(const id of ["currentPay","floor","education","years","radius","unit"])assert.ok(h.includes('data-pref="'+id+'"'))
+})
+test("at least three independent skills can justify a related priority alert alongside a stated rate",()=>{
+ const j=job(3,{title:"Freight clerk",track:"skills",bridge:{skills:["Orders & shipping","Excel","Recordkeeping"]}})
+ const spec={...q,related:true,precise:true}
+ assert.deepEqual(advance(baseline(spec,[],now),{jobs:[j]},now).unread,[j.id])
+ assert.deepEqual(advance(baseline(spec,[],now),{jobs:[{...j,bridge:{skills:["Excel","Excel","Excel"]}}]},now).unread,[])
+})

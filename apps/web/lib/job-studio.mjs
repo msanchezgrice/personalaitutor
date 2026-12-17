@@ -146,20 +146,26 @@ async function watchAction(db,owner,args,remember){
  if(!row)fail(404,"This search is no longer saved. Reload the page.")
  const own=q=>q.eq("owner",owner).eq("id",id)
  if(args.op==="delete"){await run(own(table().delete()));return {removed:true}}
- let state=row.state,jobs
- if(args.op==="pause")state={...state,paused:!!args.paused}
+ let state=row.state,jobs,otherCount
+ if(args.op==="explore"&&!state.paused)return watchDevice({...state,op:"explore"},undefined,remember)
+ if(args.op==="revise"&&!state.paused){
+   const out=await watchDevice({...state,op:"revise",changes:args.changes},undefined,remember)
+   if(out.watch.id!==id&&(await run(mine().eq("id",out.watch.id).maybeSingle())))fail(409,"You already have a saved search with these settings.")
+   state=out.watch;jobs=out.jobs;otherCount=out.otherCount
+ }
+ else if(args.op==="pause")state={...state,paused:!!args.paused}
  else if(args.op==="read")state={...state,unread:[]}
  else if(args.op==="hide"&&/^[a-f0-9]{32}$/.test(args.jobId)&&state.seen.includes(args.jobId)){
    state={...state,muted:[...new Set([...(state.muted||[]),args.jobId])].slice(-128),unread:state.unread.filter(id=>id!==args.jobId)}
  }
  else if(args.op==="check"&&!state.paused){
    const out=await watchDevice({...state,op:"check"},undefined,remember)
-   state=out.watch;jobs=out.jobs
+   state=out.watch;jobs=out.jobs;otherCount=out.otherCount
  }else fail(409,"Resume your search to see new jobs.")
  const due_at=state.paused?null:new Date(state.checked+86400000).toISOString()
- const updates=await run(own(table().update({state,revision:row.revision+1,due_at})).eq("revision",row.revision).select("id"))
+ const updates=await run(own(table().update({id:state.id,state,revision:row.revision+1,due_at})).eq("revision",row.revision).select("id"))
  if(!updates.length)fail(409,"This search changed. Reload to see the latest results.")
- return {watch:visible(state),jobs}
+ return {watch:visible(state),jobs,otherCount}
 }
 export async function updateSearches(db){
  if(!enabled())return {enabled:false}

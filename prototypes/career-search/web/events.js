@@ -68,6 +68,11 @@ function lookup() {
 document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
+  if(a.dataset.pref==="unit"){
+    const box=a.closest(".watchEdit")
+    for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
+    return
+  }
   if(a.dataset.capability){
     const caps=new Set(s.capabilities||[])
     if(a.checked)caps.add(a.dataset.capability)
@@ -113,7 +118,7 @@ document.addEventListener("input", (ev) => {
     s.page = 0;
     fillExplorer();
   }
-  if (k === "role")
+  if (k === "role" && $("#typeahead"))
     $("#typeahead").innerHTML = e
       .suggest(s.role)
       .map((v, i) => chip(v, "suggest:" + i))
@@ -151,6 +156,39 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="reviseWatch"){
+    const w=watchList.find(x=>x.id===v)
+    if(!w||w.paused)return
+    const form=a.closest(".watchEdit")
+    const field=key=>form.querySelector('[data-pref="'+key+'"]')
+    const criteria={}
+    for(const key of ["unit","floor","currentPay","years","education"]){
+      if(!field(key).reportValidity())return
+      criteria[key]=field(key).value
+    }
+    if(+criteria.years>80)throw Error("Check how many years you’ve worked in this field.")
+    criteria.capabilities=[...form.querySelectorAll("[data-work]:checked")].map(el=>el.dataset.work)
+    const changes={criteria,radius:+field("radius").value,precise:field("precise").checked,related:field("related").checked}
+    const {watch,jobs,otherCount}=await call("watch",{...(watchCloud?{id:w.id}:w),op:"revise",changes})
+    if(!watchList.includes(w))return
+    if(!watchCloud&&watchList.some(x=>x!==w&&x.id===watch.id))throw Error("You already saved this search.")
+    putWatch(watchList.map(x=>x===w?watch:x))
+    delete watchResults[w.id]
+    delete watchOtherCount[w.id]
+    watchResults[watch.id]=jobs
+    watchOtherCount[watch.id]=otherCount
+    go("watches",true)
+    return toast("Search updated")
+  }
+  if(k==="widerWatch"){
+    const w=watchList.find(x=>x.id===v)
+    if(!w)return
+    const {jobs}=await call("watch",{op:"explore",id:w.id,spec:w.spec,muted:w.muted})
+    if(!watchList.includes(w))return
+    watchResults[w.id]=jobs
+    watchOtherCount[w.id]=0
+    return go("watches",true)
+  }
   if(k==="watchJob"||k==="hideWatch"){
     const [id,jobId]=tail,w=watchList.find(x=>x.id===id)
     const j=watchResults[id]?.find(x=>x.id===jobId)
@@ -1009,7 +1047,7 @@ function putWatch(next){
  watchList=next
 }
 async function checkWatch(w){
- const {watch,jobs}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
+ const {watch,jobs,otherCount}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
  if(!watchCloud){
    const stored=JSON.parse(localStorage.getItem(watchStorage)||"[]")
    if(!stored.find(x=>x.id===w.id&&!x.paused&&x.checked===w.checked)){watchList=stored;return}
@@ -1018,6 +1056,7 @@ async function checkWatch(w){
  if(!watchList.includes(w)&&watchCloud)return
  putWatch(watchList.map(x=>x.id===w.id?watch:x))
  watchResults[w.id]=jobs
+ watchOtherCount[w.id]=otherCount
 }
 async function refreshWatches(){
  if(watchCloud)return
@@ -1035,11 +1074,11 @@ async function manageWatch(k,id){
  if(k==="saveWatch"){
    if(!watchStorage)throw Error("Please reload before saving a search.")
    const r=s.result
-   const spec={title:r.query,related:$("#watchRelated").checked,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
+   const spec={title:r.query,precise:$("#watchPrecise").checked,related:$("#watchRelated").checked,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
      criteria:{capabilities:s.capabilities,floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
        history:[s.role,s.scope,...selected()].join(". ").slice(0,2100)}}
    const muted=[...(s.dismissed||[]),...r.jobs.filter(j=>followScore(j)<0).map(j=>j.id)].slice(-128)
-   const seen=r.jobs.filter(j=>!j.outside&&j.availability?.status==="open"&&
+   const seen=r.jobs.filter(j=>(!spec.precise||(j.listed&&j.screen?.advertised))&&!j.outside&&j.availability?.status==="open"&&
     (!(+s.floor||+s.currentPay)||(j.screen?.advertised&&j.pay?.[2]===s.unit&&j.pay[0]>=+s.floor&&j.pay[0]>+s.currentPay))).map(j=>j.id).slice(-512)
    const {watch}=await call("watch",{op:"save",spec,muted,seen})
    if(!watchList.some(x=>x.id===watch.id)){

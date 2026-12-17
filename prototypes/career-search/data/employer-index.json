@@ -2865,6 +2865,37 @@
  },
  {
   "provider": "greenhouse",
+  "slug": "braze",
+  "name": "Braze",
+  "jobs": [
+   [
+    "8439198",
+    "Account Manager, Strategic",
+    "Washington, DC",
+    "2026-12-02"
+   ],
+   [
+    "8474049",
+    "Payroll Lead",
+    "Washington, DC",
+    "2026-12-10"
+   ],
+   [
+    "8487885",
+    "Technical Account Manager",
+    "Washington, DC",
+    "2026-12-15"
+   ],
+   [
+    "8448410",
+    "Technical Architect",
+    "Washington, DC",
+    "2026-12-04"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
   "slug": "cargomatic",
   "name": "Cargomatic",
   "jobs": [
@@ -7501,6 +7532,43 @@
     "Software Development Engineer II, Infrastructure",
     "New York, NY",
     "2026-12-07"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "clearstreet",
+  "name": "Clear Street",
+  "jobs": [
+   [
+    "8496824",
+    "Associate Director - CRM/Salesforce Strategy",
+    "New York, NY",
+    "2026-12-16"
+   ],
+   [
+    "8255859",
+    "Connectivity Specialist",
+    "New York, NY",
+    "2026-12-01"
+   ],
+   [
+    "8485664",
+    "Production Engineer",
+    "New York, NY",
+    "2026-12-14"
+   ],
+   [
+    "8201325",
+    "Software Engineer - Market Data",
+    "New York, NY",
+    "2026-12-14"
+   ],
+   [
+    "8430951",
+    "Staff Software Engineer, Developer Experience",
+    "New York, NY",
+    "2026-11-30"
    ]
   ]
  },
@@ -14754,6 +14822,1449 @@
  },
  {
   "provider": "smart",
+  "slug": "Dungarvin",
+  "name": "Dungarvin",
+  "jobs": [
+   [
+    "744000167532799",
+    "HR Business Partner",
+    "New Brunswick, NJ",
+    "2026-12-16"
+   ],
+   [
+    "744000167529139",
+    "Residential Group Home Manager",
+    "Piscataway, NJ",
+    "2026-12-16"
+   ],
+   [
+    "744000167526859",
+    "TX Patricia, TX Program Supervisor",
+    "Conroe, TX",
+    "2026-12-16"
+   ],
+   [
+    "744000167524690",
+    "Day Program Support Manager",
+    "North Brunswick, NJ",
+    "2026-12-16"
+   ],
+   [
+    "744000167507260",
+    "Residential Group Home Manager",
+    "Monroe Township, NJ",
+    "2026-12-16"
+   ],
+   [
+    "744000167497159",
+    "TX Holly, TX Program Supervisor",
+    "Liberty, TX",
+    "2026-12-16"
+   ],
+   [
+    "744000167486814",
+    "Supportive Housing Case Manager",
+    "Kelso, WA",
+    "2026-12-16"
+   ],
+   [
+    "744000167486949",
+    "Mental Health Coordinator II / Lead Mental Health Specialist",
+    "Spring Valley, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167483996",
+    "Bernadette - Louisville PSA",
+    "Louisville, KY",
+    "2026-12-16"
+   ],
+   [
+    "744000167466896",
+    "Program Director",
+    "Wallingford, CT",
+    "2026-12-16"
+   ],
+   [
+    "744000167354196",
+    "Positive Support Analyst (Must live in Minnesota)",
+    "Maple Grove, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167353590",
+    "Positive Support Analyst (Must live in Minnesota)",
+    "Cambridge, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167353209",
+    "Operational Program Director / 245D Designated Manager * Up to $5000 sign on bonus *",
+    "North Branch, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167352509",
+    "Operational Program Director / 245D Designated Manager * Up to $5000 sign on bonus *",
+    "Eden Prairie, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167352289",
+    "Program Manager - Residential * Up to $5000 sign on bonus *",
+    "North Branch, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167342242",
+    "Operational Program Director / 245D Designated Manager * Up to $5000 sign on bonus *",
+    "Eden Prairie, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167324269",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Cloquet, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167324039",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Monticello, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167323687",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Spring Valley, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167323789",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Amboy, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167323210",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "North Branch, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167323219",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Rochester, MN",
+    "2026-12-16"
+   ],
+   [
+    "744000167321559",
+    "Operational Program Director / 245D Designated Manager * Up to $5000 sign on bonus *",
+    "Saint Paul, MN",
+    "2026-12-15"
+   ],
+   [
+    "744000167320829",
+    "Mental Health Program Manager (MHPD) * Up to $5000 sign on bonus *",
+    "Owatonna, MN",
+    "2026-12-15"
+   ],
+   [
+    "744000167304160",
+    "State Office Manager",
+    "Florence, KY",
+    "2026-12-15"
+   ],
+   [
+    "744000167304819",
+    "IN All, IN Senior Director",
+    "Indianapolis, IN",
+    "2026-12-15"
+   ],
+   [
+    "744000167219168",
+    "DSP - 2nd Shift",
+    "Columbus, OH",
+    "2026-12-15"
+   ],
+   [
+    "744000167077909",
+    "Administrative Coordinator (Disabilities Caregiver)",
+    "Portage, IN",
+    "2026-12-15"
+   ],
+   [
+    "744000167018389",
+    "Mental Health Specialist II - Acute Behavioral Services",
+    "Winona, MN",
+    "2026-12-14"
+   ],
+   [
+    "744000167013329",
+    "Program Director",
+    "Tacoma, WA",
+    "2026-12-14"
+   ],
+   [
+    "744000166994110",
+    "LPN",
+    "Franklin, IN",
+    "2026-12-14"
+   ],
+   [
+    "744000166986765",
+    "Caregiver",
+    "Janesville, WI",
+    "2026-12-14"
+   ],
+   [
+    "744000166984585",
+    "Behavioral Direct Support Professional",
+    "Janesville, WI",
+    "2026-12-14"
+   ],
+   [
+    "744000166983523",
+    "Lead Caregiver",
+    "Farmington, NM",
+    "2026-12-14"
+   ],
+   [
+    "744000166983502",
+    "House Manager",
+    "Madison, WI",
+    "2026-12-14"
+   ],
+   [
+    "744000166983521",
+    "Program Director",
+    "Oklahoma City, OK",
+    "2026-12-14"
+   ],
+   [
+    "744000166983328",
+    "Program Director",
+    "Norman, OK",
+    "2026-12-14"
+   ],
+   [
+    "744000166981379",
+    "Licensed Practical Nurse",
+    "Farmington, NM",
+    "2026-12-14"
+   ],
+   [
+    "744000166981223",
+    "Registered Nurse",
+    "Farmington, NM",
+    "2026-12-14"
+   ],
+   [
+    "744000166831229",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Lexington, KY",
+    "2026-12-13"
+   ],
+   [
+    "744000166831049",
+    "Registered Nurse Manager",
+    "Bloomington, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830990",
+    "Registered Nurse Manager",
+    "Seymour, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829827",
+    "Registered Nurse Manager",
+    "Evansville, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830909",
+    "LPN",
+    "Evansville, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830729",
+    "Caregiver Float - $1500 Sign-on Bonus",
+    "Logansport, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830055",
+    "Human Services Quality Assurance (QA) Manager",
+    "Indianapolis, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829716",
+    "Caregiver Float - $1500 Sign-on Bonus",
+    "Flora, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830429",
+    "Caregiver - Float (Lake/Porter County)",
+    "Portage, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830050",
+    "DSP - $1500 Sign On Bonus",
+    "Elwood, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830309",
+    "DSP - $1500 Sign On Bonus",
+    "Anderson, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166830139",
+    "Program Supervisor",
+    "Anderson, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829613",
+    "Program Supervisor",
+    "New Castle, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829420",
+    "Program Supervisor",
+    "Muncie, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829760",
+    "DSP - $1500 Sign on bonus",
+    "Muncie, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829769",
+    "Direct Support Professional - Float",
+    "New Castle, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829729",
+    "DSP - $1500 Sign On Bonus",
+    "New Castle, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829509",
+    "DSP - Weekends",
+    "Greenwood, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829319",
+    "DSP",
+    "Bargersville, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829269",
+    "DSP - Weekends",
+    "Trafalgar, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166829189",
+    "DSP",
+    "Franklin, IN",
+    "2026-12-13"
+   ],
+   [
+    "744000166755537",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Cambridge, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755999",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Cloquet, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755959",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "North Branch, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755909",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Stanchfield, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755859",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Nashwauk, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755809",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Grand Rapids, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166755759",
+    "Mental Health Specialist II - Acute Behavioral Services * Up to $3000 Bonus *",
+    "Mora, MN",
+    "2026-12-12"
+   ],
+   [
+    "744000166733525",
+    "DSP",
+    "Martinsville, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166734270",
+    "DSP",
+    "Morgantown, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733520",
+    "DSP",
+    "Brownstown, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733141",
+    "DSP",
+    "Bedford, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733827",
+    "DSP",
+    "North Vernon, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166734179",
+    "DSP",
+    "Bloomington, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733457",
+    "Director of IDD Residential Services",
+    "Portage, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733909",
+    "Director of IDD Residential Services",
+    "South Bend, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733067",
+    "DSP",
+    "Huntingburg, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733374",
+    "DSP",
+    "Lynnville, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166733649",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Owensboro, KY",
+    "2026-12-11"
+   ],
+   [
+    "744000166733559",
+    "DSP",
+    "Evansville, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166727769",
+    "Quality Assurance Coordinator - Social Services",
+    "Lafayette, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166726690",
+    "Administrative Coordinator (Disabilities Caregiver)",
+    "South Bend, IN",
+    "2026-12-11"
+   ],
+   [
+    "744000166710699",
+    "Residential Program Coordinator / Lead DSP",
+    "Mankato, MN",
+    "2026-12-11"
+   ],
+   [
+    "744000166710520",
+    "Residential Program Coordinator / Lead DSP",
+    "Minneapolis, MN",
+    "2026-12-11"
+   ],
+   [
+    "744000166710180",
+    "Residential Program Coordinator / Lead DSP",
+    "Inver Grove Heights, MN",
+    "2026-12-11"
+   ],
+   [
+    "744000166710359",
+    "Residential Program Coordinator / Lead DSP",
+    "Saint Paul, MN",
+    "2026-12-11"
+   ],
+   [
+    "744000166549814",
+    "Behavior Clinician II",
+    "Olympia, WA",
+    "2026-12-10"
+   ],
+   [
+    "744000166549509",
+    "Behavior Clinician III (BCBA)",
+    "Olympia, WA",
+    "2026-12-10"
+   ],
+   [
+    "744000166542384",
+    "Direct Support Professional",
+    "Grants, NM",
+    "2026-12-10"
+   ],
+   [
+    "744000166541775",
+    "Direct Support Professional",
+    "Gallup, NM",
+    "2026-12-10"
+   ],
+   [
+    "744000166542699",
+    "Program Director",
+    "Gallup, NM",
+    "2026-12-10"
+   ],
+   [
+    "744000166542549",
+    "Caregiver",
+    "Farmington, NM",
+    "2026-12-10"
+   ],
+   [
+    "744000166534373",
+    "House Manager",
+    "Janesville, WI",
+    "2026-12-10"
+   ],
+   [
+    "744000166509849",
+    "Caregiver",
+    "Michigan City, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166508360",
+    "Lead DSP",
+    "Merrillville, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166508519",
+    "DSP",
+    "Merrillville, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166507000",
+    "Lead DSP",
+    "Elkhart, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166505355",
+    "DSP",
+    "Elkhart, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166507837",
+    "Lead DSP",
+    "South Bend, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166506484",
+    "DSP",
+    "South Bend, IN",
+    "2026-12-10"
+   ],
+   [
+    "744000166486541",
+    "Director of IDD Residential Services",
+    "New Buffalo, MI",
+    "2026-12-10"
+   ],
+   [
+    "744000166308759",
+    "Direct Support Professional (DSP) Float / Caregiver",
+    "Florence, KY",
+    "2026-12-09"
+   ],
+   [
+    "744000166289779",
+    "Program Director QIDP",
+    "Reno, NV",
+    "2026-12-09"
+   ],
+   [
+    "744000166276709",
+    "Direct Support Professional Float",
+    "Gallup, NM",
+    "2026-12-09"
+   ],
+   [
+    "744000166268468",
+    "Direct Support Professional",
+    "Albuquerque, NM",
+    "2026-12-09"
+   ],
+   [
+    "744000166267799",
+    "Direct Support Professional Float",
+    "Albuquerque, NM",
+    "2026-12-09"
+   ],
+   [
+    "744000166257889",
+    "Live-In Caregiver",
+    "Florence, KY",
+    "2026-12-09"
+   ],
+   [
+    "744000166065819",
+    "Direct Support Professional",
+    "Eau Claire, WI",
+    "2026-12-08"
+   ],
+   [
+    "744000166038399",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Fayetteville, NC",
+    "2026-12-08"
+   ],
+   [
+    "744000166034261",
+    "Caregiver",
+    "Lyndon Station, WI",
+    "2026-12-08"
+   ],
+   [
+    "744000166034648",
+    "Caregiver",
+    "Baraboo, WI",
+    "2026-12-08"
+   ],
+   [
+    "744000165860489",
+    "Nursing Assistant / CNA",
+    "Prior Lake, MN",
+    "2026-12-08"
+   ],
+   [
+    "744000165860449",
+    "Nursing Assistant / CNA",
+    "Eden Prairie, MN",
+    "2026-12-08"
+   ],
+   [
+    "744000165859167",
+    "Nursing Assistant / CNA",
+    "Minneapolis, MN",
+    "2026-12-08"
+   ],
+   [
+    "744000165860239",
+    "Nursing Assistant Residential Program Coordinator / House Supervisor",
+    "Prior Lake, MN",
+    "2026-12-08"
+   ],
+   [
+    "744000165859780",
+    "Nursing Assistant Residential Program Coordinator / House Supervisor",
+    "Minneapolis, MN",
+    "2026-12-08"
+   ],
+   [
+    "744000165853044",
+    "Area Director / Human Services",
+    "Santa Rosa, CA",
+    "2026-12-07"
+   ],
+   [
+    "744000165835768",
+    "Live-In Direct Support Professional (DSP) / Caregiver",
+    "Saint Paul, MN",
+    "2026-12-07"
+   ],
+   [
+    "744000165828039",
+    "Maintenance Technician",
+    "Portage, IN",
+    "2026-12-07"
+   ],
+   [
+    "744000165807329",
+    "Caregiver",
+    "Elkhart, IN",
+    "2026-12-07"
+   ],
+   [
+    "744000165807209",
+    "Caregiver",
+    "South Bend, IN",
+    "2026-12-07"
+   ],
+   [
+    "744000165806999",
+    "Lead Caregiver",
+    "Valparaiso, IN",
+    "2026-12-07"
+   ],
+   [
+    "744000165806679",
+    "Caregiver",
+    "Valparaiso, IN",
+    "2026-12-07"
+   ],
+   [
+    "744000165351564",
+    "Mental Health Specialist II",
+    "Sauk Rapids, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165353466",
+    "Mental Health Specialist II",
+    "Kimball, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165349824",
+    "Mental Health Specialist II",
+    "Lindstrom, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165349539",
+    "Mental Health Specialist II",
+    "Cold Spring, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165345669",
+    "Mental Health Specialist II",
+    "Burnsville, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165344305",
+    "Mental Health Specialist II",
+    "Saint Paul, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165344809",
+    "Mental Health Specialist II",
+    "Forest Lake, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165344739",
+    "Mental Health Specialist II",
+    "Cottage Grove, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165343969",
+    "Direct Support Professional (DSP)",
+    "Saint Paul, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165343489",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Osseo, MN",
+    "2026-12-05"
+   ],
+   [
+    "744000165343060",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Inver Grove Heights, MN",
+    "2026-12-04"
+   ],
+   [
+    "744000165342740",
+    "Direct Support Professional (DSP)",
+    "Clear Lake, MN",
+    "2026-12-04"
+   ],
+   [
+    "744000165339699",
+    "Mental Health Program Manager (MHPD)",
+    "Cloquet, MN",
+    "2026-12-04"
+   ],
+   [
+    "744000165339339",
+    "Mental Health Program Manager (MHPD)",
+    "North Branch, MN",
+    "2026-12-04"
+   ],
+   [
+    "744000165337919",
+    "Behavioral Direct Support Professional",
+    "Milwaukee, WI",
+    "2026-12-04"
+   ],
+   [
+    "744000165339108",
+    "Direct Support Professional",
+    "Milwaukee, WI",
+    "2026-12-04"
+   ],
+   [
+    "744000165336729",
+    "Program Director (QIDP)",
+    "Conroe, TX",
+    "2026-12-04"
+   ],
+   [
+    "744000165322802",
+    "Program Director",
+    "Baton Rouge, LA",
+    "2026-12-04"
+   ],
+   [
+    "744000165260159",
+    "Program Director (QIDP)",
+    "Austin, TX",
+    "2026-12-04"
+   ],
+   [
+    "744000165257360",
+    "Program Director (QIDP)",
+    "Cedar Park, TX",
+    "2026-12-04"
+   ],
+   [
+    "744000165144278",
+    "Direct Support Professional / Caregiver - Float Staff",
+    "Portland, OR",
+    "2026-12-04"
+   ],
+   [
+    "744000165132489",
+    "DSP/Job Coach- Supported Living/Employment Program",
+    "Eugene, OR",
+    "2026-12-03"
+   ],
+   [
+    "744000165126433",
+    "Program Director",
+    "Valparaiso, IN",
+    "2026-12-03"
+   ],
+   [
+    "744000165127129",
+    "Direct Support Professional",
+    "Pauls Valley, OK",
+    "2026-12-03"
+   ],
+   [
+    "744000165123057",
+    "Direct Support Professional",
+    "Yukon, OK",
+    "2026-12-03"
+   ],
+   [
+    "744000165126069",
+    "Direct Support Professional",
+    "Oklahoma City, OK",
+    "2026-12-03"
+   ],
+   [
+    "744000165124799",
+    "Direct Support Professional",
+    "Norman, OK",
+    "2026-12-03"
+   ],
+   [
+    "744000165118548",
+    "Quality & Training Coordinator",
+    "Victorville, CA",
+    "2026-12-03"
+   ],
+   [
+    "744000165118118",
+    "Quality & Training Coordinator",
+    "Torrance, CA",
+    "2026-12-03"
+   ],
+   [
+    "744000165103708",
+    "Lead Direct Support Professional",
+    "Gallup, NM",
+    "2026-12-03"
+   ],
+   [
+    "744000165103538",
+    "Lead Direct Support Professional",
+    "Albuquerque, NM",
+    "2026-12-03"
+   ],
+   [
+    "744000165095989",
+    "House Manager",
+    "Janesville, WI",
+    "2026-12-03"
+   ],
+   [
+    "744000165089635",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Marysville, WA",
+    "2026-12-03"
+   ],
+   [
+    "744000165079690",
+    "Program Supervisor",
+    "Franklin, IN",
+    "2026-12-03"
+   ],
+   [
+    "744000165061356",
+    "Talent Development Specialist",
+    "Everett, WA",
+    "2026-12-03"
+   ],
+   [
+    "744000164904409",
+    "Direct Support Professional / Caregiver",
+    "Frankfort, KY",
+    "2026-12-02"
+   ],
+   [
+    "744000164864818",
+    "Caregiver",
+    "Reedsburg, WI",
+    "2026-12-02"
+   ],
+   [
+    "744000164858745",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Winchester, KY",
+    "2026-12-02"
+   ],
+   [
+    "744000164845279",
+    "Direct Support Professional / Caregiver",
+    "New Palestine, IN",
+    "2026-12-02"
+   ],
+   [
+    "744000164842590",
+    "Direct Support Professional / Caregiver",
+    "Shelbyville, IN",
+    "2026-12-02"
+   ],
+   [
+    "744000164843269",
+    "DSP",
+    "Danville, IN",
+    "2026-12-02"
+   ],
+   [
+    "744000164842700",
+    "DSP",
+    "Carmel, IN",
+    "2026-12-02"
+   ],
+   [
+    "744000164840910",
+    "DSP",
+    "Indianapolis, IN",
+    "2026-12-02"
+   ],
+   [
+    "744000164826088",
+    "Caregiver",
+    "Madison, WI",
+    "2026-12-02"
+   ],
+   [
+    "744000164796719",
+    "Direct Support Professional (DSP)",
+    "Newport, MN",
+    "2026-12-02"
+   ],
+   [
+    "744000164669569",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Vancouver, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164668540",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Lake Stevens, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164668439",
+    "Behavior Clinician II - Habilitative Skill Building Program",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164668359",
+    "Behavior Clinician II - Dialectical Behavior Therapy Program",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164668219",
+    "Direct Support Professional (DSP) / Caregiver Yacolt, WA",
+    "Yacolt, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164668199",
+    "Direct Support Professional / Youth Caregiver",
+    "Everett, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667820",
+    "Direct Support Professional / Youth Caregiver",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667580",
+    "Direct Support Professional/Youth Caregiver - Part-Time",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667989",
+    "Program Coordinator/ Lead DSP",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667879",
+    "Bi-Weekly Live In Direct Support Professional",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667300",
+    "Direct Support Professional / Caregiver",
+    "Tacoma, WA",
+    "2026-12-02"
+   ],
+   [
+    "744000164667280",
+    "Community Inclusion Support Specialist (DSP) - Community Living Support Program",
+    "Portland, OR",
+    "2026-12-01"
+   ],
+   [
+    "744000164663478",
+    "Direct Support Professional / Youth Caregiver",
+    "Mukilteo, WA",
+    "2026-12-01"
+   ],
+   [
+    "744000164659208",
+    "Administrative Assistant",
+    "Reno, NV",
+    "2026-12-01"
+   ],
+   [
+    "744000164657639",
+    "Direct Support Professional (DSP)",
+    "Nicollet, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164657478",
+    "Quality Improvement Specialist",
+    "Austin, TX",
+    "2026-12-01"
+   ],
+   [
+    "744000164657228",
+    "Behavioral Direct Support Professional",
+    "Madison, WI",
+    "2026-12-01"
+   ],
+   [
+    "744000164649181",
+    "Lead Caregiver",
+    "Yukon, OK",
+    "2026-12-01"
+   ],
+   [
+    "744000164651488",
+    "Direct Support Professional (DSP)",
+    "Mankato, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164629310",
+    "Mental Health Specialist II - Acute Behavioral Services",
+    "Le Sueur, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164629627",
+    "Mental Health Specialist II - Acute Behavioral Services",
+    "Owatonna, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164630319",
+    "Mental Health Specialist II - Acute Behavioral Services",
+    "Austin, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164630179",
+    "Mental Health Specialist II - Acute Behavioral Services",
+    "Spring Valley, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164615121",
+    "DSP * Up to $3000 Bonus *",
+    "North Branch, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164605826",
+    "DSP * Up to $3000 Bonus *",
+    "Spring Valley, MN",
+    "2026-12-01"
+   ],
+   [
+    "744000164595397",
+    "Program Director",
+    "South Bend, IN",
+    "2026-12-01"
+   ],
+   [
+    "744000164575607",
+    "Caregiver",
+    "Wisconsin Dells, WI",
+    "2026-12-01"
+   ],
+   [
+    "744000164466889",
+    "Day Program Professional",
+    "Marlboro, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164466739",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Piscataway, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164466439",
+    "Day Program Professional",
+    "Willingboro, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164465829",
+    "Residential Group Home Manager",
+    "Piscataway, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164465269",
+    "Direct Support Professional (DSP) / Caregiver",
+    "Willingboro, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164407894",
+    "Residential Group Home Manager",
+    "Monroe Township, NJ",
+    "2026-11-30"
+   ],
+   [
+    "744000164390489",
+    "Direct Support Professional (DSP) / Adult Day Program",
+    "Santa Rosa, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164390409",
+    "Behavior Analyst (BCBA or Licensed Clinician) / No Billables, M–F Schedule",
+    "Fairfield, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164389360",
+    "Behavior Analyst (BCBA or Licensed Clinician) / No Billables, M–F Schedule",
+    "Santa Rosa, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164388250",
+    "Program Director / Licensed Adult Day Program Operations",
+    "Rohnert Park, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164390229",
+    "Direct Support Professional (DSP) / Adult Day Program",
+    "Signal Hill, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164390149",
+    "Direct Support Professional (DSP)",
+    "Long Beach, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164390079",
+    "Direct Support Professional (DSP)",
+    "Rohnert Park, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164390029",
+    "Direct Support Professional (DSP)",
+    "Fairfield, CA",
+    "2026-11-30"
+   ],
+   [
+    "744000164376217",
+    "Program Director",
+    "Grants, NM",
+    "2026-11-30"
+   ],
+   [
+    "744000164359968",
+    "Registered Nurse (RN)",
+    "Cedar Park, TX",
+    "2026-11-30"
+   ],
+   [
+    "744000164339682",
+    "Direct Support Professional (DSP)",
+    "Saint Paul Park, MN",
+    "2026-11-30"
+   ],
+   [
+    "744000164083019",
+    "Caregiver - $1500 Sign-On Bonus",
+    "Frankfort, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000164082605",
+    "DSP - $1500 Sign-On Bonus",
+    "West Lafayette, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000164082909",
+    "Caregiver - $1500 Sign-On Bonus",
+    "Flora, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000164082020",
+    "Direct Support Professional -$1500 Sign On Bonus",
+    "Peru, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000164081060",
+    "DSP - $1500 Sign On Bonus",
+    "Logansport, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000164082209",
+    "Direct Support Professional -$1500 Sign On Bonus",
+    "Kokomo, IN",
+    "2026-11-27"
+   ],
+   [
+    "744000163756024",
+    "Float Direct Support Professional (DSP)",
+    "Houston, TX",
+    "2026-11-25"
+   ],
+   [
+    "744000163754035",
+    "LPN",
+    "Indianapolis, IN",
+    "2026-11-25"
+   ],
+   [
+    "744000163244478",
+    "House Manager",
+    "Madison, WI",
+    "2026-11-23"
+   ],
+   [
+    "744000163093869",
+    "Mental Health Coordinator II / Lead Mental Health Specialist",
+    "Farmington, MN",
+    "2026-11-22"
+   ],
+   [
+    "744000162830149",
+    "Direct support professional (DSP)/ Caregiver",
+    "Big Spring, TX",
+    "2026-11-20"
+   ],
+   [
+    "744000162829999",
+    "Part-Time Maintenance Associate",
+    "Austin, TX",
+    "2026-11-20"
+   ],
+   [
+    "744000162808248",
+    "Behavior Specialist",
+    "Wallingford, CT",
+    "2026-11-20"
+   ],
+   [
+    "744000162777289",
+    "House Manager",
+    "New Britain, CT",
+    "2026-11-20"
+   ],
+   [
+    "744000162101363",
+    "Director of Nursing",
+    "Albuquerque, NM",
+    "2026-11-17"
+   ],
+   [
+    "744000162095508",
+    "Direct Support Professional",
+    "New Britain, CT",
+    "2026-11-17"
+   ],
+   [
+    "744000161958794",
+    "Independent Living Specialist - Float",
+    "Burnsville, MN",
+    "2026-11-17"
+   ],
+   [
+    "744000161951114",
+    "Community Support Staff",
+    "Saint Paul, MN",
+    "2026-11-17"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "elevationscreditunion",
+  "name": "Elevations Credit Union",
+  "jobs": [
+   [
+    "4758341005",
+    "Associate Personal Banker",
+    "Boulder, CO",
+    "2026-11-24"
+   ],
+   [
+    "4757954005",
+    "Business Services Partner",
+    "Broomfield, CO",
+    "2026-12-03"
+   ],
+   [
+    "4759747005",
+    "Call Center Representative preferred Bilingual English/Spanish",
+    "Broomfield, CO",
+    "2026-12-02"
+   ],
+   [
+    "4757918005",
+    "Core Engineer",
+    "Broomfield, CO",
+    "2026-11-25"
+   ],
+   [
+    "4764386005",
+    "Personal Banker",
+    "Boulder, CO",
+    "2026-12-14"
+   ],
+   [
+    "4761946005",
+    "Personal Banker",
+    "Longmont, CO",
+    "2026-12-10"
+   ],
+   [
+    "4760240005",
+    "Staff Attorney",
+    "Broomfield, CO",
+    "2026-12-07"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "employerdirecthealthcare",
+  "name": "Lantern",
+  "jobs": [
+   [
+    "5309294007",
+    "Claims Reimbursement Specialist",
+    "Dallas, TX",
+    "2026-11-25"
+   ]
+  ]
+ },
+ {
+  "provider": "smart",
   "slug": "Equinox",
   "name": "Equinox",
   "jobs": [
@@ -17870,6 +19381,326 @@
   ]
  },
  {
+  "provider": "greenhouse",
+  "slug": "evgspecialtynetwork",
+  "name": "EVG Specialty Network",
+  "jobs": [
+   [
+    "5506580008",
+    "Director of Finance",
+    "Washington, DC",
+    "2026-12-09"
+   ],
+   [
+    "5489903008",
+    "Veterinary Assistant - Overnight Emergency",
+    "Brooklyn, NY",
+    "2026-11-20"
+   ],
+   [
+    "5494816008",
+    "Veterinary Assistant - Primary Care",
+    "Washington, DC",
+    "2026-11-25"
+   ],
+   [
+    "5485700008",
+    "Veterinary Client Service Representative",
+    "Washington, DC",
+    "2026-11-18"
+   ],
+   [
+    "5511912008",
+    "Veterinary Customer Service Representative",
+    "Coral Springs, FL",
+    "2026-12-15"
+   ],
+   [
+    "5511950008",
+    "Veterinary Customer Service Representative - Part Time",
+    "Coral Springs, FL",
+    "2026-12-15"
+   ],
+   [
+    "5504985008",
+    "Veterinary Marketing & Events Coordinator",
+    "Washington, DC",
+    "2026-12-08"
+   ],
+   [
+    "5502376008",
+    "Veterinary Recruiter - Support Staff",
+    "Washington, DC",
+    "2026-12-07"
+   ],
+   [
+    "5485602008",
+    "Veterinary Technician - Cardiology",
+    "Washington, DC",
+    "2026-11-17"
+   ],
+   [
+    "5489999008",
+    "Veterinary Technician - Cardiology/Specialty Float",
+    "Chattanooga, TN",
+    "2026-11-19"
+   ],
+   [
+    "5504926008",
+    "Veterinary Technician - Internal Medicine",
+    "Chattanooga, TN",
+    "2026-12-08"
+   ],
+   [
+    "5513161008",
+    "Veterinary Technician - Internal Medicine",
+    "Cary, NC",
+    "2026-12-16"
+   ],
+   [
+    "5485679008",
+    "Veterinary Technician - Neurology",
+    "Washington, DC",
+    "2026-11-18"
+   ],
+   [
+    "5494817008",
+    "Veterinary Technician - Primary Care",
+    "Washington, DC",
+    "2026-11-25"
+   ],
+   [
+    "5493833008",
+    "Veterinary Technician - Surgery",
+    "Chattanooga, TN",
+    "2026-11-25"
+   ],
+   [
+    "5512572008",
+    "Veterinary Technician - Surgery",
+    "Washington, DC",
+    "2026-12-16"
+   ],
+   [
+    "5486935008",
+    "Veterinary Technician - Surgery",
+    "Brooklyn, NY",
+    "2026-11-19"
+   ],
+   [
+    "5513124008",
+    "Veterinary Technician - Ultrasound & Diagnostic Imaging",
+    "Washington, DC",
+    "2026-12-16"
+   ]
+  ]
+ },
+ {
+  "provider": "smart",
+  "slug": "Evolution",
+  "name": "Evolution",
+  "jobs": [
+   [
+    "744000167327755",
+    "Product Marketing Manager – B2B",
+    "Philadelphia, PA",
+    "2026-12-16"
+   ],
+   [
+    "744000167284099",
+    "Live Game Host - Paid Training, Start within 2 weeks",
+    "Atlantic City, NJ",
+    "2026-12-15"
+   ],
+   [
+    "744000167280990",
+    "Live Casino Dealer – No Experience Needed, Paid Training",
+    "Atlantic City, NJ",
+    "2026-12-15"
+   ],
+   [
+    "744000167273013",
+    "Junior Equipment Integrity Engineer",
+    "Atlantic City, NJ",
+    "2026-12-15"
+   ],
+   [
+    "744000167270239",
+    "Overnight Shift Game Host - No Experience Needed",
+    "Atlantic City, NJ",
+    "2026-12-15"
+   ],
+   [
+    "744000167266540",
+    "Floor Supervisor",
+    "Grand Rapids, MI",
+    "2026-12-15"
+   ],
+   [
+    "744000167044779",
+    "Gaming Floor Supervisor (Online Casino)",
+    "Atlantic City, NJ",
+    "2026-12-14"
+   ],
+   [
+    "744000166969779",
+    "Team Manager (Overnight)",
+    "Atlantic City, NJ",
+    "2026-12-14"
+   ],
+   [
+    "744000166535559",
+    "Game Presenter - Live Casino Games - $17/hr +Tips",
+    "Grand Rapids, MI",
+    "2026-12-10"
+   ],
+   [
+    "744000166299999",
+    "Card Inspector (Online Casino)",
+    "Grand Rapids, MI",
+    "2026-12-09"
+   ],
+   [
+    "744000166264584",
+    "Part-Time Casino Dealer – Weekends Only – Students & Second Jobs Welcome – up to $25/hr + Tips",
+    "Philadelphia, PA",
+    "2026-12-09"
+   ],
+   [
+    "744000166253021",
+    "Uniform Specialist (Online Casino)",
+    "Atlantic City, NJ",
+    "2026-12-09"
+   ],
+   [
+    "744000166084116",
+    "Live Casino Dealer - Mandarin or Cantonese speaking",
+    "Philadelphia, PA",
+    "2026-12-09"
+   ],
+   [
+    "744000165781179",
+    "Card Inspector",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "744000165337259",
+    "Entry-Level On-Camera Game Host (21+) – From $17/hr + Tips & Bonus (On Site)",
+    "Grand Rapids, MI",
+    "2026-12-04"
+   ],
+   [
+    "744000165336851",
+    "Live Casino Dealer (On-Site) - From $17/hr + Tips & Bonus - Hiring Now",
+    "Grand Rapids, MI",
+    "2026-12-04"
+   ],
+   [
+    "744000165337189",
+    "Overnight Live Casino Dealer (No experience required) - From $17/hr + Tips & Bonus",
+    "Grand Rapids, MI",
+    "2026-12-04"
+   ],
+   [
+    "744000165324999",
+    "Part-Time On-Camera Game Host - $27/hr (Unlimited tips)",
+    "Fairfield, CT",
+    "2026-12-04"
+   ],
+   [
+    "744000165074321",
+    "Talent Acquisition Specialist- Business Support",
+    "Southfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "744000164831204",
+    "Interactive Casino Host – No Experience Needed",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164831444",
+    "Live Game Presenter – Paid Training, Hiring Immediately",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164831829",
+    "On Camera Game Dealer – No Experience Needed!",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164829239",
+    "Live Studio Host – Full-Time, Year-Round",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164826889",
+    "Live Casino Dealer | Start Fast, No Experience Needed",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164823070",
+    "Become a Live Casino Game Host | No Experience Needed",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164821270",
+    "On Camera Game Host - Paid Training.",
+    "Atlantic City, NJ",
+    "2026-12-02"
+   ],
+   [
+    "744000164651830",
+    "Part Time On Camera Game Host - No Experience Necessary",
+    "Atlantic City, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164653139",
+    "Live Casino Game Host – Paid Training",
+    "Atlantic City, NJ",
+    "2026-12-01"
+   ],
+   [
+    "744000164378789",
+    "Workplace Experience Specialist",
+    "Philadelphia, PA",
+    "2026-11-30"
+   ],
+   [
+    "744000164377100",
+    "Workplace Maintenance Assistant",
+    "Philadelphia, PA",
+    "2026-11-30"
+   ],
+   [
+    "744000164352619",
+    "HR Manager",
+    "Southfield, MI",
+    "2026-11-30"
+   ],
+   [
+    "744000164333997",
+    "Junior Legal Counsel",
+    "Southfield, MI",
+    "2026-11-30"
+   ],
+   [
+    "744000163295689",
+    "Project Coordinator",
+    "Grand Rapids, MI",
+    "2026-11-23"
+   ]
+  ]
+ },
+ {
   "provider": "smart",
   "slug": "Expeditors",
   "name": "Expeditors",
@@ -19867,6 +21698,4245 @@
  },
  {
   "provider": "smart",
+  "slug": "Guidehealth",
+  "name": "Guidehealth",
+  "jobs": [
+   [
+    "3743990017198278",
+    "Retinal Camera Operator - Eye Exam Specialist (Ophthalmic Technician)",
+    "Atlanta, GA",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198646",
+    "Retinal Camera Operator - Eye Exam Specialist (Ophthalmology Technician)",
+    "Smyrna, GA",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198616",
+    "Retinal Camera Operator - Eye Exam Specialist (Ophthalmology Technician)",
+    "Decatur, GA",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198566",
+    "Retinal Camera Operator - Eye Exam Specialist",
+    "Atlanta, GA",
+    "2026-12-02"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "guildgaragegroup",
+  "name": "Guild Garage Group",
+  "jobs": [
+   [
+    "4540744009",
+    "Customer Service Representative",
+    "Oklahoma City, OK",
+    "2026-12-10"
+   ],
+   [
+    "4547567009",
+    "Garage Door - Install Technician",
+    "Elmwood Park, NJ",
+    "2026-12-11"
+   ],
+   [
+    "4547994009",
+    "Garage Door - Install Technician",
+    "Barboursville, WV",
+    "2026-12-11"
+   ],
+   [
+    "4519345009",
+    "Garage Door - Install Technician/ Apprentice",
+    "Pelham, AL",
+    "2026-11-25"
+   ],
+   [
+    "4531417009",
+    "Garage Door - Install Technician/ Apprentice",
+    "Rockville, MD",
+    "2026-12-03"
+   ],
+   [
+    "4529092009",
+    "Garage Door Technician",
+    "Marietta, GA",
+    "2026-12-01"
+   ],
+   [
+    "4513526009",
+    "Garage Door Technician",
+    "Sequim, WA",
+    "2026-12-01"
+   ],
+   [
+    "4513500009",
+    "Garage Door Technician",
+    "Bremerton, WA",
+    "2026-12-01"
+   ],
+   [
+    "4518856009",
+    "Garage Door Technician",
+    "Roselle, IL",
+    "2026-11-23"
+   ],
+   [
+    "4547357009",
+    "Garage Door - Technician Apprentice",
+    "Enid, OK",
+    "2026-12-11"
+   ]
+  ]
+ },
+ {
+  "provider": "smart",
+  "slug": "HenryFordHealth1",
+  "name": "Henry Ford Health",
+  "jobs": [
+   [
+    "3743990017499026",
+    "Medical Assistant - Employee Health",
+    "Detroit, MI",
+    "2026-12-17"
+   ],
+   [
+    "3743990017497076",
+    "Medical Assistant - Otolaryngology",
+    "Plymouth, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496117",
+    "Dental Assistant",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496906",
+    "Registered Nurse - Home Health Care",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496856",
+    "Registered Nurse - Home Health Care",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496796",
+    "Registered Nurse - Home Health Care",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496756",
+    "Manager of Onsite and Mobile Clinical Operations",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496706",
+    "Registered Nurse - Cardiac Operating Room",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496426",
+    "Registered Nurse - Medical/Tele Unit (Unit 35)",
+    "Clinton Township, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496206",
+    "Administrative Assistant",
+    "Grand Blanc, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017496076",
+    "Patient Registration Rep",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495956",
+    "Registered Nurse - Rehab Unit",
+    "Clinton Township, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495906",
+    "Surgical Technologist",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495674",
+    "Patient Registration Rep -Emergency Dept",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495626",
+    "Supervisor Integrated Case Management",
+    "Grand Blanc, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495456",
+    "Clinical Unit Leader (CUL) - Surgical Trauma ICU",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495276",
+    "Peri-Operative Assistant",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017494121",
+    "Patient Registration Rep",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017493776",
+    "Registered Nurse Med Surg Acute Rehab",
+    "Grand Blanc, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492926",
+    "Medical Lab Assistant II",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492716",
+    "Patient Registration Rep",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492556",
+    "Registered Nurse - Emergency Department",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492466",
+    "Registered Nurse - Emergency Department",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492256",
+    "Registered Nurse - Labor and Delivery",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017492196",
+    "College Intern Marketing/Communications (Hybrid/Troy, MI) - Health Alliance Plan",
+    "Troy, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017491656",
+    "Front Desk Clerk - Internal Medicine",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490611",
+    "Supervisor - Integrated Case Management",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490656",
+    "Registered Nurse- Operating Room - Contingent",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490426",
+    "Supply Technician",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490376",
+    "Registered Nurse - Post Surgical Ortho - 36 Hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490296",
+    "Nurse Assistant - Med Surg",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490246",
+    "Surgical Technologist - Labor & Delivery",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017490056",
+    "Surgical Technologist - Labor & Delivery",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017489986",
+    "Program Manager- Patient Education, Language & Experience",
+    "Warren, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017489636",
+    "Medical Support Assistant - Cardiology Clinic",
+    "Howell, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017489536",
+    "Manager - Integrated Case Management",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017489466",
+    "Patient Care Technician - Emergency Department",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017489056",
+    "Nurse Practitioner / Physician Assistant | Neurosurgery | Days",
+    "Clinton Township, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017487896",
+    "Surgical Technologist",
+    "Sterling Heights, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017487656",
+    "Registered Nurse - Family Centered Maternity Care Postpartum- 24 hours per week",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017487356",
+    "Registered Nurse - Family Centered Maternity Care Postpartum- 20 hours per week",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017487066",
+    "Nurse Assistant-Float Pool",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017486806",
+    "Medical Assistant - Infection Disease",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485981",
+    "Registered Nurse - PACU - Contingent",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485636",
+    "Registered Nurse - PACU - Days",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485256",
+    "Registered Nurse - PACU - Afternoons",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485166",
+    "Infection Prevention Specialist",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017484901",
+    "CT Technologist - Weekends",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485086",
+    "CT Technologist",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017485036",
+    "Certified Surgical Technologist",
+    "Warren, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017484896",
+    "Registered Nurse - PACU - Days",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017484686",
+    "Registered Nurse - PACU - Days",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017483937",
+    "Registered Nurse - Radiology Interventional",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017483966",
+    "Certified Registered Nurse Anesthetist",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017483474",
+    "Patient Care Technician - Emergency Department",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017483446",
+    "Medical Assistant - Urogynecology",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017483156",
+    "ER Technican",
+    "Sterling Heights, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017482476",
+    "Behavioral Health Services Intake Specialist",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017482202",
+    "Nursing Staffing Scheduler - Best Choice",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017481326",
+    "Technical Leader- Hemodialysis",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480993",
+    "Technical Leader - Hemodialysis",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017481066",
+    "Technical Leader - Hemodialysis",
+    "Taylor, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480057",
+    "Registered Nurse - Joint Replacement Camp",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480636",
+    "Division Head of Movement Disorders",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480566",
+    "Manager - Public Relations & Communications",
+    "Wyandotte, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480506",
+    "Neurohospitalists - PRN",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480391",
+    "Dialysis Clinical Technician - Second Avenue",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480206",
+    "Float Registered Nurse - Labor and Delivery",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480006",
+    "Clinic Service Representative",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479546",
+    "Advance Inpatient Pharmacy Technician",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479476",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479366",
+    "Environmental Srvcs Assoc II",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479266",
+    "Pharmacy Technician - Inpatient",
+    "Novi, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479216",
+    "Respiratory Therapist Reg Cont",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017479166",
+    "Cook-Henrys Cafe",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478736",
+    "Cook-Henry's Cafe",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478696",
+    "Cook-Henrys Cafe",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478596",
+    "Clinic Service Representative - Endocrinology",
+    "Jackson, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478506",
+    "Magnetic Resonance Tech",
+    "Detroit, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478326",
+    "Nurse Assistant-Med Surg Neuro",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017478126",
+    "Nurse Assistant-Women's Health & Pediatric",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017473996",
+    "Float Registered Nurse - Cardiac Progressive Care Unit",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017473926",
+    "Registered Nurse - Emergency Department",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017473856",
+    "Registered Nurse - Emergency Department",
+    "Southfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017472595",
+    "Point of Use Specialist",
+    "West Bloomfield, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017472236",
+    "Coordinator Service Response",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017471036",
+    "Equipment Management & Inventory Tech",
+    "Jackson, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017469576",
+    "Registered Nurse - Med Tele",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017469024",
+    "Registered Nurse - Med Tele",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017469296",
+    "Registered Nurse - Med Tele",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017469225",
+    "Registered Nurse - Surgical Intensive Care Unit",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017468106",
+    "Principal Quality Consultant",
+    "Jackson, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017468046",
+    "OB / GYN Physician",
+    "Grand Blanc, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017467856",
+    "OB / GYN Physician",
+    "Grand Blanc, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017467796",
+    "Medical Support Assistant - Cardiology Clinic",
+    "Southfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017467014",
+    "Sr Financial Analyst - Henry Ford at Home",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017466786",
+    "Optometric Assistant",
+    "Troy, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017466596",
+    "Optometric Assistant",
+    "Westland, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017466226",
+    "Group Practice Director - West Region",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017465846",
+    "Group Practice Director - East Region",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017465296",
+    "Certified Sterile Processing Technician",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017465236",
+    "Radiologic Technologist",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017465116",
+    "Radiologic Technologist",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017465066",
+    "Nurse Assistant - 5th Floor Med/Surg",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017464821",
+    "Ldr- Radiologic Technologist",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017464936",
+    "Pharmacist - Inpatient Henry Ford St John",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017464856",
+    "Oral Surgeon",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017464746",
+    "Coordinator - Howell Family Medicine",
+    "Howell, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017464056",
+    "Registered Nurse - Assoc & Occupational Health (Executive Health) - Novi",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463846",
+    "Pediatric Neurologist",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463754",
+    "Radiology Technology Assistant",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463716",
+    "Pediatric Cardiologist",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463601",
+    "EEG Technologist",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463376",
+    "Optometrist OptimEyes",
+    "Westland, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463316",
+    "Nurse Assistant- Medical Telemetry",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463266",
+    "Academic Obstetrics - Gynecology Physician",
+    "Southfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463196",
+    "Registered Nurse- Endoscopy PRN",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017463016",
+    "Nurse Assistant- Medical Telemetry",
+    "Clinton Township, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017462736",
+    "Vascular Ultrasound Tech",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017462566",
+    "Environmental Services Associate II (Floor Tech)",
+    "Royal Oak, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017462006",
+    "Environmental Services Associate I",
+    "Royal Oak, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017461936",
+    "Echo/Vascular Tech",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017461136",
+    "Environmental Services Assoc II (Floor Tech)",
+    "Sterling Heights, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017460866",
+    "Leader- Environmental Services Associate",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017459446",
+    "Medical Assistant - Cardiology",
+    "Royal Oak, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017459007",
+    "Nurse Assistant - Med Surg Oncology",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017458312",
+    "Nurse Assistant - Float Pool",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017456096",
+    "Registered Nurse-PACU",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017455956",
+    "Assistant Clinical Manager Emergency Department PRN Midnights",
+    "Grand Blanc, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017454724",
+    "Radiologic Technologist",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017455646",
+    "Magnetic Resonance Tech",
+    "Southfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017455167",
+    "Magnetic Resonance Tech",
+    "Southfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017454886",
+    "Mammography Tech",
+    "Southfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017453616",
+    "Medical Assistant - Otolaryngology",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017453176",
+    "Registered Nurse - Float Pool - 24 Hours",
+    "West Bloomfield, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017451746",
+    "Security Officer",
+    "Novi, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017450506",
+    "Registered Nurse-Endoscopy Clinic",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017449886",
+    "Front Desk Clerk- Primary Care- Full Time",
+    "Rochester, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017449156",
+    "Nurse Assistant - 5E Ortho",
+    "Warren, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444676",
+    "Food Service Assistant",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444626",
+    "Food Service Assistant",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444586",
+    "Cook",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444416",
+    "Express Services Partner",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444306",
+    "Clinic Service Representative",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443976",
+    "Case Manager",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443926",
+    "Cook",
+    "Wyandotte, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443846",
+    "Patient Registration Rep",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443796",
+    "Patient Registration Rep",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443746",
+    "Patient Registration Rep",
+    "Rochester, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443656",
+    "Patient Registration Rep",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443616",
+    "Patient Registration Rep",
+    "Jackson, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017443566",
+    "Patient Registration Rep",
+    "Detroit, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017441866",
+    "Registered Nurse - Medical/Tele Unit (Unit 35)",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017441527",
+    "Registered Nurse - Medical/Telemetry Unit (Unit 31)",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017441626",
+    "Medical Assistant - Endocrinology",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017441476",
+    "Patient Registration Rep",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017441406",
+    "Contact Center Advocate II - Radiology",
+    "Burton, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017441296",
+    "Patient Registration Rep",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017440936",
+    "Physical Therapist Assistant",
+    "Southfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017440816",
+    "Coordinator- Cardiovascular Practice",
+    "Roseville, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017440406",
+    "Nurse Supervisor- Ambulatory Family Medicine",
+    "Leslie, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017439056",
+    "Dietitian- Registered",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017438616",
+    "Registered Nurse - Observation Unit",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017437536",
+    "Pharmacy Technician",
+    "Grand Blanc, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017437476",
+    "Respiratory Therapist- Reg",
+    "Wyandotte, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436866",
+    "Medical Assistant - Mumford High School",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436686",
+    "Unit Technician",
+    "Brighton, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017435816",
+    "Cardiac Arrhythmia Tech - Central Monitoring Unit",
+    "Wyandotte, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017435276",
+    "Radiologic Technologist",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017435116",
+    "Emergency Room Technical Asst",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017434416",
+    "ED Tech - Fairlane Emergency Room",
+    "Dearborn, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017433857",
+    "Registered Nurse (RN) – Home Health Care - Part Time",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017433956",
+    "Registered Nurse (RN) - Home Health Care",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017433682",
+    "Registered Nurse - NICU - Regional Float",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017433016",
+    "Medical Assistant - Cont - Gastro Procedure",
+    "Royal Oak, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017431636",
+    "Lab Assistant-Specimen Collect (Phlebotomist)",
+    "West Bloomfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017430526",
+    "Registered Nurse - Medical/Telemetry Unit (Unit 31)",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017429896",
+    "Registered Nurse, Ortho/Trauma",
+    "Novi, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017429496",
+    "Division Head-Pediatric Gastroenterology",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017429376",
+    "Developmental Behavioral Pediatrician",
+    "Hamtramck, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017429264",
+    "Clinic Service Representative - Radiology",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428756",
+    "Patient Registration Rep - Outpatient",
+    "West Bloomfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017426167",
+    "Asst-Office Operations",
+    "East China, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017426676",
+    "Nurse Practitioner / Physician Assistant | Cardiology | Days",
+    "West Bloomfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017426106",
+    "Patient Registration Rep - Outpatient",
+    "West Bloomfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017425866",
+    "Surgical Reprocessing Technician",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017424442",
+    "Nurse Manager - ICU - Full Time - Days",
+    "West Bloomfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017424576",
+    "Physical Therapist - Home Health Care - Contingent",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017424236",
+    "Physical Therapist - Acute Care",
+    "Southfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017424146",
+    "Medical Assistant - Peadatrics",
+    "Grand Blanc, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422804",
+    "Physical Therapist - Home Health Care",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422777",
+    "Manager Call Center Workforce Management (Hybrid/Troy, MI) - Health Alliance Plan",
+    "Troy, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422944",
+    "Medical Assistant Float (16 to 40 hours/week)",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017423006",
+    "Optometric Assistant",
+    "Lake Orion, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422866",
+    "Registered Nurse- Pediatrics",
+    "Dearborn, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422416",
+    "Registered Nurse- Oncology Infusion",
+    "Novi, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017422236",
+    "Registered Nurse, NICU",
+    "Southfield, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017421627",
+    "Advance Pharmacy Technician - Infusion",
+    "Novi, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017421896",
+    "Occupational Therapist - Home Health Care",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017421481",
+    "Physical Therapist - Home Health Care",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017420301",
+    "Physical Therapist Assistant - Home Health Care",
+    "Jackson, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017419806",
+    "Food Service Assistant",
+    "Clinton Township, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017418817",
+    "Financial Counselor - Oncology",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017418956",
+    "Clinic Service Representative",
+    "Sterling Heights, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017418616",
+    "Medical Transcript - Lab Send Outs",
+    "Detroit, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017408656",
+    "Medical Support Assistant - Michigan Spine and Brain Surgeons",
+    "Southfield, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017408204",
+    "Registered Nurse- Cardiology",
+    "Warren, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017406046",
+    "Radiographer - Float",
+    "Dearborn, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017405486",
+    "Registered Nurse- CDU Observation Unit",
+    "Warren, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017404361",
+    "Pharmacy Technician - Ambulatory Pharmacy",
+    "West Bloomfield, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017404886",
+    "Registered Nurse- Leader- Pediatrics",
+    "Detroit, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017404756",
+    "Pharmacy Revenue Cycle Specialist",
+    "Troy, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017404386",
+    "Pharmacy Technician-Ambulatory",
+    "Troy, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017403736",
+    "Registered Nurse-Intensive Care Unit",
+    "Warren, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017402419",
+    "Pediatrician",
+    "Jackson, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017403096",
+    "Registered Nurse Med Surg Oncology Hospice",
+    "Grand Blanc, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017403016",
+    "Registered Nurse Med Surg Oncology Hospice",
+    "Grand Blanc, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017402966",
+    "Coordinator - Medical Assistants",
+    "Detroit, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017399286",
+    "Nursing Assistant / Cardiac Progressive Care Observation Unit",
+    "Rochester, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017397686",
+    "Registered Nurse- 5 East Orthopedics- Warren",
+    "Warren, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017393586",
+    "Advance Pharmacy Technician (Chemotherapy) – Henry Ford Hospital",
+    "Detroit, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017393546",
+    "Dialysis Clinical Technician - Northwest Detroit Outer Drive",
+    "Detroit, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017393496",
+    "Specialty Infusion Pharmacist",
+    "Novi, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017392516",
+    "Medical Assistant",
+    "Macomb, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017392116",
+    "Registered Nurse - Float Pool",
+    "Rochester, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017391821",
+    "Clinic Service Representative",
+    "Plymouth, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017391656",
+    "Clinic Service Representative",
+    "Novi, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017383626",
+    "Surgical Technologist",
+    "Grand Blanc, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017383536",
+    "Comprehensive Wellness Physician",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017383496",
+    "Certified Registered Nurse Anesthetist",
+    "Saint Clair Shores, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017383466",
+    "Certified Registered Nurse Anesthetist",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017382628",
+    "Registered Nurse - Rapid Response",
+    "Rochester, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017382956",
+    "RN- Behavioral Health",
+    "Novi, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017382866",
+    "Physician Referrals - Representative",
+    "Burton, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017381946",
+    "Registered Respiratory Therapist",
+    "Warren, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017380746",
+    "Nurse Practitioner / Physician Assistant | Neurology/Stroke | Days",
+    "Clinton Township, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017380366",
+    "Manager - Fund Accounting",
+    "Troy, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017379096",
+    "Neurohospitalist",
+    "Clinton Township, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017377656",
+    "Medical Assistant - - Infection Disease",
+    "Clinton Township, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017377406",
+    "Medical Assistant Family Practice - 40 Hours Day Shift",
+    "Macomb, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017376531",
+    "Oncology Infusion Advanced Pharmacy Technician",
+    "Warren, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017376639",
+    "Central Pharmacy Supervisor - Acute Care",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017376585",
+    "Nursing Assistant - Med/Surg Telemetry Observation OverFlow",
+    "Rochester, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017376556",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017375276",
+    "LPN - Emergency Department",
+    "Jackson, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017375136",
+    "Medical Assistant - Family Medicine - Full Time",
+    "Southfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017374936",
+    "LPN - Emergency Department",
+    "Jackson, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017374916",
+    "Intake & Referral Counselor",
+    "Jackson, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017374516",
+    "Cardiac Arrhythmia Tech - Telemetry Monitoring",
+    "Jackson, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017374206",
+    "Registered Nurse Med Surg Oncology Hospice",
+    "Grand Blanc, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017372736",
+    "Pharmacy Technician-Ambulatory",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371854",
+    "Registered Nurse - Cath Lab - 40 hours - Days",
+    "West Bloomfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371746",
+    "Clinical Nurse Specialist - Nursing Education -Full Time - Days",
+    "West Bloomfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371200",
+    "Registered Nurse - 3B Cardiac - 36 hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371656",
+    "Pharmacy Technician-Ambulatory",
+    "Novi, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370698",
+    "Registered Nurse - Labor & Delivery - 36 Hours",
+    "West Bloomfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371476",
+    "Unit Secretary - 5T Cardiovascular ICU",
+    "Jackson, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371248",
+    "Registered Nurse - Operating Room",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371296",
+    "Registered Nurse - Clinical Decision Unit",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371037",
+    "Registered Nurse - Cardiac Cath Lab (Novi)",
+    "Novi, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017371195",
+    "Registered Nurse - Cardiac Cath Lab (Southfield)",
+    "Southfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017369861",
+    "Registered Nurse - Wound Care",
+    "Southfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370724",
+    "Registered Nurse - Operating Room",
+    "Novi, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370966",
+    "Value Based Care Contract Modeling Consultant - Mosaic",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370336",
+    "Pharmacy Technician - Ambulatory",
+    "Saint Clair Shores, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017369917",
+    "Registered Respiratory Therapist",
+    "Warren, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017369856",
+    "Registered Nurse- Orthopedics",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017368236",
+    "Registered Nurse - Behavioral Health",
+    "Wyandotte, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017367821",
+    "Medical Assistant- Family Practice- Full Time",
+    "Troy, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017367696",
+    "Registered Nurse- Oncology Infusion",
+    "Novi, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017367177",
+    "RN- Pediatrics",
+    "Hamtramck, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017366606",
+    "Registered Nurse - Medical ICU",
+    "Grand Blanc, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017366416",
+    "Patient Mobility Technician-Nursing Admin",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017366006",
+    "Registered Nurse - Surgical ICU",
+    "Grand Blanc, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365966",
+    "Registered Nurse",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365936",
+    "Registered Nurse - Surgical ICU",
+    "Grand Blanc, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365536",
+    "Cytotechnologist",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365047",
+    "Lead-Patient Mobility Tech",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017364696",
+    "Ultrasound Technologist",
+    "West Bloomfield, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017364206",
+    "Registered Nurse - Medical Surgical Unit",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017357496",
+    "Supervisor - Cancer Clinical and Translational Research Office (CCTRO)",
+    "Detroit, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017353386",
+    "Clinical Oncology ResearchCoor",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017353206",
+    "Quality/Risk Specialist II",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017353097",
+    "Quality/Risk Specialist II",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017353036",
+    "Registered Nurse- Emergency Department",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017352836",
+    "Quality/Accreditation Specialist II",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017351916",
+    "Unit Educator - MPCU - 40 Hours - Days",
+    "West Bloomfield, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017350257",
+    "Certified Respiratory Therapist",
+    "Southfield, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017350196",
+    "Therapist-Master Level",
+    "Brighton, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017349036",
+    "Ophthalmic Imaging Specialist",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017348496",
+    "Sterile Processing Technician",
+    "Novi, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017348111",
+    "Passenger Bus Driver",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017348276",
+    "Pathologist",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347966",
+    "Intern-Clinical - Physician Support",
+    "Troy, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347857",
+    "Front Desk Clerk - Physician Support Float",
+    "Troy, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347725",
+    "Nurse Practitioner | Primary Care",
+    "Clio, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347556",
+    "Medical Assistant",
+    "Dearborn, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347301",
+    "Medical Assistant - Physician support Float",
+    "Troy, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347296",
+    "Medical Support Assistant - Physician Support Float",
+    "Troy, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017346006",
+    "Scheduling Coordinator - Neuromuscular Specialty Center",
+    "Jackson, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017344664",
+    "Registered Respiratory Therapist - Clinical Specialist",
+    "Jackson, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017339886",
+    "Registered Technologist",
+    "Rochester, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017339266",
+    "Investigational Drug Service Pharmacy Specialist",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017338726",
+    "Biomedical Electronic Tech III",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017337436",
+    "Payroll Manager",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017335876",
+    "Nursing Assistant (CNA) - Med/Surg - Joint Replacement Center",
+    "Jackson, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017335406",
+    "Registered Nurse - Electrophysiology Lab",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017335346",
+    "Nurse Practitioner - Physician Assistant / Critical Care ICU / Cardiac Surgery",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017334836",
+    "Clinical Exercise Physiologist",
+    "West Bloomfield, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017329946",
+    "Office Operations Assistant - Family Medicine",
+    "Fenton, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017329406",
+    "Registered Nurse - Respiratory",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017329226",
+    "Registered Nurse - Respiratory",
+    "Detroit, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017327546",
+    "Registered Nurse - Emergency Department",
+    "Jackson, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017327396",
+    "Registered Nurse - Emergency Department",
+    "Jackson, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017327276",
+    "Optometric Assistant",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017326546",
+    "RN / Clinical Unit Leader - Emergency Department",
+    "Jackson, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017324486",
+    "Optical Service Rep",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017324036",
+    "Optical Dispenser",
+    "Sterling Heights, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017323996",
+    "RN or Social Worker Post Acute Care Case Manager (Hybrid/Troy) - Populance",
+    "Troy, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017322527",
+    "Medical Education Consultant",
+    "Detroit, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017321871",
+    "Psychiatrist - Inpatient",
+    "Detroit, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017319476",
+    "Optometric Assistant",
+    "Dearborn, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017318816",
+    "Assistant Store Mgr OptimEyes",
+    "Southfield, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017318506",
+    "Patient Registration Representative",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017317166",
+    "Medical Laboratory Scientist",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017317116",
+    "Medical Laboratory Scientist",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017315556",
+    "Research Study Coordinator II- Dermatology",
+    "Detroit, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017314199",
+    "Dialysis Clinical Technician - Northland Park",
+    "Southfield, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313497",
+    "Registered Nurse - Oncology",
+    "Detroit, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313459",
+    "Physical Therapist - Outpatient Rehab",
+    "Fenton, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313066",
+    "Family Medicine Physician",
+    "Roseville, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017312886",
+    "Registered Nurse - Medical/Tele Unit (Unit 35)",
+    "Clinton Township, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017310767",
+    "Registered Nurse, Clinical Decision Unit",
+    "Southfield, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017310596",
+    "Registered Nurse, Clinical Decision Unit",
+    "Southfield, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017310296",
+    "Radiologic Technologist",
+    "Wyandotte, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017309746",
+    "Medical Assistant - Oncology/Hematology",
+    "Detroit, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017308766",
+    "Clinic Service Representative - Cardiology",
+    "Jackson, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017307447",
+    "Nursing Assistant - Med/Surg Telemetry Observation Overflow",
+    "Rochester, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017303456",
+    "Family Medicine Physician | Mason Clinic",
+    "Mason, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017293988",
+    "Medical Assistant - Internal Medicine",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293348",
+    "Dietitian (Registered)",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294846",
+    "Radiologic Technologist",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294796",
+    "Surgical Assistant - CFA/CSA",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294696",
+    "Cardiac Cath Lab Tech II",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294331",
+    "Registered Respiratory Therapist - Respiratory Therapy",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294286",
+    "Registered Respiratory Therapist - Respiratory Therapy",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294166",
+    "Registered Nurse - Clinic Based - Home Hemodialysis & Peritoneal",
+    "Pontiac, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017294006",
+    "Registered Nurse - Outpatient Clinic Float - (16 - 40 hours/week)",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293876",
+    "Certified Registered Nurse Anesthetist",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293806",
+    "Certified Registered Nurse Anesthetist",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293631",
+    "Certified Registered Nurse Anesthetist",
+    "Novi, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293726",
+    "Certified Registered Nurse Anesthetist",
+    "Royal Oak, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293446",
+    "Certified Registered Nurse Anesthetist",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293336",
+    "Registered Nurse-Acute Care Surgery",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293026",
+    "Certified Registered Nurse Anesthetist",
+    "Royal Oak, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292796",
+    "Certified Registered Nurse Anesthetist",
+    "Dearborn, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292619",
+    "Certified Registered Nurse Anesthetist",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292526",
+    "Nurse Resident- Clinical Decision Observation Unit",
+    "Warren, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292486",
+    "Student Radiology Tech- CT",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292236",
+    "Security Officer",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292146",
+    "Medical Assistant - - Family Practice",
+    "West Bloomfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017291221",
+    "Registered Respiratory Therapist",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017291489",
+    "Registered Nurse - Outpatient Infusion Center",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017291416",
+    "Medical Assistant - Oncology",
+    "Dearborn, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017290496",
+    "Registered Nurse - Medical/Telemetry Unit (Unit 31)",
+    "Clinton Township, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017288286",
+    "Paramedic - Mobile Integrated Health",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017288205",
+    "Rehab Therapy Technician - Contingent",
+    "West Bloomfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017285896",
+    "Clinic Service Representative",
+    "Clinton Township, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017284766",
+    "Clinic Service Representative - Family Medicine",
+    "Spring Arbor, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017284386",
+    "Registered Nurse - Oncology Unit",
+    "Clinton Township, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017282806",
+    "Registered Nurse - I5 Cardiac Progressive Care",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017282266",
+    "Pharmacist - Ambulatory Pharmacy",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017280296",
+    "Nurse Practitioner / Physician Assistant | Hospitalist | Nights",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017279856",
+    "Medical Assistant - Structural Heart",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017279071",
+    "Clinic Service Representative - Family Medicine",
+    "Leslie, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017279166",
+    "Clinic Service Representative - Neurology-Specialty",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017279036",
+    "Registered Nurse Medical/Surgical",
+    "Novi, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017278198",
+    "Clinic Service Representative - Family Medicine",
+    "Grass Lake, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017278026",
+    "Medical Assistant - Hematology Oncology",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017277526",
+    "Patient Transportation Partner",
+    "West Bloomfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017277086",
+    "Surgical Reprocessing Assistant",
+    "Clinton Township, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017277056",
+    "Registered Nurse- 7C Cardiology Unit",
+    "Warren, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017276686",
+    "Radiologic Technologist",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017276267",
+    "Research Study Assistant III- Sleep Medicine",
+    "Novi, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017276256",
+    "Registered Nurse",
+    "Warren, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017276018",
+    "Hospitalist Physician | Henry Ford Medical Group Hospital Medicine",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017276136",
+    "Radiologic Technologist",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017275947",
+    "CT Technologist",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017275876",
+    "Radiologic Technologist",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017275776",
+    "CT Technologist",
+    "Grand Blanc, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017275647",
+    "Registered Nurse - 6 Tower: Medical ICU",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017275606",
+    "Medical Assistant-Family Medicine Clinic",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274607",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "West Bloomfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274438",
+    "Medical Assistant - Family Medicine",
+    "Clinton Township, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274856",
+    "Oncology Pharmacist - Infusion Access Hub",
+    "Troy, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274520",
+    "Physical Therapy Resident - Acute Care",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274755",
+    "Occupational Therapist - Contingent",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274247",
+    "Medical Assistant - Urology",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274559",
+    "Registered Respiratory Therapist",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274402",
+    "Med Lab Technician",
+    "West Bloomfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274397",
+    "Medical Assistant-Pediatric Clinic",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274407",
+    "MRI Technologist",
+    "Rochester, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274336",
+    "Radiologic Technologist & CT Technologist Openings!",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017274236",
+    "Registered Nurse Contingent I - Neuro ICU",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017273767",
+    "Clinical Nurse Specialist (CNS) - Cardiac ICU & Cardiovascular Services",
+    "Detroit, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017273898",
+    "Pharmacy Technician",
+    "Saint Clair Shores, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017273996",
+    "Medical Assistant - Diabetes",
+    "Southfield, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017273748",
+    "Supervisor - Social Work",
+    "Jackson, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017273106",
+    "Pharmacy Technician - Ambulatory",
+    "Wyandotte, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017261656",
+    "Registered Nurse - Surgical ICU - 36 Hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017260547",
+    "EKG Technician",
+    "Detroit, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017256716",
+    "Registered Nurse - LDRP",
+    "Rochester, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017251964",
+    "Communications Associate",
+    "Jackson, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017251876",
+    "Surgical Reprocessing Technician",
+    "Royal Oak, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017251451",
+    "Surgical First Assist",
+    "Detroit, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017251376",
+    "Surgical Reprocessing Assistant",
+    "Clinton Township, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017251126",
+    "Surgical Reprocessing Technician",
+    "Clinton Township, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017250037",
+    "Lab Assistant",
+    "Jackson, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017249368",
+    "Surgical Reprocessing Technician",
+    "Clinton Township, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017249746",
+    "Nurse Practitioner - Physician Assistant / Gastroenterology",
+    "Jackson, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017249236",
+    "Surgical Reprocessing Technician",
+    "Clinton Township, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017248156",
+    "Registered Nurse Henry Ford Genesys Hospital",
+    "Grand Blanc, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017242056",
+    "Medical Assistant - Pediatrics",
+    "Royal Oak, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017241996",
+    "Magnetic Resonance Technologist (MRI Tech)- Radiation Oncology",
+    "Detroit, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017238956",
+    "Physical Therapist Assistant - Contingent",
+    "Grand Blanc, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017237326",
+    "Surgical Technologist",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017237146",
+    "Surgical Technologist",
+    "Plymouth, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017235944",
+    "Surgical Technologist",
+    "Sterling Heights, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017235956",
+    "Certified Sterile Processing Technician",
+    "Warren, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017235696",
+    "Medical Assistant",
+    "West Bloomfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017235337",
+    "Medical Assistant - Family Practice",
+    "Flint, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017235326",
+    "Medical Assistant - Family Medicine",
+    "Flint, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017234829",
+    "Medical Support Assistant - Grand Blanc and Various",
+    "Grand Blanc, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017234737",
+    "Clinic Service Representative",
+    "West Bloomfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017234187",
+    "Registered Respiratory Therapist - Respiratory Therapy",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017234149",
+    "Registered Respiratory Therapist - Respiratory Therapy",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017233366",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017232306",
+    "Medical Assistant",
+    "Novi, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017231926",
+    "Paramedic - Emergency Department",
+    "Novi, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017231216",
+    "Medical Assistant",
+    "Novi, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017231166",
+    "Pharmacy Technician",
+    "Grand Blanc, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017230865",
+    "Patient Registration Rep",
+    "Rochester, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017230506",
+    "Director Vendor Management - HAP by Henry Ford Health",
+    "Troy, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017230156",
+    "Registered Nurse- Emergency Department",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017229452",
+    "Office Operations - Family Medicine",
+    "Burton, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017229296",
+    "CT Technologist",
+    "Clinton Township, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017229216",
+    "CT Technologist",
+    "Clinton Township, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017227386",
+    "Behavior Technician",
+    "Hamtramck, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017225616",
+    "Behavior Analyst (BCBA) - CADD",
+    "Hamtramck, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017224676",
+    "Registered Respiratory Therapist",
+    "Warren, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017224096",
+    "Medical Assistant - Same Day Care",
+    "Jackson, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017222956",
+    "Orthopaedic Surgeon",
+    "Clinton Township, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017222306",
+    "Emergency Room Technical Asst",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017222196",
+    "Medical Assistant - Neurology",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017221417",
+    "Medical Assistant - Gastro Procedure",
+    "Dearborn, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017221076",
+    "Clinic Service Representative",
+    "Clinton Township, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017220936",
+    "Medical Assistant- Family Medicine - Union Position",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017220196",
+    "Medical Assistant - Otolaryngology",
+    "Sterling Heights, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017219806",
+    "Registered Nurse- Behavioral Health",
+    "Warren, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017219032",
+    "Assistant Clinical Manager RN Emergency Genesys - Leadership Opportunity",
+    "Grand Blanc, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017219415",
+    "Clinic Service Representative - Family Medicine",
+    "Clinton Township, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017219295",
+    "Vice President, Chief Accounting Officer",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017217726",
+    "Nurse Practitioner - Physician Assistant / Critical Care/ICU",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017216897",
+    "Pharmacy Technician - K-15 Pharmacy",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215437",
+    "Pharmacy Technician - Inpatient",
+    "Warren, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215499",
+    "Environmental Srvcs Assoc II",
+    "West Bloomfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215596",
+    "Surgical Technologist - OR",
+    "Rochester, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215376",
+    "Registered Nurse - Float Pool",
+    "Rochester, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215246",
+    "Nurse Assistant-Med Surg Neuro",
+    "West Bloomfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017215096",
+    "Nurse Assistant-Med Surg Neuro",
+    "West Bloomfield, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017213656",
+    "Registered Nurse - Labor and Delivery",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017212956",
+    "Radiation Therapist-Student",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017211707",
+    "Clinic Service Representative",
+    "Allen Park, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017211146",
+    "Nurse Practitioner - Physician Assistant / Cardiac Surgery OR",
+    "Detroit, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017204156",
+    "Optical Service Rep",
+    "Royal Oak, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017202441",
+    "Registered Respiratory Therapist",
+    "Novi, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017202246",
+    "CT Technologist",
+    "Grand Blanc, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017200326",
+    "Registered Nurse - Post Surgical Ortho - 36 Hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017200186",
+    "Dietitian - Registered",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017199576",
+    "Nursing Assistant - Med/Surg 6 SE",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017199236",
+    "Registered Nurse - Cardiovascular ICU",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198486",
+    "Pharmacy Technician Specialist - Inpatient Pharmacy",
+    "West Bloomfield, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198265",
+    "Coordinator - Physician Practice - Family Medicine",
+    "Flint, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198116",
+    "Pharmacy Technician - Lobby Pharmacy",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017197966",
+    "Pharmacy Technician - Lobby Pharmacy",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017197327",
+    "Behavioral Services Psychotherapist",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017197056",
+    "Pharmacy Technician - Discharge Pharmacy",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017192191",
+    "Nurse Resident-7W Cardiology Unit",
+    "Warren, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017192405",
+    "Clerk-Inventory-SCM",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017190586",
+    "Medical Assistant - Internal Medicine-Lakeside",
+    "Sterling Heights, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017189727",
+    "Registered Nurse - Cardiac Stepdown",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017189946",
+    "Family Medicine Physician | Detroit Northwest Clinic",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017188474",
+    "Dietitian - Registered",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017188314",
+    "Dietitian - Registered",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017187777",
+    "Dietitian - Registered",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017187586",
+    "Registered Nurse - Labor & Delivery",
+    "Wyandotte, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017186386",
+    "Ultrasound Technologist",
+    "West Bloomfield, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185396",
+    "Therapeutic Recreation Specialist",
+    "Wyandotte, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185206",
+    "Certified Registered Nurse Anesthetist",
+    "Novi, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017184136",
+    "Radiologic Technologist",
+    "Novi, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017184006",
+    "Registered Nurse - Surgical Trauma ICU",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017183426",
+    "Medical Laboratory Scientist",
+    "Wyandotte, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017183366",
+    "Medical Laboratory Scientist",
+    "Wyandotte, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017182487",
+    "Psychiatrist - Wyandotte Hospital",
+    "Wyandotte, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017182646",
+    "Oncology Pharmacist - Oral Anticancer Therapy Management",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017182096",
+    "Respiratory Therapy Extern - Respiratory EKG Services",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017180986",
+    "Registered Nurse - Med Surg Neuro Trauma",
+    "Southfield, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017180786",
+    "Registered Nurse - Unit Educator - Respiratory",
+    "Detroit, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017180456",
+    "Nurse Practitioner - Physician Assistant / Primary Care",
+    "Jackson, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017173986",
+    "Medical Assistant - Family Practice",
+    "Flint, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017172647",
+    "Medical Assistant - - Internal Medicine (Union Position)",
+    "Livonia, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017171196",
+    "Medical Assistant - Cont",
+    "Wyandotte, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017171086",
+    "Telemetry Technician - Monitor Room",
+    "Grand Blanc, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017169811",
+    "Registered Nurse - Med - Surg Neuro - 36 Hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017170036",
+    "Registered Nurse - Rapid Response - 36 Hours - Midnights",
+    "West Bloomfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017168286",
+    "Registered Nurse - Behavioral Health",
+    "Wyandotte, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017167536",
+    "Assistant Clinical Manager, Emergency Department",
+    "Southfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017165846",
+    "RN Clinical Coordinator, Inpatient Nursing - Oncology",
+    "Novi, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017164778",
+    "Radiographer",
+    "Rochester, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017165126",
+    "Registered Nurse - Emergency Department",
+    "Rochester, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017164686",
+    "Registered Nurse- Central Float Pool- Med/Surg",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017162677",
+    "Nurse Assistant-Family Practice",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017162087",
+    "Pharmacy Technician - Inpatient",
+    "Warren, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017160206",
+    "Registered Nurse - Rehab",
+    "Wyandotte, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017160046",
+    "Registered Nurse - Rehab",
+    "Wyandotte, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017156816",
+    "Clinic Service Representative",
+    "West Bloomfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017156656",
+    "Clinic Service Representative",
+    "West Bloomfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017156196",
+    "Occupational Therapist - Home Health Care - City of Detroit",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017155796",
+    "Nurse Manager-WHS Ambulatory Practices",
+    "Livonia, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017153917",
+    "Radiologic Technologist",
+    "Jackson, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017152336",
+    "Nurse Practitioner / Physician Assistant | Neurosurgery | Days",
+    "West Bloomfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017151646",
+    "Respiratory Therapy Extern",
+    "Southfield, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017150767",
+    "Clinic Service Representative",
+    "Royal Oak, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017150756",
+    "Registered Nurse Contingent I - Neuro ICU",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017150316",
+    "Registered Nurse - MICU Pods 1&2",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017150106",
+    "Cytotechnologist",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017149896",
+    "Registered Nurse- Acute Care Surgery",
+    "Detroit, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017149586",
+    "Nurse Practitioner - Physician Assistant / Critical Care ICU",
+    "Wyandotte, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017144156",
+    "Registered Nurse - Med Surg Neuro Trauma",
+    "Southfield, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017141107",
+    "Registered Nurse- System Float Med/Surg",
+    "Jackson, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017141082",
+    "Registered Nurse- Regional Float Med/Surg",
+    "Jackson, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017141405",
+    "Leader - Lab Assistant",
+    "West Bloomfield, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017139086",
+    "Radiologic Technologist",
+    "Detroit, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017137786",
+    "Registered Sonographer",
+    "Rochester, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017136966",
+    "Registered Nurse - Neuro/Stroke Unit",
+    "Clinton Township, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017135476",
+    "Nurse Navigator, Orthopedic Service Line",
+    "Southfield, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017134306",
+    "Registered Nurse-Rapid Response",
+    "Detroit, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017133116",
+    "Ultrasound Technologist",
+    "Novi, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017132816",
+    "Radiologic Technologist",
+    "Novi, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017132486",
+    "Sr Med Laboratory Scientist",
+    "Wyandotte, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017132016",
+    "Registered Nurse- H2I2 Nephrology",
+    "Detroit, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017131048",
+    "Medical Transcript - Senout Lab",
+    "Detroit, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017131514",
+    "Medical Laboratory Scientist - Microbiology",
+    "Detroit, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017131257",
+    "Nurse Practitioner - Physician Assistant / Cardiology",
+    "Jackson, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017130837",
+    "Lab Assistant-Specimen Collect (Phlebotomist)",
+    "Howell, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017124596",
+    "Medical Assistant - Pediatrics",
+    "Jackson, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017124546",
+    "Medical Assistant - Pediatrics",
+    "Jackson, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017123286",
+    "Nurse Practitioner / Physician Assistant | Primary Care",
+    "Flushing, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017113746",
+    "Registered Nurse - Rapid Response",
+    "Rochester, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017096926",
+    "Respiratory Therapist",
+    "Grand Blanc, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017095256",
+    "Registered Nurse - MICU Pods 1&2",
+    "Detroit, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017094696",
+    "Division Chief - Orthopedics Shoulder and Elbow",
+    "Detroit, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017093876",
+    "Radiologic Technologist",
+    "Southfield, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017093496",
+    "Radiologic Technologist",
+    "Southfield, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017090546",
+    "Optician",
+    "Troy, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017090455",
+    "Optical Service Rep",
+    "Milford, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017090406",
+    "Assistant Store Mgr OptimEyes",
+    "Milford, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017087976",
+    "Pharmacist - Inpatient Henry Ford St John",
+    "Detroit, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017087276",
+    "Radiologic Technologist - OR Advanced Procedures",
+    "Detroit, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017086429",
+    "Registered Dietitian - Macomb Regional Dialysis Center",
+    "Clinton Township, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017084956",
+    "Clinic Service Representative",
+    "Sterling Heights, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017083406",
+    "Anesthesiologist",
+    "Jackson, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017071936",
+    "Credentialing - Associate",
+    "Jackson, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017071546",
+    "Registered Nurse, Progressive Care Unit",
+    "Novi, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017069749",
+    "Emergency Room Technical Assistant",
+    "Wyandotte, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017069641",
+    "Emergency Room Technical Asst",
+    "Wyandotte, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017069331",
+    "CT Technologist",
+    "Grand Blanc, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017066786",
+    "Medical Assistant - Family Practice",
+    "Fenton, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017066246",
+    "Registered Nurse-B5-Neuro",
+    "Detroit, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017065706",
+    "Nurse Manager- Ambulatory Care Sites",
+    "Livonia, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017063816",
+    "Clinic Service Representative",
+    "Sterling Heights, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017063726",
+    "Office Operations Assistant - Family Medicine",
+    "Davison, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017063236",
+    "Radiologic Technologist",
+    "Clinton Township, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017061636",
+    "Medical Assistant - Family Medicine",
+    "Allen Park, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017061126",
+    "Optometrist In Charge",
+    "Taylor, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017060767",
+    "Optometrist - OptimEyes",
+    "Monroe, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017061066",
+    "Optometrist - OptimEyes",
+    "Dearborn, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017060856",
+    "Optometrist - OptimEyes",
+    "Clinton Township, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017058136",
+    "Respiratory Therapist",
+    "West Bloomfield, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017057996",
+    "Medical Assistant - OBGYN",
+    "West Bloomfield, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017057916",
+    "Behavioral Health Technician",
+    "West Bloomfield, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017057707",
+    "Registered Nurse - Operating Room",
+    "Detroit, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017057297",
+    "Medical Assistant - Pediatrics",
+    "Grand Blanc, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017055766",
+    "Registered Nurse- Cardiac Cath",
+    "Detroit, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017051386",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "Detroit, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017051196",
+    "Medical Assistant - Oncology",
+    "Novi, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017050986",
+    "RN- Infectious Disease Clinic",
+    "Detroit, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017048986",
+    "Registered Nurse - Cardiovascular PCU",
+    "Jackson, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017046616",
+    "Registered Nurse - House Manager",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017045976",
+    "CT Technologist",
+    "Warren, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017044276",
+    "Registered Nurse-Operating Room",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017044211",
+    "Registered Nurse-Emergency Department",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017043906",
+    "Registered Nurse-Emergency Department",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017043256",
+    "Research Doctoral Fellow- Ophthalmology",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017042156",
+    "Medical Assistant",
+    "West Bloomfield, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017041356",
+    "Registered Nurse- B4 Internal Medicine",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017040055",
+    "Nurse Assistant- 7W Cardio",
+    "Warren, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017038716",
+    "Nurse Manager- Ambulatory Clinics",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017038286",
+    "Magnetic Resonance Tech",
+    "Wyandotte, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017037252",
+    "Certified Surgical Technologist",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017037586",
+    "Certified Sterile Processing Technician",
+    "Grand Blanc, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017036186",
+    "Sr Histotechnologist",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017036056",
+    "Medical Laboratory Scientist",
+    "Plymouth, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017035696",
+    "Histotechnologist - Histology",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017035505",
+    "Pharmacy Specialist - Ambulatory",
+    "Grand Blanc, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017035466",
+    "Preference Card Coordinator - Surgical Services",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017035066",
+    "Medical Laboratory Scientist - Microbiology",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017034474",
+    "Registered Nurse- IV Team (PICC)",
+    "Warren, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017032336",
+    "Surgical Technologist",
+    "Clinton Township, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017030911",
+    "Physical Therapist - Acute Care",
+    "Detroit, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017030726",
+    "Surgical Technologist",
+    "Clinton Township, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017029356",
+    "Medical Assistant - Hematology Oncology",
+    "Jackson, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017015396",
+    "Access Center Clinician",
+    "Jackson, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017010407",
+    "Interventional Radiology Coordinator",
+    "Detroit, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017009336",
+    "Registered Nurse - LDRP",
+    "Rochester, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017002301",
+    "RN-Registered Nurse Lactation Consultant",
+    "Rochester, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000817",
+    "RN-Case Manager",
+    "Southfield, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017001156",
+    "Registered Respiratory Therapist",
+    "Southfield, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000956",
+    "Registered Respiratory Therapist",
+    "Southfield, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000777",
+    "Registered Respiratory Therapist",
+    "Southfield, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000826",
+    "Registered Respiratory Therapist",
+    "Southfield, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000276",
+    "Registered Respiratory Therapist",
+    "Novi, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017000196",
+    "Registered Respiratory Therapist",
+    "Novi, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016996916",
+    "Physical Therapist - Inpatient Rehab",
+    "Detroit, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016993927",
+    "Registered Nurse, Medical/Surgical - Nursing Unit 3CD",
+    "Novi, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016992121",
+    "Exercise Physiologist - Cardiac Rehab",
+    "Grand Blanc, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016987036",
+    "Medical Assistant - Rapid (Infusion) Center",
+    "Clinton Township, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016979176",
+    "Medical Assistant - Behavioral Health",
+    "Dearborn, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016978817",
+    "Registered Nurse- Central Float Pool- Med/Surg",
+    "Jackson, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016974594",
+    "Medical Assistant - Orthopedics - Full Time - Royal Oak",
+    "Royal Oak, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016973867",
+    "Nurse Practitioner / Physician Assistant / CVICU - ICU - Critical Care Medicine",
+    "Rochester, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016973016",
+    "CT Technologist",
+    "Novi, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016972906",
+    "Radiologic Technologist",
+    "Novi, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016972482",
+    "Radiologic Technologist",
+    "Novi, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016972267",
+    "Magnetic Resonance Tech",
+    "Novi, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016969996",
+    "Surgical First Assistant",
+    "Clinton Township, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016968216",
+    "Clinical Tech - Surgical ICU",
+    "Jackson, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016968126",
+    "Radiologic Technologist",
+    "West Bloomfield, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016967196",
+    "Registered Nurse- Operating Room",
+    "West Bloomfield, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016965576",
+    "Perfusion Assistant",
+    "Jackson, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016965016",
+    "Assistant Clinical Manager, Med Surg Ortho & Inpatient Acute Rehab",
+    "Southfield, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016964826",
+    "Registered Nurse - Emergency Department",
+    "Rochester, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016964656",
+    "Team Lead Registered Nurse- Surgical Services",
+    "Jackson, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016964016",
+    "Respiratory Therapist-Contingent",
+    "West Bloomfield, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016963526",
+    "Registered Nurse - LDRP",
+    "Rochester, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016961026",
+    "Registered Nurse- Oncology Infusion",
+    "Novi, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016954456",
+    "Dietitian (Registered)",
+    "Wyandotte, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016944037",
+    "Registered Nurse- F1 Internal Medicine",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016944285",
+    "Registered Nurse- P2 Oncology",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943814",
+    "Registered Nurse- H2I2 Nephrology",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943017",
+    "Registered Nurse- B3 Orthopedics",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943076",
+    "Physical Therapist",
+    "Jackson, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016939736",
+    "Registered Nurse - H5 Cardiac Progressive Care",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016937216",
+    "Family Medicine Physician",
+    "Sterling Heights, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016937096",
+    "Pharmacy Technician - CPSC",
+    "Troy, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016936187",
+    "Registered Nurse - MICU Pods 3&4",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016933266",
+    "Nurse Practitioner / Physician Assistant | SICU | Nights",
+    "Detroit, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016932911",
+    "Physical Therapist - Acute Care",
+    "Grand Blanc, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016922426",
+    "Histotechnologist",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016920507",
+    "Assistant Clinical Manager - Labor & Delivery - Full Time - Variable",
+    "West Bloomfield, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016917636",
+    "Licensed Behavioral Health Counselor",
+    "Roseville, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016913266",
+    "Optician",
+    "Taylor, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016910636",
+    "Radiologic Technologist",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016910456",
+    "CT Technologist",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016909347",
+    "Respiratory Therapy Extern",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016909376",
+    "Nurse Assistant",
+    "Clinton Township, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016908401",
+    "Pharmacy Technician - Lobby Pharmacy",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016908146",
+    "Pharmacy Technician - Lobby Pharmacy",
+    "Detroit, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016908056",
+    "CT Technologist",
+    "Grand Blanc, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016907241",
+    "Pharmacy Technician",
+    "Sterling Heights, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016907576",
+    "Pharmacy Technician",
+    "Sterling Heights, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016907036",
+    "Pharmacy Technician - Inpatient Pharmacy",
+    "Clinton Township, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016903166",
+    "Family Medicine Faculty Physician",
+    "Grand Blanc, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016902456",
+    "Social Worker Intern",
+    "Jackson, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016902076",
+    "Behavioral Health Services Inpatient & Residential Social Worker",
+    "Jackson, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016901251",
+    "Lab Assistant-Specimen Collect (Phlebotomist)",
+    "Jackson, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016901166",
+    "Pulmonary Function Technologist - Pulmonary Testing",
+    "Jackson, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016894506",
+    "Medical Assistant -Family Medicine",
+    "Richmond, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016893926",
+    "Registered Nurse, Stepdown CSCU",
+    "Novi, MI",
+    "2026-11-17"
+   ]
+  ]
+ },
+ {
+  "provider": "smart",
   "slug": "HMGroup",
   "name": "H&M Group",
   "jobs": [
@@ -20927,6 +26997,43 @@
     "Escrow Officer",
     "Coppell, TX",
     "2026-12-10"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "idme",
+  "name": "IDMe",
+  "jobs": [
+   [
+    "8210902003",
+    "Facilities & Security Operations Manager",
+    "Mountain View, CA",
+    "2026-11-30"
+   ],
+   [
+    "8211026003",
+    "Product Security Engineer",
+    "Mountain View, CA",
+    "2026-12-01"
+   ],
+   [
+    "8211018003",
+    "Product Security Engineer",
+    "Mountain View, CA",
+    "2026-12-01"
+   ],
+   [
+    "8209635003",
+    "Sales Development Representative - Healthcare",
+    "Mc Lean, VA",
+    "2026-11-25"
+   ],
+   [
+    "8197761003",
+    "Staff Engineer, Biometrics and Credentials",
+    "Mountain View, CA",
+    "2026-11-18"
    ]
   ]
  },
@@ -23745,6 +29852,19 @@
  },
  {
   "provider": "greenhouse",
+  "slug": "koalafi",
+  "name": "Koalafi",
+  "jobs": [
+   [
+    "6285303004",
+    "Inside Sales Representative",
+    "Richmond, VA",
+    "2026-12-09"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
   "slug": "lendingtree",
   "name": "LendingTree",
   "jobs": [
@@ -23941,6 +30061,1453 @@
     "Senior Relationship Manager - HLS",
     "Boston, MA",
     "2026-12-02"
+   ]
+  ]
+ },
+ {
+  "provider": "smart",
+  "slug": "MunsonHealthcare1",
+  "name": "Munson Healthcare",
+  "jobs": [
+   [
+    "3743990017498866",
+    "Nurse Navigator - Neurosurgery",
+    "Traverse City, MI",
+    "2026-12-17"
+   ],
+   [
+    "3743990017498536",
+    "Research Coordinator - Research - Sponsored Programs",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017495586",
+    "Department Clerk II - ONSITE in Traverse City (Part time 20 hours/week)",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017494756",
+    "Registered Nurse - OB/Maternity - Night Shift",
+    "Cadillac, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017486356",
+    "Registered Nurse Early Hire Program - Otsego Memorial Hospital",
+    "Gaylord, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017482876",
+    "Registered Nurse - Pediatric Crisis Residential Program",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017482796",
+    "PRN Outpatient Hemodialysis Registered Nurse - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017482696",
+    "Dialysis Nursing Opportunities - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017481936",
+    "Up To $36,000 Sign On - Oncology Registered Nurse/Grad Nurse - Full Time Nights - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017480825",
+    "ED/Med Surg Nursing Assistant - Full Time Variable Shift - Manistee, MI",
+    "Manistee, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017473166",
+    "PRN Ultrasonographer I - Cardiac Diagnostic Suite",
+    "Charlevoix, MI",
+    "2026-12-16"
+   ],
+   [
+    "3743990017465636",
+    "RN Ambulatory - Empire Family Care/Annual Wellness",
+    "Empire, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017457746",
+    "Customer Service Support Rep (Traverse City - MMC - afternoon/evening shifts - 20 hours/week)",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017454186",
+    "Registered Nurse - Pediatric Crisis Residential Program -Nights",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017454106",
+    "Gynecological Oncology Nurse Practitioner (NP) or Physician Assistant (PA)",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017450006",
+    "Registered Nurse - Pool RN II B - Critical Care - FT/Day",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017449036",
+    "Patient Access Representative (Traverse City - PRN)",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017448866",
+    "Patient Access Representative (Onsite Traverse City)",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017448711",
+    "Patient Access Representative - (Cadillac- PRN)",
+    "Cadillac, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017444066",
+    "Medical Assistant - Occupational Health",
+    "Traverse City, MI",
+    "2026-12-15"
+   ],
+   [
+    "3743990017438916",
+    "Hospice and Palliative Care Physician (MD/DO)",
+    "Traverse City, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436516",
+    "Respiratory Therapist - Full-time Nights",
+    "Manistee, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436436",
+    "Respiratory Therapist NICU - 36Hrs/Wk Nights",
+    "Traverse City, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436356",
+    "Respiratory Therapist - Full time PM/Night Shift",
+    "Traverse City, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436236",
+    "Respiratory Therapist - Day Shift 72 Hrs",
+    "Traverse City, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017436026",
+    "Respiratory Therapist - Full time 16-40 Hrs/Wk",
+    "Gaylord, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017435906",
+    "Respiratory Therapist - Part time",
+    "Grayling, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017435766",
+    "Respiratory Aide",
+    "Grayling, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017429016",
+    "Registered Nurse or Graduate Nurse - All Specialties and Shifts - Munson Healthcare Paul Oliver",
+    "Frankfort, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428891",
+    "Registered Nurse or Graduate Nurse - All Specialties and Shifts - Munson Healthcare Manistee",
+    "Manistee, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428946",
+    "Registered Nurse or Graduate Nurse - All Specialties and Shifts - Munson Healthcare Charlevoix",
+    "Charlevoix, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428916",
+    "Registered Nurse or Graduate Nurse - All Specialties and Shifts - Munson Healthcare Grayling",
+    "Grayling, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428886",
+    "Registered Nurse or Graduate Nurse - All Specialties and Shifts - Munson Healthcare Otsego Memorial",
+    "Gaylord, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428052",
+    "Graduate Nurse or Registered Nurse - All Specialties and Shifts - Munson Healthcare Cadillac",
+    "Cadillac, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017428597",
+    "Graduate Nurse or Registered Nurse - All Specialties and Shifts - MMC Traverse City",
+    "Traverse City, MI",
+    "2026-12-14"
+   ],
+   [
+    "3743990017412516",
+    "Medical Business Associate - FFCHC Primary Care Clinic",
+    "Traverse City, MI",
+    "2026-12-12"
+   ],
+   [
+    "3743990017407971",
+    "Food Service Worker- Full Time- 11:30a to 7:30p",
+    "Gaylord, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017407496",
+    "Radiologic Technologist Multi Modality",
+    "Gaylord, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017404731",
+    "Lead Environmental Service Tech- Full Time/Night Shift (10:00pm-6:30 am)",
+    "Traverse City, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017402267",
+    "Registered Nurse - Medical Surgical Unit - Days",
+    "Charlevoix, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017397394",
+    "Registered Nurse or Graduate Nurse - A4 Cardiac Telemetry - FT Days",
+    "Traverse City, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017392736",
+    "Nursing Assistant-C1-Rehab",
+    "Traverse City, MI",
+    "2026-12-11"
+   ],
+   [
+    "3743990017383297",
+    "Primary Clinic Nurse - Cowell Family Cancer Center/Munson Medical Oncology",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017382682",
+    "CST Traveler- 3-8's",
+    "Manistee, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017381706",
+    "DAYS - Unit Clerk-C2 Medical Observation unit",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017376926",
+    "Medical Business Associate Specialist - Behavioral Health",
+    "Grayling, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017373836",
+    "Research Nurse - Multidisciplinary - Research- Sponsored Programs",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370686",
+    "Maternity Nursing Assistant - PRN - Gaylord, MI",
+    "Gaylord, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017370186",
+    "Registered Nurse - Vascular Access - FT/Afternoons",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017369944",
+    "Medical Business Associate - Traverse Heart and Vascular",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017369956",
+    "Registered Nurse - Vascular Access - FT Days",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017368433",
+    "Medical Business Associate - Oncology High Risk Breast",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017367747",
+    "Nursing Assistant-A2-Cardiothoracic unit",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017366634",
+    "Clinical Pharmacist - Infusion Pharmacy (Full-time, Days)",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365898",
+    "Coordinator Patient Placement - PRN",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365828",
+    "Up To $18,000 Sign On - Full Time Surgical Technologist Opportunity - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365616",
+    "Urology Nurse Practitioner (NP) or Physician Assistant (PA)",
+    "Gaylord, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017365416",
+    "Occupational Health Nurse Practitioner (NP) or Physician Assistant (PA)",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017364896",
+    "PRN Advanced Emergency Technician-Paramedic",
+    "Traverse City, MI",
+    "2026-12-10"
+   ],
+   [
+    "3743990017355006",
+    "Medical Business Associate - Neurosurgery Clinic",
+    "Traverse City, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017354826",
+    "Medical Business Associate - Neurosurgery Clinic",
+    "Traverse City, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017348106",
+    "Medical Business Associate - Family Practice Clinic",
+    "Traverse City, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017347661",
+    "Medical Business Associate - Orthopedic Surgery Clinic",
+    "Traverse City, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017346296",
+    "Part-Time Medical Assistant - General Surgery Clinic",
+    "Manistee, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017344526",
+    "Operating Room Department Assistant - Full Time Night Shift - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017340757",
+    "Medical Assistant - Traverse Heart & Vascular",
+    "Grayling, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017340176",
+    "Up To $18,000 Sign On - Full Time Surgical Technologist Opportunity - Graying, MI",
+    "Grayling, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017339216",
+    "Medical Assistant - General Surgery Clinic",
+    "Manistee, MI",
+    "2026-12-09"
+   ],
+   [
+    "3743990017326976",
+    "Cook II- Full Time (11:30a to 7:30p)",
+    "Gaylord, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017323836",
+    "Critical Care Unit Nursing Assistant - Full-Time Days - Gaylord, MI",
+    "Gaylord, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017322504",
+    "Medical Assistant Apprenticeship - Elmwood Primary Care",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017318469",
+    "Nursing Assistant-PACU - Full time-Afternoons",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017315186",
+    "Licensed Pharmacy Technician - Infusion Pharmacy",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313816",
+    "Patient Access Representative - (DAYS 12 hour shifts & every other weekend)",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313716",
+    "MRI Technologist - Days (Mon, Tues, Wed)",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017313406",
+    "MRI Technologist - Days (Thur, Fri, Sat)",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017312405",
+    "MRI Technologist - Nights",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017312286",
+    "Licensed Pharmacy Technician - Trainee Program",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017309056",
+    "Registered Nurse - Emergency Department - FT/Day",
+    "Traverse City, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017305296",
+    "Registered Nurse - OB/Maternity - PRN",
+    "Gaylord, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017305166",
+    "Registered Nurse - OB/Maternity - Part Time Night Shift",
+    "Gaylord, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017304766",
+    "Sr Coord Site Admin- Lab",
+    "Gaylord, MI",
+    "2026-12-08"
+   ],
+   [
+    "3743990017295616",
+    "Provider Relations Support Coordinator",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017293666",
+    "Environmental Service Professional I PRN- 16-24 hours weekly (3pm-11pm)",
+    "Gaylord, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017292897",
+    "Logistics Technician I- Full Time/No Weekends (6:30am to 3:00pm)",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017291501",
+    "CT Technologist Full Time 11a-11p FRI SAT SUN",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017286236",
+    "Neurocritical Care Physician (MD/DO) - PRN",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017284196",
+    "Occupational Health Medical Director (MD/DO)",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017280897",
+    "Registered Nurse - Interventional Radiology - FT Days",
+    "Traverse City, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017280416",
+    "Registered Nurse - Frankfort Emergency Department - Night Shift",
+    "Frankfort, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017278836",
+    "OB/GYN (MD/DO)-Gaylord, Michigan",
+    "Gaylord, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017277819",
+    "OB/GYN-PRN Hospitalist",
+    "Cadillac, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017278047",
+    "Long Term Care Certified Nursing Assistant - Night Shift - Gaylord, MI",
+    "Gaylord, MI",
+    "2026-12-07"
+   ],
+   [
+    "3743990017253936",
+    "Family Medicine Residency Program Faculty Physician (MD/DO)",
+    "Traverse City, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017253526",
+    "Lab Aide II/ Phleb Tech I - PRN",
+    "Manistee, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017248536",
+    "Registered Nurse - Emergency Department - Night Shift",
+    "Gaylord, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017247586",
+    "Palliative Medicine Clinic Coordinator - Medical Assistant",
+    "Traverse City, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017247306",
+    "Home Med Equipment Tech I - Delivery Driver",
+    "Gaylord, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017245526",
+    "Day shift Unit Clerk-A4-Cardiac Telemetry unit",
+    "Traverse City, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017244266",
+    "Munson Medical Center Home for the Holidays",
+    "Traverse City, MI",
+    "2026-12-04"
+   ],
+   [
+    "3743990017234117",
+    "Assistant Manager Registered Nurse (RN) - Hospice House",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017233517",
+    "Logistics Technician I- (Full Time/Sun-Thurs- 5pm-1:30am)",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017233446",
+    "Environmental Service Professional I- PRN (14-21 hours per week/3pm-11pm)",
+    "Gaylord, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017232756",
+    "Medical Business Associate - Cowell Family Cancer Center/Munson Medical Oncology",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017232666",
+    "Radiologic Technologist Multi-Modality or CT Tech",
+    "Grayling, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017231056",
+    "Medical Assistant - Cowell Family Cancer Center/Gynecologic Oncology",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017230586",
+    "Medical Business Associate - Cowell Family Cancer Center/Munson Medical Oncology",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017228606",
+    "Patient Access Representative - (Onsite Charlevoix Wednesday - Friday and every other Saturday)",
+    "Charlevoix, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017226516",
+    "Med Surg Nursing Assistant - PRN - Gaylord, MI",
+    "Gaylord, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017225656",
+    "Medical Business Associate - Great Lakes Plastic Surgery Clinic",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017220667",
+    "Nursing Assistant - A7-Stroke unit - NIGHT SHIFT SIGN-ON BONUS",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017221246",
+    "HTM Tech III",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017220966",
+    "Nursing Assistant - A7-Stroke unit - NIGHT SHIFT SIGN-ON BONUS",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017220146",
+    "Behavioral Health Technician (Nursing Assistant) SIGN-ON BONUS",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017219147",
+    "Registered Nurse - OB/Maternity - Part-time Night Shift",
+    "Charlevoix, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017218256",
+    "Registered Nurse - Emergency Department - Night Shift",
+    "Charlevoix, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017218176",
+    "Registered Nurse - Emergency Department - Mid Shift",
+    "Charlevoix, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017212866",
+    "Registered Sleep Tech - Sleep Disorders Center",
+    "Charlevoix, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017205746",
+    "Medical Assistant - Urology Clinic",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017205646",
+    "Medical Assistant - Urology Clinic",
+    "Traverse City, MI",
+    "2026-12-03"
+   ],
+   [
+    "3743990017204416",
+    "Medical Assistant - FFCHC Urgent Care Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017198926",
+    "Registered Nurse - Cardiothoracic - FT/Night",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017196306",
+    "Certified Surgical Technologist - PRN Day Shift (No Weekends) - Ambulatory Surgery Center - Cadillac, MI",
+    "Cadillac, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017195986",
+    "Clinical Pharmacist",
+    "Gaylord, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017191376",
+    "Medical Business Specialist (Receptionist) -OP Behavioral Health",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017186938",
+    "Radiologic Technologist - FFCHC Urgent Care Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017186616",
+    "Medical Assistant - Family Practice Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017186301",
+    "Medical Assistant - Family Practice Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017186146",
+    "Medical Assistant - Family Practice Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185786",
+    "Non-Invasive Cardiologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185716",
+    "Advance Cardiac Imaging Cardiologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185566",
+    "Security Officer - (PRN - on call - Manistee & Cadillac)",
+    "Manistee, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017185446",
+    "PRN - Ultrasonographer I - Cardiac Diagnostic Suite",
+    "Gaylord, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017184086",
+    "Registered Nurse - ICU/CCU - Night Shift",
+    "Cadillac, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017182366",
+    "Medical Assistant - Nephrology Clinic",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017181952",
+    "Medical Assistant - Occupational Health",
+    "Traverse City, MI",
+    "2026-12-02"
+   ],
+   [
+    "3743990017168916",
+    "Technical Support Analyst - (Onsite - Charlevoix, MI)",
+    "Charlevoix, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017168336",
+    "Technologist Extender - Interventional Radiology (Entry Level)",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017168066",
+    "Radiologic Technologist - Full time Days",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017167966",
+    "Nuclear Medicine Technologist - Full time",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017166606",
+    "Nursing Assistant-B3-Adult Surgical unit - FULL TIME-DAYS",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017165806",
+    "Interim East Region Medical Director - Primary Care",
+    "Gaylord, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017162886",
+    "Registered Nurse C1 Inpatient Rehab - FT Night Shift - 36k Sign on bonus",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017158406",
+    "Manager, Information Systems (Technical Services)",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017157306",
+    "Registered Nurse - Psychiatric Urgent Care",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017155056",
+    "Referral Coordinator - Endocrinology and Metabolism",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017153697",
+    "Registered Nurse or Graduate Nurse - Maternity - Full Time Days",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017153676",
+    "Respiratory Therapist - Nights",
+    "Manistee, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017151556",
+    "Registered Nurse - Hospice",
+    "Grayling, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017151334",
+    "Manager, Respiratory Therapy",
+    "Traverse City, MI",
+    "2026-12-01"
+   ],
+   [
+    "3743990017144436",
+    "Part-Time Medical Assistant - Petoskey Surgical Specialties",
+    "Petoskey, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017144161",
+    "PRN Medical Assistant - Women's Health",
+    "Charlevoix, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017136336",
+    "Emergency Room Technician II (Nursing Assistant, EMT)",
+    "Traverse City, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017125586",
+    "Registered Nurse - ICU - FT/Night",
+    "Traverse City, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017125306",
+    "Registered Nurse - Pool RN II B - Maternal Child - FT/Night",
+    "Traverse City, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017124896",
+    "Patient Care Manager IP Behavioral Health",
+    "Traverse City, MI",
+    "2026-11-30"
+   ],
+   [
+    "3743990017114736",
+    "Stroke Nurse Practitioner (NP) or Physician Assistant (PA)-PRN",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114253",
+    "Pain Medicine Physician (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114282",
+    "Neuromuscular Neurologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114561",
+    "Cognitive Neurologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114486",
+    "Neurologist (MD/DO)-PRN",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114456",
+    "Neurologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114386",
+    "Infectious Disease Physician (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114276",
+    "Gastroenterologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017114031",
+    "Radiologic Technologist - Urgent Care Clinic",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017113382",
+    "Physical Therapy Assistant - Inpatient Rehab and Acute Care Units",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017113386",
+    "PRN Occupational Therapist - Inpatient Rehab & Acute Care Units",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017113346",
+    "Occupational Therapist I - Inpatient Rehab & Acute Care Units",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017113296",
+    "Occupational Therapist I - Inpatient Rehab & Acute Care Units",
+    "Traverse City, MI",
+    "2026-11-27"
+   ],
+   [
+    "3743990017097056",
+    "Resource Clinician - C3/NICU - Full Time - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017096357",
+    "Med Surg Nursing Assistant - Full Time Days - Charlevoix, MI",
+    "Charlevoix, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017094546",
+    "PRN Physical Therapist - Outpatient Physical Therapy",
+    "Frankfort, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017093906",
+    "Medical Assistant Apprenticeship - Frankfort Medical Group",
+    "Frankfort, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017092126",
+    "Sterile Processing Tech I - 3:00PM - 11:30PM - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017091886",
+    "Environmental Service Professional II- Full Time (3pm-11pm)",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017091129",
+    "Phlebotomy Technician I - Night Shift",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017090896",
+    "Medical Lab Scientist/ Medical Technician",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017090776",
+    "Recovery Coach- Outpatient Behavioral Health",
+    "Traverse City, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017089536",
+    "Medical Lab Scientist/ Medical Technician",
+    "Grayling, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017089446",
+    "Ambulatory Manager III (Family Care)",
+    "Empire, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017087006",
+    "Registered Nurse - Emergency Department - Mid Shift",
+    "Gaylord, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017085876",
+    "Registered Nurse - Emergency Department - Mid Shift",
+    "Gaylord, MI",
+    "2026-11-25"
+   ],
+   [
+    "3743990017075567",
+    "Security Officer - (Charlevoix PRN - On Call)",
+    "Charlevoix, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017074576",
+    "Coordinator Departmental Systems - Clinical Quality",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017074006",
+    "Sr Financial Analyst",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017073796",
+    "Home Health Aide - Hospice House - Part Time Variable Shift",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017073666",
+    "Home Health Aide - Hospice House - Full Time Days",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017073496",
+    "Home Health Aide - Hospice",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017073406",
+    "Cook II- Full Time/40 Hours Weekly (8:00am-4:30pm- may occasionally vary)",
+    "Grayling, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017073286",
+    "Registered Nurse - Hospice",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017072717",
+    "Cook II- Full Time/32 Hours Weekly (Variable Shift)",
+    "Grayling, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017068516",
+    "Radiologic Technologist - Full Time Day Shift (No Weekends) - Ambulatory Surgery Center - Gaylord, MI",
+    "Gaylord, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017067536",
+    "Utilization Review Specialist - (RN) - Hybrid in Traverse City, MI - EVENING/NIGHT SHIFT",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017067386",
+    "Lab Aide II/Phleb Tech I",
+    "Manistee, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017064326",
+    "Medical Assistant Apprenticeship - Empire Family Care",
+    "Empire, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017064026",
+    "Critical Care Nurse Practitioner (NP) or Physician Assistant (PA)- PRN",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017062557",
+    "Maternity Nursing Assistant - Full Time Night Shift - Cadillac, MI",
+    "Cadillac, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017060516",
+    "Registered Nurse or Graduate Nurse - Maternity - Full Time Nights",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017060326",
+    "Electromechanical Maint Tech",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017059546",
+    "Registered Nurse or Graduate Nurse - FT Days - Maternity",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017057526",
+    "Sr. Network Engineer",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017055846",
+    "Registered Nurse - Pool RN IIB- Critical Care - FT/Night",
+    "Traverse City, MI",
+    "2026-11-24"
+   ],
+   [
+    "3743990017048236",
+    "Certified Nursing Assistant – Full-Time Night Shift - Long Term Care | Gaylord, MI",
+    "Gaylord, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017045806",
+    "Medical Assistant - Little Traverse Primary Care",
+    "Harbor Springs, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017045616",
+    "Patient Access Representative - PRN (Float)",
+    "Traverse City, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017045066",
+    "Patient Access Representative - (Day shift & Every other weekend)",
+    "Traverse City, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017042616",
+    "Medical Assistant - Sleep Disorders Clinic",
+    "Traverse City, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017031947",
+    "Executive Medical Director (East Region)",
+    "Gaylord, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017025016",
+    "CT Technologist - Nights 30-40Hrs/Wk",
+    "Traverse City, MI",
+    "2026-11-23"
+   ],
+   [
+    "3743990017012761",
+    "Certified Surgical Technologist - PRN - Grayling, MI",
+    "Grayling, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017010986",
+    "Radiologic Technologist Multi Modality (CT preferred)",
+    "Frankfort, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990017003376",
+    "RN Ambulatory - Traverse Heart and Vascular",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016999536",
+    "Behavioral Health Technician - Peds Crisis Program -Nights",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016999496",
+    "Medical Business Associate -Pediatric Crisis Residential Program",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016999336",
+    "Behavioral Health Technician - Adult Crisis Program -Nights",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016998417",
+    "Histotechnologist",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016993456",
+    "Medical Business Associate - Family Practice",
+    "Empire, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016992316",
+    "Financial Assistance Specialist - Hybrid (Traverse City, MI)",
+    "Traverse City, MI",
+    "2026-11-20"
+   ],
+   [
+    "3743990016980416",
+    "Medical Assistant - FFCHC Urgent Care Clinic",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016975656",
+    "Logistics Technician I- Full Time (8am-4:30pm- No Weekends!)",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016975396",
+    "Behavioral Health Technician - Peds Crisis Program - PRN",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016969032",
+    "Nursing Assistant-Maternity - NIGHTS",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016965446",
+    "Nursing Assistant-B3-Adult Surgical unit - DAYS",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016964701",
+    "Nursing Assistant-B3-Adult Surgical unit - DAY SHIFT",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016962297",
+    "Executive Director Service Line - Cardiology",
+    "Traverse City, MI",
+    "2026-11-19"
+   ],
+   [
+    "3743990016947561",
+    "Up To $18,000 Sign On - Full Time Surgical Technologist Opportunity - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016944606",
+    "Behavioral Health Technician (Nursing Assistant) NIGHT SHIFT SIGN-ON BONUS",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943156",
+    "Behavioral Health Registered Nurse - Part Time Night Shift - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943116",
+    "Behavioral Health Registered Nurse - Part Time - 3:00PM 11:30PM - Traverse City, mi",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016943026",
+    "Behavioral Health Registered Nurse Care Coordinator - Part Time Day/Evening Shift - Traverse City, MI",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016941547",
+    "Registered Nurse - Critical Care Nurse Residency Program",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016934996",
+    "Food Service Worker- PRN",
+    "Gaylord, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016934216",
+    "Endocrinologist (MD/DO)",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016931476",
+    "Sr Health Information Clerk - (Onsite Traverse City, MI - Sunday - Thursday)",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016926746",
+    "Radiologic Technologist PRN",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016926696",
+    "CT Technologist PRN",
+    "Traverse City, MI",
+    "2026-11-18"
+   ],
+   [
+    "3743990016919867",
+    "Radiology Department Assistant",
+    "Petoskey, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016904696",
+    "Med Surg Nursing Assistant - PRN - Charlevoix, MI",
+    "Charlevoix, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016901062",
+    "CORE Registered Nurse - Critical Care/Step Down Evergreen",
+    "Traverse City, MI",
+    "2026-11-17"
+   ],
+   [
+    "3743990016894558",
+    "RRT Traveler-MMC",
+    "Traverse City, MI",
+    "2026-11-17"
    ]
   ]
  },
@@ -24230,6 +31797,109 @@
     "Staff Scientist, R&D",
     "Austin, TX",
     "2026-11-23"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "neweratech",
+  "name": "New Era Technology",
+  "jobs": [
+   [
+    "8922373002",
+    "Advanced AV Service Technician",
+    "Indianapolis, IN",
+    "2026-11-19"
+   ],
+   [
+    "8954094002",
+    "Advanced Low Voltage Installation Technician",
+    "Fort Wayne, IN",
+    "2026-11-20"
+   ],
+   [
+    "8967872002",
+    "Assistant Marketing Manager",
+    "Cincinnati, OH",
+    "2026-12-04"
+   ],
+   [
+    "8936657002",
+    "AV Field Engineer",
+    "Columbus, OH",
+    "2026-11-19"
+   ],
+   [
+    "8936398002",
+    "AV Service Field Engineer",
+    "West Chester, PA",
+    "2026-11-18"
+   ],
+   [
+    "8959000002",
+    "AV Technician",
+    "Minneapolis, MN",
+    "2026-12-09"
+   ],
+   [
+    "8936659002",
+    "AV Technician",
+    "Columbus, OH",
+    "2026-11-19"
+   ],
+   [
+    "8983745002",
+    "Datacenter Maintenance Technician",
+    "New Albany, OH",
+    "2026-12-11"
+   ],
+   [
+    "8954105002",
+    "Experienced Life Safety Service Technician",
+    "Fort Wayne, IN",
+    "2026-11-20"
+   ],
+   [
+    "8918084002",
+    "Field Tech Support Specialist - Childress, TX",
+    "Childress, TX",
+    "2026-12-02"
+   ],
+   [
+    "8943763002",
+    "Field Tech Support Specialist - Memphis, TN",
+    "Memphis, TN",
+    "2026-11-19"
+   ],
+   [
+    "8941334002",
+    "IT Asset Coordinator - RTP, NC",
+    "Durham, NC",
+    "2026-11-17"
+   ],
+   [
+    "8967379002",
+    "Maintenance Technician (Electrical/Mechanical)",
+    "Memphis, TN",
+    "2026-12-03"
+   ],
+   [
+    "8965970002",
+    "Maintenance Technician-(Electrical/Mechanical)",
+    "Salt Lake City, UT",
+    "2026-12-03"
+   ],
+   [
+    "8968970002",
+    "Material Specialist",
+    "Indianapolis, IN",
+    "2026-12-02"
+   ],
+   [
+    "8950605002",
+    "Workplace Engineer - Sunnyvale, CA",
+    "Sunnyvale, CA",
+    "2026-11-20"
    ]
   ]
  },
@@ -31229,6 +38899,164 @@
     "8982502002",
     "Senior Manager, Technical Recruiting",
     "San Francisco, CA",
+    "2026-12-11"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "oportun",
+  "name": "Oportun",
+  "jobs": [
+   [
+    "4757518005",
+    "Bilingual English and Spanish Store Team Leader (R14374)",
+    "Dallas, TX",
+    "2026-11-20"
+   ],
+   [
+    "4757530005",
+    "Bilingual English and Spanish Store Team Leader (R14375)",
+    "Aurora, IL",
+    "2026-11-21"
+   ],
+   [
+    "4757528005",
+    "Bilingual English and Spanish Store Team Leader (R14376)",
+    "Pomona, CA",
+    "2026-11-23"
+   ],
+   [
+    "4757790005",
+    "Bilingual English and Spanish Store Team Leader (R14377)",
+    "Long Beach, CA",
+    "2026-11-23"
+   ],
+   [
+    "4757788005",
+    "Bilingual English and Spanish Store Team Leader (R14378)",
+    "Anaheim, CA",
+    "2026-11-23"
+   ],
+   [
+    "4757784005",
+    "Bilingual English and Spanish Store Team Leader (R14379)",
+    "San Diego, CA",
+    "2026-11-23"
+   ],
+   [
+    "4757786005",
+    "Bilingual English and Spanish Store Team Leader (R14380)",
+    "San Diego, CA",
+    "2026-11-23"
+   ],
+   [
+    "4757782005",
+    "Bilingual English and Spanish Store Team Leader (R14381)",
+    "Miami, FL",
+    "2026-11-23"
+   ],
+   [
+    "4758111005",
+    "Bilingual English and Spanish Store Team Leader (R14383)",
+    "Gilroy, CA",
+    "2026-11-24"
+   ],
+   [
+    "4758109005",
+    "Bilingual English and Spanish Store Team Leader (R14384)",
+    "Waukegan, IL",
+    "2026-11-24"
+   ],
+   [
+    "4758473005",
+    "Bilingual English and Spanish Store Team Leader (R14386)",
+    "San Pablo, CA",
+    "2026-11-26"
+   ],
+   [
+    "4758942005",
+    "Bilingual English and Spanish Store Team Leader (R14388)",
+    "Compton, CA",
+    "2026-11-27"
+   ],
+   [
+    "4761070005",
+    "Bilingual English and Spanish Store Team Leader (R14392)",
+    "Hawthorne, CA",
+    "2026-12-08"
+   ],
+   [
+    "4761064005",
+    "Bilingual English and Spanish Store Team Leader (R14393)",
+    "Houston, TX",
+    "2026-12-08"
+   ],
+   [
+    "4764173005",
+    "Bilingual English and Spanish Store Team Leader (R14401)",
+    "Houston, TX",
+    "2026-12-14"
+   ],
+   [
+    "4758471005",
+    "Member Loyalty Representative (R14387)",
+    "San Pablo, CA",
+    "2026-11-26"
+   ],
+   [
+    "4761066005",
+    "Member Loyalty Representative (R14394)",
+    "Sacramento, CA",
+    "2026-12-08"
+   ],
+   [
+    "4762335005",
+    "Member Loyalty Representative (R14400)",
+    "Gilroy, CA",
+    "2026-12-15"
+   ],
+   [
+    "4761904005",
+    "Store Team Leader (R14399)",
+    "Plano, TX",
+    "2026-12-08"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "peakcreditunion",
+  "name": "Peak Credit Union",
+  "jobs": [
+   [
+    "6272466004",
+    "Branch Coverage Specialist",
+    "Vancouver, WA",
+    "2026-11-30"
+   ],
+   [
+    "6271357004",
+    "Branch Coverage Specialist",
+    "Olympia, WA",
+    "2026-11-25"
+   ],
+   [
+    "6278453004",
+    "Financial Solutions Guide 1",
+    "North Bend, OR",
+    "2026-12-04"
+   ],
+   [
+    "6265714004",
+    "Financial Solutions Guide 2",
+    "North Bend, OR",
+    "2026-11-20"
+   ],
+   [
+    "6289981004",
+    "Financial Solutions Guide 3",
+    "Gig Harbor, WA",
     "2026-12-11"
    ]
   ]
@@ -40189,6 +48017,43 @@
   ]
  },
  {
+  "provider": "greenhouse",
+  "slug": "quince",
+  "name": "Quince",
+  "jobs": [
+   [
+    "5490562008",
+    "Director, Merchandising - Women’s Active & Outerwear",
+    "San Francisco, CA",
+    "2026-12-02"
+   ],
+   [
+    "5238950008",
+    "Director of Data Science - Storefront",
+    "Palo Alto, CA",
+    "2026-12-16"
+   ],
+   [
+    "5504158008",
+    "Manager, Merch - Men's Woven & Knit Tops",
+    "San Francisco, CA",
+    "2026-12-07"
+   ],
+   [
+    "5500228008",
+    "Merchandising Manager, Scrubs & Workwear",
+    "San Francisco, CA",
+    "2026-12-03"
+   ],
+   [
+    "5415808008",
+    "Staff Engineer",
+    "Palo Alto, CA",
+    "2026-11-17"
+   ]
+  ]
+ },
+ {
   "provider": "smart",
   "slug": "RedBull",
   "name": "Red Bull",
@@ -46589,6 +54454,176 @@
   ]
  },
  {
+  "provider": "smart",
+  "slug": "StratasFoods",
+  "name": "Stratas Foods",
+  "jobs": [
+   [
+    "744000167456749",
+    "Operator - 3rd shift - Starting pay $18.06",
+    "Hillside, NJ",
+    "2026-12-16"
+   ],
+   [
+    "744000167216369",
+    "Quality Assurance Supervisor",
+    "Decatur, IL",
+    "2026-12-15"
+   ],
+   [
+    "744000167000261",
+    "Hillside - Sanitation Operator",
+    "Hillside, NJ",
+    "2026-12-14"
+   ],
+   [
+    "744000166981769",
+    "Laborer ($18.67 per hour)",
+    "Fresno, CA",
+    "2026-12-14"
+   ],
+   [
+    "744000166743397",
+    "Bilingual Operations Human Resources Manager",
+    "Englewood, NJ",
+    "2026-12-11"
+   ],
+   [
+    "744000166723319",
+    "Maintenance Reliability Manager",
+    "Hillside, NJ",
+    "2026-12-11"
+   ],
+   [
+    "744000166698879",
+    "Plant Controller",
+    "Decatur, IL",
+    "2026-12-11"
+   ],
+   [
+    "744000166513150",
+    "Industrial Maintenance Technician – Maintenance A: $35.78, Maintenance B: $29.50 Maintenance C: $25.47 (3rd Shift)",
+    "Dallas, TX",
+    "2026-12-10"
+   ],
+   [
+    "744000166312729",
+    "Infor M3 Sr. Business Analyst - Shipping / Receiving / Warehousing",
+    "Decatur, IL",
+    "2026-12-09"
+   ],
+   [
+    "744000166311914",
+    "Infor M3 Sr. Business Analyst - Shipping / Receiving / Warehousing",
+    "Hillside, NJ",
+    "2026-12-09"
+   ],
+   [
+    "744000166065190",
+    "Forklift Operator – $19.15 (3rd Shift, Production)",
+    "Dallas, TX",
+    "2026-12-08"
+   ],
+   [
+    "744000166021184",
+    "Sanitation Equipment Operator - 3rd Shift",
+    "Nashville, TN",
+    "2026-12-08"
+   ],
+   [
+    "744000166019329",
+    "Machine Operator - All Shifts",
+    "Nashville, TN",
+    "2026-12-08"
+   ],
+   [
+    "744000166018009",
+    "Mixer Operator - All Shifts",
+    "Nashville, TN",
+    "2026-12-08"
+   ],
+   [
+    "744000165316492",
+    "Machine Operator II - 3rd Shift",
+    "Englewood, NJ",
+    "2026-12-04"
+   ],
+   [
+    "744000165312800",
+    "Infor M3 Sr. Business Analyst - Shipping / Receiving / Warehousing",
+    "Nashville, TN",
+    "2026-12-04"
+   ],
+   [
+    "744000165312909",
+    "Infor M3 Sr. Business Analyst - Shipping / Receiving / Warehousing",
+    "Cordova, TN",
+    "2026-12-04"
+   ],
+   [
+    "744000165282081",
+    "Electrical-Mechanical Technician- Level B",
+    "Valdosta, GA",
+    "2026-12-04"
+   ],
+   [
+    "744000165126819",
+    "Senior Process Safety Analyst - PSM & RMP Experience Required",
+    "Hillside, NJ",
+    "2026-12-03"
+   ],
+   [
+    "744000165083709",
+    "Operator - 2nd Shift - Starting pay $18.06",
+    "Hillside, NJ",
+    "2026-12-03"
+   ],
+   [
+    "744000164635522",
+    "Operator I (Mixer) $21.23 hr",
+    "Fresno, CA",
+    "2026-12-01"
+   ],
+   [
+    "744000163484130",
+    "Lab Technician - 3rd Shift - Food Manufacturing",
+    "Nashville, TN",
+    "2026-11-24"
+   ],
+   [
+    "744000162399048",
+    "Continuous Improvement Manager",
+    "Decatur, IL",
+    "2026-11-18"
+   ],
+   [
+    "744000162376254",
+    "Category Analyst II / Sr. Category Analyst",
+    "Cordova, TN",
+    "2026-11-18"
+   ],
+   [
+    "744000162340295",
+    "Production Manager",
+    "Hillside, NJ",
+    "2026-11-18"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "sumologic",
+  "name": "Sumo Logic",
+  "jobs": [
+   [
+    "8412074",
+    "Named Accounts Account Executive",
+    "Raleigh, NC",
+    "2026-11-24"
+   ]
+  ]
+ },
+ {
   "provider": "greenhouse",
   "slug": "supplyhouse",
   "name": "SupplyHouse.com",
@@ -51330,6 +59365,31 @@
  },
  {
   "provider": "greenhouse",
+  "slug": "zenoti",
+  "name": "Zenoti",
+  "jobs": [
+   [
+    "7820887003",
+    "Outbound Sales Development Representative",
+    "Seattle, WA",
+    "2026-12-16"
+   ],
+   [
+    "8039219003",
+    "Senior Account Executive - Fitness Vertical",
+    "Seattle, WA",
+    "2026-12-09"
+   ],
+   [
+    "8031118003",
+    "Senior Customer Success Manager",
+    "Seattle, WA",
+    "2026-11-18"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
   "slug": "zocdoc",
   "name": "Zocdoc",
   "jobs": [
@@ -51428,6 +59488,163 @@
     "Staff Software Engineer, Zo",
     "New York, NY",
     "2026-12-07"
+   ]
+  ]
+ },
+ {
+  "provider": "greenhouse",
+  "slug": "zscaler",
+  "name": "Zscaler",
+  "jobs": [
+   [
+    "5291928007",
+    "Principal Machine Learning Engineer",
+    "Bellevue, WA",
+    "2026-12-01"
+   ],
+   [
+    "5303529007",
+    "Principal Production Engineer",
+    "Santa Clara, CA",
+    "2026-11-20"
+   ],
+   [
+    "5277461007",
+    "Principal Site Reliability Engineer",
+    "Santa Clara, CA",
+    "2026-11-18"
+   ],
+   [
+    "5279083007",
+    "Principal Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-11-17"
+   ],
+   [
+    "5290009007",
+    "Principal Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-12-02"
+   ],
+   [
+    "5291926007",
+    "Principal Software Development Engineer, AI Security (C++/Rust/Go)",
+    "Bellevue, WA",
+    "2026-11-23"
+   ],
+   [
+    "5291936007",
+    "Principal Technical Program Manager",
+    "Santa Clara, CA",
+    "2026-11-23"
+   ],
+   [
+    "5304061007",
+    "Product Marketing Manager -ZPA",
+    "Santa Clara, CA",
+    "2026-12-01"
+   ],
+   [
+    "5313896007",
+    "Senior Product Marketing Manager - AI Security",
+    "Santa Clara, CA",
+    "2026-12-12"
+   ],
+   [
+    "5283494007",
+    "Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-11-20"
+   ],
+   [
+    "5327396007",
+    "Sr. Site Reliability Engineer-Federal, Security Clearance",
+    "Denver, CO",
+    "2026-12-15"
+   ],
+   [
+    "5283490007",
+    "Sr. Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-11-20"
+   ],
+   [
+    "5292841007",
+    "Sr. Staff Machine Learning Engineer",
+    "Santa Clara, CA",
+    "2026-12-10"
+   ],
+   [
+    "5328936007",
+    "Sr Staff Site Reliability Engineer, Cloud Infrastructure & Operations",
+    "Santa Clara, CA",
+    "2026-12-16"
+   ],
+   [
+    "5327400007",
+    "Sr. Staff Site Reliability Engineer-Federal, Security Clearance",
+    "Denver, CO",
+    "2026-12-15"
+   ],
+   [
+    "5256470007",
+    "Sr Staff Site Reliability Engineer (Production Engineer)- Federal",
+    "Santa Clara, CA",
+    "2026-12-03"
+   ],
+   [
+    "5316746007",
+    "Sr. Staff Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-12-14"
+   ],
+   [
+    "5316748007",
+    "Sr. Staff Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-12-14"
+   ],
+   [
+    "5113110007",
+    "Sr Staff Software Engineer- Go/Java (Service Platform & Orchestration)",
+    "Santa Clara, CA",
+    "2026-12-03"
+   ],
+   [
+    "5298629007",
+    "Staff DevOps Engineer - Platform Engineering (AI Security)",
+    "Santa Clara, CA",
+    "2026-12-01"
+   ],
+   [
+    "5303574007",
+    "Staff Production Engineer",
+    "Santa Clara, CA",
+    "2026-11-20"
+   ],
+   [
+    "5327644007",
+    "Staff Site Reliability Engineer-Federal, Security Clearance",
+    "Denver, CO",
+    "2026-12-15"
+   ],
+   [
+    "5315118007",
+    "Staff Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-12-02"
+   ],
+   [
+    "5314188007",
+    "Staff Software Development Engineer",
+    "Santa Clara, CA",
+    "2026-12-09"
+   ],
+   [
+    "5292849007",
+    "Staff Software Engineer - Infrastructure & Cloud Platform",
+    "Bellevue, WA",
+    "2026-12-11"
    ]
   ]
  }

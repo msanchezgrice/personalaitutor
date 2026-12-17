@@ -669,3 +669,10 @@
 .watchWeek small{display:block;margin:8px 0;color:#495875}
 .watchCard article .actions{align-items:center;margin-bottom:14px}
 @media(max-width:520px){.workChecks label{width:100%}.watchWeek{padding:12px}.watchCard article .actions{flex-direction:column;align-items:stretch}}
+.watchEdit{padding:14px 0;margin:8px 0;border-block:1px solid #e3e9f4}
+.watchEdit summary{cursor:pointer;font-weight:700;color:#173dce}
+.watchEdit .control{margin-top:14px}
+.watchEdit .watchScope{margin-bottom:14px}
+.watchEdit input[type=number]{max-width:100%}
+.watchEdit fieldset{margin:18px 0}
+.watchCard article h3{overflow-wrap:anywhere}

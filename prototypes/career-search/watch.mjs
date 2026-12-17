@@ -24,7 +24,7 @@ export function watchSpec(q){
  const c=q.criteria||{},radius=Number(q.radius),place=locate(q.location)
  if(![5,10,15,25,35,50,100].includes(radius))fail(400,"Choose a search distance.")
  const {answers,transition,office,hours}=routeCriteria({...q,entry:true},c)
- return {title:role(q.title),related:q.related===true,currentTitle:q.related===true?role(q.currentTitle,true):"",location:place.label,radius,transition,
+ return {title:role(q.title),...(q.precise===true?{precise:true}:{}),related:q.related===true,currentTitle:q.related===true?role(q.currentTitle,true):"",location:place.label,radius,transition,
   skills:c.history?skillsFrom(c.history):knownSkills(q.skills),
   criteria:{floor:rate(c,"floor"),currentPay:rate(c,"currentPay"),capabilities:confirmed(c.capabilities).map(x=>x.id),unit:c.unit==="year"?"year":"hour",hours,office,answers,
     education:/^[0-5]$/.test(String(c.education))?String(c.education):"",years:c.years===0||c.years==="0"?0:number(c.years,80)??""}}
@@ -35,9 +35,28 @@ export function baseline(spec,jobs,now=Date.now()){
  const q=watchSpec(spec)
  return {id:watchKey(q),spec:q,seen:ids(jobs.filter(j=>eligible(j,q,now)).map(j=>j.id)),unread:[],muted:[],days:[],checked:now,paused:false}
 }
-function eligible(j,q,now){
+function sameField(j,q){
+ return q.transition?inRoute(q.transition,j.title):titles(q.title).some(t=>matchesTitle(t,j.title))
+}
+// A general overlap such as customer service is not a reason to interrupt
+// someone. A priority alert needs a starting rate and a concrete path in.
+// None of these conditions implies an employer has confirmed eligibility.
+function priority(j,q){
+ const s=j.screen
+ if(!j.listed||!s?.advertised||!j.pay?.[0]||!["hour","year"].includes(j.pay[2]))return false
+ if(s.questions?.some(item=>["clearance","civil"].includes(item.key)))return false
+ if(/(?:must (?:already )?(?:possess|hold|have)|requires?) (?:an? )?(?:active|current) (?:DoD )?(?:secret|TS\/SCI) clearance/i.test(j.employerText||j.requirements||""))return false
+ if(s.experienceFit||sameField(j,q))return true
+ if(knownSkills(j.bridge?.skills).length>=3)return true
+ if(q.currentTitle&&matchesTitle(q.currentTitle,j.title))return true
+ const a=s.access
+ if(a?.quote&&["paid","related","exception"].includes(a.kind))return true
+ return !!(s.entry?.evidence&&["paid","transfer","beginner"].includes(s.entry.kind))
+}
+function eligible(j,q,now,includeOther=false){
  const {floor,currentPay,unit,hours}=q.criteria,s=j.screen
- if(!q.related&&!(q.transition?inRoute(q.transition,j.title):titles(q.title).some(t=>matchesTitle(t,j.title))))return false
+ if(!q.related&&!sameField(j,q))return false
+ if(q.precise&&!includeOther&&!priority(j,q))return false
  const date=Date.parse(j.date),distance=j.exactMiles??j.distance
  if(!Number.isFinite(date)||date<now-day*30||date>now+day||j.outside||s?.gaps?.length||j.rateNote||j.estimated||s?.unrelatedPay||s?.fit?.status==="missing")return false
  if(locate(q.location).city&&(!Number.isFinite(distance)||distance>q.radius||distance<0))return false
@@ -85,7 +104,9 @@ const direct=makeSearch({token:"",dedicated:true,directOnly:true})
 export async function watchQuery(spec){
  const q=watchSpec(spec)
  const c={...q.criteria,...routeCriteria({...q,entry:true},q.criteria),savedSkills:q.skills}
- c.history=[c.history,...q.skills,...confirmed(c.capabilities).map(x=>x.fact)].join(". ")
+ const facts=confirmed(c.capabilities).map(x=>x.fact)
+ c.savedSkills=knownSkills([...q.skills,...skillsFrom(facts.join(". "))])
+ c.history=[c.history,...q.skills,...facts].join(". ")
  const result=await compareJobs(direct,{...q,entry:true,compare:true,reverse:true,strictRadius:true,refresh:true},c)
  if(!result.jobs.length&&!result.sources?.length&&result.partial)fail(503,"We couldn't refresh this search. Please try again later.")
  return result
@@ -93,10 +114,29 @@ export async function watchQuery(spec){
 export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
  const spec=watchSpec(args.spec),w={...baseline(spec,[]),seen:ids(args.seen),muted:ids(args.muted).slice(-128)}
  if(args.op==="save")return {watch:w}
+ if(args.op==="revise"){
+   const c=args.changes?.criteria||{},a=args.changes||{}
+   const next=watchSpec({...spec,precise:a.precise===true,related:a.related===true,radius:a.radius,
+     criteria:{...spec.criteria,currentPay:c.currentPay,floor:c.floor,unit:c.unit,years:c.years,education:c.education,capabilities:c.capabilities}})
+   const result=await query(next)
+   const watch={...baseline(next,result.jobs),muted:w.muted,partial:!!result.partial}
+   const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,next,watch.checked))
+   const otherCount=next.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,next,watch.checked,true)&&!priority(j,next)).length:0
+   await remember(matches,next)
+   return {watch,jobs:matches.map(summarize),otherCount}
+ }
+ if(args.op==="explore"){
+   const {jobs}=await query(spec)
+   const now=Date.now()
+   const visible=jobs.filter(j=>!w.muted.includes(j.id)&&eligible(j,spec,now,true))
+   await remember(visible,spec)
+   return {jobs:visible.map(summarize)}
+ }
  if(args.op!=="check")fail(400,"Choose a saved search.")
  const result=await query(spec)
  const watch=advance({...w,days:args.days,unread:ids(args.unread).filter(id=>w.seen.includes(id))},result)
  const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked))
  await remember(matches,spec)
- return {watch,jobs:matches.map(summarize)}
+ const otherCount=spec.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked,true)&&!priority(j,spec)).length:0
+ return {watch,jobs:matches.map(summarize),otherCount}
 }
