@@ -134,7 +134,10 @@ describe("sign-up page: from=map", () => {
 
   test("the map panel explains the free workspace before signup", () => {
     const html = renderToStaticMarkup(createElement(SignUpMapPanel));
-    expect(html).toContain("Your map is saved");
+    expect(html).not.toContain("Your map is saved");
+    expect(html).not.toContain("Career map saved");
+    expect(html).toContain("Save your career map");
+    expect(html).toContain("same browser");
     expect(html).toContain("Choose a lesson");
     expect(html).toContain("Free workspace");
     expect(html).not.toContain("$99");

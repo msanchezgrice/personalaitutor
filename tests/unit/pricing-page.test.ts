@@ -73,6 +73,16 @@ describe("/pricing page", () => {
     expect(String(metadata.description)).toContain("$19");
   });
 
+  test("answers job application questions on screen and in the FAQ data", async () => {
+    mockGetAuthSeed.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await PricingPage());
+    expect(html).not.toContain("draw your map and nothing else");
+    expect(html.match(/Do I need a pass to apply/g)).toHaveLength(2);
+    expect(html).toContain("does not renew");
+    expect(html).toContain("You submit your application");
+    expect(html).toContain("What happens to my résumé?");
+  });
+
   test("signed-in visitors get the Proof Studio CTA on /pricing", async () => {
     mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Alex" });
     const html = renderToStaticMarkup(await PricingPage());

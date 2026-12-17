@@ -1,7 +1,7 @@
 /**
  * Left panel of /sign-up when the visitor arrives from a career map
- * (`?from=map`, see careerMapSignupHref). Says the map is saved and what
- * the paid plan unlocks next. Without `from=map` the page keeps its default panel.
+ * (`?from=map`, see careerMapSignupHref). The URL alone cannot
+ * establish ownership, so only explain how to save a map. Without `from=map` the page keeps its default panel.
  */
 
 export function isSignUpFromMap(from: string | string[] | undefined | null) {
@@ -18,15 +18,15 @@ const PIECES = [
 export function SignUpMapPanel() {
   return (
     <section className="min-w-0 max-w-xl space-y-4 sm:space-y-6" data-testid="sign-up-from-map">
-      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
-        Career map saved
+      <span className="inline-flex items-center rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
+        Career map
       </span>
       <div className="space-y-3 sm:space-y-4">
         <h1 className="font-display text-3xl font-semibold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">
-          Your map is saved. Now build the proof.
+          Save your career map.
         </h1>
         <p className="max-w-lg text-sm leading-6 text-slate-600 sm:text-lg sm:leading-7">
-          Create your account and your Career Map comes with you. Choose a lesson and start a project for the role you want.
+          Create a free account in the same browser you used to make your map. Choose a lesson or start a project when you’re ready.
         </p>
       </div>
       <ol className="grid gap-3 text-sm text-slate-700 sm:grid-cols-3">

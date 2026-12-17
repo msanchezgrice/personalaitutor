@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomePageTracking } from "@/components/home-page-tracking";
-import { LANDING_FAQ_HEADING, LANDING_FAQS } from "@/components/landing/landing-content";
+import { LANDING_FAQ_HEADING } from "@/components/landing/landing-content";
 import { PricingPlans } from "@/components/landing/pricing-plans";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
 import { getAuthSeed } from "@/lib/auth";
@@ -20,6 +20,25 @@ import pricing from "./pricing.module.css";
 const PAGE_TITLE = `Pricing | ${BRAND_NAME}`;
 const PAGE_DESCRIPTION =
   "Your first job application is free. More tailored applications cost $19 for 30 days. Separate training plans cost $99 for 90 days or $49.99/mo.";
+
+const PRICING_FAQS = [
+  {
+    question: "Do I need a pass to apply?",
+    answer: "No. You can browse openings and visit employers for free. Your first tailored résumé and cover letter are free, too. You submit your application on the employer’s website.",
+  },
+  {
+    question: "When would I pay $19?",
+    answer: "If you want help tailoring a second application, a single payment covers 30 days of new drafts and interview prep. The pass does not renew.",
+  },
+  {
+    question: "What happens to my résumé?",
+    answer: "We use the experience you share to find jobs and prepare drafts. We send application details to OpenAI and save your drafts so you can come back to edit them. You choose what to share with employers.",
+  },
+  {
+    question: "Do I need a training plan?",
+    answer: "No. Training plans are separate. Choose one if you want guided projects, an AI tutor and a portfolio to show your work.",
+  },
+] as const;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -70,7 +89,7 @@ export default async function PricingPage() {
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: LANDING_FAQS.map((entry) => ({
+    mainEntity: PRICING_FAQS.map((entry) => ({
       "@type": "Question",
       name: entry.question,
       acceptedAnswer: {
@@ -124,7 +143,7 @@ export default async function PricingPage() {
               {LANDING_FAQ_HEADING}
             </h2>
             <div className={styles.faqList}>
-              {LANDING_FAQS.map((entry) => (
+              {PRICING_FAQS.map((entry) => (
                 <div key={entry.question} className={styles.faqItem}>
                   <h3 className="rm-h4">{entry.question}</h3>
                   <p className="rm-p">{entry.answer}</p>
