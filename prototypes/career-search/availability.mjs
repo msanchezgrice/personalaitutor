@@ -1,6 +1,6 @@
 // Fetch only the specific public requisition. Never send user text, cookies or
 // tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
-import {boardRate,mergeRate} from "./posting.mjs"
+import {boardRate,mergeRate,startingRate} from "./posting.mjs"
 import {readLD,programUrl} from "./programs.mjs"
 import {clean,locate} from "./jobs.mjs"
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")
@@ -15,6 +15,23 @@ const flatten=html=>clean(String(html||"")
  .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ")
  .replace(/&(?:nbsp|#xa0|#160);/gi," ").replace(/&#(?:39|x27);/gi,"'")
  .replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
+// Dayforce displays these fields separately from the job description.
+// Reject ambiguous rates, mixed locations and an unspecified pay period.
+function dayforceRate(rec){
+ const attrs=rec.jobPostingAttributes
+ if(!Array.isArray(attrs)||rec.isoCurrencyRegion!=="USD"||rec.postingLocations.length!==1)return
+ const rates=attrs.filter(a=>a.name==="HiringRate"),units=attrs.filter(a=>a.name==="PayType")
+ if(rates.length!==1||rates[0].type!=="currency"||units.length!==1||units[0].value!=="Hourly")return
+ const rate=rates[0].value
+ if(Number.isFinite(rate)&&rate>=7&&rate<=500)return [rate,rate,"hour"]
+}
+function paylocityRate(controls){
+ const fields=[...controls.matchAll(/<div class="job-listing-header">\s*Salary Description\s*<\/div>\s*<div>([^<>]{1,100})<\/div>/gi)]
+ if(fields.length!==1)return
+ const value=fields[0][1].trim()
+ if(!/^\$\d+(?:\.\d\d)?(?:\s*(?:to|[-–—])\s*\$?\d+(?:\.\d\d)?)?\s*(?:per|\/)\s*(?:hour|hr)$/i.test(value))return
+ return startingRate("Salary Description "+value)?.pay
+}
 const hostPatterns=[
  /^jobs\.dayforcehcm\.com$/,
  /^[a-z0-9-]+\.fa\.(?:(?:us2|ocs)\.)?oraclecloud\.com$/,
@@ -176,7 +193,8 @@ export async function inspect(j,request=fetch){
        !(Date.parse(rec.postingStartTimestampUTC)<=Date.now())||
        !rec.postingLocations?.some(l=>l.isoCountryCode==="US"&&norm(l.cityName)===city&&l.stateCode===locate(j.location).abbr))return uncertain()
     const requirements=flatten(rec.jobPostingContent?.jobDescription)
-    return requirements.length>=320?{...open(),requirements}:uncertain()
+    const band=dayforceRate(rec)
+    return requirements.length>=320?{...open(),requirements,...(band?{band}:{})}:uncertain()
   }
   if(new URL(url).hostname.endsWith(".oraclecloud.com")){
     const rec=JSON.parse(body).items?.[0]
@@ -234,7 +252,8 @@ export async function inspect(j,request=fetch){
   const apply=/<(?:a|button|input)\b[^>]{0,900}(?:>\s*(?:<[^>]+>\s*){0,3}(?:apply\b|submit application|start application)|value=["'](?:apply|submit application))/i.test(controls)
   if(!apply||visible.length<550||!norm(visible).includes(city)||!norm(visible).includes(norm(j.title)))return uncertain()
   if(raw?.title&&norm(raw.title)!==norm(j.title))return uncertain()
-  return {...open(),requirements:raw?.description?flatten(raw.description):visible}
+  const band=u.hostname==="recruiting.paylocity.com"&&paylocityRate(controls)
+  return {...open(),requirements:raw?.description?flatten(raw.description):visible,...(band?{band}:{})}
  }catch{return uncertain()}
 }
 export async function checkEmployer(j,fresh=false){

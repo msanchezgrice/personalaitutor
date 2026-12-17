@@ -39,6 +39,11 @@ test("confirm only a live, external Dayforce form in the correct city",async()=>
    jobApplicationTemplateId:27,canApplyAgain:true,postingLocations:[{cityName:"Atlanta",stateCode:"GA",isoCountryCode:"US"}],
    jobPostingContent:{jobDescription:"Check in hotel guests and manage reservations. ".repeat(18)},...p}}}})+'</script></html>'))
  assert.equal((await check({})).status,"open")
+ const rate={name:"HiringRate",type:"currency",value:18},hourly={name:"PayType",value:"Hourly"}
+ const pay={isoCurrencyRegion:"USD",jobPostingAttributes:[hourly,rate]}
+ assert.deepEqual((await check(pay)).band,[18,18,"hour"])
+ for(const patch of [{isoCurrencyRegion:"CAD"},{jobPostingAttributes:[rate]},{jobPostingAttributes:[hourly,rate,rate]},{jobPostingAttributes:[hourly,{...rate,value:47000}]}])
+   assert.equal((await check({...pay,...patch})).band,undefined)
  for(const patch of [{jobPostingId:2},{isInternal:true},{postingStatus:0},{postingLocations:[]},{jobApplicationTemplateId:null},{postingExpiryTimestampUTC:"2020-01-01"}])assert.notEqual((await check(patch)).status,"open")
 })
 test("an external Oracle requisition alone is a lead, not proof of open applications",async()=>{
@@ -107,4 +112,13 @@ test("city searches use city coordinates, while an explicit ZIP keeps its own or
  assert.ok(distance(locate("30319"),atl.lat,atl.lng)>7)
  const nw=locate("Acworth, GA")
  assert.ok(distance(atl,nw.lat,nw.lng)>25)
+})
+
+test("a verified Paylocity pay field survives when the structured description lacks pay",async()=>{
+ const j=job(1,{title:"Front Desk Agent",url:"https://recruiting.paylocity.com/Recruiting/Jobs/Details/4733390"})
+ const check=pay=>inspect(j,async()=>new Response('<html><script type="application/ld+json">'+JSON.stringify({"@type":"JobPosting",title:j.title,description:"Welcome guests and check hotel reservations. ".repeat(20)})+'</script><h1>Front Desk Agent</h1>Atlanta, GA '+ "Hotel customer service. ".repeat(30)+'<div class="job-listing-header">Salary Description</div><div>'+pay+'</div><button>Apply</button></html>'))
+ const match=await check("$14 to $16 Per Hour")
+ assert.equal(match.status,"open")
+ assert.deepEqual(match.band,[14,16,"hour"])
+ assert.equal((await check("Up to $23 per hour with tips")).band,undefined)
 })
