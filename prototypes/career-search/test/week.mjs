@@ -1420,3 +1420,38 @@ test("mobile comparison controls identify the active search and fold the explana
  assert.match(show("move"),/class="roleSearched"><b>Teller/)
  assert.ok(skills.indexOf("National index checked")>skills.indexOf("data-vacancy="))
 })
+
+test("signing out clears the application in this tab even after the click handler finishes",async()=>{
+ const storage=new Map([
+  ["national-preview-v1","private application"],
+  ["login-next","watches"],
+  ["owner","member"],
+  ["career-search:from:member","guest"],
+  ["unrelated","keep"]
+ ])
+ let destination
+ const handlers={}
+ const ctx=vm.createContext({
+  DB:data("map"),window:{jobStudio:{track(){}}},
+  location:{replace(url){destination=url}},
+  sessionStorage:{
+   getItem:k=>storage.get(k)??null,
+   setItem:(k,v)=>storage.set(k,v),
+   removeItem:k=>storage.delete(k)
+  },
+  document:{
+   addEventListener(name,fn){handlers[name]=fn},
+   createElement:()=>({remove(){}}),
+   querySelector:()=>({removeAttribute(){}})
+  }
+ })
+ vm.runInContext(source+'\n'+read("events.js").replace("\nboot();","")+'\ns.step="draft";s.role="private";',ctx)
+ const button={dataset:{do:"signout"},closest(sel){return sel==="a"?null:button}}
+ await handlers.click({target:button})
+ assert.equal(destination,"/sign-out")
+ assert.equal(storage.has("national-preview-v1"),false)
+ assert.equal(storage.has("login-next"),false)
+ assert.equal(storage.has("owner"),false)
+ assert.equal(storage.has("career-search:from:member"),false)
+ assert.equal(storage.get("unrelated"),"keep")
+})

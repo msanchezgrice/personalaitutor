@@ -452,6 +452,11 @@ async function click(ev) {
   }
   if (k === "signout") {
     if(!window.jobStudio)await call("logout");
+    // Login state changes on the next page. Suppress the click handler's
+    // final save and any late requests while the browser is navigating.
+    signingOut = true;
+    const owner = sessionStorage.getItem("owner");
+    if (owner) sessionStorage.removeItem("career-search:from:" + owner);
     sessionStorage.removeItem("national-preview-v1");
     sessionStorage.removeItem("login-next");
     sessionStorage.removeItem("owner");
@@ -815,8 +820,9 @@ function keepRow(d) {
   if (n < 0) historyRows.push(d);
   else historyRows[n] = d;
 }
+let signingOut = false;
 function persist() {
-  if (s.step === "importReview") return;
+  if (signingOut || s.step === "importReview") return;
   sessionStorage.setItem("national-preview-v1", JSON.stringify(s));
 }
 let activeSearch
@@ -1084,6 +1090,8 @@ async function boot() {
     account = out.account;
     authReady = out.canLogin;
     const priorOwner = sessionStorage.getItem("owner");
+    // Old clients could leave a draft with no owner after signing out.
+    if (window.jobStudio && out.owner && !priorOwner) saved = null;
     if (priorOwner && priorOwner !== out.owner && priorOwner !== out.previousOwner) saved = null;
     if (out.owner) sessionStorage.setItem("owner", out.owner);
     else sessionStorage.removeItem("owner");
