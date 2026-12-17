@@ -173,24 +173,31 @@ function importBlock() {
   );
 }
 function readLines(t) {
-  const lines = t
-    .split(/\n+/)
-    .map((l) =>
-      l
-        .replace(/^[\s•‣▪*–—-]+/, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    )
-    .filter(Boolean);
+  // PDF extraction breaks a single bullet at each visual line. Join only
+  // clear continuations, keeping independent statements selectable.
+  const lines = [];
+  let inBullet = false;
+  const contact = /@|https?:|\bwww\.|\+?\d[\d\s()-]{7,}\d|linkedin\.com/i;
+  for (const raw of t.split(/\r?\n/)) {
+    const row = raw.trim().replace(/\s+/g, " ");
+    const line = row.replace(/^[\s•‣▪*–—-]+/, "");
+    const prev = lines.at(-1);
+    if (inBullet && /^[a-z]/.test(row) && !contact.test(row) &&
+        !/[.!?:]$/.test(prev) && prev.length + line.length < 440) {
+      lines[lines.length - 1] = prev + " " + line;
+    } else {
+      inBullet = !!line && row !== line && !contact.test(row);
+      if (line) lines.push(line);
+    }
+  }
   const items = [
     ...new Set(
       lines.filter(
         (l) =>
           l.length > 12 &&
-          !/@|https?:|\bwww\.|\+?\d[\d\s()-]{7,}\d|linkedin\.com/i.test(l) &&
-          !/(^education$|^professional summary$|^work experience$|^relevant skills$)/i.test(
-            l,
-          ),
+          !contact.test(l) &&
+          !/\|\s*(?:19|20)\d{2}\s*[-–—]\s*(?:(?:19|20)\d{2}|present|current)$/i.test(l) &&
+          !/^(education|professional summary|work experience|relevant skills|additional background)$/i.test(l),
       ),
     ),
   ].slice(0, 36);

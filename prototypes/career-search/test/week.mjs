@@ -1495,3 +1495,17 @@ test("show unchecked listings when they are the only leads even on Apply now",()
  assert.doesNotMatch(sole,/Your experience lines up|Check my fit/)
  assert.doesNotMatch(show([item.id]),/id="uncheckedJobs"[^>]* open>/)
 })
+
+test("upload review keeps each wrapped accomplishment intact and excludes date rows and section labels",()=>{
+ const text=["Alex Morgan","alex@example.com","EXPERIENCE","Product Manager","Example Software | 2020 – 2026",
+    "• Reviewed feedback from customers and worked","with engineering on the saved cart feature.",
+    "• Checked repeat visits","• Presented the results to leadership.",
+    "ADDITIONAL BACKGROUND","Customer interviews and product analytics"].join("\n")
+ const selected=render('readLines('+JSON.stringify(text)+');JSON.stringify([importTitle, ...pendingImport])')
+ assert.deepEqual(JSON.parse(selected),["Product Manager","Reviewed feedback from customers and worked with engineering on the saved cart feature.","Checked repeat visits","Presented the results to leadership.","Customer interviews and product analytics"])
+})
+test("upload review never joins across blank lines, new bullets or contact details",()=>{
+ const text="Warehouse worker\n• Booked carrier pickups\n\nloading dock schedules\n• Trained three cashiers\ncontact@example.com\n• Answered customer calls.\nkept return records"
+ const items=JSON.parse(render('readLines('+JSON.stringify(text)+');JSON.stringify(pendingImport)'))
+ assert.deepEqual(items,["Booked carrier pickups","loading dock schedules","Trained three cashiers","Answered customer calls.","kept return records"])
+})
