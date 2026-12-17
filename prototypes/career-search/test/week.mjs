@@ -1137,3 +1137,29 @@ test("returning from a reminder selects at most one unread watch and only after 
  assert.match(h,/Rechecking the employer posting/)
  assert.doesNotMatch(h,new RegExp("checkWatch:"+b.id))
 })
+
+test("a federal deadline stays on its posted date and cannot break the list of other openings",()=>{
+ const w=baseline(q,[],now)
+ const show=ends=>render('watchList='+JSON.stringify([w])+';watchResults[watchList[0].id]='+JSON.stringify([job(1,{federal:true,ends}),job(2,{company:"Second Bank"})])+';watches()')
+ const open=show("2027-01-02")
+ assert.match(open,/USAJOBS · Apply by Jan 2, 2027/)
+ assert.equal((open.match(/Second Bank/g)||[]).length,1)
+ for(const bad of [undefined,null,"TBD","2027-02-29","2026-13-17",'<i>bad</i>']){
+   const html=show(bad)
+   assert.match(html,/USAJOBS · Check the closing date/)
+   assert.doesNotMatch(html,/Apply by|Invalid Date|<i>bad/)
+   assert.match(html,/Second Bank/)
+ }
+})
+test("the first rechecked unread job is above the controls, with the remaining jobs shown only once",()=>{
+ const w={...baseline(q,[],now),unread:[job(3).id,job(1).id]}
+ const list=[job(2,{company:"Older Bank"}),job(1,{company:"New Credit Union"}),job(3,{company:"Other Bank"})]
+ const show=w=>render('watchList='+JSON.stringify([w])+';watchResults[watchList[0].id]='+JSON.stringify(list)+';watches()')
+ const html=show(w)
+ const first=html.indexOf("New Credit Union")
+ assert.ok(first>0&&first<html.indexOf("Edit pay and experience"))
+ assert.ok(first<html.indexOf("Check now"))
+ assert.ok(html.indexOf("Other Bank")<html.indexOf("Older Bank"))
+ for(const j of list)assert.equal(html.split(j.company).length,2)
+ assert.doesNotMatch(show({...w,paused:true}),/New Credit Union|Older Bank/)
+})

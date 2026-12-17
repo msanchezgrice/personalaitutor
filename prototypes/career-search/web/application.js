@@ -121,7 +121,12 @@ function trainingGuides(q){
 }
 function federalNote(j){
  if(!j.federal)return ""
- return '<p class="confirmMatch"><b>USAJOBS · Apply by '+esc(date(j.ends+"T12:00:00Z"))+'</b><br>Check who can apply, the grade and the required documents. The agency may close this posting early.</p>'
+ // The agency publishes a calendar date. Browser time zones must not move it.
+ const day=typeof j.ends==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(j.ends)?new Date(j.ends+"T00:00:00Z"):null
+ const label=day&&Number.isFinite(day.valueOf())&&day.toISOString().slice(0,10)===j.ends
+   ?"Apply by "+day.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})
+   :"Check the closing date"
+ return '<p class="confirmMatch"><b>USAJOBS · '+esc(label)+'</b><br>Check who can apply, the grade and the required documents. The agency may close this posting early.</p>'
 }
 function availabilityLabel(j){
   const a=j.availability;
@@ -680,16 +685,19 @@ function watches(){
       '<div class="actions">'+btn("Prepare application","watchJob:"+w.id+":"+j.id,"secondary","file")+
       aLink("Hide this job","hideWatch:"+w.id+":"+j.id,"","quiet")+'</div>'+
       '<a href="'+esc(j.url)+'" target="_blank" rel="noopener noreferrer">View employer posting ↗</a></article>'
-   const cards=jobs?[...jobs].sort((a,b)=>Number(w.unread.includes(b.id))-Number(w.unread.includes(a.id))).map(card).join(""):""
+   const sorted=jobs&&!w.paused?[...jobs].sort((a,b)=>Number(w.unread.includes(b.id))-Number(w.unread.includes(a.id))):[]
+   const first=sorted.length&&w.unread.includes(sorted[0].id)?card(sorted.shift()):""
+   const cards=sorted.map(card).join("")
    return '<section class="watchCard"><div class="over">'+(w.paused?"Paused":w.unread.length?w.unread.length+" new":"Watching")+' · Last checked '+esc(date(w.checked))+'</div><h2>'+esc(title)+'</h2>'+
      '<p>'+esc(location)+(location.includes(",")?" · "+radius+" mi":"")+' · '+pay+(c.office?' · Desk work':'')+(c.hours==="full"?" · Full time":c.hours==="part"?" · Part time":"")+'</p>'+
+     (first&&jobs.length===1?'<span class="watchHint" role="status">1 opening to review</span>':"")+first+
      (w.spec.related?'<p class="watchHint">Also looking for '+esc([currentTitle,...skills].filter(Boolean).join(" · ")||"related jobs")+'</p>':'<p class="watchHint">Only openings in this field</p>')+
      (w.spec.precise?'<p class="watchHint"><b>Priority alerts</b> · Posted pay and a relevant role or a way to train. Roles with a qualification to confirm may be held for review.</p>':"")+
      searchSettings(w)+watchWeek(w)+(w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
      '<div class="actions">'+(w.paused?"":checkingReminder===w.id?'<span role="status">Rechecking the employer posting…</span>':btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
      controls(w.paused?"Resume":"Pause","pauseWatch")+(w.unread.length&&jobs?controls("Mark as seen","readWatch"):"")+controls("Remove","deleteWatch")+'</div>'+
      (!w.paused&&watchOtherCount[w.id]?'<p>'+esc(watchOtherCount[w.id])+' more '+(watchOtherCount[w.id]===1?'opening needs':'openings need')+' a closer look at pay or experience. '+aLink("Review all leads","widerWatch:"+w.id,"search","quiet")+'</p>':"")+
-     (!w.paused&&jobs?'<div role="status">'+(jobs.length?'<p>'+jobs.length+(jobs.length===1?' opening':' openings')+' to review. Check the requirements before applying.</p>'+cards:'<p>No openings met these filters on the employer sites we checked. Your search stays saved.</p>')+'</div>':"")+compareSearch(w,jobs,card)+'</section>'
+     (!w.paused&&jobs?'<div role="status">'+(jobs.length?(cards?'<p>'+sorted.length+(first?' more':'')+(sorted.length===1?' opening':' openings')+' to review. Check the requirements before applying.</p>'+cards:""):'<p>No openings met these filters on the employer sites we checked. Your search stays saved.</p>')+'</div>':"")+compareSearch(w,jobs,card)+'</section>'
  }).join("")
  const options=watchOptions()
  return journey("closeWatches","Job search","Saved searches",watchPolicy()+" Alerts follow your pay and distance settings. Confirm the full requirements with each employer.",list+options||'<p>No saved searches yet. Use “Save this search” on your results page.</p>',false)
