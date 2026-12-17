@@ -295,3 +295,262 @@ test("at least three independent skills can justify a related priority alert alo
  assert.deepEqual(advance(baseline(spec,[],now),{jobs:[j]},now).unread,[j.id])
  assert.deepEqual(advance(baseline(spec,[],now),{jobs:[{...j,bridge:{skills:["Excel","Excel","Excel"]}}]},now).unread,[])
 })
+
+import {readEmployer,nearbyEmployerLinks} from "../employers.mjs"
+const locationInfo={addressLocality:"El Paso",addressRegion:"TX",addressCountry:"",postalCode:"79902"}
+const tenet="https://jobs.tenethealth.com/job/el-paso/patient-access-representative-ed/1127/102020306032"
+const united="https://careers.unitedhealthgroup.com/job/el-paso/associate-patient-care-coordinator/34088/102020306032"
+const healthcare="https://eodr.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/2603024645/apply/email"
+const patientJob=(link,apply,address=locationInfo)=>readEmployer(link,
+ '<script type="application/ld+json">'+JSON.stringify({"@type":"JobPosting",url:link,identifier:{value:"2603024645"},title:"Patient Access Representative",description:"Greet and register patients, update insurance details, and schedule appointments. Paid training. Starting wage $21 per hour.",jobLocation:[{address}],datePosted:new Date().toISOString()})+'</script><a href="'+apply+'">Apply</a>',
+ locate("El Paso, TX"),25,"access")
+test("patient access jobs require a requisition-specific Apply link, not a portal login",()=>{
+ assert.equal(patientJob(tenet,healthcare)?.availability.status,"open")
+ for(const href of [healthcare.replace("2603024645","123456"),healthcare.replace("eodr","other"),"https://uhg.taleo.net/careersection/10070/jobapply.ftl?job=2603024645"])
+  assert.notEqual(patientJob(tenet,href)?.availability.status,"open")
+ assert.equal(patientJob(united,"https://uhg.taleo.net/careersection/10070/jobapply.ftl?job=2603024645",{...locationInfo,addressCountry:"United States"})?.availability.status,"open")
+ assert.notEqual(patientJob(united,"https://uhg.taleo.net/careersection/10070/mysubmissions.ftl",{...locationInfo,addressCountry:"United States"})?.availability.status,"open")
+})
+test("a missing country requires a matching US ZIP, city and state in this feed",()=>{
+ assert.ok(patientJob(tenet,healthcare))
+ for(const patch of [{postalCode:""},{postalCode:"60601"},{addressLocality:"Dallas"},{addressCountry:"Canada"},{addressRegion:"NM"}])
+  assert.ok(!patientJob(tenet,healthcare,{...locationInfo,...patch}))
+})
+test("local patient support feeds do not promote clinical license-only jobs as a desk move",()=>{
+ const p=locate("El Paso, TX")
+ assert.deepEqual(nearbyEmployerLinks([tenet,united,tenet.replace('patient-access-representative-ed','rn-patient-access-supervisor'),united.replace('el-paso','houston')],p,25,"access"),[tenet,united])
+})
+
+test("unread leads from yesterday's rotation are rechecked without replacing today's discovery slots",async()=>{
+ const title="Customer Service Representative",p=locate("Chicago, IL"),today=new Date().toISOString()
+ const boards=Array.from({length:36},(_,n)=>({provider:"greenhouse",slug:"b"+n,name:"Company "+n,jobs:[[String(10000+n),title,p.label,today]]}))
+ const labels=["Customer service"],daily=directory.dailySelection(boards,p,25,labels)
+ const ref=directory.selectJobs(boards,p,25,labels).find(x=>!daily.some(r=>r.id===x.id))
+ const load=async url=>{
+   const [,slug,id]=url.match(/boards\/(b\d+)\/jobs\/(\d+)/),company_name="Company "+slug.slice(1)
+   return Response.json({title,location:{name:p.label},id,company_name,absolute_url:"https://job-boards.greenhouse.io/"+slug+"/jobs/"+id,first_published:today,content:"Customer service calls. Starting wage $24 per hour."})
+ }
+ const j=await directory.readBoardJob(ref,p,25,load)
+ assert.match(j.directoryKey,/^[a-f0-9]{32}$/)
+ const result=await directory.directorySearch(boards,p,25,labels,[j.directoryKey,j.directoryKey,"private"],load)
+ assert.equal(result.jobs.length,daily.length+1)
+ assert.ok(result.jobs.some(r=>r.id===j.id))
+ assert.deepEqual(result.rechecked,[j.directoryKey])
+ const gone=await directory.directorySearch(boards,p,25,labels,[j.directoryKey],async url=>url.includes("/"+ref.id+"?")?new Response(null,{status:410}):load(url))
+ assert.deepEqual(gone.rechecked,[j.directoryKey])
+ assert.ok(!gone.jobs.some(r=>r.id===j.id))
+ const uncertain=await directory.directorySearch(boards,p,25,labels,[j.directoryKey],async()=>{throw Error("offline")})
+ assert.ok(uncertain.partial)
+ assert.deepEqual(uncertain.rechecked,[])
+})
+test("unread alerts retain only a bounded lookup key and distinguish a closure from an outage",async()=>{
+ const item=job(3,{indexed:true,directoryKey:"a".repeat(32),employerText:"Private description"})
+ const w=advance(baseline(q,[],now),{jobs:[item]},now)
+ assert.deepEqual(w.follow,[[item.id,item.directoryKey]])
+ assert.ok(!JSON.stringify(w).includes("Private description"))
+ assert.deepEqual(advance(w,{jobs:[],partial:true,rechecked:[]},now+day).unread,[item.id])
+ assert.deepEqual(advance(w,{jobs:[],partial:true,rechecked:w.follow.map(x=>x[1])},now+day).unread,[])
+ let sent
+ const next=await watchDevice({...w,op:"check",follow:[...w.follow,[item.id,"private"],["bogus",item.directoryKey]]},async(_,row)=>{sent=row.state.follow;return {partial:true,jobs:[]}})
+ assert.deepEqual(sent,w.follow)
+ assert.deepEqual(next.watch.follow,w.follow)
+ const hidden=advance({...w,muted:[item.id]},{jobs:[item]},now)
+ assert.deepEqual(hidden.follow,[])
+})
+
+
+import {smartJob} from "../local.mjs"
+import {evaluateJob} from "../matching.mjs"
+import {followUps} from "../posting.mjs"
+import {accessFor} from "../transfer.mjs"
+const structured=(pay,desc="Customer service.",kind="Full-time")=>{
+ const id="744000000000012",slug="NorthwesternMedicine",url="https://jobs.smartrecruiters.com/"+slug+"/"+id+"-patient-service"
+ return smartJob(slug,{id,name:"Patient Service Representative",company:{name:"Northwestern Medicine"},
+  location:{city:"Chicago",region:"IL",country:"US"},active:true,visibility:"PUBLIC",releasedDate:new Date().toISOString(),
+  postingUrl:url,applyUrl:url+"/apply",typeOfEmployment:{label:kind},jobAd:{sections:{jobDescription:{text:desc}}},
+  compensation:{currency:"USD",period:"HOURLY",min:19.02,max:26.63,...pay}
+ },locate("Chicago, IL"),25)
+}
+test("explicit employer pay periods are preserved, including hourly ranges without a dollar sign in the text",()=>{
+ const j=structured({})
+ assert.deepEqual(j.pay,[19.02,26.63,"hour"])
+ assert.match(j.kind,/full.time/i)
+ assert.ok(evaluateJob(j,{currentPay:17,unit:"hour"}).raise)
+ assert.deepEqual(structured({period:"YEARLY",min:44000,max:52000}).pay,[44000,52000,"year"])
+ for(const bad of [{period:"YEARLY"},{min:0},{min:55},{min:"19.02"},{currency:"CAD"},{period:"MONTHLY",min:11000,max:16000},{period:null,min:38500,max:44000},{min:25,max:1800}]){
+   assert.deepEqual(structured(bad).pay,[])
+ }
+ const clash=structured({},"Hourly pay range: $22–$25 per hour.")
+ assert.deepEqual(clash.pay,[])
+ assert.match(clash.rateNote,/differ/)
+ assert.equal(evaluateJob(structured({},"Front desk","Part-time"),{currentPay:17,unit:"hour"}).raise,false)
+})
+test("full-time pay stays comparable when benefits also mention part-time colleagues",()=>{
+ const row=job(1,{title:"Full-Time Store Associate",desc:"Position Type: Full-Time. Starting wage $19.50 per hour. Benefits offered to full-time and part-time employees may vary by state."})
+ assert.ok(evaluateJob(row,{unit:"hour",currentPay:17}).raise)
+ for(const desc of ["This position is part-time.","Both full-time and part-time positions available.","Part-time; full-time employees can receive benefits."])
+  assert.equal(evaluateJob({...row,desc},{unit:"hour",currentPay:17}).raise,false)
+})
+test("a logistics posting separates knowledge required on day one from experience the employer prefers",()=>{
+ const text="At least 2 years of experience in logistics or supply chain management is preferred. Knowledge of transportation regulations and customs requirements. Proficiency in Microsoft Office, especially Excel. Fluency in English is required."
+ const qs=followUps({title:"Logistics Coordinator",employerText:text},{history:"I use Excel for inventory."})
+ assert.ok(!qs.some(x=>x.key==="logistics"))
+ assert.ok(qs.some(x=>x.key==="customs"&&/customs/i.test(x.question)))
+ assert.ok(qs.some(x=>x.key==="english"))
+ assert.ok(!followUps({employerText:"Knowledge of transportation regulations and customs requirements would be a plus."}).length)
+})
+test("employer-specific questions cover entry gates before general software skills",()=>{
+ const questions=text=>followUps({employerText:text}).map(x=>x.key)
+ assert.ok(questions("Experience and knowledge in banking, financial and credit services.").includes("banking"))
+ assert.ok(questions("At least 1 year of computer-based work experience or education.").includes("computerYear"))
+ assert.ok(questions("Must speak fluent English. Multiple languages strongly preferred.").includes("english"))
+ assert.ok(questions("Proficient in English; French is preferred.").includes("english"))
+ assert.ok(!questions("No experience in banking required.").includes("banking"))
+ assert.ok(!questions("Fluency in English is preferred.").includes("english"))
+})
+test("a hospital that explicitly accepts zero customer service years is shown as an entry route, with its diploma check intact",()=>{
+ const p={history:"Retail sales, customer assistance and product knowledge."}
+ const j={title:"Patient Service Representative",availability:{status:"open"},employerText:"Required High school diploma or GED equivalent. Zero (0) to two (2) years’ experience in a customer service position. Preferred Bachelor’s degree. Previous experience in a healthcare setting."}
+ const row=accessFor(j,p)
+ assert.equal(row.kind,"exception")
+ assert.match(row.quote,/customer service/)
+ assert.deepEqual(followUps(j,p).map(x=>x.key),["diploma"])
+ assert.ok(!accessFor({...j,employerText:"Zero to two years of experience in customer service preferred."},p))
+ assert.ok(!accessFor({...j,employerText:"Minimum two years in healthcare billing required."},p))
+})
+
+
+test("seven modeled checks only revisit actual prior alerts and count a closure once",async()=>{
+ const {replayWeek}=await import("../replay-watch.mjs")
+ const ref="c".repeat(32)
+ const a=n=>job(1,{indexed:true,directoryKey:ref,availability:{status:"open",at:now+n*day}})
+ const snapshots=Array.from({length:8},(_,n)=>({now:now+n*day,result:{jobs:n===1?[a(n)]:[],partial:true},
+  rechecks:[n===3?{...a(n),availability:{status:"closed",at:now+n*day}}:a(n),job(3,{directoryKey:"d".repeat(32),availability:{status:"open",at:now+n*day}})]}))
+ const played=await replayWeek(q,snapshots)
+ assert.deepEqual(played.initial,[])
+ assert.deepEqual(played.days.map(d=>d.active),[1,1,0,0,0,0,0])
+ assert.deepEqual(played.days.map(d=>d.unread.length),[1,1,0,0,0,0,0])
+ assert.deepEqual(played.days.map(d=>d.added),[1,0,0,0,0,0,0])
+})
+test("the fit explanation cannot turn a preferred qualification into a required one by clipping the quote",async()=>{
+ const {matchRole}=await import("../writer.mjs")
+ const preferred="At least 2 years of experience in logistics or supply chain management"
+ const answer=async (desc,unknown)=>{
+   const row=await matchRole({title:"Logistics Coordinator",company:"Example",desc},{role:"Clerk",items:["I handled orders."]},{
+     key:"test",model:"fixture",request:async()=>Response.json({status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify({source:1,unknown,question:"How did you track orders?",example:"Explain your method.",requirement:"Track shipments",relevant:"You tracked orders."})}]}]})
+   })
+   return row.unknown
+ }
+ assert.equal(await answer(preferred+" is preferred.",preferred),"")
+ assert.equal(await answer("A valid driver's license is preferred.",""),"")
+ assert.equal(await answer("The role requires a valid driver's license.",""),"valid driver's license")
+ assert.equal(await answer(preferred+" is required.",preferred),preferred)
+})
+
+
+const fed={usajobsControlNumber:888231111,positionTitle:"Medical Support Assistant",hiringAgencyName:"Example Hospital",appointmentType:"Permanent",workSchedule:"Full-time",jobcategories:[{series:"0679"}],positionOpenDate:"2026-12-12",positionCloseDate:"2026-12-23",salaryType:"Per Year",minimumSalary:47600,maximumSalary:58000,hiringpaths:[{hiringPath:"The public"}],disableAppyOnline:"N",positionOpeningStatus:"Accepting applications",securityClearance:"Not Required",positionlocations:[{positionLocationCity:"Phoenix",positionLocationState:"Arizona",positionLocationCountry:"United States"}]}
+const publicPage=(patch={})=>{
+ const ld={"@type":"JobPosting",title:fed.positionTitle,datePosted:"12/12/2026",validThrough:"2026-12-23",jobLocation:[{address:{addressLocality:"Phoenix",addressRegion:"AZ "}}],baseSalary:{currency:"USD",value:{value:47600,unitText:"YEAR"}},responsibilities:"Greet patients, schedule appointments and update records.",qualifications:"You need one year of related clerical experience or equivalent education. Verify this on the official job page.",...patch}
+ return '<h1>Medical Support Assistant</h1><a id="joa-apply-button" data-document-id="888231111" href="https://www.usajobs.gov/Applicant/Application/ApplyStart/888231111">Apply</a><div>Accepting applications</div><h3>The public</h3><div data-location-text="phoenix, az ">Phoenix, AZ</div><div>Salary $47,600 - $58,000 per year</div><script type="application/ld&#x2B;json">'+JSON.stringify(ld)+'</script>'
+}
+test("the federal index accepts only public, current, civilian openings and stores no application or contact payload",async()=>{
+ const {federalIndex}=await import('../federal.mjs')
+ const blocked=[{positionOpeningStatus:"Job canceled"},{hiringpaths:[{hiringPath:"Internal to an agency"}]},{disableAppyOnline:"Y"},{positionCloseDate:"2026-12-14"},{positionOpenDate:"2026-12-20"},{positionTitle:"HR Assistant (MILITARY Title 32)"},{securityClearance:"Secret"},{positionlocations:[{positionLocationCity:"Phoenix",positionLocationState:"Arizona",positionLocationCountry:"Canada"}]}]
+ const valid={...fed,contact:"private",extras:"do not keep"}
+ const index=federalIndex([valid,valid,...blocked.map((x,i)=>({...fed,usajobsControlNumber:888231200+i,...x}))],now)
+ assert.equal(index.jobs.length,1)
+ assert.doesNotMatch(JSON.stringify(index),/private|do not keep/)
+ assert.equal(index.jobs[0].id,"888231111")
+ assert.deepEqual(index.jobs[0].cities,["Phoenix, AZ"])
+})
+test("a federal job needs the same public announcement, open application, salary unit and local duty station",async()=>{
+ const {federalIndex,federalPosting}=await import('../federal.mjs')
+ const p=locate("Phoenix, AZ"),[row]=federalIndex([fed],now).jobs
+ const live=(html,city=p)=>federalPosting(row,html,city,25,now)
+ const found=live(publicPage())
+ assert.equal(found.availability.status,"open")
+ assert.equal(found.url,"https://www.usajobs.gov/job/888231111")
+ assert.deepEqual(found.pay,[47600,58000,"year"])
+ assert.match(found.requirements,/one year/)
+ for(const page of [publicPage().replace("ApplyStart/888231111","ApplyStart/999999999"),publicPage().replace("The public","Internal to an agency"),
+   publicPage().replace("Accepting applications","Applications under review"),publicPage({validThrough:"2026-12-11"}),publicPage({title:"Director"}),publicPage({qualifications:""}),publicPage({jobLocation:[{address:{addressLocality:"Tucson",addressRegion:"AZ"}}]})])assert.ok(!live(page))
+ assert.ok(!live(publicPage(),locate("Chicago, IL")))
+ assert.ok(!live(publicPage({baseSalary:{currency:"USD",value:{value:55,unitText:"HOUR"}}})).listed)
+ assert.ok(!live(publicPage().replace("$47,600","$49,000")).listed)
+})
+test("federal feed renewal follows same-origin continuation only, refuses partial snapshots and never includes applicant inputs",async()=>{
+ const {collectFederal}=await import('../federal.mjs')
+ const calls=[]
+ const rows=await collectFederal({now,request:async url=>{
+   const u=new URL(url);calls.push(u)
+   assert.equal(u.origin,"https://data.usajobs.gov")
+   assert.equal(u.pathname,"/api/historicjoa")
+   return Response.json(calls.length===1?{data:[fed],paging:{metadata:{totalCount:2},next:"/api/historicjoa?continuationtoken=v2"}}:{data:[{...fed,usajobsControlNumber:888231112}]})
+ }})
+ assert.equal(rows.jobs.length,2)
+ assert.equal(calls.length,2)
+ assert.deepEqual([...calls[0].searchParams.keys()].sort(),["EndPositionOpenDate","StartPositionCloseDate","StartPositionOpenDate"])
+ for(const next of ["https://elsewhere.example.org/","/api/other?token=1","/api/historicjoa?candidate=profile",""]){
+  let requests=0
+  await assert.rejects(collectFederal({now,request:async()=>{requests++;return Response.json({data:[fed],paging:{metadata:{totalCount:5},next}})}}))
+  assert.equal(requests,1)
+ }
+})
+test("federal search matches the candidate's field and checks the announcement without sending search data",async()=>{
+ const {federalIndex,federalSearch}=await import('../federal.mjs')
+ const index=federalIndex([fed],now),p=locate("Phoenix, AZ")
+ let count=0
+ const request=async url=>{count++;assert.equal(String(url),"https://www.usajobs.gov/job/888231111");return new Response(publicPage())}
+ const run=labels=>federalSearch(index,{p,r:25,labels,now,request})
+ assert.equal((await run(["Marketing"])).jobs.length,0)
+ assert.equal((await run(["Patient care","Scheduling"])).jobs.length,1)
+ assert.equal(count,1)
+ const outage=await federalSearch(index,{p,r:25,labels:["Scheduling"],now,request:async()=>new Response(null,{status:503})})
+ assert.ok(outage.partial)
+ assert.deepEqual(outage.jobs,[])
+})
+test("federal eligibility cannot be automatically cleared or promoted by a matching job title alone",()=>{
+ const j=job(1,{source:"USAJOBS",federal:true})
+ assert.ok(evaluateJob(j,{}).verify.some(x=>/federal/i.test(x)))
+ assert.deepEqual(advance(baseline({...q,precise:true},[],now),{jobs:[j]},now).unread,[])
+})
+
+test("teaching a subject is evidence for instructional work without inventing a second career",async()=>{
+ const {skillsFrom}=await import("../reverse.mjs")
+ const curriculum=skillsFrom("I design cybersecurity courses and run construction training.")
+ assert.ok(curriculum.includes("Instruction")||curriculum.includes("Staff training"))
+ assert.ok(!curriculum.includes("Security analysis"))
+ assert.ok(!curriculum.includes("Construction"))
+ const both=skillsFrom("Construction training. I also read blueprints and work in construction.")
+ assert.ok(both.includes("Construction"))
+ assert.ok(skillsFrom("I work in cybersecurity and developed a course.").includes("Security analysis"))
+})
+test("public-sector shortlists do not confuse incentive language or specialist titles with clerical work",async()=>{
+ const {federalIndex,selectFederal}=await import('../federal.mjs')
+ const options={p:locate("Phoenix, AZ"),r:25,now}
+ const pick=(positionTitle,labels)=>selectFederal(federalIndex([{...fed,positionTitle}],now),{...options,labels}).length
+ assert.equal(pick("Staff Psychologist - Recruitment Incentive",["Recruiting"]),0)
+ assert.equal(pick("Diagnostic Radiologic Technologist (Recruitment incentive)",["HR operations","Recruiting"]),0)
+ assert.equal(pick("Law Clerk",["Office support","Recordkeeping"]),0)
+ assert.equal(pick("Sales Clerk",["Systems & networks","Scheduling"]),0)
+ assert.equal(pick("Financial Clerk",["Systems & networks","Scheduling"]),0)
+ assert.equal(pick("Registered Nurse - Case Manager",["Office support","Scheduling"]),0)
+ assert.equal(pick("IT Specialist (Customer Support)",["Customer service"]),0)
+ assert.equal(pick("IT Specialist (Customer Support)",["Troubleshooting"]),1)
+ assert.equal(pick("Public Affairs Specialist (Civics Education)",["Instruction"]),1)
+ assert.equal(pick("Claims Assistant",["Customer service"]),1)
+ assert.equal(pick("Supply Clerk",["Inventory"]),1)
+ assert.equal(pick("Program Support Assistant",["Office support"]),1)
+})
+
+
+test("the official duty station can include a vacancy count or building while still matching the exact city and state",async()=>{
+ const {federalIndex,federalPosting}=await import("../federal.mjs")
+ const [row]=federalIndex([fed],now).jobs
+ const get=(city,extra="")=>federalPosting(row,publicPage().replace("phoenix, az ",city)+extra,locate("Phoenix, AZ"),25,now)
+ assert.ok(get("phoenix, az   1 vacancy"))
+ assert.ok(get("phoenix, az  main office 1 vacancy","<h3>Clarification from the agency</h3><div>This job is open to current agency employees and the Public.</div>"))
+ assert.ok(!get("phoenix, azz 1 vacancy"))
+ assert.ok(!get("tucson, az   north phoenix, az"))
+ assert.ok(!get("phoenix, az   1 vacancy","<h3>Clarification from the agency</h3><div>Open to current employees of this office.</div>"))
+})

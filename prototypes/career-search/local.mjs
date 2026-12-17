@@ -77,11 +77,19 @@ export function smartJob(slug,j,p,r){
  if(!desc||/internal (?:applicants|candidates) only|only open to (?:current|permanent)|posting has closed/i.test(desc))return
  const c=j.compensation
  const hourly=desc.match(/(?:pay(?:s| range)?|earn|location is|rate(?: of)?|wage|compensation|salary|this position is)\s*:?\s*\$([\d]+(?:\.\d{1,2})?)(?:\s*(?:to|[-–])\s*\$?([\d]+(?:\.\d{1,2})?))?\s*(?:per |an |\/\s*)?(?:hour|hr)\b/i)
- const pay=hourly&&+hourly[1]>=7&&+hourly[1]<500&&(!hourly[2]||+hourly[2]>=+hourly[1])?[+hourly[1],+(hourly[2]||hourly[1]),"hour"]:c?.currency==="USD"&&c.min>0&&c.max>=c.min&&c.max<2000000&&c.min>=10000&&j.typeOfEmployment?.label==="Full-time"?[+c.min,+c.max,"year"]:[]
+ const quoted=hourly&&+hourly[1]>=7&&+hourly[1]<500&&(!hourly[2]||+hourly[2]>=+hourly[1]&&+hourly[2]<=500)?[+hourly[1],+(hourly[2]||hourly[1]),"hour"]:[]
+ // A monthly or missing unit cannot be treated as an annual salary. Keep
+ // employer-reported hourly ranges even if the text omits dollar signs.
+ const period=c?.period==="YEARLY"?"year":c?.period==="HOURLY"?"hour":""
+ const typed=period&&c.currency==="USD"&&Number.isFinite(c.min)&&Number.isFinite(c.max)&&c.max>=c.min&&
+   (period==="year"?c.min>=10000&&c.max<2000000:c.min>=7&&c.max<=500)?[c.min,c.max,period]:[]
+ const conflict=!!(typed.length&&quoted.length&&(typed[0]!==quoted[0]||typed[2]!==quoted[2]))
+ const pay=conflict?[]:typed.length?typed:quoted
+ const hours=clean(j.typeOfEmployment?.label||"",40)
  const url=j.postingUrl
  return {id:digest(url).slice(0,32),remoteId:j.id,url,board:slug,company:clean(j.company.name),title:clean(j.name,156),location:place.label,
-   date:j.releasedDate.slice(0,10),exactMiles:place.exactMiles,distance:place.miles,kind:j.location.hybrid?"Hybrid":"On site",source:civic.has(slug)?"City careers":"SmartRecruiters",
-   pay,listed:!!pay.length,estimated:false,requirements:req.slice(0,2400),summary:clean(req||desc,245),desc:clean((j.typeOfEmployment?.label||'')+' '+desc,8500),
+   date:j.releasedDate.slice(0,10),exactMiles:place.exactMiles,distance:place.miles,kind:[j.location.hybrid?"Hybrid":"On site",hours].filter(Boolean).join(" · "),source:civic.has(slug)?"City careers":"SmartRecruiters",
+   pay,listed:!!pay.length,...(conflict?{rateNote:"The employer’s stated rates differ. Confirm the starting pay first."}:{}),estimated:false,requirements:req.slice(0,2400),summary:clean(req||desc,245),desc:clean((j.typeOfEmployment?.label||'')+' '+desc,8500),
    checked:Date.now(),availability:{status:"open",at:Date.now(),method:"Active employer requisition"}}
 }
 async function localBoard(slug,p,r,terms,fresh){

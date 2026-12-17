@@ -42,6 +42,7 @@ function sameField(j,q){
 // someone. A priority alert needs a starting rate and a concrete path in.
 // None of these conditions implies an employer has confirmed eligibility.
 function priority(j,q){
+ if(j.federal)return false
  const s=j.screen
  if(!j.listed||!s?.advertised||!j.pay?.[0]||!["hour","year"].includes(j.pay[2]))return false
  if(s.questions?.some(item=>["clearance","civil"].includes(item.key)))return false
@@ -75,6 +76,16 @@ function activity(days,now,status,active,added=0,supported=0){
  return [...history.filter(d=>d.date!==date),{date,status,active,added:(prior?.added||0)+added,supported:(prior?.supported||0)+supported,review:(prior?.review||0)+added-supported}].slice(-7)
 }
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000?n:0
+// Two opaque identifiers allow a bounded recheck after rotation. Never
+// store URLs, snippets or personal answers in this lookup table.
+function followKeys(input,unread){
+ if(!Array.isArray(input))return []
+ const pairs=new Map()
+ for(const pair of input.slice(-64)){
+   if(Array.isArray(pair)&&pair.length===2&&unread.includes(pair[0])&&ids([pair[1]]).length)pairs.set(pair[0],pair[1])
+ }
+ return [...pairs].slice(-8)
+}
 export function advance(w,r,now=Date.now()){
  if(w.paused)return w
  const muted=ids(w.muted).slice(-128)
@@ -85,8 +96,14 @@ export function advance(w,r,now=Date.now()){
    return j.listed&&s?.advertised&&s.match&&!s.questions?.length&&!s.verify?.length
  }).length
  const days=activity(w.days,now,r.partial?"partial":"ok",current.length,fresh.length,supported)
- const keep=r.partial?w.unread.filter(id=>!r.jobs.some(j=>j.id===id&&!current.includes(id))):w.unread.filter(id=>current.includes(id))
- return {...w,muted,days,unread:ids([...keep.filter(id=>!muted.includes(id)),...fresh]),seen:ids([...w.seen,...current]),checked:now,partial:!!r.partial,failed:false}
+ const previous=followKeys(w.follow,w.unread)
+ const checked=new Set(previous.filter(([,key])=>r.rechecked?.includes(key)).map(([id])=>id))
+ const keep=w.unread.filter(id=>!muted.includes(id)&&(current.includes(id)||
+   r.partial&&!checked.has(id)&&!r.jobs.some(j=>j.id===id)))
+ const seen=ids([...w.seen,...current])
+ const unread=ids([...keep,...fresh]).filter(id=>seen.includes(id)).slice(-128)
+ const follow=followKeys([...previous,...r.jobs.filter(j=>j.indexed).map(j=>[j.id,j.directoryKey])],unread)
+ return {...w,muted,days,unread,follow,seen,checked:now,partial:!!r.partial,failed:false}
 }
 export async function refreshDue(rows,query,save,clock=Date.now){
  let failed=0,checked=0
@@ -101,19 +118,24 @@ export async function refreshDue(rows,query,save,clock=Date.now){
 }
 // Refresh public employer sources without consuming the paid search or writing quotas.
 const direct=makeSearch({token:"",dedicated:true,directOnly:true})
-export async function watchQuery(spec){
+export async function watchQuery(spec,row){
+ const state=row?.state,unread=ids(state?.unread).filter(id=>!state?.muted?.includes(id))
+ const follow=followKeys(state?.follow,unread).map(([,key])=>key)
+ const search=(params,fresh)=>direct(params,fresh,follow)
  const q=watchSpec(spec)
  const c={...q.criteria,...routeCriteria({...q,entry:true},q.criteria),savedSkills:q.skills}
  const facts=confirmed(c.capabilities).map(x=>x.fact)
  c.savedSkills=knownSkills([...q.skills,...skillsFrom(facts.join(". "))])
  c.history=[c.history,...q.skills,...facts].join(". ")
- const result=await compareJobs(direct,{...q,entry:true,compare:true,reverse:true,strictRadius:true,refresh:true},c)
+ const result=await compareJobs(search,{...q,entry:true,compare:true,reverse:true,strictRadius:true,refresh:true},c)
  if(!result.jobs.length&&!result.sources?.length&&result.partial)fail(503,"We couldn't refresh this search. Please try again later.")
  return result
 }
 export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
  const spec=watchSpec(args.spec),w={...baseline(spec,[]),seen:ids(args.seen),muted:ids(args.muted).slice(-128)}
- if(args.op==="save")return {watch:w}
+ w.unread=ids(args.unread).filter(id=>w.seen.includes(id)&&!w.muted.includes(id)).slice(-128)
+ w.follow=followKeys(args.follow,w.unread)
+ if(args.op==="save")return {watch:{...w,unread:[],follow:[]}}
  if(args.op==="revise"){
    const c=args.changes?.criteria||{},a=args.changes||{}
    const next=watchSpec({...spec,precise:a.precise===true,related:a.related===true,radius:a.radius,
@@ -126,15 +148,15 @@ export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
    return {watch,jobs:matches.map(summarize),otherCount}
  }
  if(args.op==="explore"){
-   const {jobs}=await query(spec)
+   const {jobs}=await query(spec,{state:w})
    const now=Date.now()
    const visible=jobs.filter(j=>!w.muted.includes(j.id)&&eligible(j,spec,now,true))
    await remember(visible,spec)
    return {jobs:visible.map(summarize)}
  }
  if(args.op!=="check")fail(400,"Choose a saved search.")
- const result=await query(spec)
- const watch=advance({...w,days:args.days,unread:ids(args.unread).filter(id=>w.seen.includes(id))},result)
+ const result=await query(spec,{state:w})
+ const watch=advance({...w,days:args.days},result)
  const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked))
  await remember(matches,spec)
  const otherCount=spec.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked,true)&&!priority(j,spec)).length:0

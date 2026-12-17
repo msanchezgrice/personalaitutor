@@ -5,12 +5,15 @@ import {inRoute,routeId} from "./paths.mjs"
 // Only company-controlled indexes are read. No profile, prior answers, search
 // terms or pay leave this server. A sitemap entry alone is never an opening.
 const regional={
+ access:/-(?:patient-access|patient-services?|patient-(?:care-)?(?:representative|coordinator|tech|support)|associate-patient|clinical-administrative|clinical-support|customer-service|central-scheduling|medical-(?:assistant|receptionist|office)|registration-representative|admitting-representative|claims-(?:representative|associate|clerk)|scheduling-coordinator|front-office|referral-coordinator)/,
  store:/-(?:full-time-store-associate|store-associate|full-time-assistant-store-manager|store-manager-trainee|full-time-warehouse-associate)/,
  clinic:/-(?:administrative-assistant|patient-access|patient-service|patient-care|scheduler|medical-assistant|clinical-nurse-educator|clinical-educator|phlebotomist)/,
  supply:/-(?:warehouse|customer-service|inventory|distribution-center|branch-sales|branch-operations|operations-coordinator|administrative-assistant|service-representative)/
 }
 const sourceId=id=>id==="service"||Object.hasOwn(regional,id)||routeId(id)
 const sources=[
+ ["access","Tenet Healthcare","jobs.tenethealth.com"],
+ ["access","UnitedHealth Group","careers.unitedhealthgroup.com"],
  ["store","ALDI","careers.aldi.us"],
  ["clinic","Northwestern Medicine","jobs.nm.org"],
  ["supply","Grainger","jobs.grainger.com"],
@@ -69,6 +72,7 @@ export function nearbyEmployerLinks(links,p,r,id,towns=addressCandidates(p,r)){
   if(!resolveSource(url,id))continue
   let path
   try{path="-"+slug(decodeURIComponent(new URL(url).pathname))+"-"}catch{continue}
+  if(id==="access"&&/-(?:lpn|lvn|rn|nurse|lead|supervisor|director|manager|physician|senior|sr)-/.test(path))continue
   if(!inRoute(id,path)||regional[id]&&!regional[id].test(path))continue
   if(id==="service"&&!/-(?:sales-rep|retail-sales|customer-service|client-service|call-center|financial-services-rep|technical-support|customer-support|customer-care|service-rep|customer-experience|field-tech)/.test(path))continue
   const town=url.match(/\.com\/job\/([\w-]+)\/[\w-]+\/\d+\/\d+/)?.[1]
@@ -120,7 +124,14 @@ export function readEmployer(url,html,p,r,id){
  const fields=[ld.jobLocation].flat().map(x=>x?.address).filter(Boolean)
  const places=[]
  for(const a of fields){
-   if(!/^(US|USA|United States(?: of America)?)$/i.test(a.addressCountry))continue
+   if(!/^(US|USA|United States(?: of America)?)$/i.test(a.addressCountry)){
+      // Some Tenet locations omit country but include a full postal address.
+      if(src.host!=="jobs.tenethealth.com"||a.addressCountry||!/^\d{5}$/.test(a.postalCode))continue
+      try{
+       const point=locate(a.postalCode)
+       if(slug(point.city)!==slug(a.addressLocality)||![point.abbr,point.state].includes(a.addressRegion))continue
+      }catch{continue}
+   }
    let point
    try{
     if(workday&&!a.addressRegion){
@@ -138,7 +149,11 @@ export function readEmployer(url,html,p,r,id){
  if(text.length<85||/internal (?:candidates|applicants) only|open only to current/i.test(text)||
  /this (?:position|job|posting) (?:is no longer|has (?:been filled|closed|expired))|no longer accepting applications/i.test(plain(html.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))))return
  const links=Array.from(html.matchAll(/(?:href|data-apply-url)=["']([^"' ]{5,560})["']/gi),m=>m[1])
- const open=links.some(u=>id==="store"?
+ const open=links.some(u=>id==="access"?(
+   src.host==="jobs.tenethealth.com"?
+     new RegExp("^https://eodr\\.fa\\.us2\\.oraclecloud\\.com/hcmUI/CandidateExperience/en/sites/CX_\\d+/job/"+rid+"/apply(?:/email)?$").test(u):
+     new RegExp("^https://uhg\\.taleo\\.net/careersection/\\d+/jobapply\\.ftl\\?job="+rid+"$").test(u)
+  ):id==="store"?
    /^https:\/\/recruiting2\.ultipro\.com\/ALD1001ALDII\/JobBoard\/[a-f0-9-]{36}\/OpportunityDetail\?opportunityId=[a-f0-9-]{36}(?:&|$)/i.test(u):
    id==="clinic"?/^https:\/\/jobs\.smartrecruiters\.com\/NorthwesternMedicine\/\d{8,20}-/i.test(u)&&slug(u.split("?")[0]).endsWith("-"+slug(ld.title)):
    id==="service"?(

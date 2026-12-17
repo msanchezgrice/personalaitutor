@@ -183,7 +183,7 @@ async function click(ev) {
   if(k==="widerWatch"){
     const w=watchList.find(x=>x.id===v)
     if(!w)return
-    const {jobs}=await call("watch",{op:"explore",id:w.id,spec:w.spec,muted:w.muted})
+    const {jobs}=await call("watch",{op:"explore",...(watchCloud?{id:w.id}:w)})
     if(!watchList.includes(w))return
     watchResults[w.id]=jobs
     watchOtherCount[w.id]=0
@@ -1095,7 +1095,7 @@ async function manageWatch(k,id){
  else{
   const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
   const paused=!w.paused
-  const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[]}
+  const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[],follow:[]}
   if(op!=="read")delete watchResults[id]
   putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
  }

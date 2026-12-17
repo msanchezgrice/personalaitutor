@@ -16,7 +16,7 @@ const signals=[
  ["Excel",/(?:Microsoft |MS )?Excel(?! (?:at|in|as|with))|spreadsheets?/,"Operations Clerk"],
  ["Patient care",/patient(?:s|.facing| care| support| intake| access| service\w*)|medical (?:assistant|office)|clinical (?:intake|support)|phlebotom\w*|emt|emergency medical|nursing/,"Patient Care Technician","health"],
  ["Clinical education",/clinical (?:education|leadership|training|educator)|nurse educator|nursing professional development/,"Clinical Educator"],
- ["Instruction",/teach\w*|educator|curriculum|course design|instructional design\w*|lesson plan\w*|facilitat\w* training/,"Instructional Designer"],
+ ["Instruction",/teach\w*|educator|curriculum|course design|design(?:ed|ing)? (?:[\w-]+ ){0,3}courses?|instructional design\w*|lesson plan\w*|facilitat\w* training/,"Instructional Designer"],
  ["Staff training",/(?:technical|operational|employee|staff|user|team|clinical|construction) training|train\w* (?:new|staff|employees|users|people)|onboard\w* (?:employees|colleagues|staff)|training (?:programs?|materials?|manager|sessions?)/,"Training Specialist"],
  ["Team leadership",/team supervision|staff supervision|supervis\w* (?:a |the )?(?:team|staff|employees)|manag\w* (?:a |the )?team|executive leadership|direct reports/,"Operations Supervisor"],
  ["Design",/graphic design\w*|visual design\w*|brand design\w*|adobe|creative production|visual systems|marketing design|illustrator|photoshop/,"Graphic Designer"],
@@ -62,7 +62,10 @@ const generic=new Set(["Excel","Scheduling","Recordkeeping","Staff training","Te
 const denied=/\b(?:no|not|never|without|don['’]t|haven['’]t|lack\w*|unconfirmed|unknown|want to|interested in|goal is|looking to|learn to|sample text|example only)\b/i
 export function skillsFrom(history){
  const clauses=String(history||"").slice(0,2100).split(/[.;\n!?]|\bbut\b/i).filter(s=>!denied.test(s))
- return signals.filter(s=>clauses.some(c=>s.re.test(c))).map(s=>s.label)
+ // A topic taught in a class does not establish professional practice.
+ // Keep evidence of a separately stated job or task in that subject.
+ const practice=clauses.map(c=>c.replace(/\b(?:construction|cybersecurity|information security)\s+(?:courses?|classes|training|curriculum|lessons?)\b/gi,""))
+ return signals.filter(s=>(["Security analysis","Construction"].includes(s.label)?practice:clauses).some(c=>s.re.test(c))).map(s=>s.label)
 }
 export function skillPlan(labels){
  const known=signals.filter(s=>labels.includes(s.label))

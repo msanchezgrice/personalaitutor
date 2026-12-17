@@ -145,13 +145,25 @@ function context(j, p) {
     },
   };
 }
+// Check the language on both sides of a proposed quote. A truncated
+// preference can look like a mandatory qualification on a fit screen.
+function optionalQuote(text,quote) {
+  if (!quote) return false;
+  const at=text.toLowerCase().indexOf(quote.toLowerCase());
+  if(at<0)return true;
+  const before=text.slice(Math.max(0,at-55),at).split(/[.!?;\n•]/).pop();
+  const after=text.slice(at+quote.length,at+quote.length+62).split(/[.!?;\n•]/)[0];
+  return /\b(?:preferred|optional|nice to have|a plus|not (?:a )?(?:required|mandatory|requirement))\b/i.test(quote)||
+    /(?:\bpreferred(?: qualifications?| skills?)?|\boptional|\bnice to have|\bno)\s*[:–-]?\s*$/i.test(before)||
+    /^\s*[,(-]?\s*(?:(?:is|would be|are)\s+)?(?:strongly |highly )?(?:preferred|a plus|helpful|optional|an asset|not required)\b/i.test(after);
+}
 export function eligibilityLine(description = "") {
   // Preserve alternative education pathways together. A truncated minimum could discourage a qualified applicant.
   const minimum = description.match(
     /\bMinimum \d+\+? years?[^.\n]{0,180}?\bor equivalent experience\b/i,
   )?.[0];
   const license = description.match(/\bvalid driver['’]s license\b/i)?.[0];
-  return minimum || license || "";
+  return [minimum,license].find(value=>value&&!optionalQuote(description,value)) || "";
 }
 // Prefer a precise question when the applicant and the opening share a specific workflow.
 // Match the work on both sides, never names, employers or demo identifiers.
@@ -194,7 +206,7 @@ export async function matchRole(job, p, config) {
     "compare_job",
     fitSchema,
     [
-      "Help a job seeker decide whether to apply. Pick the responsibility in the posting that best connects to a real task in candidate.facts. Prefer a specific task or tool over a job title. Requirement describes the posted duty in 16 words or fewer. Relevant explains in a short sentence how their actual task carries over to this job. Source is that candidate fact ID, zero if there is no direct connection. Do not imply the candidate has performed the new job or meets its requirements. Unknown is ONE short verbatim phrase copied from the job requirements about a credential, license, minimum experience or work schedule that the applicant did not address. Keep it under 100 characters. No question. Use an empty string if unavailable. Do not ask for an accomplishment here. In relevant address the reader as you, never as they. Tie the task to the employer's work in plain words. Avoid generic phrases such as 'transfers to' or 'carries over well'.",
+      "Help a job seeker decide whether to apply. Pick the responsibility in the posting that best connects to a real task in candidate.facts. Prefer a specific task or tool over a job title. Requirement describes the posted duty in 16 words or fewer. Relevant explains in a short sentence how their actual task carries over to this job. Source is that candidate fact ID, zero if there is no direct connection. Do not imply the candidate has performed the new job or meets its requirements. Unknown is ONE short verbatim phrase copied from the job requirements about a credential, license, minimum experience or work schedule that the applicant did not address. Use only mandatory qualifications. Never clip a passage to omit that it is preferred, optional or that another route counts. Keep it under 100 characters. No question. Use an empty string if unavailable. Do not ask for an accomplishment here. In relevant address the reader as you, never as they. Tie the task to the employer's work in plain words. Avoid generic phrases such as 'transfers to' or 'carries over well'.",
       "Now ask ONE optional question to get a real accomplishment for the letter. It must connect the selected candidate fact to the selected job duty, in ordinary language. Ask about a specific task in the applicant’s own words. Start from what they actually did. Never introduce a scenario, problem or outcome they did not mention. Prefer 'How did you…?' to 'What was one time…?' Do not ask about a hypothetical or future plan. Do not ask for names, part numbers or private details. Use a concrete noun from the applicant's own work and ask about a result or a problem they helped solve. If the candidate has already shared a result, ask what they personally did. Never assume a promotion, mistake, numerical improvement, leadership or use of a tool only mentioned in the job. Never ask for confidential information. Accept non-numeric examples. Never ask about the physical movement of goods, unloading or deliveries for an office job.",
       "The question should sound like an interviewer speaking to this person. Short, specific and under 25 words. For a change of career keep the setting in the previous job and the relevance in the target job. A frontline worker could describe helping someone find a record, and a product leader could describe how customer feedback changed a product decision. Never invent those examples as candidate facts. If no prior experience matches, invite a related example without claiming a match.",
       "Example is a hint below the question, not an answer. Explain why this example matters for one specific duty from the opening. Invite the applicant to add an outcome if known. Never request actual product IDs, part numbers, record contents, names, addresses or personal data. Up to 16 words. Do not supply a metric, answer, placeholder, or another question.",
@@ -211,6 +223,7 @@ export async function matchRole(job, p, config) {
     quoted &&
     !/[?]/.test(quoted) &&
     quoted.length <= 120 &&
+    !optionalQuote(job.employerText||job.desc,quoted) &&
     (job.employerText||job.desc).toLowerCase().includes(quoted.toLowerCase())
       ? quoted
       : "";

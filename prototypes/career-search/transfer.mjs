@@ -24,6 +24,9 @@ export function accessFor(j,p){
  let best
  for(const clause of text.split(/[.!?]\s+|\s*[•|]\s*/)){
    if(!clause||/\b(?:do not accept|not open to|do not welcome|unpaid|no paid|not provided|repay|not available|not offered|without paid|no training|do not train|training (?:for|to) (?:our )?(?:clients|customers|users))\b/i.test(clause))continue
+   const service=clause.match(/\b(?:zero(?: \(0\))?|0) (?:to|[-–]) (?:two(?: \(2\))?|2) years['’]? (?:of )?experience in (?:a )?customer service(?: position| role)?\b/i)
+   if(service&&!excluded.test(clause)&&!/\b(?:not|except|insufficient)\b/i.test(clause)&&/\b(?:retail|cashier|customer (?:service|support|assistance)|guest service|reception)\b/i.test(history))
+     best={kind:"exception",label:"Customer service experience can start at zero",quote:service[0]}
    const evidence=entryEvidence({desc:clause},history)
    if(evidence?.kind==="paid")return {kind:"paid",label:"Paid training",quote:evidence.evidence}
    if(/\bearn while you learn\b/i.test(clause)&&j.program)

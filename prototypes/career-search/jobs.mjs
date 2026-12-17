@@ -1,7 +1,13 @@
 import initialDirectory from "./data/employer-index.json" with {type:"json"}
+import initialFederal from "./data/federal-index.json" with {type:"json"}
+import {federalSearch,readFederal} from "./federal.mjs"
+let publicJobs=initialFederal
+export const publicDirectory=()=>publicJobs
 let directory=initialDirectory
 export function useBoards(boards){
- const byKey=new Map([...initialDirectory,...boards].map(b=>[b.provider+":"+b.slug,b]))
+ const updated=boards.find(b=>b.provider==="usajobs"&&b.slug==="public"&&Array.isArray(b.jobs))
+ publicJobs=updated?.asOf>=initialFederal.asOf?updated:initialFederal
+ const byKey=new Map([...initialDirectory,...boards.filter(b=>b.provider!=="usajobs")].map(b=>[b.provider+":"+b.slug,b]))
  directory=[...byKey.values()]
 }
 import {directorySearch,readBoardJob} from "./directory.mjs"
@@ -373,7 +379,7 @@ export async function publicListing(rec, p, r) {
     checked: Date.now(),
   };
 }
-export const summarize = ({ desc, employerText, remoteId, query, exactMiles, ...j }) => ({
+export const summarize = ({ desc, employerText, remoteId, query, exactMiles, directoryKey, ...j }) => ({
   ...j,
 });
 export function makeSearch({ token, directOnly = false, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
@@ -453,7 +459,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false) => {
+  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false, follow = []) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -470,9 +476,11 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       const {terms,routes}=skillPlan(discovery)
       const calls=[extras({p,r,queries:null,fresh})]
       if(local&&p.abbr){
-        calls.push(directorySearch(directory,p,r,discovery))
+        calls.push(directorySearch(directory,p,r,discovery,follow))
+        if(p.city)calls.push(federalSearch(publicJobs,{p,r,labels:discovery}))
         if(discovery.some(x=>["Retail sales","Cash handling","Inventory","Customer service"].includes(x)))calls.push(employerSearch({transition:"store",p,r,fresh}))
         if(discovery.some(x=>["Patient care","Office support","Scheduling","Recordkeeping","Clinical education"].includes(x)))calls.push(employerSearch({transition:"clinic",p,r,fresh}))
+        if(discovery.some(x=>["Patient care","Claims","Office support","Scheduling","Recordkeeping","Phone support"].includes(x)))calls.push(employerSearch({transition:"access",p,r,fresh}))
         if(discovery.some(x=>["Inventory","Orders & shipping","Customer service","Office support"].includes(x)))calls.push(employerSearch({transition:"supply",p,r,fresh}))
         for(const title of terms.slice(0,2))calls.push(localSearch({title,p,r,token:null,fresh,expand:true}))
         if(discovery.some(label=>["Customer service","Retail sales","Cash handling","Phone support","Troubleshooting"].includes(label)))calls.push(employerSearch({transition:"service",p,r,fresh}))
@@ -483,6 +491,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       const parts=settled.flatMap(v=>v.value?[v.value]:[])
       const jobs=mergeOpenings(parts.flatMap(part=>part.jobs).filter(j=>sharedSkills(j,discovery).length))
       return {jobs,place:p.label,queries:terms,more:false,requireLive:true,refresh:fresh,
+        ...(follow.length?{rechecked:parts.flatMap(o=>o.rechecked||[])}:{}),
         sources:[...new Set(parts.flatMap(part=>part.sources))],
         partial:parts.length!==calls.length||parts.some(part=>part.partial)}
     }
@@ -541,6 +550,12 @@ export async function verifyJob(job,search){
   return refinePosting(live)
 }
 async function fetchJob(job, search) {
+  if(job.federal){
+    const rec=publicJobs.jobs.find(row=>row.id===job.remoteId&&row.title===job.title&&row.company===job.company)
+    if(!rec)return
+    const row=await readFederal(rec,locate(job.location),5)
+    return row?.id===job.id&&row.url===job.url&&row.location===job.location?{...row,distance:job.distance,exactMiles:job.exactMiles}:undefined
+  }
   if(job.indexed){
     const employer=directory.find(b=>b.name===job.company&&b.jobs.some(([id])=>id===job.remoteId))
     if(!employer)return

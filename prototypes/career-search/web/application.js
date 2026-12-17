@@ -7,7 +7,7 @@ const foot = () =>
     ? aLink("Saved drafts", "library", "file", "quiet")
     : "") +
   aLink("Start a new search", "reset", "again", "quiet") +
-  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase and JobsPipe via Treg and selected employers via Greenhouse, Lever, Ashby, SmartRecruiters and employer career sites. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
+  '</div></footer><details class="credits"><summary>Job and career data</summary>Listings from Hirebase and JobsPipe via Treg and selected employers via Greenhouse, Lever, Ashby, SmartRecruiters and employer career sites. Public federal openings come from <a href="https://www.usajobs.gov/" target="_blank" rel="noreferrer">USAJOBS</a>. This independent service is unaffiliated with the U.S. Office of Personnel Management. Approximate city and postal coordinates from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> under CC BY 4.0. ' +
   esc(DB.credits) +
   "</details>";
 const cleanLines = (t) =>
@@ -119,6 +119,10 @@ function trainingGuides(q){
   ].filter(([pattern])=>pattern.test(q));
   return resources.length?'<section class="employerGuide"><h2>Learn on the job</h2><p>These are employer programs. Check for a local opening before making plans.</p>'+resources.map(([,name,role,tip,url])=>'<div><b>'+name+'</b><a rel="noreferrer" target="_blank" href="'+url+'">'+role+' ↗</a><p>'+tip+'</p></div>').join("")+'</section>':"";
 }
+function federalNote(j){
+ if(!j.federal)return ""
+ return '<p class="confirmMatch"><b>USAJOBS · Apply by '+esc(date(j.ends+"T12:00:00Z"))+'</b><br>Check who can apply, the grade and the required documents. The agency may close this posting early.</p>'
+}
 function availabilityLabel(j){
   const a=j.availability;
   if(!a||a.status==="unknown")return "Status unconfirmed";
@@ -128,6 +132,9 @@ function availabilityLabel(j){
 // These are preparation tasks. Completing one never changes a qualification,
 // the match score, or the facts sent to the application writer.
 const nextActions={
+  customs:["Shipping documents","Look at a sample commercial invoice and packing list. Check that the item, quantity and destination agree. Ask which customs documents you would handle in week one."],
+  computerYear:["Computer experience","Count the months you used a computer at work or school. Add one example of a spreadsheet, order log or scheduling system you used."],
+  english:["Working in English","Practice describing a late shipment or a customer request in a short call, then write a two-sentence update with the next step."],
   supportYear:["Office experience","Count internships and jobs where you supported executives and helped run an office. Write down the dates and one responsibility from each."],
   weeklyHours:["Weekly schedule","Compare the average hours to your availability. Ask which shifts change each week and how much notice you get."],
   shelf:["Stocking duties","Ask how much of the shift involves stocking shelves, how often you lift and what equipment is provided."],
@@ -251,7 +258,7 @@ function vacancy(j) {
     place(j) +
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
-    (j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
+    federalNote(j)+(j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
     (j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
     questionPanel(j) + gapGuide(j) +
     (j.screen?.access||j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
@@ -412,7 +419,7 @@ function jobFacts(j) {
       "</h2><p>" +
       place(j) +
       "</p>" +
-      (j.rateNote?'<p>'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) +
+      federalNote(j)+(j.rateNote?'<p>'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) +
       divider +
       row(
         "Hours and workplace",
@@ -604,7 +611,7 @@ function watches(){
      '<article>'+(w.unread.includes(j.id)?'<span class="watchNew">New</span>':"")+'<h3>'+esc(j.title)+'</h3><p>'+esc(j.company)+' · '+esc(j.location)+' · '+esc(salary(j))+'</p>'+
       (w.spec.related&&j.bridge?.skills?.length?'<p>This role uses your experience in '+esc(j.bridge.skills.join(" and ").toLowerCase())+'</p>':"")+
       (j.screen?.access?'<p><b>'+esc(j.screen.access.label)+'</b> · '+esc(j.screen.access.quote)+'</p>':"")+
-      '<p><b>Check requirements</b> · '+esc(j.screen?.questions?.[0]?.question||j.screen?.verify?.[0]||"Compare your experience with the employer’s minimums.")+'</p>'+
+      federalNote(j)+'<p><b>Check requirements</b> · '+esc(j.screen?.questions?.[0]?.question||j.screen?.verify?.[0]||"Compare your experience with the employer’s minimums.")+'</p>'+
       '<div class="actions">'+btn("Prepare application","watchJob:"+w.id+":"+j.id,"secondary","file")+
       aLink("Hide this job","hideWatch:"+w.id+":"+j.id,"","quiet")+'</div>'+
       '<a href="'+esc(j.url)+'" target="_blank" rel="noopener noreferrer">View employer posting ↗</a></article>').join(""):""

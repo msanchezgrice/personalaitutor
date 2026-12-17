@@ -1,4 +1,4 @@
-import {clean,locate,distance} from "./jobs.mjs"
+import {clean,locate,distance,digest} from "./jobs.mjs"
 import {boardJob} from "./feeds.mjs"
 import {smartJob} from "./local.mjs"
 import {skillsFrom} from "./reverse.mjs"
@@ -69,6 +69,7 @@ export function selectJobs(index,p,r,skills,now=Date.now()){
  }
  return groups.flatMap(group=>group.map((row,i)=>({...row,score:row.score-i*22}))).sort((a,b)=>b.score-a.score)
 }
+const directoryKey=({provider,slug,id})=>digest([provider,slug,id].join("/")).slice(0,32)
 export async function readBoardJob(rec,p,r,request=fetch){
  const {provider,slug,name,id,title,location}=rec
  if(!valid(provider,slug,id))return
@@ -81,17 +82,25 @@ export async function readBoardJob(rec,p,r,request=fetch){
  if(String(j.id)!==id||clean(j.name||j.title,156)!==title)return
  const job=provider==="greenhouse"?boardJob({slug,company:name,source:"Greenhouse"},j,p,r,null):smartJob(slug,j,p,r)
  if(!job||job.location!==location||job.company!==name)return
- return {...job,employerText:job.desc,indexed:true}
+ return {...job,employerText:job.desc,indexed:true,directoryKey:directoryKey(rec)}
 }
 export function dailySelection(index,p,r,labels,now=Date.now()){
- const sorted=selectJobs(index,p,r,labels,now)
+ return rotate(selectJobs(index,p,r,labels,now),now)
+}
+function rotate(sorted,now){
  if(sorted.length<=12)return sorted
  const rest=sorted.slice(4)
  const start=Math.floor(now/86400000)*8%rest.length
  return [...sorted.slice(0,4),...rest.slice(start),...rest.slice(0,start)].slice(0,12)
 }
-export async function directorySearch(index,p,r,labels){
- const refs=dailySelection(index,p,r,labels)
- const found=await Promise.allSettled(refs.map(row=>readBoardJob(row,p,r)))
- return {jobs:found.flatMap(r=>r.value?[r.value]:[]),sources:refs.length?["Employer directory"]:[],partial:found.some(r=>r.status==="rejected")}
+export async function directorySearch(index,p,r,labels,follow=[],request=fetch){
+ const now=Date.now(),sorted=selectJobs(index,p,r,labels,now)
+ const wanted=new Set(follow.filter(id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id)).slice(-8))
+ // Use only already eligible rows from our own inventory. A client cannot
+ // supply a URL, change markets or cause unbounded extra employer lookups.
+ const repeat=wanted.size?sorted.filter(row=>wanted.has(directoryKey(row))):[]
+ const refs=[...new Set([...repeat,...rotate(sorted,now)])]
+ const found=await Promise.allSettled(refs.map(row=>readBoardJob(row,p,r,request)))
+ const rechecked=repeat.filter((_,i)=>found[i].status==="fulfilled").map(directoryKey)
+ return {jobs:found.flatMap(r=>r.value?[r.value]:[]),sources:refs.length?["Employer directory"]:[],partial:found.some(r=>r.status==="rejected"),rechecked}
 }

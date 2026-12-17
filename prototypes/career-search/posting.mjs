@@ -47,6 +47,8 @@ const prompts=[
  ["cashYear",/\b(?:at least |minimum (?:of )?)?(?:1|one) year of cash[- ]handling experience\b/i,"Have you handled cash at work for at least a year?","I have at least one year of experience handling cash at work."],
  ["spanish",/\b(?:fluency in Spanish is required|Spanish (?:fluency )?required|bilingual (?:English[ /-]+Spanish|Spanish[ /-]+English) required)\b/i,"Can you work with customers in Spanish?","I can assist customers in Spanish."],
  ["trainingHours",/\b(?:must attend|mandatory|requires?) (?:a )?(\d+)[- ]week (?:paid )?training\b/i,"Can you attend every week of the required training?","I am available for the full training period."],
+ ["computerYear",/\bat least (?:1|one) year of computer[- ]based work experience or education\b/i,"Have you spent at least a year using a computer for work or school?","I have at least one year of computer-based work or education."],
+ ["customs",/\bknowledge of transportation regulations and customs requirements\b/i,"Are you familiar with transportation rules and customs paperwork?","I am familiar with transportation regulations and customs requirements."],
  ["domestic",/\bsix months to one year related experience in domestic operations\b/i,"Have you spent at least six months coordinating domestic shipments?","I have at least six months of domestic shipping operations experience."],
  ["imports",/\b(?:air import experience|experience in (?:air )?import operations|experience in (?:the )?air import)\b/i,"Have you worked on air imports?","I have worked on air imports."],
  ["clearance",/\b(?:active|current) (?:DoD )?(?:SECRET|TS\/SCI) clearance\b/i,"Do you hold the active clearance listed for this job?","I hold the active clearance listed for this job."],
@@ -59,7 +61,7 @@ const prompts=[
  ["figma",/\bFigma\b/i,"Have you used Figma for design work?","I have used Figma for design work."],
  ["registration",/\b(?:SAFE Act|NMLS)\b/i,"Are you registered with the Nationwide Multistate Licensing System (NMLS)?","I am currently registered with the NMLS."],
  ["tools",/\b(?:spreadsheets and standard digital tools|spreadsheets and .*?help desk)\b/i,"Have you used both spreadsheets and a help desk system at work?","I have used spreadsheets and a help desk system at work."],
- ["english",/\bfluency in English is required\b/i,"Can you handle work calls and written updates in English?","I can handle work calls and written updates in English."],
+ ["english",/\b(?:fluency in English is required|must speak fluent English|spoken and written English|proficient in English|fluent in (?:written and spoken )?English)\b/i,"Can you handle work calls and written updates in English?","I can handle work calls and written updates in English."],
  ["transactions",/\b(?:minimum of )?6 months (?:of )?experience processing transactions\b/i,"Have you processed payments for at least six months?","I have at least six months of experience processing payments."],
  ["referrals",/\b(?:recommending and referring products|sales referrals|needs-based selling)\b/i,"Have you recommended products based on a customer’s needs?","I have recommended products based on a customer’s needs."],
  ["diploma",/\b(?:high school (?:diploma|degree|graduate)|GED)\b/i,"Do you have a high school diploma or equivalent?","I have a high school diploma or equivalent."],
@@ -69,7 +71,7 @@ const prompts=[
  ["office",/\b(?:Microsoft|MS) Office\b/i,"Have you used Microsoft Office at work?","I have used Microsoft Office at work."],
  ["directory",/\bActive Directory\b/i,"Have you worked with Active Directory?","I have worked with Active Directory."],
  ["claims",/\b(?:experience (?:in|with) (?:insurance )?claims|claims (?:handling )?experience)\b/i,"Have you handled insurance claims at work?","I have handled insurance claims at work."],
- ["banking",/\b(?:banking experience|bank operations|core banking)\b/i,"Have you worked in bank operations?","I have worked in bank operations."],
+ ["banking",/\b(?:banking experience|bank operations|core banking|experience and knowledge in banking, financial and credit services)\b/i,"Have you worked in bank operations?","I have worked in bank operations."],
  ["logistics",/\b(?:freight forwarding|logistics experience|experience in (?:logistics|supply chain))\b/i,"Have you helped coordinate freight shipments?","I have helped coordinate freight shipments."],
  ["payments",/\b(?:cash handling|handling cash|processing (?:cash|payments))\b/i,"Have you handled customer payments at work?","I have handled customer payments at work."],
  ["license",/\b(?:valid|current) (?:state )?driver.s licen[sc]e\b/i,"Do you have a valid driver’s license?","I have a valid driver’s license."],
@@ -88,9 +90,10 @@ export function followUps(j,p={}){
   if(!m||key==="diploma"&&p.education!==""&&p.education!=null||pattern.test(p.history||""))continue
   if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&(p.answers?.cash||out.some(q=>q.key==="cashYear"))||key==="travel"&&out.some(q=>["trainingTravel","mobility"].includes(q.key))||
     key==="office"&&out.some(q=>q.key==="excel")||key==="registration"&&p.answers?.registration)continue
-  const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?]/).pop()
-  const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?]/)[0]
-  if(/\b(?:preferred|optional|a plus|nice to have|not required)\b/i.test(left.slice(-34)+" "+right.slice(0,35))||/\b(?:no|without)\s*$/i.test(left)||/^\s*(?:is )?(?:a plus|not necessary|an asset)/i.test(right))continue
+  const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?;]/).pop()
+  const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?;]/)[0]
+  const required=/\b(?:required|must)\b/i.test(m[0])||/^\s*(?:is )?required\b/i.test(right)
+  if(!required&&/\b(?:preferred|optional|a plus|nice to have|not required)\b/i.test(left.slice(-34)+" "+right.slice(0,54))||/\b(?:no|without)\s*$/i.test(left)||/^\s*(?:is )?(?:a plus|not necessary|an asset)/i.test(right))continue
   if((key==="weekend"||key==="night")&&/closed (?:on )?$|no (?:nights or )?$/i.test(left))continue
   const quote=(left.trim().split(/\s+/).slice(-7).join(" ")+" "+m[0]+" "+right.trim().split(/\s+/).slice(0,8).join(" ")).replace(/\s+([,.:])/g,"$1").trim()
   const ask=key==="trainingTravel"?"Can you travel for "+m[0].match(/\d+(?:\s*[-–]\s*\d+)?\s+(?:weeks?|days?|months?)/i)[0]+" to complete training?":question
@@ -100,7 +103,7 @@ export function followUps(j,p={}){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
   }else out.push({key,question:ask,fact,quote})
  }
- const fixed=new Set(["driving","mobility","placement","trainingTravel","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
+ const fixed=new Set(["driving","mobility","placement","trainingTravel","customs","computerYear","english","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
  return out.sort((a,b)=>Number(fixed.has(b.key))-Number(fixed.has(a.key))).slice(0,3)
 }
 export function orderJobs(a,b){

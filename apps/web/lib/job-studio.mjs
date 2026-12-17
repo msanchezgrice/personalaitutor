@@ -1,7 +1,8 @@
 import {watchDevice,refreshDue,watchQuery} from "../../../prototypes/career-search/watch.mjs"
 import {boardSources,inventory,unpack} from "../../../prototypes/career-search/catalog.mjs"
 import {buildDirectory} from "../../../prototypes/career-search/directory.mjs"
-import {useBoards} from "../../../prototypes/career-search/jobs.mjs"
+import {collectFederal} from "../../../prototypes/career-search/federal.mjs"
+import {useBoards,publicDirectory} from "../../../prototypes/career-search/jobs.mjs"
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
 import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
@@ -154,7 +155,7 @@ async function watchAction(db,owner,args,remember){
    state=out.watch;jobs=out.jobs;otherCount=out.otherCount
  }
  else if(args.op==="pause")state={...state,paused:!!args.paused}
- else if(args.op==="read")state={...state,unread:[]}
+ else if(args.op==="read")state={...state,unread:[],follow:[]}
  else if(args.op==="hide"&&/^[a-f0-9]{32}$/.test(args.jobId)&&state.seen.includes(args.jobId)){
    state={...state,muted:[...new Set([...(state.muted||[]),args.jobId])].slice(-128),unread:state.unread.filter(id=>id!==args.jobId)}
  }
@@ -184,15 +185,28 @@ export async function updateSearches(db){
    }catch{continue}
  }
  await loadBoards(db,true)
+ // The federal bulk feed is shared across searches. Refresh at most once
+ // per day after the previous complete snapshot. A failed page cannot
+ // clear the index. The next hourly worker will retry.
+ let publicIndex="current"
+ const prior=publicDirectory()
+ if(prior.asOf<new Date(start).toISOString().slice(0,10)&&Date.now()-start<95000){
+   try{
+     const board=await collectFederal({now:start,previous:prior})
+     await run(db.from("job_studio_boards").upsert({source:"usajobs:public",board,refreshed:new Date().toISOString()}))
+     await loadBoards(db,true)
+     publicIndex="updated"
+   }catch{publicIndex="incomplete"}
+ }
  const rows=await run(db.rpc("job_studio_watch_batch"))
- const result=await refreshDue(rows,async spec=>{
+ const result=await refreshDue(rows,async (spec,row)=>{
    if(Date.now()-start>210000)throw Error("Retry next hour")
-   return watchQuery(spec)
+   return watchQuery(spec,row)
  },async({owner,id,revision},state)=>{
     const due_at=new Date(Date.now()+(state.failed?3600000:86400000)).toISOString()
     const updated=await run(db.from("job_studio_watches").update({state,due_at,revision:revision+1})
        .eq("owner",owner).eq("id",id).eq("revision",revision).select("id"))
     return updated.length>0
  })
- return {...result,refreshed,boardsDue:slice.length}
+ return {...result,refreshed,publicIndex,boardsDue:slice.length}
 }

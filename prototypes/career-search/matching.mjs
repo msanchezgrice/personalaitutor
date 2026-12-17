@@ -36,9 +36,10 @@ export function evaluateJob(j, preferences={}){
   const {currentPay, floor, unit, years, education, office, history, limits}=preferences
   const current=value(currentPay),target=value(floor),[lo,hi,period]=j.pay||[]
   const terms=[j.title,j.desc,j.requirements].filter(Boolean).join(" ")
+    .replace(/\bbenefits offered to full[- ]time and part[- ]time employees may vary by state\b/gi,"")
   const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(terms)
   const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
-  const variable=targetOnly||contingent||/\b(part[- ]?time|seasonal|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&!variable&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
   const comparable=advertised && unit===period
@@ -49,6 +50,7 @@ export function evaluateJob(j, preferences={}){
     (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":"Below your target"
   const gaps=[],verify=[]
   checkConditions(j,preferences,gaps,verify)
+  if(j.federal)verify.push("Check the federal hiring path, grade and required documents on USAJOBS.")
   if(target&&comparable&&minimum<target)verify.unshift("Starting pay is below your minimum. Check the rate before you apply.")
   const req=j.requirements||j.summary||""
   if(targetOnly)verify.push("Ask what the starting base pay would be")
@@ -223,7 +225,10 @@ export async function shortlist(result, args, judge){
   // from the same employer should still beat a weaker alternative.
   for(const j of first)j.screen.score+=8
   const ranked=filtered.sort(orderJobs)
-  return {...result,jobs:ranked.slice(0,16),excluded:result.jobs.length-filtered.length}
+  // Keep a previously unread, rechecked opening visible even when 16 newer
+  // candidates rank ahead of it. Every normal qualification check still applies.
+  const returned=ranked.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
+  return {...result,jobs:returned,excluded:result.jobs.length-filtered.length}
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.
@@ -302,7 +307,8 @@ export async function compareJobs(search,args,criteria,judge){
  const national=indexed.length===(currentTitle?2:1)&&indexed.every(o=>o.national==="available"||o.sources?.includes("Hirebase"))?"available":
   ok.some(o=>o.national==="available"||o.sources?.includes("Hirebase"))?"partial":
   ok.some(o=>o.national==="limited")?"limited":"unavailable"
- return {jobs,reverse,currentTitle,place:ok[0].place||location,queries:[...new Set(ok.flatMap(r=>r.queries||[]))],
+ const rechecked=ok.flatMap(o=>o.rechecked||[])
+ return {jobs,reverse,currentTitle,...(rechecked.length?{rechecked}:{}),place:ok[0].place||location,queries:[...new Set(ok.flatMap(r=>r.queries||[]))],
    sources:[...new Set(ok.flatMap(r=>r.sources||[]))],national,expandedRadius:jobs.some(j=>j.outside)?wider:null,
    partial:!hasBoth||ok.some(o=>o.partial),more:false,
    failedTrack:hasBoth?"":parts[0].status==="rejected"?"move":currentTitle&&parts[1].status==="rejected"?"current":"skills"}
