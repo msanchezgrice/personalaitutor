@@ -264,16 +264,17 @@ const attribution = "Use only numbered applicant facts. The candidate's own acco
 const brief = [
 attribution,
 "Create résumé highlights and interview prep. Choose two or three distinct responsibilities, each supported by its cited fact number. If there is an accomplishment, make it the first bullet, keep the exact outcome without assigning causality, and keep separate evidence of experience and scope. Use just one bullet if there is one distinct duty. Two strong examples are enough. Do not pad with a third bullet. A broad duty and its equivalent from a checkbox are the same evidence. Show a different responsibility, tool, decision or scale in each point. Start each with a verb. Avoid repeated words and filler. sourceIds are the supporting fact numbers.",
+"Begin each résumé line with an action verb describing the applicant’s own work. Omit first-person pronouns from résumé bullets. Write the sentence only, without numbers or bullet markers at the start. When a person explains a change to a process, describe the change. Do not call it an improvement or claim a result unless that result appears explicitly in the same fact. Avoid filler. Never write both a general claim and a second version of that same claim.",
 "Write one short interview question about the applicant's own work tied to the new role. Coach with one specific sentence, never assuming extra facts. Keep questions separate from the application. Verify asks for a missing practical requirement. NextQuestion invites evidence. Keep the other fields very brief."
 ].join(" ")
 const letterBrief=[
   "Write a short, gracious US cover letter in this applicant's voice. A hiring manager should understand the move this person wants to make, the work they know and why it matters here. Sound like a real colleague, not a summary of a résumé.",
   "opening is a two-sentence paragraph. Introduce the application formally in the first sentence with position.letterTitle and employer. Mention the employer just once in that sentence. Remove extra location and requisition text. In the second sentence give a focused reason to choose this work, specific to the service, industry or people served here. Write in the first person. Do not praise the company, explain its business or repeat its mission. If the applicant supplied a motive, use it once in your own words.",
-  "connection is one paragraph. Begin with one observation about the work that connects the previous role to this one. Avoid listing previous duties or paraphrasing a checkbox. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. Show why this experience matters to the specific people served in the new role. Leave out formulaic conclusions like I would bring that same care. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
+  "connection is one paragraph. Begin with one observation about the work that connects the previous role to this one. Avoid listing previous duties or paraphrasing a checkbox. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. End with a single specific sentence in the first person about what you would like to do in the new job. Make it unmistakably future intent using I would. Describe who you hope to help and how. Never assert what the employer or its customers need, what the applicant has done in that industry, or what their work would achieve. Leave out formulaic conclusions like I would bring that same care. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
   "closing is a brief courteous invitation to talk, one sentence under 14 words. The app adds the greeting, thanks and signature. No question or signature in your output.",
   "Aim for about 110 words and concise sentences, each under 23 words. Cut any sentence that simply restates another. Read this style sample. Use its warm and matter-of-fact tone, but never borrow facts or copy sentences from it.",
   "Sample opening — I am writing to apply for the Care Coordinator position at Westlake. I would particularly like to help families arrange care in the first days after a hospital stay.",
-  "Sample connection — At a hotel front desk, I learned how much it helps to reach someone who already knows the situation. Guests used to have to explain room changes twice. I started a shared log so the evening staff could pick up each request where I left off. At Westlake, I would take the same care when passing a family's arrangements on to the next coordinator.",
+  "Sample connection — At a hotel front desk, I learned how much it helps to reach someone who already knows the situation. Guests used to have to explain room changes twice. I started a shared log so the evening staff could pick up each request where I left off. At Westlake, I would want each family to know who to call if a care visit changes.",
   "Sample closing — I would welcome the opportunity to discuss the role with you.",
   "Write new prose for the supplied job. Cite supporting numbered facts only in sourceIds. Never use labels such as In one example, My background includes, This role stands out, That kind of, That careful, or would be useful.",
   attribution
@@ -342,6 +343,11 @@ function selectHighlights(bullets,profile){
     return true
   })
 }
+function resumeLine(text){
+  return text.trim()
+    .replace(/^(?:(?:[•*–—-]|\(?\d{1,2}[.)])\s+)+/u,"")
+    .replace(/^I (?!am\b|was\b|can\b|could\b|should\b|would\b|will\b|did\b|do\b|have\b|had\b)([a-z])/,(_,letter)=>letter.toUpperCase())
+}
 function unmeasured(d,profile){
   return d.bullets?.some(b=>/^(?:improved|increased|reduced|eliminated|boosted|cut|prevented|saved|accelerated)\b/i.test(b.line)&&
     !/\b(?:improv\w*|increas\w*|reduc\w*|eliminat\w*|boost\w*|cut|prevent\w*|sav(?:ed|ing)|accelerat\w*|faster|less|more|fewer|from .{1,28} to)\b/i.test(profile.items[b.fact-1]||""))
@@ -361,22 +367,32 @@ export async function compose(
     c = context(job, profile);
   let problem = "",
     total = 0;
+  // Reuse the unaffected half only for a local, single-document issue.
+  // A failed factual review invalidates both. Nothing is returned or persisted
+  // until the reviewer checks the complete, normalized pair together.
+  let reuseResume, reuseLetter
   for (let round = 0; round < 3; round++) {
 
     const contextForRound={...c,...(problem?{revisionNote:problem}:{})}
     const correction=problem?" Correct the unsupported wording in revisionNote. If unsure omit that claim entirely.":""
     // Both tasks depend only on the evidence. Never make a user wait for sequential drafting plus editing.
     // Both authors see the same verified facts. Only the writer chooses a narrative example.
-    const letterContext=contextForRound
     const [result,edited]=await Promise.all([
-       send({key,model,request},"tailored_application",application,brief+correction,contextForRound),
-       send({key,model:editor,request},"edit_cover_letter",object({opening:str,connection:str,closing:str,sourceIds:{type:"array",items:{type:"integer"}}}),letterBrief+correction,letterContext)
+       reuseResume || send({key,model,request},"tailored_application",application,brief+correction,contextForRound),
+       reuseLetter || send({key,model:editor,request},"edit_cover_letter",object({opening:str,connection:str,closing:str,sourceIds:{type:"array",items:{type:"integer"}}}),letterBrief+correction,contextForRound)
     ])
-    total+=result.tokens+edited.tokens
+    total+=(reuseResume?0:result.tokens)+(reuseLetter?0:edited.tokens)
+    reuseResume=reuseLetter=undefined
     const d={...result.output,...edited.output,sourceIds:[...new Set([...result.output.sourceIds,...edited.output.sourceIds])]}
     // Tighten a redundant preamble only if the complete first-person reason
     // follows it. All applicant prose still goes through the factual review.
     d.opening=trimLeadIn(d.opening)
+    // Shorten an indirect reference without adding facts. Leave generic
+    // claims ("that kind of experience") for the normal rewrite check.
+    d.connection=d.connection.replace(/\b([Tt]hat) kind of (?=(?:record|continuity|follow-up|documentation)\b)/g,"$1 ")
+    // List markers belong to the UI and export. Normalize them before the
+    // improvement check so "1. Improved …" has to pass the same test.
+    d.bullets=d.bullets.map(b=>({...b,line:resumeLine(b.line)}))
     const id=c.candidate.accomplishmentFactId
     if (
       id &&
@@ -389,20 +405,23 @@ export async function compose(
       continue;
     }
     if (
-      letterIssue(d,job) || /(?:^|\s)\d+[.,]\s/.test(d.connection) ||
-      /\b(the|this) (candidate|applicant)\b/i.test(d.opening + d.connection) ||
       !d.bullets.length ||
       !d.sourceIds.length ||
       !d.sourceIds.every((n) => profile.items[n - 1]) ||
-      d.bullets.some((b) => !profile.items[b.fact - 1] || !b.line.trim()) ||
-      !d.opening.trim() ||
-      !d.connection.trim()
+      d.bullets.some((b) => !profile.items[b.fact - 1] || !b.line.trim())
     ) {
-      problem = letterIssue(d,job) || "Use only the supplied valid fact IDs.";
+      problem = "Use only the supplied valid fact IDs.";
       continue;
     }
-    if(unmeasured(d,profile)){
-      problem="A bullet claims an improvement that was never stated. Start with the specific action, without assuming a result."
+    const letterProblem=letterIssue(d,job) ||
+      (/(?:^|\s)\d+[.,]\s/.test(d.connection) || /\b(the|this) (candidate|applicant)\b/i.test(d.opening+d.connection)
+        ? "Use first person and omit list numbering in the letter." : "")
+    const resumeProblem=unmeasured(d,profile)
+      ? "A bullet claims an improvement that was never stated. Describe the action itself. For instance, say what changed in a record instead of claiming the record improved." : ""
+    if(letterProblem||resumeProblem){
+      problem=[letterProblem,resumeProblem].filter(Boolean).join(" ")
+      if(!resumeProblem)reuseResume=result
+      if(!letterProblem)reuseLetter=edited
       continue
     }
     const check = await send(
@@ -411,7 +430,7 @@ export async function compose(
       checkSchema,
       attribution +
         " Time may come at either end of the sentence. Accept any faithful paraphrase within a numbered fact. Reject only if a different duty is given that duration. Explicitly future or conditional contributions are not past claims. " +
-        "Check the body example against the supplied evidence. If an accomplishment was provided, the body must convey the substance of that example. Reject added outcomes such as faster answers, time saved, avoided delays, fewer errors or a higher level of responsibility unless explicitly supported. A statement of intent is different from an achieved result. Reject invented employer details or past relationships. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check applicant history and statements of fact about the employer. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. A missing supplied example is a reason to request a revision. Otherwise return supported true unless you can quote a specific unsupported factual claim. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits. " +
+        "Separate the applicant’s recorded history from statements of future intent. A statement beginning I would is a proposal, never evidence of past work. Still reject invented employer facts, implied prior experience and all unsupported results. Check the body example against the supplied evidence. If an accomplishment was provided, the body must convey the substance of that example. Reject added outcomes such as faster answers, time saved, avoided delays, fewer errors or a higher level of responsibility unless explicitly supported. A statement of intent is different from an achieved result. Reject invented employer details or past relationships. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check applicant history and statements of fact about the employer. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. A missing supplied example is a reason to request a revision. Otherwise return supported true unless you can quote a specific unsupported factual claim. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits. " +
         "Also select the strongest non-redundant resume bullets in keepBulletNumbers. Use one-based positions in draft.bullets, never fact IDs. Keep the accomplishment first. Drop a second phrasing of the same responsibility unless it adds material evidence. Keep every distinct useful example. This selection cannot override factual review. Check all submitted claims even when you drop a bullet.",
       {
         ...c,

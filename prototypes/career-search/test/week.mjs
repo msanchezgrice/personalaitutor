@@ -1163,3 +1163,90 @@ test("the first rechecked unread job is above the controls, with the remaining j
  for(const j of list)assert.equal(html.split(j.company).length,2)
  assert.doesNotMatch(show({...w,paused:true}),/New Credit Union|Older Bank/)
 })
+
+test("a numbered unsupported accomplishment gets a targeted rewrite, then a review of the complete application",async()=>{
+ const story="I showed customers at the store how to use the coupon screen in the app."
+ const profile={role:"Cashier",accomplishment:story,items:[story,"I took payments."]}
+ let attempts=0,letters=0,review=0,reviewed
+ const request=async(_,opts)=>{
+   const q=JSON.parse(opts.body),name=q.text.format.name
+   let out
+   if(name==="edit_cover_letter"){
+     letters++
+     out={...tellerLetter,sourceIds:[1]}
+   }else if(name==="verify_applicant_claims"){
+     review++
+     reviewed=JSON.parse(q.input).draft
+     out={supported:true,keepBulletNumbers:[1,2]}
+   }else{
+     attempts++
+     const line=attempts===1?"1. Improved coupon discovery for customers.":"1) Showed customers how to find coupons in the store app."
+     out={sourceIds:[1,2],bullets:[{fact:1,line},{fact:2,line:"• Processed payments."}]}
+   }
+   return Response.json({status:"completed",model:"test",usage:{total_tokens:10},output:[{content:[{type:"output_text",text:JSON.stringify(out)}]}]})
+ }
+ const d=await compose(brandedJob,profile,{key:"test",request})
+ assert.equal(attempts,2)
+ assert.equal(letters,1)
+ assert.equal(review,1)
+ assert.equal(d.usage,40)
+ assert.deepEqual(d.bullets.map(x=>x.line),["Showed customers how to find coupons in the store app.","Processed payments."])
+ assert.deepEqual(reviewed.bullets,d.bullets)
+ assert.equal(reviewed.connection,d.connection)
+})
+test("rewriting a letter for format preserves already valid résumé work and factual amounts",async()=>{
+ let drafts=0,letters=0,checks=0
+ const request=async(_,opts)=>{
+   const name=JSON.parse(opts.body).text.format.name
+   let out
+   if(name==="edit_cover_letter"){
+     letters++
+     out={...tellerLetter,...(letters===1?{opening:"Hi!"}:{}),sourceIds:[1]}
+   }else if(name==="verify_applicant_claims"){
+     checks++; out={supported:true}
+   }else{
+     drafts++; out={sourceIds:[1],bullets:[{fact:1,line:"12.5 hours per week helping customers at the register."}]}
+   }
+   return Response.json({status:"completed",model:"test",output:[{content:[{type:"output_text",text:JSON.stringify(out)}]}]})
+ }
+ const d=await compose(brandedJob,{role:"Cashier",items:["I helped customers at the register for 12.5 hours per week."]},{key:"test",request})
+ assert.equal(letters,2)
+ assert.equal(drafts,1)
+ assert.equal(checks,1)
+ assert.match(d.bullets[0].line,/^12\.5 hours/)
+})
+
+test("ordinary references to a work record are tightened before review without sending another writing request",async()=>{
+ for(const noun of ["record","continuity","follow-up","documentation"]){
+   const connection="At a store I wrote down what we agreed, including when to call back. For a customer waiting on a payment, that kind of "+noun+" can help the next person pick up the issue."
+   const calls=[]
+   let inspected
+   const request=async(_,opts)=>{
+     const q=JSON.parse(opts.body),name=q.text.format.name
+     calls.push(name)
+     if(name==="verify_applicant_claims")inspected=JSON.parse(q.input).draft.connection
+     const answer=name==="edit_cover_letter"?{...tellerLetter,sourceIds:[1],connection}:name==="verify_applicant_claims"?{supported:true}:{bullets:[{fact:1,line:"Documented agreements and next call dates."}],sourceIds:[1]}
+     return Response.json({status:"completed",model:"test",output:[{content:[{type:"output_text",text:JSON.stringify(answer)}]}]})
+   }
+   const d=await compose(brandedJob,{role:"Cashier",items:["I wrote down our agreement and when to call back."]},{key:"demo",request})
+   assert.equal(calls.length,3)
+   assert.equal(inspected,connection.replace(" kind of",""))
+   assert.equal(d.connection,inspected)
+ }
+ assert.ok(letterIssue({...tellerLetter,connection:tellerLetter.connection+" That kind of experience would be useful in the role."},brandedJob))
+})
+
+test("the letter keeps the applicant voice while résumé entries start with the action",async()=>{
+ const sentence="Answered customer calls and recorded notes."
+ let reviewed
+ const request=async(_,opts)=>{
+   const q=JSON.parse(opts.body),name=q.text.format.name
+   if(name==="verify_applicant_claims")reviewed=JSON.parse(q.input).draft
+   const answer=name==="edit_cover_letter"?{...tellerLetter,sourceIds:[1]}:name==="verify_applicant_claims"?{supported:true}:{bullets:[{fact:1,line:"1. I answered customer calls and recorded notes."},{fact:2,line:"I use Microsoft Office."}],sourceIds:[1,2]}
+   return Response.json({status:"completed",model:"test",output:[{content:[{type:"output_text",text:JSON.stringify(answer)}]}]})
+ }
+ const draft=await compose(brandedJob,{role:"Cashier",items:["I answered customer calls and recorded notes.","I use Microsoft Office."]},{key:"demo",request})
+ assert.equal(reviewed.bullets[0].line,sentence)
+ assert.equal(draft.bullets[1].line,"Use Microsoft Office.")
+ assert.equal(reviewed.connection,tellerLetter.connection)
+})
