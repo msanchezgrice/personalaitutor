@@ -84,8 +84,29 @@ export async function readBoardJob(rec,p,r,request=fetch){
  if(!job||job.location!==location||job.company!==name)return
  return {...job,employerText:job.desc,indexed:true,directoryKey:directoryKey(rec)}
 }
-export function dailySelection(index,p,r,labels,now=Date.now()){
- return rotate(selectJobs(index,p,r,labels,now),now)
+export function dailySelection(index,p,r,labels,now=Date.now(),recover=false){
+ return selection(index,p,r,labels,now,recover,selectJobs(index,p,r,labels,now))
+}
+// After a full missed day, retry at most one extra rotation. Reconstruct the
+// prior ordering from today's inventory without adding new or expired rows.
+// These are lookup candidates only. Every posting still needs a fresh check.
+function selection(index,p,r,labels,now,recover,sorted){
+ const today=rotate(sorted,now)
+ if(!recover)return today
+ const prior=now-86400000
+ const earlier=index.map(board=>({...board,jobs:board.jobs.filter(row=>
+   Date.parse(row[3])<=prior&&recent(row[3],now))}))
+ const retry=rotate(selectJobs(earlier,p,r,labels,prior),prior)
+ return uniqueRefs([...today,...retry])
+}
+function uniqueRefs(rows){
+ const seen=new Set()
+ return rows.filter(row=>{
+  const key=directoryKey(row)
+  if(seen.has(key))return false
+  seen.add(key)
+  return true
+ })
 }
 function rotate(sorted,now){
  if(sorted.length<=12)return sorted
@@ -93,13 +114,13 @@ function rotate(sorted,now){
  const start=Math.floor(now/86400000)*8%rest.length
  return [...sorted.slice(0,4),...rest.slice(start),...rest.slice(0,start)].slice(0,12)
 }
-export async function directorySearch(index,p,r,labels,follow=[],request=fetch){
- const now=Date.now(),sorted=selectJobs(index,p,r,labels,now)
+export async function directorySearch(index,p,r,labels,follow=[],request=fetch,recover=false,now=Date.now()){
+ const sorted=selectJobs(index,p,r,labels,now)
  const wanted=new Set(follow.filter(id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id)).slice(-8))
  // Use only already eligible rows from our own inventory. A client cannot
  // supply a URL, change markets or cause unbounded extra employer lookups.
  const repeat=wanted.size?sorted.filter(row=>wanted.has(directoryKey(row))):[]
- const refs=[...new Set([...repeat,...rotate(sorted,now)])]
+ const refs=uniqueRefs([...repeat,...selection(index,p,r,labels,now,recover,sorted)])
  const found=await Promise.allSettled(refs.map(row=>readBoardJob(row,p,r,request)))
  const rechecked=repeat.filter((_,i)=>found[i].status==="fulfilled").map(directoryKey)
  return {jobs:found.flatMap(r=>r.value?[r.value]:[]),sources:refs.length?["Employer directory"]:[],partial:found.some(r=>r.status==="rejected"),rechecked}

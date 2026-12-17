@@ -1320,3 +1320,39 @@ test("the workweek warning leads to one concrete question without repeating the 
  assert.equal(html.split("This posting lists both").length-1,1)
  assert.match(html,/Which days and hours would I normally work/)
 })
+
+test("an overnight failure rechecks yesterday’s rotating slots while keeping today’s entire queue",async()=>{
+ const p=locate("Chicago, IL"),labels=["Customer service"],title="Customer Service Representative"
+ const boards=Array.from({length:48},(_,n)=>({provider:"greenhouse",slug:"b"+n,name:"Company "+n,jobs:[[String(10000+n),title,p.label,recent(n<40?3:0)]]}))
+ const yesterday=directory.dailySelection(boards.slice(0,40),p,25,labels,now-day)
+ const today=directory.dailySelection(boards,p,25,labels,now)
+ const expected=new Set([...today,...yesterday].map(j=>j.id))
+ assert.ok(expected.size>12)
+ const refs=directory.dailySelection(boards,p,25,labels,now,true)
+ assert.deepEqual(refs.slice(0,12),today)
+ assert.deepEqual(new Set(refs.map(j=>j.id)),expected)
+ assert.equal(refs.length,expected.size)
+ const calls=[]
+ const load=async url=>{
+  const [,id]=url.match(/jobs\/(\d+)/);calls.push(id)
+  return new Response(null,{status:410})
+ }
+ const check=await directory.directorySearch(boards,p,25,labels,[],load,true,now)
+ assert.deepEqual(new Set(calls),expected)
+ assert.equal(calls.length,expected.size)
+ assert.deepEqual(check.jobs,[])
+ assert.equal(check.partial,false)
+})
+test("yesterday’s slots are recovered only once and only for a failed saved check",async()=>{
+ const {recoverPrevious}=await import("../watch.mjs")
+ const fail={date:recent(1).slice(0,10),status:"failed"}
+ const state={days:[fail],failed:true,checked:now-2*day}
+ assert.equal(recoverPrevious(state,now),true)
+ assert.equal(recoverPrevious({...state,days:[fail,{date:recent(0).slice(0,10),status:"failed"}]},now),true)
+ assert.equal(recoverPrevious({...state,paused:true},now),false)
+ assert.equal(recoverPrevious({...state,failed:false},now),false)
+ assert.equal(recoverPrevious({...state,days:[{...fail,status:"partial"}]},now),false)
+ assert.equal(recoverPrevious({...state,checked:now-day},now),false)
+ assert.equal(recoverPrevious(undefined,now),false)
+ assert.equal(recoverPrevious(state,now+day),false)
+})

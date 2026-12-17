@@ -126,10 +126,17 @@ export async function refreshDue(rows,query,save,clock=Date.now){
 }
 // Refresh public employer sources without consuming the paid search or writing quotas.
 const direct=makeSearch({token:"",dedicated:true,directOnly:true})
+export function recoverPrevious(state,now=Date.now()){
+ if(!state?.failed||state.paused||!Array.isArray(state.days))return false
+ const yesterday=(Math.floor(now/day)-1)*day
+ return state.checked<yesterday&&state.days.some(d=>
+   d.status==="failed"&&d.date===new Date(yesterday).toISOString().slice(0,10))
+}
 export async function watchQuery(spec,row){
  const state=row?.state,unread=ids(state?.unread).filter(id=>!state?.muted?.includes(id))
  const follow=followKeys(state?.follow,unread).map(([,key])=>key)
- const search=(params,fresh)=>direct(params,fresh,follow)
+ const recover=recoverPrevious(state)
+ const search=(params,fresh)=>direct(params,fresh,follow,recover)
  const q=watchSpec(spec)
  const c={...q.criteria,...routeCriteria({...q,entry:true},q.criteria),savedSkills:q.skills}
  const facts=confirmed(c.capabilities).map(x=>x.fact)

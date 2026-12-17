@@ -459,7 +459,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false, follow = []) => {
+  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false, follow = [], recover = false) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -476,7 +476,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       const {terms,routes}=skillPlan(discovery)
       const calls=[extras({p,r,queries:null,fresh})]
       if(local&&p.abbr){
-        calls.push(directorySearch(directory,p,r,discovery,follow))
+        calls.push(directorySearch(directory,p,r,discovery,follow,request,recover))
         if(p.city)calls.push(federalSearch(publicJobs,{p,r,labels:discovery}))
         if(discovery.includes("Food service"))calls.push(employerSearch({transition:"kitchen",p,r,fresh}))
         if(discovery.includes("Construction"))calls.push(employerSearch({transition:"build",p,r,fresh}))
