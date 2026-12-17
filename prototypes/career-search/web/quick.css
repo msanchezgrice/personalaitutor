@@ -35,6 +35,10 @@
 .quickLeads {margin-top:24px}
 .quickLeads summary {cursor:pointer;color:#374865;font-weight:650}
 .quickLeads article {margin-top:12px}
+.quickStory>span {font-size:13px;display:block;margin-bottom:6px;color:#44516c}
+.quickStory textarea {width:100%;margin-top:10px}
+.quickReasons {font-size:15px;line-height:1.45;color:#44516c}
+.quickFields .control input:focus {outline-offset:2px}
 .quickNotice,.quickPartial {background:#f0f4ff; padding:15px 17px; border-radius:12px; color:#33476a; font-size:15px; line-height:1.46}
 .quickPartial {margin-bottom:16px}
 .quickPartial button {margin:0 0 0 6px}

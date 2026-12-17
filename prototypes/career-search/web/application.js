@@ -44,6 +44,7 @@ function salary(j) {
 }
 function rating(j) {
   const [min, max, u] = j.pay;
+  if(s.quick&&j.screen?.money==="Add current pay to compare")return ["",""];
   if(j.screen)return [j.screen.money,j.screen.raise?"good6":"check6"];
   if (!s.floor) return ["", ""];
   if (!min && !max) return ["Check pay", "check6"];
@@ -412,10 +413,10 @@ function results() {
     "map",
     s.lane==="month"?"Related role · openings":s.lane==="future"?"Reach role · openings":"Apply now · live search",
     heading,
-    r&&!s.onlyTarget ? "" : s.floor
-      ? "Your target is " +
+    r&&!s.floor ? "" : s.floor
+      ? "Your minimum is " +
           price() +
-          (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
+          ". Only confirmed starting rates in this pay period are shown."
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
     (r?'<p class="roleSearched"><b>'+esc(roleLabel)+'</b>'+
         (r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+
@@ -443,7 +444,7 @@ function results() {
             ? grouped():s.showFarther&&farther.length?""
             : container(
                 (farther.length?"<h2>No openings within "+Number(r.radius)+" miles</h2><p>Use the distance option above to see nearby listings.</p>":s.viewTrack==="skills"?'<h2>No openings cleared these checks</h2><p>'+(Number(s.floor)>0?'We left out jobs with lower or unconfirmed starting pay. ':'')+'Try the other searches above, or add a task you’ve done and check again.</p>':"<h2>No matches on this page</h2><p>Try a shorter job title, expand your radius or clear the location.</p>") +
-                  (s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search")))+otherRole(),
+                  (s.floor?buttonRow(btn("Change pay or distance","goals","secondary","edit")):s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search")))+otherRole(),
               )) +
           (farther.length&&s.showFarther?'<section class="fartherSection"><h2>Just beyond '+Number(r.radius)+' miles</h2><p>These jobs are up to '+Number(r.expandedRadius)+' miles away. Confirm the work address, schedule and starting pay before you plan a commute.</p>'+cards(farther)+'</section>':"")+
           (s.viewTrack==="move"?'<div id="marketAfterJobs">'+outlookDetails(r.outlook)+'</div>':"")+

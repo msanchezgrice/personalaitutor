@@ -67,12 +67,17 @@ function quickResults(){
  const rows=r.jobs.filter(j=>j.availability?.status==="open")
  const leads=r.jobs.filter(j=>j.availability?.status!=="open")
  const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
- const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+ const hidden=+s.floor?[
+   r.belowFloor?Number(r.belowFloor)+(r.belowFloor===1?" opening starts":" openings start")+" below "+amount(s.floor)+"/hr.":"",
+   r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no confirmed hourly starting rate.":""
+ ].filter(Boolean).join(" "):""
+ const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+(j.kind==='Contract'?' · Contract':'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
   (j.screen?.verify?.[0]?small(esc(j.screen.verify[0])):"")+'</div>'+
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
  return journey("quickSearch",summary,rows.length?"Choose a job":r.partial?"We couldn’t confirm a match yet":"No matching openings",
-  rows.length?"Review the requirements before using your free draft.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+  rows.length?"Check the requirements before you choose.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+  (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+'</div>'+
   (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
@@ -89,7 +94,8 @@ function quickFit(){
     postingExtract(requirement,j.screen?.verify?.[0])+
     '<h3>Your experience</h3>'+list(selected().filter(Boolean).map(esc))+
     aLink("Edit experience","quickHome","edit")+
-    notearea("A matching example (optional)","story","What did you do that shows you can handle this work?",3)+
+    fieldLine("Your current or previous job title (optional)","priorTitle","Your own title, if you had one")+
+    '<div class="quickStory"><span>Optional example</span>'+storyFields()+'</div>'+
     (free?'<p class="quickNotice">Your free draft covers one job. It’s used when ready, even if you don’t download it. Edits stay free. Drafts for other jobs need a $19 pass.</p>':"")+
     buttonRow(btn(label,saved?"saved:"+j.id:"tailor")),"quickFit")+
    '</div><aside>'+jobFacts(j)+'</aside></div>')

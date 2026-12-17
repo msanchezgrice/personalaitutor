@@ -56,3 +56,45 @@ test("a separate supplemental national provider can supply jobs even on a dedica
    request:async()=>Response.json({jobs:[]}),extras:async({token})=>({jobs:token==='extra'?[job(2)]:[],sources:["JobsPipe"]})})
  assert.equal((await lookup(q)).jobs.length,1)
 })
+
+test("the employer’s Ashby board can confirm the exact posting, location and active application",async()=>{
+ const id="4528ad65-7e5a-4663-af05-d32800eb2c67",url="https://jobs.ashbyhq.com/company/"+id
+ const j=job(1,{url,location:"Peachtree Corners, Georgia"})
+ const check=p=>inspect(j,async()=>Response.json({jobs:[{
+   id,jobUrl:url,title:"Receptionist",location:"Atlanta Office",employmentType:"Contract",isListed:true,isRemote:false,
+   descriptionPlain:"Work in Peachtree Corners, Georgia. Compensation of $23.00 per hour. "+"Answer phones and handle appointments. ".repeat(11),
+   applyUrl:url+"/application",...p}]}))
+ const verified=await check({})
+ assert.equal(verified.status,"open")
+ assert.equal(verified.commitment,"Contract")
+ for(const patch of [{title:"Manager"},{id:"bad"},{isListed:false},{applyUrl:"https://example.com"},{descriptionPlain:"Atlanta GA only. ".repeat(40)}])assert.notEqual((await check(patch)).status,"open")
+})
+test("a hard hourly floor accepts a stated hourly contract rate but never assumes a raise or full-time hours",async()=>{
+ const j=job(2,{employerText:"Contract position. Compensation of $23.00 per hour. Weekend work.",pay:[],listed:false,availability:{status:"open",commitment:"Contract"}})
+ const lookup=async()=>({jobs:[j],requireLive:true})
+ const r=await compareJobs(lookup,q,{...c,currentPay:18})
+ assert.equal(r.jobs.length,1)
+ assert.equal(r.jobs[0].screen.raise,false)
+ assert.equal(r.jobs[0].kind,"Contract")
+ assert.equal((await compareJobs(lookup,q,{...c,floor:24})).jobs.length,0)
+})
+test("combine repeated branches of a warehouse employer without collapsing different firms",async()=>{
+ const items=[job(1,{title:"DC Warehouse Associate",company:"A, Inc."}),job(2,{title:"Warehouse Worker",company:"A"}),job(3,{title:"Warehouse Worker",company:"B"})]
+ const result=await search(items,c,{...q,title:"Warehouse Associate"})
+ assert.equal(result.jobs.length,2)
+ assert.ok(result.jobs.some(j=>j.company==="B"))
+})
+test("removing a minimum is a separate search, never silently mixed with matching pay",async()=>{
+ const items=[job(1,{pay:[]}),job(2,{pay:[17,25,"hour"]}),job(3,{title:"Storage Manager"})]
+ const result=await search(items)
+ assert.deepEqual(result.jobs,[])
+ assert.equal(result.belowFloor,1)
+ assert.equal(result.unconfirmedPay,1)
+})
+
+
+test("office work on the full map cannot turn into storage management even with no wage floor",async()=>{
+ const j=job(1,{title:"Customer Service - Self Storage Manager"})
+ const r=await search([j],{...c,floor:""},{...q,title:"Administrative Assistant",focused:false,entry:true,compare:true})
+ assert.deepEqual(r.jobs,[])
+})

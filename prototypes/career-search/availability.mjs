@@ -38,6 +38,10 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="jobs.ashbyhq.com"){
+    const m=u.pathname.match(/^\/([a-zA-Z0-9_-]{1,78})\/[a-f0-9-]{36}(?:\/application)?\/?$/)
+    return m?"https://api.ashbyhq.com/posting-api/job-board/"+m[1]+"?includeCompensation=true":null
+  }
   if(u.hostname==="jobs.dayforcehcm.com"){
     if(!/^\/en-US\/[\w-]{1,75}\/[\w-]{1,75}\/jobs\/\d{3,10}$/.test(u.pathname))return null
     return u.origin+u.pathname
@@ -149,6 +153,20 @@ export async function inspect(j,request=fetch){
   if(body.length>2000000)return uncertain()
   const city=norm(j.location?.split(",")[0])
   if(!city||!j.title)return uncertain()
+  if(url.startsWith("https://api.ashbyhq.com/")){
+    const canonical=new URL(j.url).pathname.replace(/(?:\/application)?\/?$/,"")
+    const link="https://jobs.ashbyhq.com"+canonical
+    const rec=JSON.parse(body).jobs?.find(row=>row.id===canonical.split("/").at(-1)&&row.jobUrl===link)
+    if(!rec||!rec.isListed||rec.isRemote||norm(rec.title)!==norm(j.title)||
+       rec.applyUrl!==link+"/application")return uncertain()
+    const place=locate(j.location)
+    const requirements=clean(rec.descriptionPlain,8500)
+    const addr=rec.address?.postalAddress
+    const local=norm(addr?.addressLocality)===city&&[place.abbr,place.state].includes(addr.addressRegion)
+    const named=[place.abbr,place.state].some(st=>requirements.toLowerCase().includes((place.city+", "+st).toLowerCase()))
+    if((!local&&!named)||requirements.length<320)return uncertain()
+    return {...open(),requirements,commitment:rec.employmentType==="Contract"?"Contract":rec.employmentType==="PartTime"?"Part-time":""}
+  }
   if(url.startsWith("https://jobs.dayforcehcm.com/")){
     const raw=body.match(/<script\b[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/i)
     const rec=raw&&JSON.parse(raw[1]).props?.pageProps?.jobData
@@ -229,7 +247,7 @@ export async function checkEmployer(j,fresh=false){
  cache.set(k,{until:Date.now()+120000,result})
  return result
 }
-export async function attachChecks(rows,fresh=false,emit,check=checkEmployer){
+export async function attachChecks(rows,fresh=false,emit,check=checkEmployer,limit=10){
  const hosts=new Map()
  const possible=rows.filter(j=>(!j.availability||j.availability.status==="posted"&&j.url?.includes(".myworkdayjobs.com/"))&&probeTarget(j.url))
  const active=possible.filter(j=>{
@@ -237,7 +255,7 @@ export async function attachChecks(rows,fresh=false,emit,check=checkEmployer){
    const count=hosts.get(h)||0
    if(count>=3)return false
    hosts.set(h,count+1);return true
- }).slice(0,10)
+ }).slice(0,limit)
  await Promise.all(active.map(async j=>{
   const {requirements,band,...availability}=await check(j,fresh)
   if(band)Object.assign(j,mergeRate(j,band))

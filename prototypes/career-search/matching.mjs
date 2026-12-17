@@ -54,12 +54,17 @@ export function evaluateJob(j, preferences={}){
   const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
   const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
-  const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&!variable&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
-  const comparable=advertised && unit===period
-  const estimate=(!current && advertised)?scenario(preferences.market,period,minimum):null
+  // A contract with an explicit hourly rate can meet an hourly search.
+  // It never establishes an increase in take-home earnings or hours.
+  const contract=j.availability?.commitment==="Contract"
+  const rateOnly=contract&&period==="hour"&&!!j.payEvidence&&!targetOnly&&!contingent&&
+    !/\b(?:bonus only|up to|estimated pay|commission|on.target earnings)\b/i.test(terms)
+  const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&(!variable||rateOnly)&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
+  const comparable=advertised && !contract && unit===period
+  const estimate=(!current && advertised && !contract)?scenario(preferences.market,period,minimum):null
   const delta=comparable&&current?Math.round((minimum-current)*100)/100:null
   const raise=delta!==null&&delta>0&&(!target||minimum>=target)
-  const money=targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
+  const money=contract?"Contract · Check weekly hours":targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
     (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":target&&hi>=target?"Starts below your target":"Below your target"
   const gaps=[],verify=[]
   checkConditions(j,preferences,gaps,verify)
@@ -179,7 +184,7 @@ export async function shortlist(result, args, judge){
    .filter(j=>!j.screen.gaps.length&&(args.discovery||!j.adjacent||args.transition||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
    .sort((a,b)=>b.screen.rank-a.screen.rank)
   if(result.requireLive){
-    await attachChecks(rows,!!result.refresh)
+    await attachChecks(rows,!!result.refresh,undefined,undefined,args.focused?20:10)
     rows=rows.filter(j=>j.availability.status!=="closed").map(refinePosting)
     for(const j of rows){
       // A short index excerpt can miss the base rate or mistake a preference
@@ -264,11 +269,14 @@ export async function shortlist(result, args, judge){
   // A small diversity bonus only breaks close calls. A second strong posting
   // from the same employer should still beat a weaker alternative.
   for(const j of first)j.screen.score+=8
-  const ranked=args.focused?distinctOpenings(filtered.sort(orderJobs).filter(j=>meetsMinimum(j,preferences))):filtered.sort(orderJobs)
+  const ranked=args.focused?distinctOpenings(filtered.sort(orderJobs)):filtered.sort(orderJobs)
+  const open=ranked.filter(j=>j.availability?.status==="open")
+  const belowFloor=open.filter(j=>j.screen.advertised&&j.pay?.[2]===preferences.unit&&j.pay[0]<+preferences.floor).length
+  const unconfirmedPay=open.filter(j=>!j.screen.advertised||j.pay?.[2]!==preferences.unit||j.rateNote).length
   // Keep a previously unread, rechecked opening visible even when 16 newer
   // candidates rank ahead of it. Every normal qualification check still applies.
-  const returned=ranked.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
-  return {...result,jobs:returned,excluded:result.jobs.length-filtered.length}
+  const returned=ranked.filter(j=>!args.focused||meetsMinimum(j,preferences)).filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
+  return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:returned,excluded:result.jobs.length-filtered.length}
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.
@@ -289,6 +297,12 @@ export function currentOccupation(value){
 const nextMiles={5:10,10:15,15:25,25:35,35:50}
 // Progress messages are public posting details only. They must not include
 // a profile, salary verdict, score or the employer's long description.
+function unrelatedWork(j,query,history){
+ const background=[query.title,history].join(" ")
+ if(/self[- ]storage/i.test(j.title)&&!/self[- ]storage|facility management|property management|storage manager/i.test(background))return true
+ if(/retail sales|sales associate|store associate/i.test(j.title)&&/reception|administrative|schedul|appointments|front desk/i.test(background)&&!/retail|sales|register|cashier/i.test(background))return true
+ return false
+}
 // Enforce the same constraints before streaming, ranking and pagination.
 function requestedRole(j,query) {
  const terms=titles(query.title)
@@ -310,7 +324,9 @@ function meetsMinimum(j,c){
 export function distinctOpenings(jobs){
  const seen=new Set()
  return jobs.filter(j=>{
-   const key=[j.company,j.title].map(t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,"")).join(":")
+   const company=String(j.company).toLowerCase().replace(/(?:,?\s+(?:inc|llc|corp|ltd)\.?)$/i,"")
+   const role=String(j.title).toLowerCase().replace(/^(?:dc )?warehouse (?:worker|associate)$/,"warehouse associate")
+   const key=[company,role].map(t=>t.replace(/[^a-z0-9]+/g,"")).join(":")
    if(seen.has(key))return false
    seen.add(key)
    return true
@@ -321,7 +337,7 @@ export function earlyOpening(job,query,criteria){
  const miles=job.exactMiles??job.distance
  if(job.availability?.status!=="open"||!safeLink(url)||!title||!company||!location)return
  if(locate(query.location).city&&(!Number.isFinite(miles)||miles<0||miles>query.radius))return
- if(!inRoute(query.transition,title)||query.focused&&!requestedRole(job,query))return
+ if(unrelatedWork(job,query,criteria.history)||!inRoute(query.transition,title)||query.focused&&!requestedRole(job,query))return
  const candidate={...job,screen:evaluateJob(job,{...criteria,requested:query.title})}
  showTenureGap(candidate,query.reach)
  if(candidate.screen.gaps.length)return
@@ -344,7 +360,7 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
    const raw=await search(query,refresh)
    if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}
    const local=!!locate(location).city
-   const candidates=raw.jobs.filter(j=>(!local||insideRadius(j,radius))&&
+   const candidates=raw.jobs.filter(j=>!unrelatedWork(j,query,criteria.history)&&(!local||insideRadius(j,radius))&&
      (!args.focused||requestedRole(j,query)))
    const result=await shortlist({...raw,jobs:candidates},{...query,criteria,reach:args.reach===true,focused:args.focused},judge)
    const jobs=result.jobs.filter(meetsTarget)
@@ -375,6 +391,7 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
    // A cached response is shared across profiles. Never attach personal scores to it.
    const allowed=(extra.length?mergeOpenings([...raw.jobs,...extra]):raw.jobs).filter(j=>{
      const miles=j.exactMiles??j.distance
+     if(unrelatedWork(j,query,criteria.history))return false
      if(labels.length&&/\b(?:clinic director|aviation insurance|clinical director)\b/i.test(j.title)&&!/(?:clinic director|aviation|clinical director|clinical management)/i.test(criteria.history))return false
      return !hasCity||Number.isFinite(miles)&&miles>=0&&miles<=q.radius
    })

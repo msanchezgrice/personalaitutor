@@ -305,7 +305,7 @@ function applicant() {
   const confirmations=[...confirmedDetails(s.job),...confirmedWork().map(x=>x.fact),
     ...answered().facts,...(s.picked || []).map(n=>role().tasks[n])].filter(t=>t?.trim())
   return {
-    role: s.role || record()?.profile.role,
+    role: s.quick?(s.priorTitle.trim()||"Work experience"):s.role || record()?.profile.role,
     level: s.quick?"":levels[s.level] || "",
     accomplishment: s.story.trim(),
     interest: s.interest || "",
@@ -359,6 +359,10 @@ function storyPrompt() {
   const job = current();
   if (s.fit?.question) return { question: s.fit.question, hint: s.fit.example };
   const tasks = selected().join(" ");
+  if(/reception|schedul|front desk/i.test(job.title)&&/appointment|calendar|schedul/i.test(tasks))
+    return {question:"When did you resolve a scheduling conflict?",hint:"What did you change, and how did it help the people involved?"}
+  if(/warehouse|inventory/i.test(job.title)&&/orders|inventory|scan/i.test(tasks))
+    return {question:"When did you catch an order or stock problem?",hint:"What did you notice and what happened next?"}
   if (
     /office|administrative|records|clerk/i.test(job.title) &&
     /records?|spreadsheet|excel/i.test(tasks)
@@ -640,9 +644,7 @@ function cv() {
             fieldLine("Most recent employer", "cvCompany", "Company"),
             fieldLine("Dates worked", "cvDates", "Start and end dates"),
           ) +
-          '<h3 class="cvRole">' +
-          esc(record().profile.role) +
-          "</h3>" +
+          (s.quick?fieldLine("Job title (optional)","priorTitle","Your job title"):'<h3 class="cvRole">'+esc(record().profile.role)+'</h3>') +
           list(cleanLines(v.resume).map(esc)) +
           aLink("Edit résumé bullets", "editBullets", "edit") +
           notearea(
@@ -678,7 +680,7 @@ function cvPreview() {
       "</p>" +
       divider +
       "<b>" +
-      esc(record().profile.role) +
+      esc(s.priorTitle||record().profile.role) +
       "</b><p>" +
       esc([s.cvCompany, s.cvDates].filter(Boolean).join(" · ")) +
       "</p>" +
@@ -692,7 +694,7 @@ function cvPreview() {
 function applicationFields(){
  const d=record(), v=currentDraft()
  return [
-  ["role","Job title",d.profile.role],
+  ["role","Job title",s.priorTitle||(d.profile.role==="Work experience"?"":d.profile.role)],
   ["employer","Employer",s.cvCompany],
   ["dates","Dates worked",s.cvDates],
   ["duties","Work experience",v.resume]
@@ -812,7 +814,7 @@ function handoff() {
         '<div class="over">After you apply</div><h3>Keep track of this job</h3><p>Mark it as submitted when the employer confirms receipt. You’ll get interview questions and a short guide to '+esc(j.company)+'.</p>'
       ) +
       buttonRow(
-        btn("Find another job", "another", "secondary", "search") + aLink("My career map","map") +
+        btn("Find another job", "another", "secondary", "search") + (s.quick?'<a href="/">Explore career paths</a>':aLink("My career map","map")) +
           aLink("All applications", "library", "file"),
       ) +
       resultFeedback(j)+"</aside></div>",

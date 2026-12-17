@@ -38,7 +38,7 @@ const blank = () => ({
   story: "",
   inputFocus: "",
   fit: null,
-  cvName: "",
+  priorTitle: "",cvName: "",
   cvContact: "",
   cvCompany: "",
   cvDates: "",

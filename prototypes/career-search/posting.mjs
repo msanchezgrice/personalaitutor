@@ -1,6 +1,6 @@
 // Facts from the exact public requisition only. Never use an annualized guess,
 // a maximum, an incentive or a figure for another stage of training as a floor.
-const amounts=/\b(?:(?:annual|hourly)\s+)?(?:pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
+const amounts=/\b(?:(?:annual|hourly)\s+)?(?:compensation of|pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
  if(/\b(?:part[- ]time|prn|seasonal|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
@@ -43,7 +43,8 @@ export function mergeRate(job,band){
  return {...job,pay:band,listed:true,estimated:false}
 }
 export function refinePosting(job){
- const {status,workplace,partTime}=job.availability||{}
+ const {status,workplace,partTime,commitment}=job.availability||{}
+ if(status==="open"&&commitment)job={...job,kind:commitment}
  if(status==="open"&&["Hybrid","On site","Remote"].includes(workplace)){
    const prefix=partTime||/part[- ]?time/i.test(job.kind||"")?"Part-time · ":""
    job={...job,kind:prefix+workplace}

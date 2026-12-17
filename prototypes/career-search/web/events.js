@@ -114,7 +114,7 @@ document.addEventListener("input", (ev) => {
         : "Skip and draft";
     persist();
   }
-  if (k.startsWith("cv") && s.step === "cv") cvPreview();
+  if ((k.startsWith("cv")||k==="priorTitle") && s.step === "cv") cvPreview();
   if (k === "cvName" && s.step !== "cv") {
     a.removeAttribute("aria-invalid");
     if ($("#signIssue")) $("#signIssue").textContent = "";
@@ -721,6 +721,7 @@ async function click(ev) {
   if (k === "saved") {
     const d = historyRows.find((d) => d.job.id === v);
     s.job = d.job;
+    s.priorTitle=d.profile.role==="Work experience"?"":d.profile.role;
     s.rehearse = s.answersByJob?.[v]||"";
     s.inputFocus = "";
     s.fit = null;

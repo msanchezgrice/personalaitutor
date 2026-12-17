@@ -76,7 +76,7 @@ async function pdfDownload(letter = false) {
       write(s.cvName, 25, bold);
       write(s.cvContact, 11, body, muted, 20);
       write("EXPERIENCE", 11, bold, blue, 12);
-      write(record().profile.role, 16, bold);
+      if(s.priorTitle.trim()||record().profile.role!=="Work experience")write(s.priorTitle.trim()||record().profile.role, 16, bold);
       write(s.cvCompany + "   |   " + s.cvDates, 11, body, muted, 12);
       for (let t of cleanLines(d.resume)) write("•  " + t, 12, body, navy, 8);
       if (s.cvOther.trim()) {
