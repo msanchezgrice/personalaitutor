@@ -1455,3 +1455,43 @@ test("signing out clears the application in this tab even after the click handle
  assert.equal(storage.has("career-search:from:member"),false)
  assert.equal(storage.get("unrelated"),"keep")
 })
+
+test("hosted employer pages must offer an application for this exact job and city",async()=>{
+ const {inspect,probeTarget}=await import("../availability.mjs")
+ const description="Coordinate with customers and maintain work schedules for the office team. ".repeat(10)
+ for(const site of ["jobs.jobvite.com","www.careers-page.com"]){
+   const path="/office/job/QV77WX7R"
+   const url="https://"+site+path
+   const role=job(330,{url,title:"Office Assistant",location:"Atlanta, Georgia"})
+   const heading=site==="jobs.jobvite.com"
+     ? '<h2 class="jv-header">Office Assistant - Atlanta</h2><p class="jv-job-detail-meta">Support <span></span>Atlanta, GA</p>'
+     : '<h1 lang="en">Office Assistant</h1><span><i class="fas fa-map-marker-alt"></i> Atlanta, Georgia, United States</span>'
+   const page=heading+'<a href="'+path+'/apply"><button>Apply for Position</button></a><p>'+description+'</p>'
+   const verify=async html=>(await inspect(role,async(target,init)=>{
+     assert.equal(target,url)
+     assert.equal(init.redirect,"manual")
+     return new Response(html)
+   })).status
+   assert.equal(probeTarget(url+"?ref=ignore"),url)
+   assert.equal(probeTarget(url+"/apply"),null)
+   assert.equal(probeTarget("https://evil."+site+path),null)
+   assert.equal(await verify(page),"open")
+   assert.equal(await verify(page.replace('QV77WX7R','OTHER123')),"unknown")
+   assert.equal(await verify(page.replace('Atlanta,','East Atlanta,')),"unknown")
+   assert.equal(await verify(page.replace(/, G(A|eorgia)/,', Texas')),"unknown")
+   assert.equal(await verify(page.replace("Office Assistant","Senior Office Assistant")),"unknown")
+   assert.equal(await verify(page.replace('<button>','<button disabled>')),"unknown")
+   assert.equal(await verify(page.replace("Apply for Position","Save for later")),"unknown")
+   assert.equal(await verify("No longer accepting applications. "+page),"closed")
+ }
+})
+
+test("show unchecked listings when they are the only leads even on Apply now",()=>{
+ const item=job(331,{summary:"Support an office team.",source:"Job index",track:"move",availability:{status:"unknown"}})
+ const show=dismissed=>render('s.lane="now";s.dismissed='+JSON.stringify(dismissed)+';s.result='+JSON.stringify({query:"Office Assistant",place:"Chicago, IL",national:"available",radius:25,queries:[],jobs:[item]})+';results()')
+ const sole=show([])
+ assert.match(sole,/id="uncheckedJobs"[^>]* open><summary>Listings to verify/)
+ assert.match(sole,/No confirmed application links/)
+ assert.doesNotMatch(sole,/Your experience lines up|Check my fit/)
+ assert.doesNotMatch(show([item.id]),/id="uncheckedJobs"[^>]* open>/)
+})

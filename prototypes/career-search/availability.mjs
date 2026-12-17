@@ -16,6 +16,8 @@ const flatten=html=>clean(String(html||"")
  .replace(/&(?:nbsp|#xa0|#160);/gi," ").replace(/&#(?:39|x27);/gi,"'")
  .replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
 const hostPatterns=[
+ /^jobs\.jobvite\.com$/,
+ /^www\.careers-page\.com$/,
  /^workforcenow\.adp\.com$/,
  /^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$/,
  /^wd\d+\.myworkdaysite\.com$/,
@@ -34,6 +36,10 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="jobs.jobvite.com"||u.hostname==="www.careers-page.com"){
+    if(!/^\/[a-zA-Z0-9_-]{1,72}\/job\/[a-zA-Z0-9_-]{6,32}\/?$/.test(u.pathname))return null
+    return u.origin+u.pathname.replace(/\/$/,"")
+  }
   if(u.hostname==="workforcenow.adp.com"){
    const cid=u.searchParams.get("cid"),cc=u.searchParams.get("ccId"),job=u.searchParams.get("jobId")
    if(u.pathname!=="/mascsr/default/mdf/recruitment/recruitment.html"||
@@ -97,6 +103,28 @@ async function workday(url,j,request){
     requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
  }catch{return}
 }
+// These two hosts publish a server-rendered title, location and requisition-
+// specific apply link. Never follow a link or count generic careers navigation.
+function hostedApplication(u,j,html){
+ const jobvite=u.hostname==="jobs.jobvite.com"
+ const heading=jobvite
+   ?html.match(/<h2\b[^>]*class=["']jv-header["'][^>]*>([\s\S]{1,490}?)<\/h2>/i)
+   :html.match(/<h1\b[^>]*>([\s\S]{1,490}?)<\/h1>/i)
+ const place=jobvite
+   ?html.match(/<p\b[^>]*class=["']jv-job-detail-meta["'][^>]*>[\s\S]{0,500}?<\/span>([^<]{1,180})/i)
+   :html.match(/<i\b[^>]*\bfa-map-marker-alt\b[^>]*><\/i>([^<]{1,180})/i)
+ if(!heading||!place)return false
+ const [city,region]=flatten(place[1]).split(",")
+ const target=locate(j.location)
+ if(!target.city||norm(city)!==norm(target.city)||![norm(target.state),norm(target.abbr)].includes(norm(region)))return false
+ const title=norm(flatten(heading[1]))
+ if(title!==norm(j.title)&&title!==norm(j.title+" - "+target.city))return false
+ const path=u.pathname+"/apply"
+ return Array.from(html.matchAll(/<a\b([^>]{1,750})>([\s\S]{1,440}?)<\/a>/gi)).some(([link,attrs,label])=>{
+   const href=attrs.match(/\shref=["']([^"']+)["']/i)?.[1]
+   return (href===path||href===u.origin+path)&&!/\b(?:disabled|hidden)\b/i.test(link)&&/^Apply\b/i.test(flatten(label))
+ })
+}
 export async function inspect(j,request=fetch){
  const url=probeTarget(j.url)
  if(!url)return uncertain()
@@ -134,6 +162,12 @@ export async function inspect(j,request=fetch){
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
   if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
   if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
+  const u=new URL(url)
+  if(u.hostname==="jobs.jobvite.com"||u.hostname==="www.careers-page.com"){
+   const page=body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>|<!--[\s\S]*?-->/gi," ")
+   if(visible.length<550||!hostedApplication(u,j,page))return uncertain()
+   return {...open(),requirements:visible}
+  }
   // Workday renders the application control client-side. An exact recent
   // published posting is a lead. Do not promote it to an open application.
   if(raw&&/myworkday/.test(new URL(url).hostname)){

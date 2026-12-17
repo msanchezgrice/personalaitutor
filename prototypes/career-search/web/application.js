@@ -392,6 +392,7 @@ function results() {
   const shelf=(list,title,copy)=>list.length?'<section class="entryShelf"><h2>'+title+'</h2><p>'+copy+'</p>'+cards(list)+'</section>':"";
   const fold=(list,id,title,copy,open=false)=>list.length?'<details id="'+id+'" class="expand otherMatches" '+(open?'open':'')+'><summary>'+title+' ('+list.length+')</summary><p>'+copy+'</p>'+cards(list)+'</details>':"";
   const stretch=s.lane==="month"||s.lane==="future"
+  const onlyLeads=!active.length&&!posted.length&&!flagged.length&&!others.some(j=>dismissed.has(j.id))
   const otherRole=()=>stretch&&plans()[0].title!==r.query?buttonRow(btn2("See "+plans()[0].title+" openings","path:now")):""
   const grouped=()=>
     shelf(matches,"Your experience lines up",s.currentPay?"The posted starting rate is higher than the pay you entered. Confirm the schedule and requirements.":"Your background fits the listed experience. Add your pay to compare starting rates.")+
@@ -404,7 +405,8 @@ function results() {
     shelf(reach,"Reach openings","The employer lists more experience than you entered. Review the requirement before deciding whether to apply.")+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
     fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
-    fold(others,"uncheckedJobs",stretch&&!active.length&&!posted.length?"Listings to verify":"Unconfirmed or set aside","These jobs may have closed or you set them aside. Check the employer’s site before you draft.",stretch&&!active.length&&!posted.length&&!flagged.length&&!others.some(j=>dismissed.has(j.id)));
+    fold(others,"uncheckedJobs",onlyLeads?"Listings to verify":"Unconfirmed or set aside",
+      onlyLeads?"Open the posting to see whether the employer is still accepting applications.":"These jobs may have closed or you set them aside. Check the employer’s site before you draft.",onlyLeads);
   return journey(
     "map",
     s.lane==="month"?"Related role · openings":s.lane==="future"?"Reach role · openings":"Apply now · live search",
