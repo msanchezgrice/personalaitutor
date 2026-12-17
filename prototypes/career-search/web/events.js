@@ -532,7 +532,7 @@ async function click(ev) {
     });
     keepRow(r.draft);
     reportMove("applied",s.job,k==="applied");
-    return go("handoff", true);
+    return go("handoff");
   }
   if (k === "explore" && s.step === "explore") return go(s.from || "landing");
   if (k === "intro" && s.step === "work") {
@@ -891,7 +891,7 @@ async function loadJobs(more = false, refresh = false) {
   panel.innerHTML='<div class="searchState"><div><strong role="status">Checking employer sites…</strong><p>'+esc(q.title)+' · '+esc(q.location||"United States")+'</p></div>'+
     aLink("Edit search","cancelSearch","edit")+'</div><div class="pulseLine"></div><div class="earlyList" aria-live="polite"></div>'
   const main=$("main")
-  const anchor=more?main.querySelector('[data-do="morejobs"]')?.parentElement:main.querySelector(".find7,.twoTracks,.editSearch")
+  const anchor=more?main.querySelector('[data-do="morejobs"]')?.parentElement:main.querySelector(".resultActions,.find7,.twoTracks,.editSearch")
   if(anchor)anchor.before(panel)
   else main.append(panel)
   if(!more){

@@ -68,3 +68,27 @@ test("employer text can specify a hybrid location even when a board provides onl
  assert.doesNotMatch(j.summary,/nbsp;/)
  assert.equal(get("Support our hybrid cloud products in this role.").kind,"On site")
 })
+
+test("marking a job applied or undoing it starts the new screen at its heading",async()=>{
+ const {runInNewContext}=await import("node:vm")
+ const source=read("../web/events.js")
+ const handler=source.slice(source.indexOf("async function click(ev)"),source.indexOf("function warehouse()"))
+ for(const action of ["applied","undoapply"]){
+   let stage,view
+   const click=runInNewContext(handler+"\nclick",{
+     editing:false,s:{step:"handoff",job:{id:"demo"}},
+     call:async(op,data)=>({draft:{stage:data.stage}}),
+     keepRow:d=>stage=d.stage, reportMove(){},
+     go:(page,keepScroll=false)=>view={page,keepScroll}
+   })
+   await click({target:{closest:()=>({dataset:{do:action}})}})
+   assert.equal(stage,action==="applied"?"applied":"draft")
+   assert.deepEqual(view,{page:"handoff",keepScroll:false})
+ }
+})
+
+test("a company name ending in punctuation does not give the application two sentence endings",async()=>{
+ const {trimLeadIn}=await import("../writer.mjs")
+ assert.equal(trimLeadIn("I am applying at Weee!. I have worked here."),"I am applying at Weee! I have worked here.")
+ assert.equal(trimLeadIn("I am applying at Example Inc. I have worked here."),"I am applying at Example Inc. I have worked here.")
+})

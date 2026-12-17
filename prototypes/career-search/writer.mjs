@@ -302,7 +302,7 @@ function openingIssue(d,job){
 }
 
 export function trimLeadIn(text) {
-  return text?.replace(/([.!]\s+)I want (?:to do )?this work because (?=I )/g,"$1")
+  return text?.replace(/!\.(?=\s|$)/g,"!").replace(/([.!]\s+)I want (?:to do )?this work because (?=I )/g,"$1")
 }
 
 export function letterIssue(d,job) {

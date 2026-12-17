@@ -1394,3 +1394,17 @@ test("a syndicated workplace estimate cannot preempt a live Workday application 
  assert.ok(evaluateJob({...j,url:"https://example.org/job/1234"},prefs).gaps.length)
  assert.ok(evaluateJob({...j,availability:{status:"open"},kind:"On site"},prefs).gaps.length)
 })
+
+test("show openings before market research and give search controls a single location, radius and pay summary",()=>{
+ const item=job(1,{summary:"Help at the counter.",source:"Direct",track:"move"})
+ const r={query:"Bank Teller",place:"Chicago, IL",location:"60601",outlook:{title:"Tellers"},national:"available",radius:25,queries:[],jobs:[item]}
+ const h=render('s.viewTrack="move";s.lane="future";s.floor="21";s.unit="hour";s.result='+JSON.stringify(r)+';results()')
+ assert.ok(h.indexOf('data-vacancy=')>=0)
+ assert.ok(h.indexOf('data-vacancy=')<h.indexOf("Local pay and demand"))
+ const top=h.split('<div class="spread wrap desc7">')[0]
+ assert.equal(top.split("<details>")[0].split("Chicago, IL").length-1,1)
+ assert.match(top,/25 mi/)
+ assert.match(top,/\$21\/hr/)
+ assert.match(top,/Save this search/)
+ assert.match(top,/<summary>Edit search<\/summary>/)
+})

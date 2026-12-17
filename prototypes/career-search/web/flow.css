@@ -752,3 +752,23 @@
  .earlyCard a,.searchState button{display:flex;align-items:center;min-height:40px}
 }
 .roleSearched{display:block;font-size:16px;color:#455575;line-height:1.4;margin:18px 0 6px;overflow-wrap:anywhere}.roleSearched b{color:#152b57}
+
+/* Keep the first listing in view alongside the search controls. */
+#stage[data-step=results] .head:has(+.roleSearched){margin-bottom:6px}
+#stage[data-step=results] .roleSearched{margin:4px 0 14px}
+.resultActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:0 0 12px;border-bottom:1px solid #dce3f1}
+.resultActions .watchBar{margin:0;padding:0;border:0}
+.resultActions .watchBar>div:empty{display:none}
+.resultActions .watchBar:has(details[open]),.resultActions .editSearch[open]{flex-basis:100%;min-width:0}
+#stage .resultActions .editSearch{margin:0}
+#stage .resultActions .editSearch>summary,.resultActions .watchBar>details>summary{padding:11px 14px;font-size:15px;line-height:21px}
+.resultActions .watchBar>details>summary{background:#eff3ff;border-radius:12px}
+.resultActions .watchBar>details[open]>summary{margin-bottom:14px}
+#stage .resultActions+.desc7{padding:15px 0 10px}
+#stage .desc7~.otherMatches{padding-block:14px}
+@media(max-width:620px){
+ .resultActions{gap:6px 10px}
+ #stage .resultActions .editSearch>summary,.resultActions .watchBar>details>summary{padding-inline:10px;font-size:14px}
+ #stage .resultActions+.desc7{gap:4px;font-size:15px}
+ #stage .otherMatches .jobs6{margin-top:10px}
+}

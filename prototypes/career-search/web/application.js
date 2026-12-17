@@ -390,7 +390,7 @@ function results() {
     shelf(training,"Training opportunities","Check the starting rate, weekly hours and any license you need before day one. Pay can change after training.")+
     shelf(openings,"Related experience to check","These employers mention related experience or training. Check how your background fits.")+
     (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Check the listings below with each employer or try a nearby city.</p>'+otherRole()+'</div>':"")+
-    fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!accessible.length&&!training.length&&!openings.length&&!promising.length)+
+    fold(checks,"confirmJobs","Open jobs with details to check","Check the pay and requirements on each card.",!matches.length&&!accessible.length&&!training.length&&!openings.length&&!promising.length)+
     shelf(reach,"Reach openings","The employer lists more experience than you entered. Review the requirement before deciding whether to apply.")+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
     fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
@@ -399,19 +399,21 @@ function results() {
     "map",
     s.lane==="month"?"Related role · openings":s.lane==="future"?"Reach role · openings":"Apply now · live search",
     heading,
-    s.floor
+    r&&!s.onlyTarget ? "" : s.floor
       ? "Your target is " +
           price() +
           (s.onlyTarget?". Only posted starting rates in your pay period are shown.":". Check the guaranteed starting rate before applying.")
       : s.viewTrack==="skills"&&r?.reverse?"Explore jobs that use your experience, even when the title is new to you.":r?.currentTitle?"Compare jobs in your field with a new direction. Check the starting pay, hours and requirements.":"Search by job title. Leave the location blank for openings across the United States.",
-    (r?'<p class="roleSearched"><b>'+esc(r.query||s.query)+'</b> · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</p>'+searchComparison(r)+saveBar(r):"")+
-      (r?'<details class="editSearch"><summary>Edit search · '+esc(r.place)+(r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+'</summary>':"")+
+    (r?'<p class="roleSearched"><b>'+esc(r.query||s.query)+'</b>'+
+        (r.location&&r.radius&&/[,\d]/.test(r.location)?' · '+Number(r.radius)+' mi':'')+
+        (s.floor&&!s.onlyTarget?' · Target '+esc(price()):'')+'</p>'+
+        searchComparison(r)+'<div class="resultActions">'+saveBar(r)+
+        '<details class="editSearch"><summary>Edit search</summary>':"")+
       container(
       (chosenChange()&&r?.transition?'<div class="routeSearch"><b>'+esc(chosenChange().name)+'</b>'+aLink("Change answers","routecheck","edit")+'</div>':"")+jobFields() + '<div class="tokens">' + alternatives + "</div>",
       "find7",
     )+
-      (r?"</details>":"")+
-            (r?.outlook&&s.viewTrack==="move"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
+      (r?"</details></div>":"")+
       (r
         ? '<div class="spread wrap desc7"><b>' +
           (openingCounts(active.length,matches.length)+(s.showFarther&&farther.length?" · "+farther.length+" farther away":"")) + "</b>" +
@@ -431,6 +433,7 @@ function results() {
                   (s.viewTrack==="skills"?buttonRow(btn("Review my experience","work","secondary")):buttonRow(aLink("Search nationwide", "nation", "search")))+otherRole(),
               )) +
           (farther.length&&s.showFarther?'<section class="fartherSection"><h2>Just beyond '+Number(r.radius)+' miles</h2><p>These jobs are up to '+Number(r.expandedRadius)+' miles away. Confirm the work address, schedule and starting pay before you plan a commute.</p>'+cards(farther)+'</section>':"")+
+            (r?.outlook&&s.viewTrack==="move"?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(r.outlook,true)+'</details>':"")+
           (s.viewTrack!=="move"?"":r.transition?employerDirectory(r.transition):s.lane==="now"?trainingGuides(r.query):"")+
           (r.more
             ? buttonRow(btn("Show more openings", "morejobs", "secondary"))
