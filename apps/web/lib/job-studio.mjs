@@ -148,7 +148,7 @@ async function watchAction(db,owner,args,remember){
  const own=q=>q.eq("owner",owner).eq("id",id)
  if(args.op==="delete"){await run(own(table().delete()));return {removed:true}}
  let state=row.state,jobs,otherCount,checks
- if(args.op==="explore"&&!state.paused)return watchDevice({...state,op:"explore"},undefined,remember)
+ if(["explore","compare"].includes(args.op)&&!state.paused)return watchDevice({...state,op:args.op,option:args.option},undefined,remember)
  if(args.op==="revise"&&!state.paused){
    const out=await watchDevice({...state,op:"revise",changes:args.changes},undefined,remember)
    if(out.watch.id!==id&&(await run(mine().eq("id",out.watch.id).maybeSingle())))fail(409,"You already have a saved search with these settings.")

@@ -849,3 +849,89 @@ test("paid training keeps its practical working conditions visible without addin
  assert.ok(checks.every(x=>!x.fact))
  assert.doesNotMatch(render('s.job='+JSON.stringify({...j,screen:{questions:checks},replies:{fieldWork:{choice:"yes"}}})+';JSON.stringify(applicant())'),/50 pounds/)
 })
+
+test("a saved role stays available for an application and for later broadening without widening a focused search",async()=>{
+ const n=Date.now()
+ const w=baseline({...q,currentTitle:"Cashier",related:false},[],n)
+ assert.equal(w.spec.currentTitle,"Cashier")
+ assert.equal(watchKey(w.spec),w.id)
+ const item=job(4,{title:"Cashier",date:new Date(n).toISOString(),availability:{at:n,status:"open"}})
+ assert.equal(advance(w,{jobs:[item]},n).unread.length,0)
+ const view=render('beginSavedApplication('+JSON.stringify(w)+','+JSON.stringify(job(5))+');watchProfile()')
+ assert.match(view,/value="Cashier"/)
+ const settings=render('searchSettings('+JSON.stringify(w)+')')
+ assert.match(settings,/Include Cashier openings and other jobs that use my skills/)
+ const out=await watchDevice({...w,op:"revise",changes:{...q,related:true}},async spec=>{
+   assert.equal(spec.currentTitle,"Cashier")
+   return {jobs:[item]}
+ })
+ assert.equal(out.jobs.length,1)
+})
+test("a background field containing a narrative or contact info never becomes a saved current role",()=>{
+ for(const text of ["My name is Chris. I am an accountant.", "abcd@example.com","Call me on 555 123 4567","https://example.org","I work in retail and my job is to handle the cash register"]){
+   assert.equal(watchSpec({...q,related:false,currentTitle:text}).currentTitle,"")
+ }
+})
+
+
+test("a focused check never sends the saved prior title as a separate employer search",async()=>{
+ const {compareJobs}=await import("../matching.mjs")
+ const requests=[]
+ const search=async a=>{requests.push(a.title);return {jobs:[],sources:[]}}
+ const args={...q,related:false,currentTitle:"Cashier",compare:true,entry:true,strictRadius:true}
+ await compareJobs(search,args,{})
+ assert.deepEqual(requests,["Bank Teller"])
+ await compareJobs(search,{...args,related:true},{})
+ assert.deepEqual(requests.slice(1),["Bank Teller","Cashier"])
+})
+
+
+test("a one-time radius comparison shows only the extra eligible openings, leaving the alert and history unchanged",async()=>{
+ const n=Date.now()
+ const w=baseline({...q,precise:true},[],n)
+ const item=(x,d,m={})=>job(x,{distance:Math.round(d),exactMiles:d,date:new Date(n-500).toISOString(),availability:{at:n,status:"open"},...m})
+ const rows=[item(1,25),item(2,27),item(3,35.1),item(4,32,{pay:[14,27,"hour"]}),item(5,30),item(6,26,{listed:false}),item(7,26,{title:"Cashier"}),item(8,26,{screen:{gaps:["degree"],advertised:true}})]
+ w.muted=[rows[4].id]
+ const before=JSON.stringify(w)
+ let usable
+ const x=await watchDevice({...w,op:"compare",option:"distance",changes:{radius:100}},async spec=>{
+   assert.deepEqual(spec,{...w.spec,radius:35})
+   return {jobs:rows,partial:true}
+ },async(found,spec)=>{usable=found;assert.equal(spec.radius,35)})
+ assert.deepEqual(x.jobs.map(j=>j.id),[rows[1].id])
+ assert.equal(x.partial,true)
+ assert.deepEqual(usable,[rows[1]])
+ assert.equal(x.watch,undefined)
+ assert.equal(JSON.stringify(w),before)
+})
+test("comparing related roles cannot bypass a wage requirement or expand the distance",async()=>{
+ const n=Date.now()
+ const w=baseline({...q,currentTitle:"Cashier",precise:true},[],n)
+ const make=(i,extra)=>job(i,{date:new Date(n).toISOString(),availability:{status:"open",at:n},...extra})
+ const jobs=[make(1,{}),make(2,{title:"Cashier"}),make(3,{title:"Cashier",distance:26}),make(4,{title:"Cashier",pay:[17,21,"hour"]})]
+ const x=await watchDevice({...w,op:"compare",option:"skills"},async spec=>{
+   assert.deepEqual(spec,{...w.spec,related:true})
+   return {jobs}
+ })
+ assert.deepEqual(x.jobs.map(j=>j.id),[jobs[1].id])
+ let sent=0
+ for(const [option,spec] of [["skills",{...w.spec,related:true}],["distance",{...w.spec,location:"Ohio"}],["distance",{...w.spec,radius:50}],["bad",w.spec]]){
+   await assert.rejects(watchDevice({spec,op:"compare",option},async()=>{sent++;return {jobs}}))
+ }
+ assert.equal(sent,0)
+})
+test("a sparse saved search offers one change at a time and shows distance and partial coverage separately",()=>{
+ const w=baseline({...q,precise:true},[],now)
+ const setup='watchList='+JSON.stringify([w])+';const id=watchList[0].id;watchResults[id]=[];'
+ const html=render(setup+'watches()')
+ assert.match(html,/Try 35 miles/)
+ assert.match(html,/Try related roles/)
+ assert.match(html,/won’t change your alerts/i)
+ const alt=render(setup+'watchComparisons[id]='+JSON.stringify({option:"distance",jobs:[job(3,{distance:27})],partial:true})+';watches()')
+ assert.match(alt,/Beyond 25 miles/)
+ assert.match(alt,/27 mi/)
+ assert.match(alt,/Some sites didn’t respond/)
+ assert.match(alt,/Use 35 miles for alerts/)
+ assert.doesNotMatch(alt,/class="watchNew"/)
+ assert.doesNotMatch(render(setup+'watchList[0].paused=true;watches()'),/Try 35 miles/)
+})

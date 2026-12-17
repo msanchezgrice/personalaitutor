@@ -692,3 +692,11 @@
 .copyKit .formField{border-top:1px solid #e2e7ef;padding:.85rem 0}
 .copyKit .formField p{font-size:1rem;white-space:pre-line;overflow-wrap:anywhere;margin:.25rem 0;line-height:1.45}
 .copyKit .formField button{min-height:36px}
+
+.watchCompare{margin-top:20px;padding:18px;border-radius:14px;background:#f2f6ff;border:1px solid #d7e1fc}
+.watchCompare h3{font-size:19px;line-height:1.25}
+.watchCompare p{font-size:15px}
+.watchCompare [role=status]{margin-top:16px;border-top:1px solid #c5d4f8;padding-top:12px}
+.watchCompare .actions{align-items:center}
+.watchCompare a,.watchCompare button{white-space:normal;text-align:left}
+@media(max-width:520px){.watchCompare{margin-inline:-8px;padding:14px}.watchCompare .actions{align-items:stretch;flex-direction:column;gap:6px}}

@@ -237,7 +237,7 @@ export async function shortlist(result, args, judge){
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.
-function currentOccupation(value){
+export function currentOccupation(value){
   const name=clean(value,92)
   if(!name||name.length>74||name.split(" ").length>8||
      !/^[\p{L}][\p{L}\s&'’./-]+$/u.test(name)||/https?|www\.|\.com|\.org|\.net|\b(?:example|resume|phone|email|I|my)\b/i.test(name))return ""
@@ -263,7 +263,7 @@ export async function compareJobs(search,args,criteria,judge){
    const result=await shortlist(await search(query,refresh),{...query,criteria},judge)
    return {...result,jobs:result.jobs.filter(meetsTarget)}
  }
- const same=currentOccupation(args.currentTitle)
+ const same=args.related===false?'':currentOccupation(args.currentTitle)
  const key=t=>t.toLowerCase().replace(/[^a-z0-9]/g,"")
  const currentTitle=same&&key(title)!==key(same)?same:""
  const hasCity=!!locate(location).city

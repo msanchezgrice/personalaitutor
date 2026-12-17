@@ -910,6 +910,15 @@ function careerEngine(db) {
       ]}
     ];
   }
+  function comparisons(q){
+    const distance=({5:10,10:15,15:25,25:35,35:50})[q.radius]
+    const out=[]
+    if(!q.related&&(q.currentTitle||q.skills.length||q.criteria.capabilities?.length))
+      out.push({key:"skills",label:"Try related roles",title:"Other roles you could consider",cta:"Include related roles in alerts",change:{related:true}})
+    if(distance&&q.location.includes(","))
+      out.push({key:"distance",label:"Try "+distance+" miles",title:"Beyond "+q.radius+" miles, up to "+distance,cta:"Use "+distance+" miles for alerts",change:{radius:distance}})
+    return out
+  }
   function outcome(lane,action,index,source,id){
     if(!["now","month","future"].includes(lane)||!["view","save","unsave","wrong","interview","offer","handoff","applied","progress"].includes(action))return null;
     const posting=/^[a-f0-9]{32}$/.test(id||"")?Number.parseInt(id.slice(0,12),16):undefined;
@@ -918,7 +927,7 @@ function careerEngine(db) {
   }
 
   return {
-    qualifications,confirmed,needsContext,transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
+    comparisons,qualifications,confirmed,needsContext,transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
     norm,
     flags,
     bridges,

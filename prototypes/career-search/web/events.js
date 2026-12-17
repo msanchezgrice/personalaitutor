@@ -162,23 +162,44 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
-  if(k==="reviseWatch"){
+  if(k==="tryWatch"){
+    const [id,option]=tail,w=watchList.find(x=>x.id===id)
+    if(!w||w.paused)return
+    const result=await call("watch",{...(watchCloud?{id}:w),op:"compare",option})
+    if(!watchList.includes(w))return
+    watchComparisons[id]=result
+    return go("watches",true)
+  }
+  if(k==="closeCompare"){
+    delete watchComparisons[v]
+    return go("watches",true)
+  }
+  if(k==="reviseWatch"||k==="useWatch"){
     const w=watchList.find(x=>x.id===v)
     if(!w||w.paused)return
-    const form=a.closest(".watchEdit")
-    const field=key=>form.querySelector('[data-pref="'+key+'"]')
-    const criteria={}
-    for(const key of ["unit","floor","currentPay","years","education"]){
-      if(!field(key).reportValidity())return
-      criteria[key]=field(key).value
+    let changes
+    if(k==="useWatch"){
+      const choice=e.comparisons(w.spec).find(o=>o.key===watchComparisons[v]?.option)
+      if(!choice)return
+      const {criteria,radius,precise,related}=w.spec
+      changes={criteria,radius,precise,related,...choice.change}
+    }else{
+      const form=a.closest(".watchEdit")
+      const field=key=>form.querySelector('[data-pref="'+key+'"]')
+      const criteria={}
+      for(const key of ["unit","floor","currentPay","years","education"]){
+        if(!field(key).reportValidity())return
+        criteria[key]=field(key).value
+      }
+      if(+criteria.years>80)throw Error("Check how many years you’ve worked in this field.")
+      criteria.capabilities=[...form.querySelectorAll("[data-work]:checked")].map(el=>el.dataset.work)
+      changes={criteria,radius:+field("radius").value,precise:field("precise").checked,related:field("related").checked}
     }
-    if(+criteria.years>80)throw Error("Check how many years you’ve worked in this field.")
-    criteria.capabilities=[...form.querySelectorAll("[data-work]:checked")].map(el=>el.dataset.work)
-    const changes={criteria,radius:+field("radius").value,precise:field("precise").checked,related:field("related").checked}
     const {watch,jobs,otherCount,checks}=await call("watch",{...(watchCloud?{id:w.id}:w),op:"revise",changes})
     if(!watchList.includes(w))return
     if(!watchCloud&&watchList.some(x=>x!==w&&x.id===watch.id))throw Error("You already saved this search.")
     putWatch(watchList.map(x=>x===w?watch:x))
+    delete watchComparisons[w.id]
     delete watchResults[w.id]
     delete watchOtherCount[w.id]
     delete watchChecks[w.id]
@@ -195,17 +216,19 @@ async function click(ev) {
     const {jobs}=await call("watch",{op:"explore",...(watchCloud?{id:w.id}:w)})
     if(!watchList.includes(w))return
     watchResults[w.id]=jobs
+    delete watchComparisons[w.id]
     watchOtherCount[w.id]=0
     return go("watches",true)
   }
   if(k==="watchJob"||k==="hideWatch"){
     const [id,jobId]=tail,w=watchList.find(x=>x.id===id)
-    const j=watchResults[id]?.find(x=>x.id===jobId)
+    const j=watchResults[id]?.find(x=>x.id===jobId)||watchComparisons[id]?.jobs.find(x=>x.id===jobId)
     if(!j||!w)return
     if(k==="hideWatch"){
       const next=watchCloud?(await call("watch",{op:"hide",id,jobId})).watch:{...w,muted:[...(w.muted||[]),jobId].slice(-128),unread:w.unread.filter(x=>x!==jobId)}
       putWatch(watchList.map(x=>x.id===id?next:x))
       watchResults[id]=watchResults[id].filter(x=>x.id!==jobId)
+      if(watchComparisons[id])watchComparisons[id].jobs=watchComparisons[id].jobs.filter(x=>x.id!==jobId)
       delete watchChecks[id]
       return go("watches",true)
     }
@@ -870,6 +893,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active});
 }
 const loading = {
+  tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
   checkWatch:"Checking employer sites…",saveWatch:"Saving your search…",
   finishroute:"Building your career map…",skiproute:"Building your career map…",
   path:"Opening your path…",searchpath:"Comparing live openings…",bridgejob:"Checking local openings…",
@@ -1072,6 +1096,7 @@ async function checkWatch(w){
  watchResults[w.id]=jobs
  watchOtherCount[w.id]=otherCount
  watchChecks[w.id]=checks
+ delete watchComparisons[w.id]
 }
 async function refreshWatches(){
  if(watchCloud)return
@@ -1112,7 +1137,7 @@ async function manageWatch(k,id){
   const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
   const paused=!w.paused
   const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[],follow:[]}
-  if(op!=="read"){delete watchResults[id];delete watchOtherCount[id];delete watchChecks[id]}
+  if(op!=="read"){delete watchComparisons[id];delete watchResults[id];delete watchOtherCount[id];delete watchChecks[id]}
   putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
  }
  go("watches",true)

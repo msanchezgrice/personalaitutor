@@ -4,9 +4,9 @@ import {data} from './jobs.mjs'
 import {inRoute} from "./paths.mjs"
 import {locate,clean,titles,matchesTitle,digest,fail,makeSearch,summarize} from './jobs.mjs'
 import {knownSkills,skillsFrom} from './reverse.mjs'
-import {compareJobs,routeCriteria} from './matching.mjs'
+import {compareJobs,currentOccupation,routeCriteria} from './matching.mjs'
 const day=86400000
-const {confirmed}=engine(data("map"))
+const {confirmed,comparisons}=engine(data("map"))
 function rate(c,key){
  const v=c[key]
  if(v==null||v==="")return null
@@ -15,9 +15,8 @@ function rate(c,key){
  return +v
 }
 const number=(x,max=10000000)=>Number.isFinite(+x)&&+x>0&&+x<=max?+x:null
-function role(s,optional=false){
+function role(s){
  const v=clean(s,92)
- if(!v&&optional)return ""
  if(v.length<2||!/\p{L}/u.test(v)||/[@<>\n]|https?:|www\.|\d{5}/i.test(v))fail(400,"Use a job title only to save this search.")
  return v
 }
@@ -25,7 +24,7 @@ export function watchSpec(q){
  const c=q.criteria||{},radius=Number(q.radius),place=locate(q.location)
  if(![5,10,15,25,35,50,100].includes(radius))fail(400,"Choose a search distance.")
  const {answers,transition,office,hours}=routeCriteria({...q,entry:true},c)
- return {title:role(q.title),...(q.precise===true?{precise:true}:{}),related:q.related===true,currentTitle:q.related===true?role(q.currentTitle,true):"",location:place.label,radius,transition,
+ return {title:role(q.title),...(q.precise===true?{precise:true}:{}),related:q.related===true,currentTitle:currentOccupation(q.currentTitle)?role(q.currentTitle):"",location:place.label,radius,transition,
   skills:c.history?skillsFrom(c.history):knownSkills(q.skills),
   criteria:{floor:rate(c,"floor"),currentPay:rate(c,"currentPay"),capabilities:confirmed(c.capabilities).map(x=>x.id),unit:c.unit==="year"?"year":"hour",hours,office,answers,
     education:/^[0-5]$/.test(String(c.education))?String(c.education):"",years:c.years===0||c.years==="0"?0:number(c.years,80)??""}}
@@ -162,6 +161,18 @@ export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
    const otherCount=next.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,next,watch.checked,true)&&!priority(j,next)).length:0
    await remember(matches,next)
    return {watch,jobs:matches.map(summarize),otherCount,checks:questionsFor(watch,result.jobs)}
+ }
+ // Probe a single adjacent option without writing a new baseline, changing
+ // the watch, or counting the extra openings as discoveries.
+ if(args.op==="compare"){
+   const option=comparisons(spec).find(item=>item.key===args.option)
+   if(!option)fail(400,"Choose an available comparison.")
+   const next=watchSpec({...spec,...option.change})
+   const {jobs,partial}=await query(next)
+   const now=Date.now()
+   const extra=jobs.filter(j=>!w.muted.includes(j.id)&&eligible(j,next,now)&&!eligible(j,spec,now))
+   await remember(extra,next)
+   return {option:option.key,jobs:extra.map(summarize),partial:!!partial}
  }
  if(args.op==="explore"){
    const {jobs}=await query(spec,{state:w})
