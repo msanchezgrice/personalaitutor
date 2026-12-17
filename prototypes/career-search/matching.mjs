@@ -1,6 +1,6 @@
 import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
-import {refinePosting,followUps,scorePosting,orderJobs} from "./posting.mjs"
+import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
 import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
@@ -115,7 +115,12 @@ export function evaluateJob(j, preferences={}){
   if(/\b(?:SAFE|NMLS|FINRA) (?:registration|registered)\b/i.test(terms))verify.unshift("Check registration and licensing eligibility")
   if(/\b(?:bilingual|fluent in|fluency in)\b/i.test(j.title)&&!/\b(?:bilingual|fluent|fluency)\b/i.test(history||""))verify.unshift("Check the language requirement")
   if(/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(req)&&!/\b(?:driver.s license|driving license|own vehicle|reliable transportation)\b/i.test(history||""))verify.push("Check driving and transportation requirements")
-  if(/\b(?:high school diploma|high school degree|GED)\b/i.test(req)&&!(+education>=1)&&!verify.some(v=>/school/i.test(v)))verify.push("Confirm your high school diploma or equivalent")
+  const checks=educationChecks(j)
+  const hasLevel=education!==""&&education!=null&&Number.isInteger(+education)
+  if(checks.diploma==="required"&&hasLevel&&+education<1)gaps.push("Requires a high school diploma or equivalent")
+  else if(checks.diploma&&!(+education>=1)&&!verify.some(v=>/school/i.test(v)))verify.push("Confirm your high school diploma or equivalent")
+  if(checks.degree==="required"&&hasLevel&&+education<3)gaps.push("Requires a bachelor’s degree")
+  else if(checks.degree&&!(+education>=3)&&!verify.some(v=>/bachelor/i.test(v)))verify.push("Confirm the bachelor’s degree requirement")
   if(office&&/\b(?:auto glass|installation technician|delivery driver|field installer|warehouse loader)\b/i.test(j.title))gaps.push("Primarily field work")
   if(office&&/self storage|self-storage/i.test(j.title))gaps.push("Includes facility upkeep")
   if(j.program&&j.company==="Safelite")verify.unshift("Can you drive a company vehicle and work outdoors? Check the license and lifting requirements.")

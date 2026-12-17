@@ -685,14 +685,65 @@ function cvPreview() {
       esc(s.cvOther) +
       "</p>";
 }
+// The employer owns the application. Copy only fields the person has
+// reviewed, never an inferred credential, contact detail or salary.
+function applicationFields(){
+ const d=record(), v=currentDraft()
+ return [
+  ["role","Job title",d.profile.role],
+  ["employer","Employer",s.cvCompany],
+  ["dates","Dates worked",s.cvDates],
+  ["duties","Work experience",v.resume]
+ ].filter(([, ,text])=>typeof text==="string"&&text.trim()).map(([key,label,text])=>({key,label,text:text.trim()}))
+}
+const formSteps=[
+ ["documents","Attach the files the employer requests."],
+ ["tasks","Check your work history and dates."],
+ ["review","Review your answers on the employer’s site."]
+]
+function applicationProgress(){
+ const items=s.formChecks?.[s.job.id]
+ const list=Array.isArray(items)?items:[]
+ return formSteps.map(([key])=>key).filter(key=>list.includes(key))
+}
+function changeApplicationStep(key,complete){
+ if(!formSteps.some(([step])=>step===key))return
+ const value=new Set(applicationProgress())
+ if(complete)value.add(key)
+ else value.delete(key)
+ s.formChecks={...s.formChecks,[s.job.id]:[...value]}
+}
+function applicationPanel(){
+ const progress=applicationProgress()
+ const fields=applicationFields().map(({key,label,text})=>
+   '<div class="formField"><div class="spread"><b>'+label+'</b><button type="button" class="link" data-do="copyField:'+key+'" aria-label="Copy '+label.toLowerCase()+'">'+ico("copy")+'Copy</button></div><p>'+esc(text)+'</p></div>').join("")
+ return '<details class="copyKit"><summary>Copy into the application</summary><p>Use the parts that match the form. Review every field before you submit.</p>'+fields+
+   (!s.cvCompany||!s.cvDates?buttonRow(aLink("Add employer and dates","resume","edit")):"")+'</details>'+
+   '<details class="copyKit"><summary>Before you submit <span id="formProgress" aria-live="polite">'+progress.length+' of 3</span></summary>'+
+   formSteps.map(([key,label])=>'<label><input type="checkbox" data-form-step="'+key+'" '+(progress.includes(key)?"checked":"")+'>'+label+'</label>').join("")+
+   '<small>Saved in this tab. Checking an item won’t submit your application.</small></details>'
+}
+function submittedView(j,d){
+ return journey("draft","Next steps","Prepare for your interview.",
+   "You marked this application as submitted. Keep the employer’s confirmation for your records.",
+   '<div class="split6"><div>'+container('<div class="over">'+esc(j.company)+'</div><h2>'+esc(j.title)+'</h2><p>'+place(j)+'</p>'+
+     divider+'<h3>What to prepare</h3><p>'+esc(d.interviewQuestion)+'</p>'+
+     buttonRow(btn("See interview question","prep","primary")+aLink("Get my notes","notes","file"))+
+     '<h3>Ask the interviewer</h3><p>'+esc(d.askTheEmployer)+'</p>')+
+   '</div><aside>'+resultFeedback(j)+container('<h3>Application records</h3>'+
+     buttonRow(aLink("View my documents","draft","file")+employer(j,"View posting"))+
+     buttonRow(aLink("All applications","library","file")+aLink("Undo submitted status","undoapply","again")))+
+     buttonRow(btn("Find another job","another","secondary","search"))+'</aside></div>')
+}
 function handoff() {
   const j = current(),
     d = record();
+  if(d.stage==="applied")return submittedView(j,d)
   return journey(
     "draft",
     j.availability?.status==="open"?"Ready to apply":"Check the posting first",
     (j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
-    "Download your files here. Your drafts will be here when you come back.",
+    "Download your files and keep this tab open while you complete the form.",
     '<div class="split6"><div>' +
       container(
         '<div class="over">' +
@@ -712,7 +763,7 @@ function handoff() {
               postingExtract(d.eligibility,d.verify) +
               "</div>"
             : "") +
-          "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. If applications are open, upload your files there and answer the employer’s questions. Nothing is sent automatically.</p>" +
+          "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. Only you can submit the application.</p>" +
           buttonRow(
             employer(j, "Open employer application", "primary send6", true),
           ) +
@@ -721,11 +772,8 @@ function handoff() {
             ? "You opened the job posting. Finish your application there."
             : "") +
           "</div>" +
-          buttonRow(
-            d.stage === "applied"
-              ? aLink("Marked as applied · Undo", "undoapply")
-              : aLink("Mark as submitted", "applied"),
-          ),
+          applicationPanel() +
+          buttonRow(aLink("Mark as submitted", "applied")),
       ) +
       "</div><aside>" +
       container(

@@ -680,3 +680,15 @@
 .watchTopics{margin:1.15rem 0 .75rem;border-left:3px solid #2947e5;padding:.85rem 1rem;background:#f3f6ff;color:#19274a}
 .watchTopics ul{list-style:disc;margin:.4rem 0;padding-left:1.2rem;font-size:.96rem;line-height:1.48}
 .watchTopics p{margin:.4rem 0 0;font-size:.93rem}
+
+.copyKit{border-bottom:1px solid #dce2ed;padding:0;margin:0}
+.copyKit summary{display:flex;gap:.45rem;align-items:center;font-size:1rem;font-weight:680;color:#203de4;cursor:pointer;padding:1rem 0;line-height:1.4}
+.copyKit summary::before{content:"+";width:1.1rem;flex-shrink:0;text-align:center}
+.copyKit[open] summary::before{content:"−"}
+.copyKit summary span{color:#52647c;font-size:.9rem;font-weight:550;margin-left:auto;white-space:nowrap}
+.copyKit label{display:flex;align-items:flex-start;gap:.7rem;font-size:.98rem;line-height:1.5;padding:.5rem 0;cursor:pointer}
+.copyKit input[type=checkbox]{width:1.2rem;height:1.2rem;flex:0 0 auto;margin:.14rem 0 0}
+.copyKit small{display:block;color:#52647c;line-height:1.5;margin:.5rem 0 1rem}
+.copyKit .formField{border-top:1px solid #e2e7ef;padding:.85rem 0}
+.copyKit .formField p{font-size:1rem;white-space:pre-line;overflow-wrap:anywhere;margin:.25rem 0;line-height:1.45}
+.copyKit .formField button{min-height:36px}

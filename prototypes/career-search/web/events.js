@@ -68,6 +68,12 @@ function lookup() {
 document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
+  if(a.dataset.formStep&&s.step==="handoff"){
+    changeApplicationStep(a.dataset.formStep,a.checked)
+    $("#formProgress").textContent=applicationProgress().length+" of "+formSteps.length
+    persist()
+    return
+  }
   if(a.dataset.pref==="unit"){
     const box=a.closest(".watchEdit")
     for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
@@ -452,6 +458,11 @@ async function click(ev) {
         "Add your name, a way to reach you, employer and dates to finish the résumé.",
       );
     return pdfDownload(false);
+  }
+  if(k==="copyField"&&s.step==="handoff"){
+    const field=applicationFields().find(item=>item.key===v)
+    if(field)return copy(field.text)
+    return
   }
   if (k === "copyanswer")
     return s.rehearse?.trim()

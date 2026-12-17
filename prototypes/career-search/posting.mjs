@@ -103,7 +103,9 @@ const prompts=[
  ["banking",/\b(?:banking experience|bank operations|core banking|experience and knowledge in banking, financial and credit services)\b/i,"Have you worked in bank operations?","I have worked in bank operations."],
  ["logistics",/\b(?:freight forwarding|logistics experience|experience in (?:logistics|supply chain))\b/i,"Have you helped coordinate freight shipments?","I have helped coordinate freight shipments."],
  ["payments",/\b(?:cash handling|handling cash|processing (?:cash|payments))\b/i,"Have you handled customer payments at work?","I have handled customer payments at work."],
- ["license",/\b(?:valid|current) (?:state )?driver.s licen[sc]e\b/i,"Do you have a valid driver’s license?","I have a valid driver’s license."],
+ ["fieldWork",/\bregularly lift and carry up to 35 pounds and occasionally lift and carry up to 50 pounds\b/i,"Would the regular 35-pound and occasional 50-pound lifting in this role suit you?",""],
+ ["flexHours",/\bflexibility on start and end times\b/i,"Could you work shifts with changing start and end times?",""],
+ ["license",/\b(?:valid|current) (?:state(?:[- ]issued)? )?driver.s licen[sc]e\b/i,"Do you have a valid driver’s license?","I have a valid driver’s license."],
  ["weekend",/\b(?:weekends?|Saturdays?)\b/i,"Can you work the weekend hours listed here?","I can work the listed weekend hours."],
  ["night",/\b(?:night shift|overnight shifts?|FT nights)\b/i,"Can you work the listed night shift?","I can work the listed night shift."],
  ["travel",/\b(?:overnight travel|travel for training|travel (?:up to )?\d+%|travel.{0,70}?training program)(?!\w)/i,"Can you travel as described in this posting?","I can travel as described in this posting."],
@@ -112,19 +114,48 @@ const prompts=[
 // Only reusable work facts. A willingness to travel, a license or an
 // employer-specific requirement needs its own confirmation for every role.
 export const reusableSkills=new Set(["supportTwo","tenKey","brokerage3","customsProcess","corporateYear","cashYear","computerYear","excel","office","domestic","imports","customs","figma","lending"])
+// Read the qualification in its own section. Employers often list a
+// desired college degree and a different minimum later on the same page.
+function educationRule(text,m){
+ const before=text.slice(Math.max(0,m.index-1200),m.index)
+ const tail=text.slice(m.index+m[0].length,m.index+m[0].length+160).split(/[.!?;•]/)[0]
+ const clause=tail.replace(/^\/equivalent\b/i,"").split(/\b(?:but|however)\b/i)[0]
+ const left=before.split(/[.!?;•]/).pop().slice(-65)
+ const headings=[...before.matchAll(/\b(?:(preferred|desired|optional|additional) (?:qualifications|education|skills|experience)|(?:required|minimum|basic) (?:education(?: requirement)?|qualifications|requirements|skills)|requirements:|must have:|education:)\b/gi)]
+ const current=headings.at(-1)
+ if(/\b(?:no|without)\s*$/i.test(left)||/^\s*,?\s*(?:(?:is|are|strongly|highly) )?(?:preferred|an asset|optional|not required|a plus|not necessary|desirable)\b/i.test(tail))return "optional"
+ if(/^\s*(?:,?\s*or |\/\s*)(?:(?:gained|have|an?|equivalent|commensurate|business-relevant|relevant|professional|related|comparable|work|combination of|practical|additional) )*(?:experience|associate['’]?s? degree)\b/i.test(tail)||/\b(?:in lieu of|may substitute|instead of)\s+(?:an? )?$/i.test(left))return "alternative"
+ if(/^(?:\s+in [^.;!•]{1,94}|\s+(?:or\s+)?(?:GED|equivalent)(?:\/equivalent)?)?\s+(?:is\s+)?(?:strongly\s+|highly\s+)?(?:preferred|optional|desirable)\b/i.test(clause)&&!/\brequired\b/i.test(clause))return "optional"
+ if(/^(?:\s+in [^.;!•]{1,94}|\s+or\s+GED)?\s*(?:is )?(?:required|mandatory)\b/i.test(clause)||/\b(?:requires?|must (?:hold|have|possess))\s+(?:an? )?$/i.test(left))return "required"
+ if(current?.[1]||/\b(?:preferred|desired|optional)\s*:?\s*$/.test(left.toLowerCase()))return "optional"
+ return current?"required":"check"
+}
+export function educationChecks(job){
+ const text=String(job.employerText||job.requirements||job.desc||"")
+ const rules={}
+ for(const [key,pattern] of prompts){
+  if(!["degree","diploma"].includes(key))continue
+  for(const m of text.matchAll(new RegExp(pattern.source,"gi"))){
+   const rule=educationRule(text,m)
+   if(["required","check"].includes(rule)&&rules[key]!=="required")rules[key]=rule
+  }
+ }
+ return rules
+}
 export function followUps(j,p={}){
  const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000).replaceAll("&bull;"," ")
  const out=[]
  for(const [key,pattern,question,fact] of prompts){
   if(reusableSkills.has(key)&&Array.isArray(p.capabilities)&&p.capabilities.includes(key))continue
-  if(key==="degree"&&/degree or (?:gained |have )?(?:relevant |equivalent )?(?:professional )?experience/i.test(text))continue
+  if(["degree","diploma"].includes(key)&&!educationChecks(j)[key])continue
+  if(key==="license"&&out.some(x=>x.key==="driving"))continue
   if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue
   const m=pattern.exec(text)
   if(!m||key==="diploma"&&p.education!==""&&p.education!=null||pattern.test(p.history||""))continue
   if(key==="weekend"&&(p.answers?.weekend||p.answers?.saturday)||key==="payments"&&(p.answers?.cash||out.some(q=>q.key==="cashYear"))||key==="travel"&&out.some(q=>["trainingTravel","mobility"].includes(q.key))||
     key==="office"&&out.some(q=>q.key==="excel")||key==="registration"&&p.answers?.registration)continue
-  const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?;]/).pop()
-  const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?;]/)[0]
+  const left=text.slice(Math.max(0,m.index-120),m.index).split(/[.!?;•]/).pop()
+  const right=text.slice(m.index+m[0].length,m.index+m[0].length+78).split(/[.!?;•]/)[0]
   const required=/\b(?:required|must)\b/i.test(m[0])||/^\s*(?:is )?required\b/i.test(right)
   if(!required&&/\b(?:preferred|optional|a plus|nice to have|not required)\b/i.test(left.slice(-34)+" "+right.slice(0,54))||/\b(?:no|without)\s*$/i.test(left)||/^\s*(?:is )?(?:a plus|not necessary|an asset)/i.test(right))continue
   if((key==="weekend"||key==="night")&&/closed (?:on )?$|no (?:nights or )?$/i.test(left))continue
@@ -134,10 +165,10 @@ export function followUps(j,p={}){
     out.push({key,question:"Can you travel up to "+m[1]+"% of the time in your first year?",fact:"I can travel up to "+m[1]+"% of the time in the first year.",quote})
   }else if(key==="executive"){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
-  }else out.push({key,question:ask,fact,quote})
+  }else out.push({key,question:ask,fact:j.program&&key==="license"?"":fact,quote})
  }
- const fixed=new Set(["supportTwo","tenKey","brokerage3","customsProcess","corporateYear","driving","mobility","placement","trainingTravel","customs","computerYear","english","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
- return out.sort((a,b)=>Number(fixed.has(b.key))-Number(fixed.has(a.key))).slice(0,3)
+ const fixed=new Set(["fieldWork","flexHours","supportTwo","tenKey","brokerage3","customsProcess","corporateYear","driving","mobility","placement","trainingTravel","customs","computerYear","english","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
+ return out.sort((a,b)=>Number(b.key==="license")-Number(a.key==="license")||Number(fixed.has(b.key))-Number(fixed.has(a.key))).slice(0,3)
 }
 export function orderJobs(a,b){
  return (b.screen.score??b.screen.rank)-(a.screen.score??a.screen.rank)||(a.distance??Infinity)-(b.distance??Infinity)

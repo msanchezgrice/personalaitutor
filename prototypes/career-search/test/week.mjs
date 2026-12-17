@@ -708,3 +708,144 @@ test("different hour and salary titles cannot use Cook County as a food-service 
  assert.ok(!skillsFrom("I work in the Cook County registrar’s office.").includes("Food service"))
  assert.ok(skillsFrom("I cook meals for school staff.").includes("Food service"))
 })
+
+const applicationState=(stage="draft")=>'s.job='+JSON.stringify(job(9,{title:"Customer Service",company:"Clover"}))+
+ ';Object.assign(s,{cvCompany:"Hill & Co",cvDates:"2022 to 2026",cvName:"Alex Tester",cvContact:"alex@example.com",story:"A PRIVATE PRACTICE ANSWER",currentPay:19.5,floor:22});historyRows=[{profile:{role:"Service Clerk",items:["A PRIVATE PRACTICE ANSWER"]},job:s.job,stage:"'+stage+'",bullets:[{line:"old text",fact:1}],edit:{resume:"Scheduled customer visits.\\nReconciled register records."},opening:"I am applying.",askTheEmployer:"How is training structured?",interviewQuestion:"Tell me about a time you helped a customer.",verify:"Confirm the schedule."}];'
+test("employer forms use the approved résumé, and keep practice, pay and personal contact details off the copy panel",()=>{
+ const init=applicationState()
+ const text=render(init+'JSON.stringify(applicationFields())')
+ assert.match(text,/Scheduled customer visits/)
+ assert.match(text,/Reconciled register records/)
+ assert.match(text,/Service Clerk/)
+ assert.match(text,/Hill & Co/)
+ assert.match(text,/2022 to 2026/)
+ assert.doesNotMatch(text,/old text|answer|19.5|22"|example.com|Alex Tester/i)
+ const panel=render(init+'applicationPanel()')
+ assert.match(panel,/Copy into the application/)
+ assert.match(panel,/Hill &amp; Co/)
+ assert.match(panel,/copyField:duties/)
+ assert.match(panel,/0 of 3/)
+ assert.doesNotMatch(panel,/data-do="applied"/)
+ assert.equal(render(init+'s.cvCompany="";s.cvDates="";applicationPanel().includes("copyField:employer")'),false)
+})
+test("manual progress belongs to one job and cannot mark it as submitted",()=>{
+ const init=applicationState()
+ const state=render(init+'changeApplicationStep("documents",true);changeApplicationStep("tasks",true);changeApplicationStep("applied",true);[record().stage,applicationPanel(),JSON.stringify(s.formChecks)]')
+ assert.equal(state[0],"draft")
+ assert.match(state[1],/2 of 3/)
+ assert.doesNotMatch(state[2],/applied|Hill|Scheduled|Alex/)
+ assert.match(render(init+'changeApplicationStep("documents",true);changeApplicationStep("documents",false);applicationPanel()'),/0 of 3/)
+ assert.match(render(init+'changeApplicationStep("documents",true);s.job={...s.job,id:"00000000000000000000000000000002"};historyRows.push({...historyRows[0],job:s.job});applicationPanel()'),/0 of 3/)
+})
+test("marking an application as submitted changes the next action to interview prep and remains reversible",()=>{
+ const h=render(applicationState("applied")+'handoff()')
+ assert.match(h,/You marked this application as submitted/)
+ assert.match(h,/undoapply/)
+ assert.match(h,/See interview question/)
+ assert.doesNotMatch(h,/Finish on the employer|Open employer application|Ready to apply/)
+ const a=render(applicationState("started")+'handoff()')
+ assert.match(a,/Copy into the application/)
+ assert.match(a,/Mark as submitted/)
+ assert.match(a,/Finish your application there/)
+})
+
+test("a preferred degree is separate from a required diploma, even when the employer uses long unpunctuated sections",async()=>{
+ const {followUps}=await import("../posting.mjs")
+ const j=job(1,{employerText:"Required Qualifications: Must be able to work weekends. Desired Qualifications: Experience selling financial services and familiarity with bank products. Six months of cash handling experience. Bachelor's degree or business-relevant associate degree. Skills: Problem solving and referrals. Minimum Education Requirement: High school diploma / GED."})
+ const asks=c=>followUps(j,c).map(x=>x.key)
+ assert.ok(!asks({}).includes("degree"))
+ assert.ok(asks({}).includes("diploma"))
+ assert.ok(!asks({education:1}).includes("diploma"))
+ assert.ok(!asks({education:0}).includes("diploma"))
+ assert.ok(!followUps({employerText:"High school diploma or equivalent preferred. Basic computer skills are required."},{}).length)
+ const hard={employerText:"Required Qualifications: Bachelor’s degree required."}
+ assert.ok(followUps(hard,{}).some(q=>q.key==="degree"))
+})
+test("a known lower education level cannot satisfy a mandatory qualification or trigger a pay alert",async()=>{
+ const {shortlist}=await import("../matching.mjs")
+ const screen=async(text,education)=>{
+   const j=job(1,{desc:text,requirements:text,employerText:text,availability:{status:"open",at:Date.now()}})
+   const criteria={education,unit:"hour",currentPay:15}
+   const {jobs}=await shortlist({jobs:[j],requireLive:true},{criteria,title:j.title})
+   return baseline({...q,precise:true,criteria},jobs,Date.now()).seen
+ }
+ assert.deepEqual(await screen("Required Qualifications: A bachelor’s degree is required.",1),[])
+ assert.deepEqual(await screen("Minimum Education Requirement: High school diploma or GED.",0),[])
+ assert.deepEqual(await screen("Minimum Education Requirement: High school diploma or GED.",1),[job(1).id])
+ assert.deepEqual(await screen("Required Qualifications: A bachelor's degree or equivalent experience accepted.",1),[job(1).id])
+ assert.deepEqual(await screen("Preferred qualifications: Bachelor's degree. Minimum Education Requirement: High school diploma or GED.",1),[job(1).id])
+})
+test("bank and customer-service hours are a follow-up when not answered in intake",async()=>{
+ const {followUps}=await import("../posting.mjs")
+ const j={employerText:"Must be able to work weekends and/or extended hours, which may include being scheduled at another branch."}
+ assert.ok(followUps(j).some(q=>q.key==="weekend"))
+})
+
+test("an account can dismiss a lead it opened for review without making it a priority alert",async()=>{
+ const {studio}=await import("../../../apps/web/lib/job-studio.mjs")
+ const {digest}=await import("../jobs.mjs")
+ const old=process.env.JOB_SEARCH_ALERTS
+ const w=baseline({...q,precise:true},[],now)
+ const userId="example-case",owner=digest("account:"+userId),item=job(398)
+ const db={rpc:async()=>({data:true}),from(table){
+   const filters={}
+   let update
+   const chain={
+    select(){return chain},
+    eq(k,v){filters[k]=v;return chain},
+    update(u){update=u;return chain},
+    then(ok){
+     if(table==="job_studio_boards")return ok({data:[]})
+     assert.equal(filters.owner,owner)
+     assert.equal(filters.id,w.id)
+     assert.equal(filters.revision,4)
+     assert.equal(update.revision,5)
+     return ok({data:[{id:w.id}]})
+    },
+    async maybeSingle(){
+     if(filters.owner!==owner)return {data:null}
+     if(table==="job_studio_items")return {data:filters.job===item.id?{job:item.id}:null}
+     return {data:{state:w,revision:4}}
+    }
+   }
+   return chain
+ }}
+ const hide=(id,account=userId)=>studio(db,"watch",{op:"hide",id:w.id,jobId:id},{ip:"test",userId:account,live:false})
+ try{
+   process.env.JOB_SEARCH_ALERTS="enabled"
+   const {watch}=await hide(item.id)
+   assert.deepEqual(watch.muted,[item.id])
+   assert.equal(watch.unread.length,0)
+   assert.ok(!Object.hasOwn(watch,"seen"))
+   await assert.rejects(hide(item.id,"someone-else"),e=>e.status===404)
+   await assert.rejects(hide(job(399).id),e=>e.status===404)
+ }finally{
+   if(old===undefined)delete process.env.JOB_SEARCH_ALERTS
+   else process.env.JOB_SEARCH_ALERTS=old
+ }
+})
+
+test("long degree descriptions and combined GED labels preserve employer preferences and mandatory alternatives",async()=>{
+ const {educationChecks,followUps}=await import("../posting.mjs")
+ const {evaluateJob}=await import("../matching.mjs")
+ const first="A bachelor's degree in logistics, supply chain management, or a related field is preferred but not required. Related work experience preferred."
+ const second="Education Qualifications • High School Diploma GED/Equivalent Preferred • Valid state-issued driver’s license to operate a company vehicle. Required"
+ for(const text of [first,second]){
+   const j=job(20,{desc:text,requirements:text,employerText:text})
+   assert.deepEqual(educationChecks(j),{})
+   assert.ok(!evaluateJob(j,{}).verify.some(v=>/bachelor|diploma/i.test(v)))
+ }
+ const driver=followUps({employerText:second},{})
+ assert.ok(driver.some(q=>q.key==="license"))
+ assert.equal(educationChecks({employerText:"A bachelor’s degree in accounting is required. Experience in a service business is preferred."}).degree,"required")
+ assert.equal(educationChecks({employerText:"Bachelor’s degree is required, preferably in communications."}).degree,"required")
+ assert.equal(educationChecks({employerText:"High school diploma or GED required. College degree preferred."}).diploma,"required")
+})
+test("paid training keeps its practical working conditions visible without adding them to a résumé",async()=>{
+ const {followUps}=await import("../posting.mjs")
+ const j=job(3,{company:"Safelite",program:true,employerText:"Valid state-issued driver’s license required. Ability to regularly lift and carry up to 35 pounds and occasionally lift and carry up to 50 pounds. Ability to work scheduled days, with flexibility on start and end times to accommodate customer’s needs."})
+ const checks=followUps(j)
+ assert.deepEqual(checks.map(x=>x.key),["license","fieldWork","flexHours"])
+ assert.ok(checks.every(x=>!x.fact))
+ assert.doesNotMatch(render('s.job='+JSON.stringify({...j,screen:{questions:checks},replies:{fieldWork:{choice:"yes"}}})+';JSON.stringify(applicant())'),/50 pounds/)
+})

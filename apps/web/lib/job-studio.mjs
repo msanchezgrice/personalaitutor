@@ -156,7 +156,12 @@ async function watchAction(db,owner,args,remember){
  }
  else if(args.op==="pause")state={...state,paused:!!args.paused}
  else if(args.op==="read")state={...state,unread:[],follow:[]}
- else if(args.op==="hide"&&/^[a-f0-9]{32}$/.test(args.jobId)&&state.seen.includes(args.jobId)){
+ else if(args.op==="hide"&&!state.paused&&/^[a-f0-9]{32}$/.test(args.jobId)){
+   // Optional leads are saved as viewable items but were never alerts.
+   if(!state.seen.includes(args.jobId)){
+     const known=await run(db.from("job_studio_items").select("job").eq("owner",owner).eq("job",args.jobId).maybeSingle())
+     if(!known)fail(404,"This job is no longer available to review.")
+   }
    state={...state,muted:[...new Set([...(state.muted||[]),args.jobId])].slice(-128),unread:state.unread.filter(id=>id!==args.jobId)}
  }
  else if(args.op==="check"&&!state.paused){

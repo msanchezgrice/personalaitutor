@@ -47,7 +47,7 @@ function priority(j,q){
  const s=j.screen
  if(!j.listed||!s?.advertised||!j.pay?.[0]||!["hour","year"].includes(j.pay[2]))return false
  if(s.questions?.some(item=>["clearance","civil","degree","diploma","supportTwo","brokerage3","customsProcess","corporateYear","executive","bls","spanish"].includes(item.key)))return false
- if(s.verify?.some(message=>/Confirm experience in |Check required credentials|Check seniority|Confirm your high school|Check the language requirement/i.test(message)))return false
+ if(s.verify?.some(message=>/Confirm experience in |Check required credentials|Check seniority|Confirm your high school|Confirm the bachelor|Check the language requirement/i.test(message)))return false
  if(/(?:must (?:already )?(?:possess|hold|have)|requires?) (?:an? )?(?:active|current) (?:DoD )?(?:secret|TS\/SCI) clearance/i.test(j.employerText||j.requirements||""))return false
  if(s.experienceFit||sameField(j,q))return true
  if(knownSkills(j.bridge?.skills).length>=3)return true
