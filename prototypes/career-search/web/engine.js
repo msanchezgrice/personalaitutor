@@ -920,7 +920,7 @@ function careerEngine(db) {
     return out
   }
   function outcome(lane,action,index,source,id){
-    if(!["now","month","future"].includes(lane)||!["view","save","unsave","wrong","interview","offer","handoff","applied","progress"].includes(action))return null;
+    if(!["now","month","future"].includes(lane)||!["view","results","choice","drafted","employer","save","unsave","wrong","interview","offer","handoff","applied","progress"].includes(action))return null;
     const posting=/^[a-f0-9]{32}$/.test(id||"")?Number.parseInt(id.slice(0,12),16):undefined;
     return {version:2,posting,rank:Math.max(0,Math.min(16,Number(index)+1||0)),now:lane==="now",month:lane==="month",future:lane==="future",
       pipe:source==="JobsPipe",national:source==="Hirebase",direct:["Greenhouse Direct","Lever","Ashby"].includes(source),[action]:true};

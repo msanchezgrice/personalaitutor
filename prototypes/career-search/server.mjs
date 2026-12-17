@@ -148,7 +148,7 @@ export function api({
       const prefs=args.criteria||{};
       const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
       const criteria={...prefs,...routeCriteria(query,prefs),market:benchmarkFor(market,prefs)};
-      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,focused:args.focused===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );
@@ -184,7 +184,7 @@ export function api({
           "INSERT INTO drafts(sid,job,record,created) VALUES(?,?,?,?) ON CONFLICT(sid,job) DO UPDATE SET record=excluded.record",
         ).run(sid, id, JSON.stringify(row), Date.now());
         event(sid, saved ? "redrafted" : "draft_ready");
-        return { draft: row };
+        return { draft: row, created:!saved };
       });
     if (action === "save")
       return lock(sid, async () => {
@@ -263,7 +263,7 @@ export function start() {
     billing,
     db,
     allowPairing: env.AITUTOR_PREVIEW_PAIR === "1",
-    search: makeSearch({ token:env.JOB_SEARCH_TREG_TOKEN||env.TREG_TOKEN,dedicated:!!env.JOB_SEARCH_TREG_TOKEN,maxRecords:3000 }),
+    search: makeSearch({ token:env.JOB_SEARCH_TREG_TOKEN||env.TREG_TOKEN,dedicated:!!env.JOB_SEARCH_TREG_TOKEN,supplementToken:env.TREG_TOKEN,maxRecords:3000 }),
     match: (job, p) =>
       matchRole(job, p, { key: env.OPENAI_API_KEY, model: "gpt-5.4-mini" }),
     writer: (job, profile) =>
@@ -280,7 +280,7 @@ export function start() {
         read("web/look.css") +
         "\n" +
         read("web/app.css") +
-        read("web/flow.css"),
+        read("web/flow.css") + read("web/quick.css"),
     ) + '</script><script src="/app.js"></script></body></html>';
   const js =
     "'use strict';\n" +
@@ -288,7 +288,7 @@ export function start() {
     "\nconst DB=" +
     JSON.stringify({...JSON.parse(read("data/map.json")),atlas:JSON.parse(read("data/atlas.json"))}).replaceAll("<", "\\u003c") +
     ";\n" +
-    ["intake", "application", "pdf", "flow", "events"]
+    ["intake", "application", "pdf", "flow", "quick", "events"]
       .map((n) => read("web/" + n + ".js"))
       .join("\n");
   const resources = {
@@ -315,6 +315,7 @@ export function start() {
         }
       : {}),
     "/": [gzipSync(html), "text/html"],
+    "/apply": [gzipSync(html), "text/html"],
     "/app.js": [gzipSync(js), "text/javascript"],
   };
   const server = createServer(async (req, res) => {

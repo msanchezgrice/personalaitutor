@@ -161,7 +161,7 @@ function importBlock() {
     ico("file") +
     (s.imports?.length
       ? "Replace résumé · " + s.imports.length + " facts selected"
-      : "Add a résumé <span> (optional)</span>") +
+      : s.quick?"Upload a résumé instead":"Add a résumé <span> (optional)</span>") +
     '</span><span class="kind8">PDF, DOCX or TXT</span><input id="resumeFile" type="file" accept=".txt,.pdf,.docx" aria-label="Upload résumé"></label>' +
     (s.imports?.length
       ? '<div class="under8">' +
@@ -306,7 +306,7 @@ function applicant() {
     ...answered().facts,...(s.picked || []).map(n=>role().tasks[n])].filter(t=>t?.trim())
   return {
     role: s.role || record()?.profile.role,
-    level: levels[s.level] || "",
+    level: s.quick?"":levels[s.level] || "",
     accomplishment: s.story.trim(),
     interest: s.interest || "",
     confirmations,
@@ -405,6 +405,7 @@ function storyFields() {
   );
 }
 function fit() {
+  if(s.quick)return quickFit()
   const j = current(),
     d = record();
   const more = !d
@@ -538,7 +539,7 @@ function draft() {
     "</p>" +
     signatureLine(v) +
     divider +
-    '<div class="spread wrap"><h3>Résumé highlights</h3>' +
+    '<div class="spread wrap"><h3>Résumé bullets</h3>' +
     aLink("Build résumé", "resume", "file") +
     '</div><ul class="bullets6">' +
     cleanLines(v.resume)
@@ -587,7 +588,7 @@ function draft() {
       '<div class="split6"><div>' +
       (editing
         ? ""
-        : '<a class="jumpFiles" href="#application-files">Go to downloads and next steps ↓</a>') +
+        : '<a class="jumpFiles" href="#application-files">Finish résumé and download files ↓</a>') +
       container(editing ? editor : body + improve, "writing") +
       '</div><aside id="application-files" tabindex="-1">' +
       container(
@@ -600,12 +601,12 @@ function draft() {
           "</h3>" +
           postingExtract(d.eligibility,d.verify) +
           buttonRow(
-            btn("Review next steps", "handoff") +
-              btn2("Build résumé PDF", "resume", "file") +
+            btn("Finish my résumé", "resume", "primary","file") +
+              btn2("Review next steps", "handoff") +
               btn2("Cover letter PDF", "letterpdf", "down"),
           ) +
           divider +
-          small(account ? "Saved to your account" : "Saved in this browser") +
+          small(account ? "Saved to your account" : "Saved in this browser. Create a free account to open your drafts on other devices.") +
           buttonRow(
             account
               ? aLink("All applications", "library", "file")
@@ -622,7 +623,7 @@ function cv() {
     cvFrom,
     "Résumé builder",
     "A résumé you can send.",
-    "Start with your tailored bullets. Add contact information and work history for a clean, unbranded PDF.",
+    "Check the résumé bullets and complete these details, even if you uploaded a résumé.",
     '<div class="split6">' +
       container(
         grid(
@@ -774,7 +775,7 @@ function handoff() {
     "draft",
     j.availability?.status==="open"?"Ready to apply":"Check the posting first",
     (j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
-    "Download your files and keep this tab open while you complete the form.",
+    "Upload your files on the employer’s website. We don’t submit your application.",
     '<div class="split6"><div>' +
       container(
         '<div class="over">' +

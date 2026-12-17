@@ -1,0 +1,98 @@
+// The suggested search is editable. A target title is never evidence of a job held.
+function suggestTitle(text){
+ const examples=[
+  [/teeth|dental|patient.*(?:check.?in|appointment|phone|schedule|copay)|(?:check.?in|schedule|copay).*patient/i,"Medical Receptionist"],
+  [/reservations?|hotel|guest.*(?:check|room)|room keys/i,"Hotel Front Desk Agent"],
+  [/appointment|receptionist|front desk|answer(?:ed|ing)? (?:the )?phones/i,"Receptionist"],
+  [/support tickets|help desk|passwords?|troubleshoot.*(?:laptops|computers)/i,"IT Support Specialist"],
+  [/invoice|vendor payments?|accounts payable/i,"Accounts Payable Specialist"],
+  [/spreadsheet|calendars?|administrative|file records/i,"Administrative Assistant"],
+  [/deposit|cash checks|teller/i,"Bank Teller"],
+  [/warehouse|pick(?:ing|ed)? orders|scan(?:ning|ned)? (?:cartons|packages)|shipments?/i,"Warehouse Associate"],
+  [/restock|shelves|register|retail/i,"Retail Sales Associate"],
+  [/billing questions?|customer|refunds|support calls/i,"Customer Service Representative"],
+  [/product roadmap|product manager|prioritize features/i,"Product Manager"],
+  [/lesson plan|classroom|teaching/i,"Teacher"],
+  [/registered nurse|\bRN\b/i,"Registered Nurse"],
+ ]
+ return examples.find(([re])=>re.test(text))?.[1]||""
+}
+function quickHome(){
+ return '<main tabindex="-1" class="quickHome">'+
+ '<section><div class="kicker">Free first draft</div><h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
+ '<p class="lead">AI tailors them to one job from our listings. No account or card needed.</p>'+
+ '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
+ btn("Choose location","quickNext")+msg+
+ importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>'+
+ '<a class="quickMap" href="/">Explore career paths instead →</a></section>'+
+ '<aside><div class="kicker">How it works</div><h2>You’ve done the work.<br><em>Show it.</em></h2>'+
+ '<dl><dt>Example job requirement</dt><dd>Confirm patient visits by phone</dd>'+
+ '<dt>Your experience</dt><dd>I checked in dental patients, took payments and called 30 patients daily to confirm visits.</dd>'+
+ '<dt>Tailored résumé bullet</dt><dd>Called 30 dental patients daily to confirm visits</dd></dl></aside></main>'
+}
+function quickSearch(){
+ return journey("quickHome","Local openings","Where do you want to work?",
+  "Choose a job title to search. You can change it anytime.",
+  container(fieldLine("Job title","query","For example, receptionist","text",74)+
+  grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,25,35,50,100].map(n=>[n,n+" miles"])))+
+  fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
+  small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
+  buttonRow(btn("Show jobs","quickFind","primary","search")),"quickFields"),false)
+}
+function quickNext(){
+ const text=[s.detail,...s.imports].join(" ").trim()
+ if(!text)return fail("Tell us one thing you did at work or choose a line from your résumé.")
+ if(/@|https?:|\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(text))return fail("Leave contact details and links out of your example.")
+ if(text!==s.quickSource){s.query=suggestTitle(text);s.quickSource=text}
+ s.quick=true
+ s.role="Work experience"
+ s.key="custom"
+ s.unit="hour"
+ s.strictRadius=true
+ s.job=null
+ s.result=null
+ return go("quickSearch")
+}
+async function quickFind(refresh=false){
+ s.query=s.query.trim()
+ s.region=s.region.trim()
+ if(s.query.length<2||s.query.split(/\s+/).length>8||/[@\d]{3}|@|https?:/i.test(s.query))return fail("Enter a job title, such as office assistant.")
+ if(!s.region||!/(?:\d{5}|[a-z]{2,}.+ [a-z]{2,})$/i.test(s.region))return fail("Enter a city and state or a five-digit ZIP code.")
+ if($("#floor")?.validity.badInput||s.floor!==""&&!(Number(s.floor)>0&&Number(s.floor)<=2000))return fail("Use an hourly amount, such as 21, or leave it blank.")
+ s.loc=s.region;s.radius=s.range
+ return loadJobs(false,refresh)
+}
+function quickResults(){
+ const r=s.result
+ const rows=r.jobs.filter(j=>j.availability?.status==="open")
+ const leads=r.jobs.filter(j=>j.availability?.status!=="open")
+ const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
+ const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+  (j.screen?.verify?.[0]?small(esc(j.screen.verify[0])):"")+'</div>'+
+  (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
+ const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
+ return journey("quickSearch",summary,rows.length?"Choose a job":r.partial?"We couldn’t confirm a match yet":"No matching openings",
+  rows.length?"Review the requirements before using your free draft.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+  '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
+  (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+'</div>'+
+  (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
+  '<div class="quickList">'+rows.map(j=>card(j,true)).join("")+'</div>'+
+  (leads.length?'<details class="quickLeads"><summary>Other listings to check ('+leads.length+')</summary><p>We couldn’t confirm that these employers are still accepting applications.</p>'+leads.map(j=>card(j,false)).join("")+'</details>':"")+
+  (r.more?buttonRow(btn("More jobs","morejobs","secondary")):""),false)
+}
+function quickFit(){
+ const j=current(),saved=record(),free=!historyRows.length
+ const label=saved?"View saved draft":free?"Write my free AI draft":signed()?"Write my draft":"See options for this job"
+ const requirement=j.requirements||j.summary||"Check the full requirements on the employer’s site."
+ return journey("results",j.company,j.title,"",
+   '<div class="split6"><div>'+container('<h2>What they’re looking for</h2>'+
+    postingExtract(requirement,j.screen?.verify?.[0])+
+    '<h3>Your experience</h3>'+list(selected().filter(Boolean).map(esc))+
+    aLink("Edit experience","quickHome","edit")+
+    notearea("A matching example (optional)","story","What did you do that shows you can handle this work?",3)+
+    (free?'<p class="quickNotice">Your free draft covers one job. It’s used when ready, even if you don’t download it. Edits stay free. Drafts for other jobs need a $19 pass.</p>':"")+
+    buttonRow(btn(label,saved?"saved:"+j.id:"tailor")),"quickFit")+
+   '</div><aside>'+jobFacts(j)+'</aside></div>')
+}
+Object.assign(pages,{quickHome,quickSearch})
+Object.assign(chapter,{quickHome:0,quickSearch:1})

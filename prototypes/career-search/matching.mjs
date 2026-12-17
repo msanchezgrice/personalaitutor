@@ -2,7 +2,7 @@ import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
-import {data,clean,locate,mergeOpenings,safeLink} from "./jobs.mjs"
+import {data,clean,locate,mergeOpenings,safeLink,titles,matchesTitle} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
 import {checkConditions,inRoute,physicalDuties} from "./paths.mjs"
 import {attachChecks} from "./availability.mjs"
@@ -264,7 +264,7 @@ export async function shortlist(result, args, judge){
   // A small diversity bonus only breaks close calls. A second strong posting
   // from the same employer should still beat a weaker alternative.
   for(const j of first)j.screen.score+=8
-  const ranked=filtered.sort(orderJobs)
+  const ranked=args.focused?distinctOpenings(filtered.sort(orderJobs).filter(j=>meetsMinimum(j,preferences))):filtered.sort(orderJobs)
   // Keep a previously unread, rechecked opening visible even when 16 newer
   // candidates rank ahead of it. Every normal qualification check still applies.
   const returned=ranked.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
@@ -289,12 +289,39 @@ export function currentOccupation(value){
 const nextMiles={5:10,10:15,15:25,25:35,35:50}
 // Progress messages are public posting details only. They must not include
 // a profile, salary verdict, score or the employer's long description.
+// Enforce the same constraints before streaming, ranking and pagination.
+function requestedRole(j,query) {
+ const terms=titles(query.title)
+ if(!terms.some(t=>matchesTitle(t,j.title)))return false
+ if(/self[- ]storage|insurance sales|outside sales/i.test(j.title)&&!/storage|sales/i.test(query.title))return false
+ const leadership=/\b(?:senior|sr|supervisor|manager|head|director|principal|lead|vp)\b/i
+ if(leadership.test(j.title)&&!leadership.test(query.title))return false
+ if(/hotel|guest service/i.test(query.title)&&!/\b(?:hotel|guest|hospitality|lodging|inn|resort|suites|marriott|hilton)\b/i.test([j.title,j.company,j.desc].join(" ")))return false
+ return true
+}
+function insideRadius(j,radius){
+ const miles=j.exactMiles??j.distance
+ return Number.isFinite(miles)&&miles>=0&&miles<=radius
+}
+function meetsMinimum(j,c){
+ if(!value(c.floor))return true
+ return j.availability?.status==="open"&&j.screen.advertised&&!j.rateNote&&j.pay?.[2]===c.unit&&j.pay[0]>=+c.floor
+}
+export function distinctOpenings(jobs){
+ const seen=new Set()
+ return jobs.filter(j=>{
+   const key=[j.company,j.title].map(t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,"")).join(":")
+   if(seen.has(key))return false
+   seen.add(key)
+   return true
+ })
+}
 export function earlyOpening(job,query,criteria){
  const {title,company,location,url}=job
  const miles=job.exactMiles??job.distance
  if(job.availability?.status!=="open"||!safeLink(url)||!title||!company||!location)return
  if(locate(query.location).city&&(!Number.isFinite(miles)||miles<0||miles>query.radius))return
- if(!inRoute(query.transition,title))return
+ if(!inRoute(query.transition,title)||query.focused&&!requestedRole(job,query))return
  const candidate={...job,screen:evaluateJob(job,{...criteria,requested:query.title})}
  showTenureGap(candidate,query.reach)
  if(candidate.screen.gaps.length)return
@@ -302,10 +329,9 @@ export function earlyOpening(job,query,criteria){
    const full={...job,desc:job.employerText,requirements:job.employerText}
    const checked={...full,screen:evaluateJob(full,{...criteria,requested:query.title})}
    showTenureGap(checked,query.reach)
-   if(checked.screen.gaps.length||query.onlyTarget&&Number(criteria.floor)>0&&!checked.screen.advertised)return
+   if(checked.screen.gaps.length||Number(criteria.floor)>0&&!checked.screen.advertised)return
  }
- if(query.onlyTarget&&Number(criteria.floor)>0&&(!candidate.screen.advertised||job.rateNote||
-    job.pay?.[2]!==criteria.unit||job.pay[0]<+criteria.floor))return
+ if(!meetsMinimum(candidate,criteria))return
  return {title,company,location,url}
 }
 export async function compareJobs(search,args,criteria,judge,loadBenchmark){
@@ -313,13 +339,16 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  const first=page===1&&entry===true&&args.compare===true
  const query={title,location,radius,page,entry,transition}
  const refresh=args.refresh===true
- const meetsTarget=j=>!args.onlyTarget||!value(criteria.floor)||(
-   j.availability?.status==="open"&&j.screen.advertised&&!j.rateNote&&j.pay[2]===criteria.unit&&j.pay[0]>=+criteria.floor)
+ const meetsTarget=j=>meetsMinimum(j,criteria)
  if(!first){
    const raw=await search(query,refresh)
    if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}
-   const result=await shortlist(raw,{...query,criteria,reach:args.reach===true},judge)
-   return {...result,jobs:result.jobs.filter(meetsTarget)}
+   const local=!!locate(location).city
+   const candidates=raw.jobs.filter(j=>(!local||insideRadius(j,radius))&&
+     (!args.focused||requestedRole(j,query)))
+   const result=await shortlist({...raw,jobs:candidates},{...query,criteria,reach:args.reach===true,focused:args.focused},judge)
+   const jobs=result.jobs.filter(meetsTarget)
+   return {...result,jobs:args.focused||raw.requireLive?distinctOpenings(jobs):jobs}
  }
  const same=args.related===false?'':currentOccupation(args.currentTitle)
  const key=t=>t.toLowerCase().replace(/[^a-z0-9]/g,"")
@@ -361,7 +390,7 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  const ok=parts.flatMap(x=>x.status==="fulfilled"?[x.value]:[])
  if(!ok.length)throw parts[0].reason
  const rows=ok.flatMap(r=>r.jobs)
- const jobs=mergeOpenings(rows)
+ const jobs=distinctOpenings(mergeOpenings(rows))
  if(labels.length)for(const j of jobs){
    // Preserve each original recheck query and saved id when tabs overlap.
    const bridge=bridgeFor(j,criteria,labels)

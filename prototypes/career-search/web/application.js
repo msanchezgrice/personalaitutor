@@ -356,6 +356,7 @@ function outlookDetails(market){
  return market?'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(market,true)+'</details>':""
 }
 function results() {
+  if(s.quick)return quickResults()
   const r = s.result,
     alternatives = options()
       .map((o, i) => chip(o.name, "job:" + i))
@@ -502,12 +503,13 @@ function wall() {
     "Your first application is yours to keep. You can always apply directly for free.",
     '<div class="wall6">' +
       container(
-        '<div class="over">30-day job search pass</div><div class="price6">$19 <span>one time</span></div><p>Pay once. No subscription or automatic renewal.</p>' +
+        '<div class="over">30-day job search pass</div><div class="price6">$19 <span>one time</span></div><p>No automatic renewal or fixed number of jobs. You can still edit and download saved drafts after the pass ends.</p>' +
           divider +
           list([
             "Get a tailored résumé and cover letter for each job.",
             "Prepare interview questions for each employer.",
             "Keep your application history across devices.",
+            "Rapid requests may require a short wait.",
           ]) +
           buttonRow(
             btn(

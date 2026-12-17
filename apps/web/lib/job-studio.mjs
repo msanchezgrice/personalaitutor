@@ -13,7 +13,7 @@ import {attachChecks} from "../../../prototypes/career-search/availability.mjs"
 import {earlyOpening,compareJobs,routeCriteria} from '../../../prototypes/career-search/matching.mjs'
 import {facts,checkFitBatch,compose,matchRole} from '../../../prototypes/career-search/writer.mjs'
 
-const search=makeSearch({token:process.env.JOB_SEARCH_TREG_TOKEN||process.env.TREG_TOKEN,dedicated:!!process.env.JOB_SEARCH_TREG_TOKEN,maxRecords:Infinity})
+const search=makeSearch({token:process.env.JOB_SEARCH_TREG_TOKEN||process.env.TREG_TOKEN,dedicated:!!process.env.JOB_SEARCH_TREG_TOKEN,supplementToken:process.env.TREG_TOKEN,maxRecords:Infinity})
 const ai={key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}
 const billing=()=>createPassClient({origin:liveOrigin})
 const view=r=>r.draft && ({...r.draft,stage:r.stage||"draft",...(r.edited?{edit:r.edited}:{})})
@@ -74,12 +74,13 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit,...routeCriteria(query,prefs)}
    const options={...query,reach:!query.entry&&args.reach===true,currentTitle:args.currentTitle,compare:args.compare===true,
-      reverse:args.reverse===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true}
+      reverse:args.reverse===true,focused:args.focused===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true}
    const shown=new Set()
    const emit=job=>{
-     if(!progress||shown.size>=4||shown.has(job.url))return
+     const key=[job.company,job.title].join("|").toLowerCase()
+     if(!progress||shown.size>=4||shown.has(key))return
      const card=earlyOpening(job,options,criteria)
-     if(card){shown.add(card.url);progress(card)}
+     if(card){shown.add(key);progress(card)}
    }
    // Start the title lookup, local employer checks and wage lookup together.
    // The callback belongs only to this request. Never cache a user's screening.
@@ -149,7 +150,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
      if(Date.now()-Date.parse(row.checked)>8*60000)await check()
      const draft={job:summarize(job),...await compose(job,profile,ai)}
      const result=await run(onItem(items().update({draft,edited:null,written:new Date().toISOString(),lease:null,until_at:null})).eq("lease",ticket).select("draft,stage,edited").single())
-     return {draft:view(result)}
+     return {draft:view(result),created:!row.draft}
    }catch(e){
      await onItem(items().update({lease:null,until_at:null})).eq("lease",ticket)
      throw e

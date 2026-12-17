@@ -1,0 +1,62 @@
+[
+ [
+  "Receptionist",
+  "I book appointments, answer phones, prepare documents and resolve scheduling conflicts.",
+  21,
+  25
+ ],
+ [
+  "Medical Receptionist",
+  "I check in dental patients, confirm appointments by phone and collect copays.",
+  18,
+  15
+ ],
+ [
+  "Administrative Assistant",
+  "I update spreadsheets, file records and manage calendars for our office.",
+  20,
+  25
+ ],
+ [
+  "Customer Service Representative",
+  "I answer customer calls, resolve billing questions and track refunds.",
+  18,
+  25
+ ],
+ [
+  "Bank Teller",
+  "I cash checks, take deposits and balance a cash drawer.",
+  null,
+  15
+ ],
+ [
+  "Warehouse Associate",
+  "I pick orders, scan cartons and count inventory in a warehouse.",
+  18,
+  25
+ ],
+ [
+  "Retail Sales Associate",
+  "I help customers find products, run a register and restock shelves.",
+  16,
+  15
+ ],
+ [
+  "Hotel Front Desk Agent",
+  "I check guests in, change hotel reservations and issue room keys.",
+  null,
+  15
+ ],
+ [
+  "Accounts Payable Specialist",
+  "I reconcile invoices, match purchase orders and process vendor payments.",
+  22,
+  25
+ ],
+ [
+  "IT Support Specialist",
+  "I troubleshoot laptops, reset passwords and resolve help desk tickets.",
+  null,
+  25
+ ]
+]

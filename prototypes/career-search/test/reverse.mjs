@@ -80,10 +80,9 @@ test("new titles with a hard minimum experience requirement do not outrank reali
  const r=await run([item("five",{requirements:"5+ years of experience in inventory required."}),item("one")])
  assert.deepEqual(r.jobs.map(j=>j.id),["one"])
 })
-test("when an applicant gives a minimum, title results below it stay out of the skills view",async()=>{
+test("when an applicant gives a minimum, exclude lower starting rates from every track",async()=>{
  const r=await match.compareJobs(async q=>({jobs:q.discovery?[]:[item("tooLow",{title:"Logistics Coordinator",pay:[20,25,"hour"]})],requireLive:true,sources:["Hirebase"]}),args,prefs)
- assert.equal(r.jobs.length,1)
- assert.equal(r.jobs[0].bridge,undefined)
+ assert.deepEqual(r.jobs,[])
 })
 test("the same employer gives different salary floors in the header and text",async()=>{
  const role=item("split",{pay:[48000,51000,"year"],desc:"Reconcile inventory in Excel. Salary range $45,000- $51,000."})

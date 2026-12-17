@@ -386,7 +386,7 @@ function goals() {
           grid(fieldLine("What you earn now ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),
             fieldLine("Minimum you’d take ($)","floor",s.unit==="year"?"For example, 75000":"For example, 22","number"))+
           '<div class="payShortcuts"><button type="button" data-do="raiseGoal" '+(+s.currentPay>0?"":"hidden")+'>Set my minimum 10% higher</button><button type="button" data-do="clearPay">Skip pay for now</button></div>'+
-          '<div id="payChoice" '+(+s.floor>0?"":"hidden")+'><label class="strictCommute"><input id="onlyTarget" type="checkbox" '+(s.onlyTarget?"checked":"")+' /> Require this starting pay in every search</label><small>This hides jobs with undisclosed pay or a different pay period.</small></div>'+
+          '<div id="payChoice" '+(+s.floor>0?"":"hidden")+'><small>We only show posted starting rates at or above your minimum in this pay period. Leave it blank to see jobs with undisclosed pay.</small></div>'+
           '<h3>Where could you work?</h3><p>Enter a city and state or ZIP for local results. Leave blank to search nationwide.</p>'+
           grid(fieldLine("City or ZIP","loc","Chicago, IL"),selectLine("Search radius","radius",[5,10,15,25,35,50,100].map(x=>[x,x+" miles"])))+
           '<label class="strictCommute"><input id="strictRadius" type="checkbox" '+(s.strictRadius?"checked":"")+' /> Stay inside this radius</label>'+

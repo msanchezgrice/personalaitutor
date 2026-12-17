@@ -5,7 +5,7 @@ let publicJobs=initialFederal
 export const publicDirectory=()=>publicJobs
 export const firstOpenings=(query,emit,lookup=namedOpenings)=>{
   const route=query.entry===true&&routeId(query.transition)
-  const terms=route?[...new Set([query.title,...routeQueries[route]])]:[query.title]
+  const terms=route?[...new Set([query.title,...routeQueries[route]])]:titles(query.title)
   return lookup(directory,locate(query.location),query.radius,terms,emit)
 }
 let directory=initialDirectory
@@ -125,6 +125,13 @@ const tidyURL = (u) => {
 };
 const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
 const names = {
+  "receptionist":["Front Desk Receptionist","Medical Receptionist","Scheduling Coordinator"],
+  "medical receptionist":["Medical Office Receptionist","Patient Access Representative","Patient Services Representative"],
+  "customer service representative":["Customer Care Representative","Customer Service Specialist","Customer Support Representative"],
+  "warehouse associate":["Warehouse Worker","Order Picker","Shipping and Receiving Clerk"],
+  "retail sales associate":["Retail Associate","Retail Sales Consultant","Store Associate"],
+  "hotel front desk agent":["Front Desk Agent","Guest Service Agent","Front Desk Clerk"],
+  "accounts payable specialist":["Accounts Payable Clerk","Accounts Payable Coordinator","Accounts Payable Associate"],
   "technical support technician":["Help Desk Technician","Desktop Support Technician","IT Support Specialist"],
   "kitchen cook":["Line Cook","Prep Cook","Restaurant Cook"],
   "line cook":["Prep Cook","Restaurant Cook"],
@@ -162,7 +169,7 @@ const names = {
   "branch operations manager":["Branch Manager","Assistant Branch Manager","Banking Center Manager"],
   "claims supervisor":["Claims Team Lead","Claims Manager","Claims Team Leader"],
   "ems supervisor":["EMS Coordinator","Emergency Medical Services Supervisor","Field Supervisor, EMS"],
-  "medical receptionist":["Patient Services Representative","Medical Office Assistant","Patient Scheduler"],
+
   "logistics coordinator":["Transportation Coordinator","Shipping Coordinator","Logistics Specialist"],
   "inventory control specialist": [
     "Inventory Control Clerk",
@@ -176,11 +183,7 @@ const names = {
   ],
   "dispatch coordinator": ["Logistics Coordinator", "Dispatcher"],
   "registered nurse": ["Staff Nurse", "RN"],
-  "retail sales associate": ["Retail Associate"],
-  "customer service representative": [
-    "Customer Support Specialist",
-    "Customer Service Associate",
-  ],
+
 };
 const titleIndex = new Map();
 for (const f of data("map").families)
@@ -388,7 +391,7 @@ export async function publicListing(rec, p, r) {
 export const summarize = ({ desc, employerText, remoteId, query, exactMiles, directoryKey, ...j }) => ({
   ...j,
 });
-export function makeSearch({ token, directOnly = false, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
+export function makeSearch({ token, supplementToken, directOnly = false, dedicated = false, request = fetch, maxRecords = 500, pageSize = 60, supplement = false, extras = extraFeeds, local = extras===extraFeeds, employerSearch=searchEmployers }) {
   let used = 0, resumeAt = 0;
   if(dedicated)pageSize=Math.min(16,pageSize);
   const cache = new Map();
@@ -449,7 +452,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
     // Let the interactive caller check the fastest feed while the other
     // providers are still responding. Only public rows enter the shared cache.
     const national=directOnly?Promise.resolve(null):invoke(payload)
-    const nearby=page===1?extras({token:dedicated?undefined:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]})
+    const nearby=page===1?extras({token:dedicated?supplementToken:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]})
     if(announce){
       national.then(obj=>announce((obj?.jobs||[]).map(row=>normalize(row,p,r,queries)).filter(Boolean))).catch(()=>{})
       nearby.then(part=>announce(part.jobs)).catch(()=>{})

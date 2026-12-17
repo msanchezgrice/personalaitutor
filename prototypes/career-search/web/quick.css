@@ -1,0 +1,52 @@
+.quickHome {
+  display:grid; grid-template-columns:1.1fr 1fr; align-items:center;
+  width:min(1110px,90%); gap:clamp(40px,7vw,110px); margin:clamp(44px,6vw,82px) auto;
+}
+.quickHome h1 {font-size:clamp(40px,4.2vw,59px); line-height:1.04; letter-spacing:-.057em; margin:18px 0; text-wrap:balance}
+.quickHome em {color:#2141eb; font-style:normal}
+.quickHome .lead {font-size:20px; line-height:1.45; margin:0; color:#44516c}
+.quickStart {margin:26px 0 12px}
+.quickStart textarea {resize:vertical; min-height:86px; font-size:17px; background:white}
+.quickStart .primary {width:100%; margin-top:16px; min-height:54px}
+.quickStart .upload8 {margin:15px 0 0; padding:0; background:none; border:0}
+.quickStart .helper {margin-top:8px}
+.quickMap {display:inline-block; font-size:15px; font-weight:650; color:#2540ce; padding:12px 0}
+.quickHome aside {background:#fffdf5; border-radius:24px; padding:clamp(24px,3.6vw,46px); border:1px solid #ede7d8}
+.quickHome aside h2 {margin:18px 0 26px; font-size:clamp(30px,3vw,44px); letter-spacing:-.055em;line-height:1.03}
+.quickHome dl {border-radius:18px; background:#edf2ff; overflow:hidden; margin:0}
+.quickHome dt {font-size:12px; font-weight:800; letter-spacing:.065em; text-transform:uppercase; color:#1e3ec9; padding:20px 22px 6px}
+.quickHome dd {font-size:18px; font-weight:600; line-height:1.32; letter-spacing:-.014em; margin:0; padding:0 22px 21px}
+.quickHome dd+dt {border-top:1px solid #d3ddf2}
+.quickHome dt:last-of-type,.quickHome dd:last-of-type {color:white; background:#2141eb}
+.quickHome dt:last-of-type {color:#ffe79a}
+.quickFields,.quickFit {display:grid; gap:18px; min-width:0}
+.quickFields .control,.quickFields .duo,.quickFields .actions,.quickFit h2,.quickFit h3,.quickFit p {margin:0}
+.quickFields .helper {margin-top:-10px}
+.quickFields .primary {width:100%}
+.quickActions,.quickJob {display:flex;align-items:center;gap:18px; flex-wrap:wrap}
+.quickActions {margin:20px 0}
+.quickList {display:grid;gap:15px}
+.quickJob {background:white; padding:25px; border:1px solid #d9e1f2; border-radius:18px; justify-content:space-between}
+.quickJob>div {flex:1 1 320px; min-width:0}
+.quickJob h2 {font-size:23px; line-height:1.14; margin:8px 0; letter-spacing:-.03em; overflow-wrap:anywhere}
+.quickJob p {font-size:16px;color:#495775;margin:0}
+.quickJob .helper {margin:10px 0 0}
+.quickPay {color:#213ec8; font-weight:750; font-size:16px}
+.quickLeads {margin-top:24px}
+.quickLeads summary {cursor:pointer;color:#374865;font-weight:650}
+.quickLeads article {margin-top:12px}
+.quickNotice,.quickPartial {background:#f0f4ff; padding:15px 17px; border-radius:12px; color:#33476a; font-size:15px; line-height:1.46}
+.quickPartial {margin-bottom:16px}
+.quickPartial button {margin:0 0 0 6px}
+@media(max-width:800px){
+ .quickHome {max-width:555px; grid-template-columns:1fr; gap:32px; margin:32px auto}
+ .quickHome h1 {font-size:clamp(34px,9vw,46px); margin:12px 0}
+ .quickHome .lead {font-size:17px}
+ .quickStart {margin-top:21px}
+ .quickStart .pick8 {flex-wrap:wrap}
+ .quickHome aside {padding:22px}
+ .quickJob {padding:18px; gap:15px}
+ .quickJob .secondary {width:100%}
+ .quickActions {gap:10px}
+ .quickFields,.quickFit {gap:15px}
+}

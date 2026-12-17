@@ -16,6 +16,8 @@ const flatten=html=>clean(String(html||"")
  .replace(/&(?:nbsp|#xa0|#160);/gi," ").replace(/&#(?:39|x27);/gi,"'")
  .replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
 const hostPatterns=[
+ /^jobs\.dayforcehcm\.com$/,
+ /^[a-z0-9-]+\.fa\.(?:(?:us2|ocs)\.)?oraclecloud\.com$/,
  /^jobs\.jobvite\.com$/,
  /^www\.careers-page\.com$/,
  /^workforcenow\.adp\.com$/,
@@ -36,6 +38,15 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="jobs.dayforcehcm.com"){
+    if(!/^\/en-US\/[\w-]{1,75}\/[\w-]{1,75}\/jobs\/\d{3,10}$/.test(u.pathname))return null
+    return u.origin+u.pathname
+  }
+  if(u.hostname.endsWith(".oraclecloud.com")){
+    const match=u.pathname.match(/^\/hcmUI\/CandidateExperience\/en\/sites\/([\w-]{1,64})\/job\/([\w-]{2,32})\/?$/)
+    if(!match)return null
+    return u.origin+"/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?finder=ById;Id="+match[2]+",siteNumber="+match[1]+"&onlyData=true"
+  }
   if(u.hostname==="jobs.jobvite.com"||u.hostname==="www.careers-page.com"){
     if(!/^\/[a-zA-Z0-9_-]{1,72}\/job\/[a-zA-Z0-9_-]{6,32}\/?$/.test(u.pathname))return null
     return u.origin+u.pathname.replace(/\/$/,"")
@@ -138,6 +149,26 @@ export async function inspect(j,request=fetch){
   if(body.length>2000000)return uncertain()
   const city=norm(j.location?.split(",")[0])
   if(!city||!j.title)return uncertain()
+  if(url.startsWith("https://jobs.dayforcehcm.com/")){
+    const raw=body.match(/<script\b[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/i)
+    const rec=raw&&JSON.parse(raw[1]).props?.pageProps?.jobData
+    if(!rec||!url.endsWith("/"+rec.jobPostingId)||norm(j.title)!==norm(rec.jobTitle)||rec.isInternal!==false)return uncertain()
+    if(Date.parse(rec.postingExpiryTimestampUTC)<=Date.now())return removed()
+    if(rec.postingStatus!==1||!rec.jobApplicationTemplateId||rec.canApplyAgain!==true||
+       !(Date.parse(rec.postingStartTimestampUTC)<=Date.now())||
+       !rec.postingLocations?.some(l=>l.isoCountryCode==="US"&&norm(l.cityName)===city&&l.stateCode===locate(j.location).abbr))return uncertain()
+    const requirements=flatten(rec.jobPostingContent?.jobDescription)
+    return requirements.length>=320?{...open(),requirements}:uncertain()
+  }
+  if(new URL(url).hostname.endsWith(".oraclecloud.com")){
+    const rec=JSON.parse(body).items?.[0]
+    if(!rec||String(rec.Id)!==new URL(j.url).pathname.split("/").filter(Boolean).at(-1)||
+       norm(rec.Title)!==norm(j.title)||rec.PrimaryLocationCountry!=="US"||
+       norm(rec.PrimaryLocation?.split(",")[0])!==city||!(Date.parse(rec.ExternalPostedStartDate)<=Date.now()))return uncertain()
+    if(Date.parse(rec.ExternalPostedEndDate)<=Date.now())return removed()
+    const requirements=flatten([rec.ExternalDescriptionStr,rec.ExternalQualificationsStr].join(" "))
+    return requirements.length>=320?{...state("posted","Published employer listing"),requirements}:uncertain()
+  }
   if(url.startsWith("https://boards-api.greenhouse.io/")){
    const p=JSON.parse(body)
    if(Date.parse(p.application_deadline)<=Date.now())return removed()

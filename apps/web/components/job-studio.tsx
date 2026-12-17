@@ -19,7 +19,7 @@ const rememberStart = `(() => {
   const root = document.currentScript?.previousElementSibling;
   if (!root?.querySelector('#stage')) return;
   const remember = event => {
-    if (window.jobStudio || !event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"]')) return;
+    if (window.jobStudio || !event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do="quickNext"]')) return;
     root.dataset.startPending = '1';
   };
   root.addEventListener('click', remember);
@@ -36,6 +36,7 @@ export function JobStudio({ intro }: { intro: string }) {
       track(event, action, props){
         if(!/^[a-z]{1,30}$/i.test(action))return;
         captureAnalyticsEvent("job_studio_"+event,{action,...props});
+        if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:"first_draft"});
         if(event==="click"&&action==="intro")captureAnalyticsEvent("landing_cta_clicked",{location:"home",landing_variant:"job_studio"});
       }
     };
@@ -44,7 +45,7 @@ export function JobStudio({ intro }: { intro: string }) {
     root?.dispatchEvent(new Event("studio:ready"));
     if (root?.dataset.startPending) {
       delete root.dataset.startPending;
-      root.querySelector<HTMLButtonElement>('#stage[data-step="landing"] button[data-do="intro"]')?.click();
+      root.querySelector<HTMLButtonElement>('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do="quickNext"]')?.click();
     }
     return ()=>{owner.abort();delete window.jobStudio};
   },[ready]);

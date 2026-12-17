@@ -15,7 +15,7 @@ function go(v, stay = false) {
         ? aLink("My applications", "library", "file", "quiet")
         : aLink("Sign in", "signin", "lock", "quiet");
   if (v === "cv") cvPreview();
-  if (v === "fit" && !s.fit && !s.fitIssue && !record()) analyze();
+  if (v === "fit" && !s.quick && !s.fit && !s.fitIssue && !record()) analyze();
   if (v === "explore") fillExplorer();
   if (!stay) {
     window.scrollTo({top:0,left:0,behavior:"instant"});
@@ -106,7 +106,7 @@ document.addEventListener("input", (ev) => {
   }
   if(k==="currentPay")$('[data-do="raiseGoal"]').hidden=!(+s.currentPay>0)
   if(k==="floor"&&$("#payChoice"))$("#payChoice").hidden=!(+s.floor>0)
-  if (k === "story") {
+  if (k === "story" && !s.quick) {
     const submit = document.querySelector('[data-do="tailor"]');
     if (submit && (!historyRows.length || signed()))
       submit.textContent = a.value.trim()
@@ -168,6 +168,9 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="quickNext")return quickNext()
+  if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
+  if(k==="quickAll"){s.floor="";return quickFind()}
   if(k==="jobMail"){
     if(!watchCloud||!watchMail.available||!watchList.length)return
     const r=await call("watch",{op:"mail",enabled:v==="on"})
@@ -273,7 +276,7 @@ async function click(ev) {
     if(k==="clearPay"){
       s.currentPay=s.floor=$("#currentPay").value=$("#floor").value=""
       $("#payChoice").hidden=$('[data-do="raiseGoal"]').hidden=true
-      s.onlyTarget=$("#onlyTarget").checked=false
+      s.onlyTarget=false
       $("#loc").focus()
     }else if(+s.currentPay>0){
       s.floor=$("#floor").value=String(Math.ceil(+s.currentPay*110-1e-7)/100)
@@ -429,6 +432,7 @@ async function click(ev) {
     pendingImport = [];
     s.fit = null;
     s.fitIssue = false;
+    if (importFrom === "quickHome"){s.detail="";return quickNext()}
     if (importFrom === "intro" && s.role) return lookup();
     return go(importFrom);
   }
@@ -556,7 +560,8 @@ async function click(ev) {
     previousSearch=null
     s = blank();
     editing = false;
-    return go("landing");
+    s.quick=location.pathname==="/apply";
+    return go(s.quick?"quickHome":"landing");
   }
   if (k === "tour" || k === "explore") {
     if (s.step === "explore") return go(s.from || "landing");
@@ -706,6 +711,8 @@ async function click(ev) {
     s.inputFocus = "";
     s.watchOrigin=""
     s.job = s.result.jobs.find((j) => j.id === v);
+    if(!s.job)return fail("Choose an opening again.")
+    reportMove("choice",s.job)
     s.rehearse=s.answersByJob?.[v]||"";
     s.editing = false;
     return go("fit");
@@ -874,15 +881,15 @@ async function loadJobs(more = false, refresh = false) {
   const q = {
     title: s.query,
     reverse:true,reach:s.lane==="month"||s.lane==="future",
-    compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
-    currentTitle:s.role,onlyTarget:!!s.onlyTarget&&+s.floor>0,strictRadius:!!s.strictRadius,
+    compare:!s.quick&&s.lane==="now"&&s.destination?.query===s.query&&page===1,
+    currentTitle:s.role,focused:!!s.quick,onlyTarget:+s.floor>0,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
-    entry:s.lane==="now",
+    entry:!s.quick&&s.lane==="now",
     location: s.region,
     radius: s.range,
     page,
     refresh,
-    criteria:{answers:answered().answers,hours:s.hours,code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
+    criteria:{answers:answered().answers,hours:s.hours,code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.quick?"":s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
   };
   // Give the fastest checked postings a place in the page immediately.
   // Qualification, pay and the final order arrive together at the end.
@@ -946,6 +953,8 @@ async function loadJobs(more = false, refresh = false) {
   };
   if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
+  const visible=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside)
+  window.jobStudio?.track("outcome","results",{results:true,count:visible.length,partial:!!r.partial,quick:!!s.quick});
   // Slow occupational statistics should never block the job list.
   const owner=s.result
   if(context)context.then(info=>{
@@ -971,11 +980,12 @@ async function tailor() {
   keepRow(r.draft);
   editing = false;
   go("draft");
+  if(r.created===true)reportMove("drafted",s.job);
 }
 function reportMove(action,job,active=true){
   const i=job?(s.result?.jobs||[]).findIndex(x=>x.id===job.id):-1;
   const props=e.outcome(s.lane||"now",action,i,job?.source,job?.id);
-  if(props)window.jobStudio?.track("outcome",action,{...props,active});
+  if(props)window.jobStudio?.track("outcome",action,{...props,active,quick:!!s.quick});
 }
 const loading = {
   moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
@@ -997,7 +1007,10 @@ const loading = {
 };
 document.addEventListener("click", async (ev) => {
   const a = ev.target.closest("a");
-  if(a?.dataset.application)reportMove("handoff",s.job);
+  if(a?.dataset.application){
+    reportMove("handoff",s.job);
+    if(s.step==="handoff"&&record())reportMove("employer",s.job)
+  }
   if (
     a?.dataset.application &&
     $("#visited") &&
@@ -1017,7 +1030,8 @@ document.addEventListener("click", async (ev) => {
     if(action==="cancelSearch"||action==="map"){
       activeSearch.abort()
       window.jobStudio?.track("search","cancel")
-      if(action==="map")go("map")
+      if(s.quick)go("quickSearch")
+      else if(action==="map")go("map")
       else{
         const edit=$(".editSearch")
         if(edit)edit.open=true
@@ -1082,7 +1096,14 @@ document.addEventListener("click", async (ev) => {
 });
 async function boot() {
   const params = new URLSearchParams(location.search);
+  const quickEntry=location.pathname.replace(/\/$/,"")==="/apply"
+  const initial=document.querySelector("#stage #detail")
   let saved = sessionStorage.getItem("national-preview-v1");
+  if(quickEntry){
+    s.quick=true
+    s.detail=initial?.value||""
+    if(!params.has("signedin")&&!params.has("checkout")&&!params.has("cancelled"))saved=null
+  }
   try {
     const out = await call("status");
     if(typeof signal!=="undefined" && signal.aborted)return;
@@ -1097,7 +1118,11 @@ async function boot() {
     else sessionStorage.removeItem("owner");
     historyRows = out.drafts;
     expiry = out.expiry;
-    if (s.step !== "landing") return;
+    if (s.step !== "landing"||working) return;
+    if(quickEntry&&!saved){
+      s.detail=initial?.value||""
+      return go("quickHome")
+    }
     if (saved) s = { ...blank(), ...JSON.parse(saved) };
     if (s.step === "importReview") s.step = "intro";
     if (["practice", "proof"].includes(s.step))
@@ -1171,7 +1196,7 @@ async function boot() {
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
-    if(s.step==="landing")go(historyRows.length ? "library" : "landing");
+    if(s.step==="landing")go(quickEntry?"quickHome":historyRows.length?"library":"landing");
     toast(err.message);
   }
 }
