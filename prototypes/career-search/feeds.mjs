@@ -1,3 +1,4 @@
+import {boardRate} from "./posting.mjs";
 import {unrelatedAmount} from "./entry.mjs";
 // All providers receive occupational terms and an approximate market only.
 // Links and text remain untrusted. Reuse the same URL and job title filters.
@@ -110,7 +111,7 @@ export function boardJob(spec,j,p,r,queries){
   const place=label.split(/[;|]/).map(v=>geo(v.trim().replace(/^([A-Z]{2})-(.+)$/,"$2, $1").replace(/, (US|USA|United States)$/,""))).find(x=>x?.city&&nearby(p,x,r));
   if(!place)return null;
   const range=j.salaryRange;
-  const pay=lever&&range?.currency==="USD"?wage(range.min,range.max,({"per-hour-wage":"hour","per-year-salary":"year"})[range.interval]):[];
+  const pay=lever&&range?.currency==="USD"?wage(range.min,range.max,({"per-hour-wage":"hour","per-year-salary":"year"})[range.interval]):!lever&&!ash?boardRate(j)||[]:[];
   const desc=lever?[j.descriptionPlain,...(j.lists||[]).map(l=>l.text+" "+l.content),j.additionalPlain].filter(Boolean).join(" "):ash?j.descriptionPlain:j.content;
   const result=posting(p,r,queries,{company:spec.company,title,desc,date:ash?j.publishedAt:lever?new Date(j.createdAt):j.first_published,
     url,source:lever||ash?spec.source:"Greenhouse Direct",place,remoteId:j.id,pay,

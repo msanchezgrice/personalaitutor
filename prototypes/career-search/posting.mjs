@@ -1,6 +1,6 @@
 // Facts from the exact public requisition only. Never use an annualized guess,
 // a maximum, an incentive or a figure for another stage of training as a floor.
-const amounts=/\b(?:(?:annual|hourly)\s+)?(?:base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
+const amounts=/\b(?:(?:annual|hourly)\s+)?(?:pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
  if(/\b(?:part[- ]time|prn|seasonal|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
@@ -8,15 +8,39 @@ export function startingRate(text){
  for(const m of src.matchAll(amounts)){
    const before=src.slice(Math.max(0,m.index-45),m.index)
    const after=src.slice(m.index+m[0].length,m.index+m[0].length+28)
-   if(/(?:target|estimated|projected|potential|up to|bonus|stipend|example|incentive|average|maximum|additional|total)\b[^.!?]{0,25}$/i.test(before)||/^(?:[kK]\b|\s*(?:to\s+\$|[-–—]|\+|per\b|\/|monthly|weekly|daily|biweekly|bonus|commission))/.test(after))continue
+   const twoRates=!!m[3]&&/^\s+to\s+\$\s*[\d,.]+\s*(?:(?:per|an?|\/)\s*)?(?:hourly|hour|hr|year|annually|yr)\b/i.test(src.slice(m.index+m[0].length))
+   if(/(?:target|estimated|projected|potential|up to|bonus|stipend|example|incentive|average|maximum|additional|total)\b[^.!?]{0,25}$/i.test(before)||!twoRates&&/^(?:[kK]\b|\s*(?:to\s+\$|[-–—]|\+|per\b|\/|monthly|weekly|daily|biweekly|bonus|commission))/.test(after))continue
    const u=m[3]||m[0].match(/^(annual|hourly)\b/i)?.[1]
    if(!u)continue
    const period=/^h/i.test(u)?"hour":"year"
-   const lo=Number(m[1].replaceAll(",","")),hi=Number((m[2]||m[1]).replaceAll(",",""))
+   const second=!m[2]&&/^\s+(?:to|[-–—])\s*\$\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)\b/i.exec(src.slice(m.index+m[0].length))
+   if(second&&(/^h/i.test(second[2])!==(period==="hour")))continue
+   const lo=Number(m[1].replaceAll(",","")),hi=Number((m[2]||second?.[1]||m[1]).replaceAll(",",""))
    if(!(lo>=(period==="hour"?7:14000)&&hi>=lo&&hi<=(period==="hour"?500:950000)))continue
-   found.push({pay:[lo,hi,period],quote:m[0].trim()})
+   found.push({pay:[lo,hi,period],quote:(m[0]+(second?.[0]||"")).trim()})
  }
  return new Set(found.map(x=>x.pay.join("/"))).size===1?found[0]:null
+}
+// Greenhouse exposes cents, sometimes with a location or tier and no
+// period. Do not guess the unit from the amount or merge multiple regions.
+export function boardRate(offer){
+ const ranges=offer?.pay_input_ranges
+ if(!Array.isArray(ranges)||ranges.length!==1||!ranges[0]||!offer.location?.name||
+    /[;|/]|\b(?:remote|multiple|anywhere|or)\b/i.test(offer.location.name))return
+ const {currency_type,min_cents,max_cents,title}=ranges[0]
+ if(currency_type!=="USD"||!Number.isSafeInteger(min_cents)||!Number.isSafeInteger(max_cents)||max_cents<min_cents)return
+ const label=String(title||"").trim()
+ const unit=/^hourly (?:base )?(?:pay|rate|wage)(?: range)?$/i.test(label)?"hour":
+  /^(?:annual|yearly) (?:base )?(?:pay|salary)(?: range)?$/i.test(label)?"year":null
+ const lo=min_cents/100,hi=max_cents/100
+ if(unit==="hour"?lo<7||hi>500:!unit||lo<14000||hi>950000)return
+ return [lo,hi,unit]
+}
+export function mergeRate(job,band){
+ if(!band||job.rateNote)return job
+ if(job.listed&&!job.estimated&&job.pay?.length&&job.pay.join("/")!==band.join("/"))
+  return {...job,pay:[],listed:false,payEvidence:"",rateNote:"The listed rates differ. Ask the employer for the starting base pay."}
+ return {...job,pay:band,listed:true,estimated:false}
 }
 export function refinePosting(job){
  const price=job.employerText&&startingRate(job.employerText)
@@ -40,6 +64,8 @@ export function refinePosting(job){
 const prompts=[
  ["weeklyHours",/\bAverage Hours:?\s*30\+ hours per week/i,"Does an average of 30 or more hours a week work for you?","I am available to work an average of 30 or more hours a week."],
  ["shelf",/\brequired to lift, carry, and place product weighing up to 45 pounds on shelves/i,"This job includes stocking shelves with items up to 45 pounds. Does that work for you?","I am comfortable with the stocking duties in this posting."],
+ ["supportTwo",/\b(?:2|two) years (?:of )?customer service experience\b/i,"Have you spent at least two years in customer service?","I have at least two years of customer service experience."],
+ ["tenKey",/\b(?:typing and 10-key skills|10-key data entry)\b/i,"Have you used a numeric keypad for data entry at work?","I have used a numeric keypad for data entry at work."],
  ["supportYear",/\bminimum of 1 year of experience \(internships applicable\),? with experience supporting executives and participating in office management/i,"Do you have a year of work or internship experience, including executive support and office management?","I have at least a year of experience, including supporting executives and helping manage an office."],
  ["driving",/\bvalid driver['’]s license and (?:have )?at least (?:one|1) year of driving experience\b/i,"Do you have a valid driver’s license and at least a year of driving experience?","I hold a valid driver’s license and have at least one year of driving experience."],
  ["mobility",/\btravel (?:of )?up to (\d+)% during the first year/i,"",""],
@@ -48,6 +74,9 @@ const prompts=[
  ["spanish",/\b(?:fluency in Spanish is required|Spanish (?:fluency )?required|bilingual (?:English[ /-]+Spanish|Spanish[ /-]+English) required)\b/i,"Can you work with customers in Spanish?","I can assist customers in Spanish."],
  ["trainingHours",/\b(?:must attend|mandatory|requires?) (?:a )?(\d+)[- ]week (?:paid )?training\b/i,"Can you attend every week of the required training?","I am available for the full training period."],
  ["computerYear",/\bat least (?:1|one) year of computer[- ]based work experience or education\b/i,"Have you spent at least a year using a computer for work or school?","I have at least one year of computer-based work or education."],
+ ["brokerage3",/\b(?:3\s*[-–]\s*5|(?:at least |minimum (?:of )?)?(?:3|three)) years (?:of )?(?:customs )?brokerage experience (?:is )?required\b/i,"Have you worked in customs brokerage for at least three years?","I have at least three years of customs brokerage experience."],
+ ["customsProcess",/\bknowledge of (?:the )?customs brokerage process,? (?:and )?customs legislation\b/i,"Are you familiar with customs brokerage procedures and regulations?","I am familiar with customs brokerage procedures and customs legislation."],
+ ["corporateYear",/\b1\+ years? of reception, office administration, or hospitality experience within a corporate environment\b/i,"Have you spent at least a year in reception, office administration or hospitality in a corporate setting?","I have at least a year of experience in reception, office administration or hospitality in a corporate setting."],
  ["customs",/\bknowledge of transportation regulations and customs requirements\b/i,"Are you familiar with transportation rules and customs paperwork?","I am familiar with transportation regulations and customs requirements."],
  ["domestic",/\bsix months to one year related experience in domestic operations\b/i,"Have you spent at least six months coordinating domestic shipments?","I have at least six months of domestic shipping operations experience."],
  ["imports",/\b(?:air import experience|experience in (?:air )?import operations|experience in (?:the )?air import)\b/i,"Have you worked on air imports?","I have worked on air imports."],
@@ -80,10 +109,14 @@ const prompts=[
  ["travel",/\b(?:overnight travel|travel for training|travel (?:up to )?\d+%|travel.{0,70}?training program)(?!\w)/i,"Can you travel as described in this posting?","I can travel as described in this posting."],
  ["onsite",/\b(?:on[- ]site|in[- ]office|in[- ]person|hybrid schedule)\b/i,"Can you work at this location on the days required?","I can work at the posted location on the required days."]
 ]
+// Only reusable work facts. A willingness to travel, a license or an
+// employer-specific requirement needs its own confirmation for every role.
+export const reusableSkills=new Set(["supportTwo","tenKey","brokerage3","customsProcess","corporateYear","cashYear","computerYear","excel","office","domestic","imports","customs","figma","lending"])
 export function followUps(j,p={}){
  const text=[j.requirements,j.employerText].filter(Boolean).join(". ").slice(0,14000).replaceAll("&bull;"," ")
  const out=[]
  for(const [key,pattern,question,fact] of prompts){
+  if(reusableSkills.has(key)&&Array.isArray(p.capabilities)&&p.capabilities.includes(key))continue
   if(key==="degree"&&/degree or (?:gained |have )?(?:relevant |equivalent )?(?:professional )?experience/i.test(text))continue
   if(key==="degree"&&p.education!==""&&p.education!=null||key==="portfolio"&&!/design|creative|art director|photo/i.test(j.title))continue
   const m=pattern.exec(text)
@@ -103,7 +136,7 @@ export function followUps(j,p={}){
     out.push({key,question:"Have you spent at least "+m[1]+" years as an executive assistant?",fact:"I have spent at least "+m[1]+" years as an executive assistant.",quote})
   }else out.push({key,question:ask,fact,quote})
  }
- const fixed=new Set(["driving","mobility","placement","trainingTravel","customs","computerYear","english","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
+ const fixed=new Set(["supportTwo","tenKey","brokerage3","customsProcess","corporateYear","driving","mobility","placement","trainingTravel","customs","computerYear","english","domestic","supportYear","weeklyHours","shelf","cashYear","spanish","trainingHours","bls","clearance","civil","diploma","license"])
  return out.sort((a,b)=>Number(fixed.has(b.key))-Number(fixed.has(a.key))).slice(0,3)
 }
 export function orderJobs(a,b){

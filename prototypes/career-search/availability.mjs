@@ -1,5 +1,6 @@
 // Fetch only the specific public requisition. Never send user text, cookies or
 // tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
+import {boardRate,mergeRate} from "./posting.mjs"
 import {readLD,programUrl} from "./programs.mjs"
 import {clean,locate} from "./jobs.mjs"
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")
@@ -101,7 +102,8 @@ export async function inspect(j,request=fetch){
    const p=JSON.parse(body)
    if(Date.parse(p.application_deadline)<=Date.now())return removed()
    if(!p.questions?.length||probeTarget(p.absolute_url)!==url||norm(p.title)!==norm(j.title)||!norm(p.location?.name).includes(city))return uncertain()
-   return {...open(),requirements:flatten(p.content)}
+   const band=boardRate(p)
+   return {...open(),requirements:flatten(p.content),...(band?{band}:{})}
   }
   if(new URL(url).hostname==="workforcenow.adp.com"){
     const job=JSON.parse(body),f=job.customFieldGroup,site=locate(j.location)
@@ -160,7 +162,8 @@ export async function attachChecks(rows,fresh=false){
    hosts.set(h,count+1);return true
  }).slice(0,10)
  await Promise.all(active.map(async j=>{
-  const {requirements,...availability}=await checkEmployer(j,fresh)
+  const {requirements,band,...availability}=await checkEmployer(j,fresh)
+  if(band)Object.assign(j,mergeRate(j,band))
   if(availability.status!=="unknown"||!j.availability)j.availability=availability
   if(requirements)j.employerText=requirements
  }))

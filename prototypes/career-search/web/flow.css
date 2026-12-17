@@ -676,3 +676,7 @@
 .watchEdit input[type=number]{max-width:100%}
 .watchEdit fieldset{margin:18px 0}
 .watchCard article h3{overflow-wrap:anywhere}
+
+.watchTopics{margin:1.15rem 0 .75rem;border-left:3px solid #2947e5;padding:.85rem 1rem;background:#f3f6ff;color:#19274a}
+.watchTopics ul{list-style:disc;margin:.4rem 0;padding-left:1.2rem;font-size:.96rem;line-height:1.48}
+.watchTopics p{margin:.4rem 0 0;font-size:.93rem}

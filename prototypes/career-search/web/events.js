@@ -169,12 +169,15 @@ async function click(ev) {
     if(+criteria.years>80)throw Error("Check how many years you’ve worked in this field.")
     criteria.capabilities=[...form.querySelectorAll("[data-work]:checked")].map(el=>el.dataset.work)
     const changes={criteria,radius:+field("radius").value,precise:field("precise").checked,related:field("related").checked}
-    const {watch,jobs,otherCount}=await call("watch",{...(watchCloud?{id:w.id}:w),op:"revise",changes})
+    const {watch,jobs,otherCount,checks}=await call("watch",{...(watchCloud?{id:w.id}:w),op:"revise",changes})
     if(!watchList.includes(w))return
     if(!watchCloud&&watchList.some(x=>x!==w&&x.id===watch.id))throw Error("You already saved this search.")
     putWatch(watchList.map(x=>x===w?watch:x))
     delete watchResults[w.id]
     delete watchOtherCount[w.id]
+    delete watchChecks[w.id]
+    watchChecks[watch.id]=checks
+    if(s.originWatch===w.id)s.originWatch=watch.id
     watchResults[watch.id]=jobs
     watchOtherCount[watch.id]=otherCount
     go("watches",true)
@@ -197,13 +200,10 @@ async function click(ev) {
       const next=watchCloud?(await call("watch",{op:"hide",id,jobId})).watch:{...w,muted:[...(w.muted||[]),jobId].slice(-128),unread:w.unread.filter(x=>x!==jobId)}
       putWatch(watchList.map(x=>x.id===id?next:x))
       watchResults[id]=watchResults[id].filter(x=>x.id!==jobId)
+      delete watchChecks[id]
       return go("watches",true)
     }
-    const q=w.spec
-    const prior=s.result?.jobs?.find(x=>x.id===jobId)
-    if(prior?.replies)j.replies=prior.replies
-    if(!s.role)Object.assign(s,{key:"custom",role:q.currentTitle||"",capabilities:q.criteria.capabilities||[],level:0})
-    Object.assign(s,{job:j,watchOrigin:id,story:"",interest:"",fit:null,fitIssue:false,inputFocus:"",rehearse:""})
+    beginSavedApplication(w,j)
     return go("watchProfile")
   }
   if(k==="watchFit"){
@@ -493,6 +493,7 @@ async function click(ev) {
   )
     return go(k);
   if (k === "reset") {
+    previousSearch=null
     s = blank();
     editing = false;
     return go("landing");
@@ -512,11 +513,13 @@ async function click(ev) {
     return;
   }
   if (k === "try") {
+    previousSearch=null
     s = blank();
     s.role = e.byId(v).titles[0];
     return start(v);
   }
   if (k === "openfree") {
+    previousSearch=null
     s = blank();
     return go("intro");
   }
@@ -539,6 +542,7 @@ async function click(ev) {
     return go("work");
   }
   if (k === "demo") {
+    previousSearch=null
     s = blank();
     s.role = ex[v][0];
     if (v == 5)
@@ -971,8 +975,7 @@ async function boot() {
     if (
       !Object.hasOwn(pages, s.step) ||
       (["handoff", "draft"].includes(s.step) && !record())
-    )
-      s = blank();
+    ) s = blank();
     if (params.has("checkout")) {
       const confirmed = await call("confirm", {
         checkout: params.get("checkout"),
@@ -1047,7 +1050,7 @@ function putWatch(next){
  watchList=next
 }
 async function checkWatch(w){
- const {watch,jobs,otherCount}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
+ const {watch,jobs,otherCount,checks}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
  if(!watchCloud){
    const stored=JSON.parse(localStorage.getItem(watchStorage)||"[]")
    if(!stored.find(x=>x.id===w.id&&!x.paused&&x.checked===w.checked)){watchList=stored;return}
@@ -1057,6 +1060,7 @@ async function checkWatch(w){
  putWatch(watchList.map(x=>x.id===w.id?watch:x))
  watchResults[w.id]=jobs
  watchOtherCount[w.id]=otherCount
+ watchChecks[w.id]=checks
 }
 async function refreshWatches(){
  if(watchCloud)return
@@ -1069,8 +1073,9 @@ async function refreshWatches(){
  }
 }
 async function manageWatch(k,id){
+ if(k==="closeWatches"&&s.watchOrigin&&previousSearch){s=previousSearch;previousSearch=null}
  if(k==="closeWatches")return go(s.watchBack==="results"&&s.result?"results":s.watchBack==="library"?"library":"landing")
- if(k==="watches"){s.watchBack=s.step;return go("watches")}
+ if(k==="watches"){if(!s.watchOrigin)s.watchBack=s.step;return go("watches")}
  if(k==="saveWatch"){
    if(!watchStorage)throw Error("Please reload before saving a search.")
    const r=s.result
@@ -1085,7 +1090,7 @@ async function manageWatch(k,id){
      if(watchList.length>=5)throw Error("Remove one of your five saved searches first.")
      putWatch([watch,...watchList])
    }
-   s.watchBack="results"
+   s.watchBack="results";s.originWatch=watch.id
    go("watches")
    return toast("Search saved")
  }
@@ -1096,7 +1101,7 @@ async function manageWatch(k,id){
   const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
   const paused=!w.paused
   const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[],follow:[]}
-  if(op!=="read")delete watchResults[id]
+  if(op!=="read"){delete watchResults[id];delete watchOtherCount[id];delete watchChecks[id]}
   putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
  }
  go("watches",true)

@@ -132,6 +132,11 @@ function availabilityLabel(j){
 // These are preparation tasks. Completing one never changes a qualification,
 // the match score, or the facts sent to the application writer.
 const nextActions={
+  supportTwo:["Customer service experience","Add up the months you answered customer questions, handled orders or resolved returns. Ask which duties the employer counts."],
+  tenKey:["Numeric data entry","Try entering 10 sample shipment numbers twice with a numeric keypad. Compare the columns, then fix any mismatches."],
+  brokerage3:["Customs brokerage","Check the dates you handled customs paperwork professionally. Ask which duties count. A short course won’t replace three years of required experience."],
+  customsProcess:["Customs documentation","Compare a sample packing list with a commercial invoice. Note any missing item details and what you’d ask a broker before release."],
+  corporateYear:["Corporate office experience","List when you supported a reception desk, office or hospitality team. Check whether the employer accepts another setting."],
   customs:["Shipping documents","Look at a sample commercial invoice and packing list. Check that the item, quantity and destination agree. Ask which customs documents you would handle in week one."],
   computerYear:["Computer experience","Count the months you used a computer at work or school. Add one example of a spreadsheet, order log or scheduling system you used."],
   english:["Working in English","Practice describing a late shipment or a customer request in a short call, then write a two-sentence update with the next step."],
@@ -554,7 +559,7 @@ const pages = {
   explore,
 };
 
-let watchList=[],watchResults={},watchOtherCount={},watchStorage="",watchCloud=false
+let watchList=[],watchResults={},watchOtherCount={},watchChecks={},watchStorage="",watchCloud=false
 const unreadCount=()=>watchList.reduce((n,w)=>n+w.unread.length,0)
 const watchButton=()=>watchList.length?aLink("Saved searches"+(unreadCount()?" · "+unreadCount()+" new":""),"watches","search","quiet"):""
 const watchPolicy=()=>watchCloud?"We check employer sites daily. You’ll see new openings here.":"Saved in this browser. We check employer sites when you return after a day."
@@ -562,6 +567,23 @@ function saveBar(r){
  const leads=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside&&["related","paid","exception"].includes(j.screen?.access?.kind))
  const access=leads.length?'<button type="button" aria-pressed="'+!!s.accessOnly+'" data-do="accessOnly">'+(s.accessOnly?"Show all openings":"Related experience or paid training · "+leads.length)+'</button>':""
  return '<section class="watchBar" aria-label="Keep looking"><div>'+access+watchButton()+'</div><details><summary>Save this search</summary><h3>'+esc(r.query)+' · '+esc(r.place)+'</h3><label class="watchScope"><input type="checkbox" id="watchPrecise" checked> Prioritize jobs with posted pay. For a career change, look for training or experience the employer accepts.</label><label class="watchScope"><input type="checkbox" id="watchRelated"> Also include my current field and different job titles that use my skills</label><p>'+watchPolicy()+' We save job titles, skills, location and the pay and qualifications you chose. Your résumé and descriptions stay out of saved searches.</p>'+btn("Save search","saveWatch","secondary","search")+'</details></section>'
+}
+// A saved search can outlive its original session. Only carry over free
+// text from the same active search. Never merge unrelated résumé histories.
+let previousSearch
+function beginSavedApplication(w,j){
+ const q=w.spec,c=q.criteria,r=s.result
+ const same=s.watchOrigin?w.id===s.watchOrigin:
+   r?.query===q.title&&r?.location===q.location&&
+   (q.currentTitle?q.currentTitle===s.role:s.originWatch===w.id)
+ if(!same){
+   if(!s.watchOrigin&&s.result)previousSearch=s
+   s=blank()
+   Object.assign(s,{key:"custom",role:q.currentTitle||"",transition:q.transition,answers:c.answers||{},loc:q.location,range:String(q.radius),query:q.title,region:q.location})
+ }
+ const prior=s.result?.jobs?.find(x=>x.id===j.id)
+ if(prior?.replies)j.replies=prior.replies
+ Object.assign(s,{job:j,watchOrigin:w.id,capabilities:c.capabilities||[],years:c.years??"",education:c.education??"",unit:c.unit,floor:c.floor??"",currentPay:c.currentPay??"",office:c.office,hours:c.hours,story:"",interest:"",fit:null,fitIssue:false,inputFocus:"",rehearse:""})
 }
 function watchProfile(){
  const j=s.job
@@ -579,9 +601,16 @@ function searchSettings(w){
  const {criteria:c}=w.spec
  const select=(label,key,items,value)=>'<label class="control">'+label+'<select data-pref="'+key+'">'+items.map(([k,v])=>'<option value="'+k+'" '+(String(value)===String(k)?'selected':'')+'>'+v+'</option>').join("")+'</select></label>'
  const input=(label,key)=>'<label class="control">'+label+'<input type="number" step="'+(key==="years"?'0.1':'0.01')+'" min="'+(key==="years"?0:0.01)+'" data-pref="'+key+'" value="'+esc(c[key]??"")+'" placeholder="Leave blank if unsure"></label>'
- const done=e.confirmed(c.capabilities),choices=[...new Map([...e.qualifications(w.spec.currentTitle||w.spec.title,w.spec.skills.join(" ")),...done].map(v=>[v.id,v])).values()]
+ const shared=watchChecks[w.id]||[]
+ const requested=e.confirmed(shared.map(x=>x.key))
+ const topics=shared.map(({key,count})=>{
+   const label=key==="diploma"?"a high school diploma or GED":key==="degree"?"a bachelor’s degree":requested.find(x=>x.id===key)?.label
+   return label?'<li>'+count+(count===1?" opening mentions ":" openings mention ")+esc(label.charAt(0).toLowerCase()+label.slice(1))+'.</li>':""
+ }).join("")
+ const done=e.confirmed(c.capabilities),choices=[...new Map([...requested,...e.qualifications(w.spec.currentTitle||w.spec.title,w.spec.skills.join(" ")),...done].map(v=>[v.id,v])).values()]
  const option=(field,label,on)=>'<label class="watchScope"><input type="checkbox" data-pref="'+field+'" '+(on?'checked':'')+'>'+label+'</label>'
- return '<details class="watchEdit"><summary>Edit pay and experience</summary><p>Use your regular pay before taxes. You can leave both amounts blank. We’ll start a new week of checks with these settings.</p>'+
+ return (topics?'<div class="watchTopics"><b>What employers ask for</b><ul>'+topics+'</ul><p>Use the settings below to confirm what applies to you. We’ll check all openings again.</p></div>':"")+
+ '<details class="watchEdit"><summary>Edit pay and experience</summary><p>Use your regular pay before taxes. You can leave both amounts blank. We’ll start a new week of checks with these settings.</p>'+
  grid(select("Pay period","unit",money,c.unit),select("Search radius","radius",[5,10,15,25,35,50,100].map(n=>[n,n+" miles"]),w.spec.radius))+
  grid(input("Current pay ($)","currentPay"),input("Minimum you’d take ($)","floor"))+
  grid(input("Years in this work","years"),select("Education completed","education",[["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]],c.education))+
@@ -618,7 +647,7 @@ function watches(){
    return '<section class="watchCard"><div class="over">'+(w.paused?"Paused":w.unread.length?w.unread.length+" new":"Watching")+' · Last checked '+esc(date(w.checked))+'</div><h2>'+esc(title)+'</h2>'+
      '<p>'+esc(location)+(location.includes(",")?" · "+radius+" mi":"")+' · '+pay+(c.office?' · Desk work':'')+(c.hours==="full"?" · Full time":c.hours==="part"?" · Part time":"")+'</p>'+
      (w.spec.related?'<p class="watchHint">Also looking for '+esc([currentTitle,...skills].filter(Boolean).join(" · ")||"related jobs")+'</p>':'<p class="watchHint">Only openings in this field</p>')+
-     (w.spec.precise?'<p class="watchHint"><b>Priority alerts</b> · Posted pay and a relevant role or a way to train.</p>':"")+
+     (w.spec.precise?'<p class="watchHint"><b>Priority alerts</b> · Posted pay and a relevant role or a way to train. Roles with a qualification to confirm may be held for review.</p>':"")+
      searchSettings(w)+watchWeek(w)+(w.failed?'<p role="status">The last check failed. We kept your earlier results.</p>':w.partial?'<p>Some sources didn’t respond. We’ll check them again.</p>':"")+
      '<div class="actions">'+(w.paused?"":btn(w.unread.length&&!jobs?"Review new openings":"Check now","checkWatch:"+w.id,"secondary","search"))+
      controls(w.paused?"Resume":"Pause","pauseWatch")+(w.unread.length&&jobs?controls("Mark as seen","readWatch"):"")+controls("Remove","deleteWatch")+'</div>'+

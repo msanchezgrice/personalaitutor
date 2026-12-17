@@ -589,6 +589,20 @@ function careerEngine(db) {
 
   // A suggested skill is a question, never a résumé claim.
   const experience = {
+    supportTwo: ["At least two years in customer service","I have at least two years of customer service experience."],
+    tenKey: ["Entering data with a numeric keypad","I have used a numeric keypad for data entry at work."],
+    brokerage3: ["At least three years in customs brokerage","I have at least three years of customs brokerage experience."],
+    customsProcess: ["Customs procedures and import regulations","I am familiar with customs brokerage procedures and customs legislation."],
+    corporateYear: ["A year in corporate reception, office administration or hospitality","I have at least a year of experience in reception, office administration or hospitality in a corporate setting."],
+    cashYear: ["A year handling cash at work","I have at least one year of experience handling cash at work."],
+    computerYear: ["A year of computer use for work or school","I have at least one year of computer-based work or education."],
+    excel: ["Using Excel at work","I used Microsoft Excel at work."],
+    office: ["Using Microsoft Office at work","I used Microsoft Office at work."],
+    domestic: ["Six months coordinating domestic shipments","I have at least six months of domestic shipping operations experience."],
+    imports: ["Working on air imports","I have worked on air imports."],
+    customs: ["Transportation rules and customs paperwork","I am familiar with transportation regulations and customs requirements."],
+    figma: ["Using Figma for design","I have used Figma for design work."],
+    lending: ["Working in consumer lending","I have worked in consumer lending."],
     dispatch: ["Scheduling pickups","I coordinated pickups and confirmed arrival times."],
     records: ["Updating inventory records","I maintained inventory records."],
     handoff: ["Writing shift handoffs","I documented outstanding work for the next shift."],

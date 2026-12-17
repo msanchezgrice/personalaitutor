@@ -24,7 +24,7 @@ export const routeQueries={
 // Test clauses separately so a negation cannot hide a later lifting condition.
 export function physicalDuties(text){
  return String(text).split(/[.;!?]|\bbut\b/i).some(part=>{
-  const task=/\b(?:heavy lifting|manual labor|lift(?:ing)?\b[^.;!?]{0,45}\d+|load(?:ing)? (?:or unload(?:ing)? )?(?:trucks|trailers|freight)|operate (?:a )?forklift|forklift operator)\b/i.exec(part)
+  const task=/\b(?:heavy lifting|manual labor|(?:walk|stand)(?: and\/or stand)? for extended periods on (?:a |the )?loading dock|lift(?:ing)?\b[^.;!?]{0,45}\d+|load(?:ing)? (?:or unload(?:ing)? )?(?:trucks|trailers|freight)|operate (?:a )?forklift|forklift operator)\b/i.exec(part)
   return !!task&&!/\b(?:no|without|does not require|never)\s+(?:any )?$/i.test(part.slice(0,task.index))&&!/^\s+(?:is )?not required/i.test(part.slice(task.index+task[0].length))
  })
 }

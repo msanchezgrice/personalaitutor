@@ -1,3 +1,4 @@
+import {reusableSkills} from "./posting.mjs"
 import engine from './web/engine.js'
 import {data} from './jobs.mjs'
 import {inRoute} from "./paths.mjs"
@@ -45,7 +46,8 @@ function priority(j,q){
  if(j.federal)return false
  const s=j.screen
  if(!j.listed||!s?.advertised||!j.pay?.[0]||!["hour","year"].includes(j.pay[2]))return false
- if(s.questions?.some(item=>["clearance","civil"].includes(item.key)))return false
+ if(s.questions?.some(item=>["clearance","civil","degree","diploma","supportTwo","brokerage3","customsProcess","corporateYear","executive","bls","spanish"].includes(item.key)))return false
+ if(s.verify?.some(message=>/Confirm experience in |Check required credentials|Check seniority|Confirm your high school|Check the language requirement/i.test(message)))return false
  if(/(?:must (?:already )?(?:possess|hold|have)|requires?) (?:an? )?(?:active|current) (?:DoD )?(?:secret|TS\/SCI) clearance/i.test(j.employerText||j.requirements||""))return false
  if(s.experienceFit||sameField(j,q))return true
  if(knownSkills(j.bridge?.skills).length>=3)return true
@@ -131,6 +133,20 @@ export async function watchQuery(spec,row){
  if(!result.jobs.length&&!result.sources?.length&&result.partial)fail(503,"We couldn't refresh this search. Please try again later.")
  return result
 }
+// These suggestions are derived anew from the latest in-radius leads. No
+// posting copy or unanswered questions are kept in a saved search.
+function questionsFor(w,jobs){
+ const groups=new Map()
+ for(const job of jobs){
+   if(w.muted.includes(job.id)||!eligible(job,w.spec,w.checked,true))continue
+   for(const {key} of job.screen?.questions||[]){
+     if(!reusableSkills.has(key)&&!["diploma","degree"].includes(key))continue
+     if(!groups.has(key))groups.set(key,new Set())
+     groups.get(key).add(job.id)
+   }
+ }
+ return [...groups].map(([key,set])=>({key,count:set.size})).sort((a,b)=>b.count-a.count).slice(0,4)
+}
 export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
  const spec=watchSpec(args.spec),w={...baseline(spec,[]),seen:ids(args.seen),muted:ids(args.muted).slice(-128)}
  w.unread=ids(args.unread).filter(id=>w.seen.includes(id)&&!w.muted.includes(id)).slice(-128)
@@ -145,7 +161,7 @@ export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
    const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,next,watch.checked))
    const otherCount=next.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,next,watch.checked,true)&&!priority(j,next)).length:0
    await remember(matches,next)
-   return {watch,jobs:matches.map(summarize),otherCount}
+   return {watch,jobs:matches.map(summarize),otherCount,checks:questionsFor(watch,result.jobs)}
  }
  if(args.op==="explore"){
    const {jobs}=await query(spec,{state:w})
@@ -160,5 +176,5 @@ export async function watchDevice(args,query=watchQuery,remember=async()=>{}){
  const matches=result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked))
  await remember(matches,spec)
  const otherCount=spec.precise?result.jobs.filter(j=>!watch.muted.includes(j.id)&&eligible(j,spec,watch.checked,true)&&!priority(j,spec)).length:0
- return {watch,jobs:matches.map(summarize),otherCount}
+ return {watch,jobs:matches.map(summarize),otherCount,checks:questionsFor(watch,result.jobs)}
 }

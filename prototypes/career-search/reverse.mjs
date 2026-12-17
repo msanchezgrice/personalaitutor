@@ -33,7 +33,7 @@ const signals=[
  ["Business analysis",/business (?:systems )?analyst|requirements (?:gathering|analysis|management)|functional (?:it )?requirements|user acceptance testing|uat|traceability/,"Business Analyst"],
  ["Project delivery",/project (?:management|coordinat\w*|delivery|planning|manager)|pmp|agile|scrum/,"Project Coordinator"],
  ["Product development",/product (?:management|manager|strategy|launch\w*|roadmap|development)|roadmaps?|feature releases?|shipped features/,"Product Manager"],
- ["Food service",/restaurant|kitchen|food (?:safety|prep\w*|service)|line cook|chef|catering/,"Food Service Manager"],
+ ["Food service",/restaurant|kitchen|food (?:safety|prep\w*|service)|cook(?:ing)?(?! county\b)|chef|catering/,"Food Service Manager"],
  ["Construction",/construction|carpentry|measuring materials|blueprints?|construction trades/,"Construction Coordinator"],
  ["Maintenance",/equipment checks|maintenance technician|equipment maintenance|preventive maintenance|equipment inspections?/,"Maintenance Technician"]
 ].map(([label,pattern,term,route])=>({label,re:new RegExp("\\b(?:"+pattern.source+")\\b","i"),term,route}))
@@ -41,6 +41,7 @@ const signals=[
 // Require a related work function for specialist roles. Other job titles
 // may still enter on two independent activities in the duties alone.
 const specialisms=[
+ [/\b(?:cook|chef|kitchen helper)\b/i,["Food service"]],
  [/\b(?:management trainee|client services trainee)\b/i,["Customer service","Retail sales","Cash handling","Phone support"]],
  [/\b(?:engineer\w*|architect|developer|database|administrator,? systems|systems administrator|devops|cloud|cybersecurity|programmer)\b/i,["Systems & networks","Security analysis","Cloud operations","Business analysis","Troubleshooting"]],
  [/\b(?:power systems|aerospace|structural|mechanical|manufacturing|electrical|avionics|spacecraft|hardware design|structural|civil engineer|mechanic|maintenance technician|survey crew|field service|construction manager)\b/i,["Construction","Maintenance"]],
@@ -87,6 +88,9 @@ export function sharedSkills(job,labels){
  return found.map(s=>s.label)
 }
 export function roleConflict(j,p){
+ const classroom=/\b(?:elementary|middle school|high school|classroom|K[-– ]?12|K[-– ]?8|grades? [K\d]+|\d+(?:th|st|nd|rd) grade|special education|kindergarten)\b/i
+ if(/\b(?:teacher|instructor|educator)\b/i.test(j.title)&&classroom.test(j.title)&&
+    !classroom.test(p.history||"")&&!/\b(?:teacher|school teaching|teaching licen[sc]e)\b/i.test(p.history||""))return true
  const senior=/\b(?:chief|director|vp|supervisor|manager|principal|staff engineer|lead|head of|senior|sr)\b/i
  if(senior.test(j.title)&&!senior.test(p.history||"")&&!/\b(?:supervision|leadership|manag\w* a team)\b/i.test(p.history||"")&&!/\b(?:management trainee|assistant manager trainee)\b/i.test(j.title))return true
  const text=[j.requirements,j.employerText||j.desc].join(" ")

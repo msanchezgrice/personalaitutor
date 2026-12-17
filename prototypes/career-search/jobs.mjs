@@ -14,7 +14,7 @@ import {directorySearch,readBoardJob} from "./directory.mjs"
 import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs"
 import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
-import {refinePosting} from "./posting.mjs"
+import {refinePosting,mergeRate} from "./posting.mjs"
 import {checkEmployer} from "./availability.mjs";
 import {skillPlan,sharedSkills} from "./reverse.mjs";
 import {localSearch} from "./local.mjs";
@@ -478,6 +478,11 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       if(local&&p.abbr){
         calls.push(directorySearch(directory,p,r,discovery,follow))
         if(p.city)calls.push(federalSearch(publicJobs,{p,r,labels:discovery}))
+        if(discovery.includes("Food service"))calls.push(employerSearch({transition:"kitchen",p,r,fresh}))
+        if(discovery.includes("Construction"))calls.push(employerSearch({transition:"build",p,r,fresh}))
+        if(discovery.some(x=>["Retail sales","Cash handling"].includes(x)))calls.push(employerSearch({transition:"shop",p,r,fresh}))
+        if(discovery.some(x=>["Inventory","Orders & shipping","Phone support"].includes(x)))calls.push(employerSearch({transition:"freight",p,r,fresh}))
+        if(discovery.some(x=>["Inventory","Orders & shipping","Customer service","Office support"].includes(x)))calls.push(employerSearch({transition:"uniform",p,r,fresh}))
         if(discovery.some(x=>["Retail sales","Cash handling","Inventory","Customer service"].includes(x)))calls.push(employerSearch({transition:"store",p,r,fresh}))
         if(discovery.some(x=>["Patient care","Office support","Scheduling","Recordkeeping","Clinical education"].includes(x)))calls.push(employerSearch({transition:"clinic",p,r,fresh}))
         if(discovery.some(x=>["Patient care","Claims","Office support","Scheduling","Recordkeeping","Phone support"].includes(x)))calls.push(employerSearch({transition:"access",p,r,fresh}))
@@ -578,9 +583,9 @@ async function fetchJob(job, search) {
       o.id === job.id && o.title === job.title && o.company === job.company && o.location===job.location,
   )
   if(!record||!fresh.requireLive)return record
-  const {requirements,...availability}=await checkEmployer(record,true)
+  const {requirements,band,...availability}=await checkEmployer(record,true)
   if(availability.status==="closed")return
-  return {...record,availability,employerText:requirements||record.employerText||(job.employerText===job.desc?record.desc:undefined)}
+  return {...mergeRate(record,band),availability,employerText:requirements||record.employerText||(job.employerText===job.desc?record.desc:undefined)}
 }
 export {wageArea,outlooks,marketFor,benchmarkFor} from "./market.mjs";
 export {pipeJob,boardJob,mergeOpenings} from "./feeds.mjs";

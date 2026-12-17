@@ -5,6 +5,11 @@ import {inRoute,routeId} from "./paths.mjs"
 // Only company-controlled indexes are read. No profile, prior answers, search
 // terms or pay leave this server. A sitemap entry alone is never an opening.
 const regional={
+ kitchen:/-(?:line-cook|prep-cook|cook|chef|food-service-worker|kitchen-helper|catering-attendant|grill-cook)-/,
+ uniform:/-(?:customer-service|warehouse-associate|office-support|administrative-support|service-sales-representative|management-trainee|inventory-control)-/,
+ freight:/-(?:customer-service|freight-operations-clerk|operations-assistant|dispatch|logistics|inventory|warehouse-associate)-/,
+ build:/-(?:construction-laborer|laborer|production-laborer|construction-helper|construction-worker|construction-trainee|apprentice|yard-worker|maintenance-helper)-/,
+ shop:/-(?:beauty-advisor|sales-and-service|operations-associate|sales-associate)-/,
  access:/-(?:patient-access|patient-services?|patient-(?:care-)?(?:representative|coordinator|tech|support)|associate-patient|clinical-administrative|clinical-support|customer-service|central-scheduling|medical-(?:assistant|receptionist|office)|registration-representative|admitting-representative|claims-(?:representative|associate|clerk)|scheduling-coordinator|front-office|referral-coordinator)/,
  store:/-(?:full-time-store-associate|store-associate|full-time-assistant-store-manager|store-manager-trainee|full-time-warehouse-associate)/,
  clinic:/-(?:administrative-assistant|patient-access|patient-service|patient-care|scheduler|medical-assistant|clinical-nurse-educator|clinical-educator|phlebotomist)/,
@@ -12,6 +17,11 @@ const regional={
 }
 const sourceId=id=>id==="service"||Object.hasOwn(regional,id)||routeId(id)
 const sources=[
+ ["kitchen","Compass Group","jobs.compassgroupcareers.com","job_sitemap.xml"],
+ ["uniform","Cintas","careers.cintas.com","job_sitemap.xml"],
+ ["freight","XPO","jobs.xpo.com","job_sitemap.xml"],
+ ["build","CRH","jobs.crh.com","job_sitemap.xml"],
+ ["shop","Sephora","jobs.sephora.com","job_sitemap.xml"],
  ["access","Tenet Healthcare","jobs.tenethealth.com"],
  ["access","UnitedHealth Group","careers.unitedhealthgroup.com"],
  ["store","ALDI","careers.aldi.us"],
@@ -40,12 +50,14 @@ const sources=[
  ["health","DaVita","davita.wd1.myworkdayjobs.com","DKC_External/siteMap.xml"]
 ].map(([id,name,host,path="sitemap.xml"])=>({id,name,host,url:"https://"+host+"/"+path}))
 const registry=new Map(sources.map(x=>[x.host,x]))
-const sap=/^(?:jobs\.(?:grainger|myflorida|gxo|dsv|cmacgm-group|farmersinsurance|erieinsurance)|careers\.aflac|www\.careers\.zurich)\.com$/
+const sap=/^(?:careers\.cintas|jobs\.(?:crh|compassgroupcareers|xpo|sephora|grainger|myflorida|gxo|dsv|cmacgm-group|farmersinsurance|erieinsurance)|careers\.aflac|www\.careers\.zurich)\.com$/
 function resolveSource(url,id){
  try{
   const u=new URL(url),s=registry.get(u.hostname)
   if(!s||s.id!==id||u.origin!=="https://"+s.host||u.search||u.hash||u.username||u.password||url.length>550||url!==u.href)return
   const path=u.pathname
+  if(s.host==="jobs.sephora.com")return /^\/USA\/job\/[\w%&+.,()-]+\/\d{6,14}\/?$/.test(path)?s:undefined
+  if(s.host==="jobs.compassgroupcareers.com")return /^\/United_States\/job\/[\w%&+.,()-]+\/\d{6,14}\/?$/.test(path)?s:undefined
   if(sap.test(s.host))return /^\/(?:CEVALogistics\/)?job\/[\w%&+.,()-]+\/\d{6,14}\/?$/.test(path)?s:undefined
   if(s.host.endsWith(".myworkdayjobs.com"))return path.startsWith("/"+s.url.split("/")[3]+"/job/")&&/^\/[\w-]+\/job\/[\w.,%-]+\/[\w.,%()-]{3,}$/.test(path)?s:undefined
   if(s.host==="careers.bankofamerica.com")return /^\/en-us\/job-detail\/\d{6,12}\/[\w-]+\/?$/.test(path)?s:undefined
@@ -72,6 +84,7 @@ export function nearbyEmployerLinks(links,p,r,id,towns=addressCandidates(p,r)){
   if(!resolveSource(url,id))continue
   let path
   try{path="-"+slug(decodeURIComponent(new URL(url).pathname))+"-"}catch{continue}
+  if(["shop","uniform","build","freight","kitchen"].includes(id)&&/-(?:licensed|senior|manager|supervisor|director|lead|foreman|intern|cdl|seasonal)-/.test(path))continue
   if(id==="access"&&/-(?:lpn|lvn|rn|nurse|lead|supervisor|director|manager|physician|senior|sr)-/.test(path))continue
   if(!inRoute(id,path)||regional[id]&&!regional[id].test(path))continue
   if(id==="service"&&!/-(?:sales-rep|retail-sales|customer-service|client-service|call-center|financial-services-rep|technical-support|customer-support|customer-care|service-rep|customer-experience|field-tech)/.test(path))continue
@@ -165,7 +178,7 @@ export function readEmployer(url,html,p,r,id){
   /^https:\/\/takeda\.wd\d+\.myworkdayjobs\.com\//.test(u)&&new RegExp("_"+rid+"(?:-\\d+)?/apply$").test(u))
  const desc=plain([ld.employmentType,text].join(" ").replace(/(?:FULL|PART)_TIME/g,s=>s.replace("_","-")))
  const pay=payFor(text,ld)
- const numbers=!pay.length&&text.match(/(?:salary|pay) range(?: for this position is)?\s*:?\s*(\$[\d,.]+)\s*[-–]\s*(\$[\d,]+(?:\.\d+)?)/i)
+ const numbers=!pay.length&&text.match(/(?:salary|pay) range(?: for this position is)?\s*:?\s*(\$[\d,.]+)\s*(?:to|[-–])\s*(\$[\d,]+(?:\.\d+)?)/i)
  const rateNote=numbers?"Posted range "+numbers[1]+"–"+numbers[2]+". Confirm the pay period and starting rate with the employer.":""
  const start=text.search(/\b(?:minimum (?:requirements|qualifications)|what you need|what we need|your qualifications|requirements|what you.ll need|qualifications|what you need to succeed|required skills|basic qualifications)\b/i)
  const req=start>=0?text.slice(start,start+2800):""
@@ -199,13 +212,17 @@ export async function recheckEmployer(j){
  const cur=readEmployer(j.url,await page(j.url,true),locate(j.location),25,id)
  return cur&&cur.title===j.title&&cur.id===j.id&&cur.location===j.location?{...cur,distance:j.distance}:undefined
 }
+const jobNumber=url=>Number(url.match(/\/(\d{6,14})\/?$/)?.[1]||0)
 export async function employerSearch({transition,p,r,fresh=false}){
  if(!sourceId(transition)||!p.city)return {jobs:[],sources:[]}
  const towns=addressCandidates(p,r)
  const tasks=sources.filter(s=>s.id===transition).map(async s=>{
-  const xml=await page(s.url,fresh)
+  // Share the routing index briefly between users. Always recheck the
+  // actual requisition on refresh, including the job-specific apply link.
+  const xml=await page(s.url,false)
   const urls=Array.from(xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?(https:\/\/[^<\]\s]+)(?:\]\]>)?\s*<\/loc>/ig),m=>m[1].replaceAll("&amp;","&")).filter(u=>u.startsWith("https://"+s.host+"/"))
   if(!urls.length)throw Error("No index")
+  if(s.url.endsWith("/job_sitemap.xml"))urls.sort((a,b)=>jobNumber(b)-jobNumber(a))
   const near=nearbyEmployerLinks(urls,p,r,transition,towns).slice(0,4)
   const list=[]
   let partial=false

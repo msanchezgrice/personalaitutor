@@ -554,3 +554,157 @@ test("the official duty station can include a vacancy count or building while st
  assert.ok(!get("tucson, az   north phoenix, az"))
  assert.ok(!get("phoenix, az   1 vacancy","<h3>Clarification from the agency</h3><div>Open to current employees of this office.</div>"))
 })
+
+const ghFixture={slug:"deskwork",company:"City Desk",source:"Greenhouse"}
+const ghRole={title:"Office Coordinator",id:123450,location:{name:"Chicago, IL"},absolute_url:"https://job-boards.greenhouse.io/deskwork/jobs/123450",first_published:new Date().toISOString(),questions:[{label:"Name"}],content:"Coordinate our reception desk and answer the phone."}
+const hourlyBand={title:"Hourly Base Pay Range",min_cents:2250,max_cents:2775,currency_type:"USD"}
+test("the actual employer pay band follows the role from discovery through the pre-application recheck",async()=>{
+ const {boardJob,verifyJob}=await import("../jobs.mjs")
+ const listing={...ghRole,pay_input_ranges:[hourlyBand]}
+ const j=boardJob(ghFixture,listing,locate("Chicago, IL"),25,null)
+ assert.deepEqual(j.pay,[22.50,27.75,"hour"])
+ assert.ok(j.listed)
+ const original=globalThis.fetch
+ try{
+   globalThis.fetch=async url=>{
+     assert.match(url,/pay_transparency=true/)
+     return Response.json(listing)
+   }
+   const viaIndex={...j,source:"National",pay:[],listed:false,availability:undefined}
+   const live=await verifyJob(viaIndex,async()=>({jobs:[viaIndex],requireLive:true}))
+   assert.deepEqual(live.pay,j.pay)
+   assert.equal(live.availability.status,"open")
+   assert.ok(!JSON.stringify(live.availability).includes("pay"))
+   const conflicting={...viaIndex,pay:[24,28,"hour"],listed:true}
+   const uncertain=await verifyJob(conflicting,async()=>({jobs:[conflicting],requireLive:true}))
+   assert.deepEqual(uncertain.pay,[])
+   assert.match(uncertain.rateNote,/differ/)
+ }finally{globalThis.fetch=original}
+})
+test("employer pay data requires a single USD base band with a clear period and one location",async()=>{
+ const {boardJob}=await import("../jobs.mjs")
+ const get=(patch={},extra=[],where=ghRole.location.name)=>boardJob(ghFixture,{...ghRole,location:{name:where},pay_input_ranges:[{...hourlyBand,...patch},...extra]},locate("Chicago, IL"),25,null)?.pay
+ assert.deepEqual(get({title:"Annual Base Pay Range",min_cents:5500000,max_cents:6300000}),[55000,63000,"year"])
+ for(const patch of [{title:"Salary Range"},{title:"Hourly Bonus"},{title:"Hourly Rate Including Tips"},{title:"Hourly Rate - NYC"},{currency_type:"CAD"},{min_cents:200},{max_cents:1600},{min_cents:2200.5},{min_cents:"2200"}])assert.deepEqual(get(patch),[])
+ assert.deepEqual(get({},[hourlyBand]),[])
+ assert.deepEqual(get({},[],"Chicago, IL; Boston, MA"),[])
+})
+
+test("a familiar title cannot override specialty requirements or a missing diploma",async()=>{
+ const {followUps}=await import("../posting.mjs")
+ const spec={...q,precise:true,related:true}
+ for(const [text,key] of [
+   ["Minimum Qualifications: 3-5 years of Brokerage experience required. Fluent in English.", "brokerage3"],
+   ["Good knowledge of customs brokerage process, customs legislation.", "customsProcess"],
+   ["A high school diploma or GED is required.","diploma"],
+   ["1+ years of reception, office administration, or hospitality experience within a corporate environment; financial services experience preferred.","corporateYear"],
+   ["Bachelor's degree required.","degree"]
+ ]){
+   const j=job(99,{employerText:text})
+   j.screen.questions=followUps(j,{history:"I handled customer inquiries by phone."})
+   assert.ok(j.screen.questions.some(v=>v.key===key),key)
+   assert.deepEqual(advance(baseline(spec,[],now),{jobs:[j]},now).unread,[],key)
+   const c=key==="degree"||key==="diploma"?{education:3}:{capabilities:[key]}
+   assert.ok(!followUps(j,c).some(v=>v.key===key))
+   assert.deepEqual(advance(baseline({...spec,precise:false},[],now),{jobs:[j]},now).unread,[j.id])
+ }
+ assert.ok(!followUps({employerText:"Brokerage experience preferred; paid training provided."}).some(v=>v.key==="brokerage3"))
+ assert.ok(!followUps({employerText:"A bachelor's degree or equivalent experience accepted."}).some(v=>v.key==="degree"))
+})
+test("a check can surface one reusable qualification for multiple openings without disclosing the posting in saved state",async()=>{
+ const spec={...q,precise:true,related:true}
+ const lead=(n,key)=>job(n,{date:new Date().toISOString(),availability:{status:"open",at:Date.now()},screen:{advertised:true,questions:[{key,quote:"PRIVATE POSTING TEXT"}]}})
+ const jobs=[lead(11,"diploma"),lead(12,"diploma"),lead(13,"brokerage3"),lead(14,"<i>"),lead(15,"diploma"),lead(16,"degree"),lead(17,"clearance")]
+ jobs[4].distance=42
+ const r=await watchDevice({op:"check",spec,muted:[jobs[5].id]},async()=>({jobs}))
+ assert.deepEqual(r.checks,[{key:"diploma",count:2},{key:"brokerage3",count:1}])
+ assert.doesNotMatch(JSON.stringify(r.watch),/PRIVATE POSTING TEXT|brokerage3/)
+ const h=render('watchList='+JSON.stringify([r.watch])+';watchChecks[watchList[0].id]='+JSON.stringify(r.checks)+';watches()')
+ assert.match(h,/2 openings/)
+ assert.match(h,/high school diploma or GED/i)
+ assert.match(h,/data-work="brokerage3"/)
+ assert.doesNotMatch(h,/data-work="brokerage3" checked/)
+ const next=await watchDevice({...r.watch,op:"revise",changes:{...spec,criteria:{...spec.criteria,education:1,capabilities:["brokerage3"]}}},async s=>{
+   assert.deepEqual(s.criteria.capabilities,["brokerage3"])
+   return {jobs:[lead(11,"onsite")]}
+ })
+ assert.deepEqual(next.checks,[])
+ assert.equal(next.jobs.length,1)
+ assert.equal(next.watch.unread.length,0)
+})
+
+test("food, freight, construction, retail and service searches only use their own US regional job feeds",async()=>{
+ const examples=[
+   ["kitchen","jobs.compassgroupcareers.com","United_States/job/Orlando-Line-Cook-FL-32830-8422/1454214800/","Line Cook"],
+   ["freight","jobs.xpo.com","job/Orlando-Customer-Service-Representative-FL-32830/1454575600/","Customer Service Representative"],
+   ["uniform","careers.cintas.com","job/Orlando-Warehouse-Associate-FL-32830/1453503800/","Warehouse Associate"],
+   ["build","jobs.crh.com","job/Orlando-Construction-Laborer-FL-32830/1461963733/","Construction Laborer"],
+   ["shop","jobs.sephora.com","USA/job/Orlando-Beauty-Advisor-FL-32830/1380200355/","Beauty Advisor"]
+ ]
+ for(const [route,host,path,title] of examples){
+   const url="https://"+host+"/"+path,place=locate("Orlando, FL")
+   const elsewhere=url.replace("Orlando","Concord")
+   const routes=[url,elsewhere,url.replace(host,host+".invalid"),url.replace("USA/","Italy/"),url+"?alt=1",url.replace("United_States/","United_Kingdom/")]
+   assert.deepEqual(nearbyEmployerLinks(routes,place,25,route),[url],route)
+   const jobID=path.split('/').at(-2)
+   const html='<meta itemprop="datePosted" content="'+new Date().toISOString()+'"><meta itemprop="addressCountry" content="US"><meta itemprop="addressLocality" content="Orlando"><meta itemprop="addressRegion" content="FL"><span itemprop="title">'+title+'</span><span itemprop="description">Minimum qualifications include a year of experience. Work with team members and assist customers. Pay range $21.50 to $24.75 per hour.</span><a href="/talentcommunity/apply/'+jobID+'/?locale=en_US">Apply</a>'
+   const j=readEmployer(url,html,place,25,route)
+   assert.equal(j?.availability.status,"open",route)
+   assert.deepEqual(j.pay,[21.5,24.75,"hour"])
+   assert.notEqual(readEmployer(url,html.replace(jobID,"1234567890"),place,25,route)?.availability.status,"open")
+   const unitless=readEmployer(url,html.replace(" per hour",""),place,25,route)
+   assert.equal(unitless.listed,false)
+   assert.match(unitless.rateNote,/21.50/)
+ }
+})
+test("practical cooking is enough to connect restaurant work to a line cook opening without linking a cashier",async()=>{
+ const {sharedSkills,skillsFrom}=await import("../reverse.mjs")
+ const opening={title:"Line Cook",desc:"Prepare ingredients and meals."}
+ assert.deepEqual(sharedSkills(opening,skillsFrom("I cook meals in a restaurant kitchen.")),["Food service"])
+ assert.deepEqual(sharedSkills(opening,skillsFrom("I handle cash and customer service calls.")),[])
+ assert.deepEqual(sharedSkills({...opening,title:"Cook (full time)"},["Food service"]),["Food service"])
+})
+test("clinical education alone is insufficient evidence for classroom teaching in schools",async()=>{
+ const {roleConflict}=await import("../reverse.mjs")
+ const school={title:"Middle School Science Teacher",company:"KIPP",desc:"Teach in Newark."}
+ assert.equal(roleConflict(school,{history:"I am a registered nurse and clinical educator."}),true)
+ assert.equal(roleConflict(school,{history:"I teach middle school science."}),false)
+ assert.equal(roleConflict({title:"Grade 4 Math Teacher",desc:"Teach in Newark."},{history:"I design courses and train employees."}),true)
+ assert.equal(roleConflict({title:"Clinical Nurse Educator",desc:"Train staff."},{history:"I am a registered nurse and clinical educator."}),false)
+})
+
+test("an explicit starting rate still requires a period, and a unit cannot be borrowed from a different benefit",async()=>{
+ const {startingRate}=await import("../posting.mjs")
+ assert.deepEqual(startingRate("Pay starts at $22.10/hour. Full health coverage.")?.pay,[22.10,22.10,"hour"])
+ assert.equal(startingRate("Pay starts at $22.10 Full health coverage."),null)
+ assert.equal(startingRate("Bonus pay starts at $25.50/hour after training."),null)
+ assert.deepEqual(startingRate("Pay range $18.25 per hour to $22.00 per hour.")?.pay,[18.25,22,"hour"])
+})
+test("desk-only work excludes required dock and warehouse duties even for a customer service title",async()=>{
+ const {evaluateJob}=await import("../matching.mjs")
+ const {followUps}=await import("../posting.mjs")
+ const employerText="Minimum qualifications: 2 years of customer service experience. Strong computer, typing and 10-key skills. Required to walk and/or stand for extended periods on a loading dock."
+ const j=job(1,{title:"Customer Service Representative",desc:employerText,employerText})
+ assert.ok(evaluateJob(j,{office:true}).gaps.includes("Includes physical duties"))
+ assert.ok(!evaluateJob({...j,desc:"Assist customers with loading dock schedule changes."},{office:true}).gaps.length)
+ assert.ok(followUps(j,{}).some(q=>q.key==="supportTwo"))
+ assert.ok(followUps(j,{}).some(q=>q.key==="tenKey"))
+ assert.equal(followUps(j,{capabilities:["supportTwo","tenKey"]}).length,0)
+})
+test("a saved application draws only on that search’s confirmed work and cannot inherit a different career’s draft",()=>{
+ const w=baseline({...q,currentTitle:"Customer Support",related:true},[],now)
+ const j=job(1)
+ const state=JSON.stringify(w)
+ const t=render('Object.assign(s,{story:"unrelated story",imports:["unrelated résumé"],education:"3",cvCompany:"wrong place",capabilities:["clinical"]});beginSavedApplication('+state+','+JSON.stringify(j)+');JSON.stringify({app:applicant(),education:s.education,cvCompany:s.cvCompany})')
+ assert.doesNotMatch(t,/unrelated|wrong place|patient care|education":"3/)
+ assert.match(t,/payroll/i)
+ assert.match(t,/Customer Support/)
+ const local=render('s.result={query:"Bank Teller",location:"Chicago, IL",jobs:[]};s.role="Customer Support";beginSavedApplication('+state+','+JSON.stringify(j)+');JSON.stringify(applicant())')
+ assert.match(local,/payroll/i)
+ assert.match(local,/checked orders/)
+})
+test("different hour and salary titles cannot use Cook County as a food-service skill",async()=>{
+ const {skillsFrom}=await import("../reverse.mjs")
+ assert.ok(!skillsFrom("I work in the Cook County registrar’s office.").includes("Food service"))
+ assert.ok(skillsFrom("I cook meals for school staff.").includes("Food service"))
+})
