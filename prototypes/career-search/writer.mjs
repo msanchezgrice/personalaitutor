@@ -260,7 +260,7 @@ export async function matchRole(job, p, config) {
   }
   return { ...x, ...sharedTaskPrompt(job, p) };
 }
-const attribution = "Use only numbered applicant facts. The candidate's own account comes first. confirmationIds are checked choices that may restate the same duties. Use one only to add a distinct fact that is missing from their account. Describe the action taken unless the applicant stated an outcome. Preserve the scope of dates, work, teams, tools and individual contributions. A duration may modify only duties supported by that one fact alone. The posting describes an employer, never the candidate. Never turn team results into a personal claim. No assumptions about credentials, personality or motivation. If feedback revealed a problem, don't say the applicant collected or studied it without evidence. Keep the applicant's specifics private. No fabricated numbers."
+const attribution = "Keep the original audience, industry and tools in past experience. If the applicant said people, write people, even if the new job serves patients or members. Never infer prior clinical or banking work from the posting. Only use the new employer’s audience or tools for explicitly prospective statements. Use only numbered applicant facts. The candidate's own account comes first. confirmationIds are checked choices that may restate the same duties. Use one only to add a distinct fact that is missing from their account. Describe the action taken unless the applicant stated an outcome. Preserve the scope of dates, work, teams, tools and individual contributions. A duration may modify only duties supported by that one fact alone. The posting describes an employer, never the candidate. Never turn team results into a personal claim. No assumptions about credentials, personality or motivation. If feedback revealed a problem, don't say the applicant collected or studied it without evidence. Keep the applicant's specifics private. No fabricated numbers."
 const brief = [
 attribution,
 "Create résumé highlights and interview prep. Choose two or three distinct responsibilities, each supported by its cited fact number. If there is an accomplishment, make it the first bullet, keep the exact outcome without assigning causality, and keep separate evidence of experience and scope. Use just one bullet if there is one distinct duty. Two strong examples are enough. Do not pad with a third bullet. A broad duty and its equivalent from a checkbox are the same evidence. Show a different responsibility, tool, decision or scale in each point. Start each with a verb. Avoid repeated words and filler. sourceIds are the supporting fact numbers.",
@@ -348,6 +348,20 @@ function resumeLine(text){
     .replace(/^(?:(?:[•*–—-]|\(?\d{1,2}[.)])\s+)+/u,"")
     .replace(/^I (?!am\b|was\b|can\b|could\b|should\b|would\b|will\b|did\b|do\b|have\b|had\b)([a-z])/,(_,letter)=>letter.toUpperCase())
 }
+// A target job can suggest an audience or software that the applicant has
+// never worked with. Check past claims against the applicant alone, even
+// when the review model finds the substitution plausible.
+const specificContext=[/\bpatients?\b/i,/\bclinicians?\b/i,/\bmembers?\b/i,/\bguests?\b/i,/\b(?:EHR|electronic health records?)\b/i,/\b(?:EMR|electronic medical records?)\b/i,/\bSalesforce\b/i,/\bQuickBooks\b/i,/\bbilingual\b/i,/\bSpanish\b/i]
+function unsupportedSetting(d,profile){
+  const history=[profile.role,...profile.items].join("\n")
+  for(const term of specificContext){
+    if(!term.test(history)&&d.bullets.some(b=>term.test(b.line))){
+      const example=d.bullets.find(b=>term.test(b.line)).line.match(term)[0]
+      return "The applicant did not mention “"+example+"”. Use the applicant’s own nouns and tools in the résumé. Do not borrow them from the posting."
+    }
+  }
+  return ""
+}
 function unmeasured(d,profile){
   return d.bullets?.some(b=>/^(?:improved|increased|reduced|eliminated|boosted|cut|prevented|saved|accelerated)\b/i.test(b.line)&&
     !/\b(?:improv\w*|increas\w*|reduc\w*|eliminat\w*|boost\w*|cut|prevent\w*|sav(?:ed|ing)|accelerat\w*|faster|less|more|fewer|from .{1,28} to)\b/i.test(profile.items[b.fact-1]||""))
@@ -416,8 +430,8 @@ export async function compose(
     const letterProblem=letterIssue(d,job) ||
       (/(?:^|\s)\d+[.,]\s/.test(d.connection) || /\b(the|this) (candidate|applicant)\b/i.test(d.opening+d.connection)
         ? "Use first person and omit list numbering in the letter." : "")
-    const resumeProblem=unmeasured(d,profile)
-      ? "A bullet claims an improvement that was never stated. Describe the action itself. For instance, say what changed in a record instead of claiming the record improved." : ""
+    const resumeProblem=unsupportedSetting(d,profile)||(unmeasured(d,profile)
+      ? "A bullet claims an improvement that was never stated. Describe the action itself. For instance, say what changed in a record instead of claiming the record improved." : "")
     if(letterProblem||resumeProblem){
       problem=[letterProblem,resumeProblem].filter(Boolean).join(" ")
       if(!resumeProblem)reuseResume=result

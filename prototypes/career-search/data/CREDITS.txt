@@ -2,3 +2,4 @@ This product includes information from the O*NET® 31.1 Database (https://www.on
 Source terms https://www.onetcenter.org/license_db.html
 
 ZIP codes and city coordinates are adapted from the GeoNames US postal code data at https://download.geonames.org/export/zip/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Selected fields and filtered records cover the 50 states and Washington, DC. Distance uses approximate coordinates.
+City point overrides use GeoNames cities15000, https://download.geonames.org/export/dump/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Filtered to US postal city/state names and reduced to one point for each city. ZIP lookups retain postal coordinates.

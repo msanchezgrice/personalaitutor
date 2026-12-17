@@ -1509,3 +1509,24 @@ test("upload review never joins across blank lines, new bullets or contact detai
  const items=JSON.parse(render('readLines('+JSON.stringify(text)+');JSON.stringify(pendingImport)'))
  assert.deepEqual(items,["Booked carrier pickups","loading dock schedules","Trained three cashiers","Answered customer calls.","kept return records"])
 })
+
+test("a prospective employer's customers and systems are not past experience",async()=>{
+ const role={...brandedJob,desc:"Serve members. Use Salesforce to record each appointment."}
+ for(const [who,line,expected] of [["people","Called both patients to resolve a scheduling conflict.",2],["patients","Called both patients to resolve a scheduling conflict.",1],["people","Updated appointments in Salesforce.",2]]){
+  let letters=0,attempts=0
+  const request=async(_,opts)=>{
+   const name=JSON.parse(opts.body).text.format.name
+   let out
+   if(name==="edit_cover_letter"){
+     letters++
+     out={...tellerLetter,opening:"I am applying for the Teller position at Citizens. I would like to help members with everyday banking.",connection:"At the front desk, I often handle competing requests for the same time. I called both people to find a time that worked for them.",sourceIds:[1]}
+   }else if(name==="verify_applicant_claims")out={supported:true,keepBulletNumbers:[1]}
+   else out={sourceIds:[1],bullets:[{fact:1,line:++attempts===1?line:"Called both people to resolve a scheduling conflict."}]}
+   return Response.json({status:"completed",model:"test",usage:{total_tokens:10},output:[{content:[{type:"output_text",text:JSON.stringify(out)}]}]})
+  }
+  const d=await compose(role,{role:"Receptionist",items:["I called both "+who+" and resolved a scheduling conflict."]},{key:"test",request})
+  assert.equal(attempts,expected)
+  assert.equal(letters,1)
+  assert.equal(d.bullets[0].line,expected===1?line:"Called both people to resolve a scheduling conflict.")
+ }
+})

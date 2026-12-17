@@ -28,6 +28,7 @@ import {entryEvidence,entryTitles,unrelatedAmount} from "./entry.mjs";
 import {extraFeeds,mergeOpenings} from "./feeds.mjs";
 import atlas from "./data/atlas.json" with {type:"json"};
 import map from "./data/map.json" with {type:"json"};
+import cityData from "./data/cities.json" with {type:"json"};
 import zipData from "./data/zip.json" with {type:"json"};
 import verified from "./data/verified.json" with {type:"json"};
 import { createHash } from "node:crypto";
@@ -62,6 +63,14 @@ for (const [zip, city, abbr, state, lat, lng] of data("zip")) {
     if (!cities.has(k)) cities.set(k, p);
     regions.set(flat(name), { state, abbr });
   }
+}
+// A city's first ZIP can be well outside its center. Override only city
+// lookups. Postal searches must keep the coordinates of the supplied ZIP.
+for (const [city, abbr, lat, lng] of cityData) {
+  const previous = cities.get(flat(city + abbr));
+  if (!previous || previous.city.toLowerCase() !== city.toLowerCase()) continue;
+  const point = { ...previous, lat, lng };
+  for (const region of [abbr, previous.state]) cities.set(flat(city + region), point);
 }
 export function locate(input) {
   const loc = clean(input, 80);

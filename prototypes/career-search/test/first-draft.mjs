@@ -98,3 +98,13 @@ test("office work on the full map cannot turn into storage management even with 
  const r=await search([j],{...c,floor:""},{...q,title:"Administrative Assistant",focused:false,entry:true,compare:true})
  assert.deepEqual(r.jobs,[])
 })
+
+test("city searches use city coordinates, while an explicit ZIP keeps its own origin",async()=>{
+ const {locate,distance}=await import("../jobs.mjs")
+ const atl=locate("Atlanta, GA")
+ assert.ok(distance(atl,33.749,-84.388)<1)
+ assert.deepEqual(atl,locate("Atlanta Georgia"))
+ assert.ok(distance(locate("30319"),atl.lat,atl.lng)>7)
+ const nw=locate("Acworth, GA")
+ assert.ok(distance(atl,nw.lat,nw.lng)>25)
+})
