@@ -49,6 +49,7 @@ const application = object({
 });
 const checkSchema = object({
   supported: { type: "boolean" },
+  keepBulletNumbers: {type:"array",items:{type:"integer"}},
   issue: str,
   edits: str,
 });
@@ -127,6 +128,14 @@ const send = async (
     tokens: data.usage?.total_tokens || 0,
   };
 };
+// Keep the official title for job identity. When an employer prefixes it
+// with its own name, give the writer the role on its own as well.
+function letterTitle(job){
+  const name=String(job.company||"").trim(),title=String(job.title||"").trim()
+  if(name.length<2||!title.toLowerCase().startsWith(name.toLowerCase()+" "))return title
+  const rest=title.slice(name.length).replace(/^[\s–—:-]+/,"")
+  return /\p{L}/u.test(rest)?rest:title
+}
 function context(j, p) {
   return {
     candidate: {
@@ -140,6 +149,7 @@ function context(j, p) {
     },
     position: {
       title: j.title,
+      letterTitle: letterTitle(j),
       employer: j.company,
       description: (j.employerText||j.desc).slice(0, 7600),
     },
@@ -248,13 +258,13 @@ export async function matchRole(job, p, config) {
 const attribution = "Use only numbered applicant facts. Preserve the scope of dates, work, teams, tools and individual contributions. A duration may modify only duties supported by that one fact alone. The posting describes an employer, never the candidate. Never turn team results into a personal claim. No assumptions about credentials, personality or motivation. If feedback revealed a problem, don't say the applicant collected or studied it without evidence. Keep the applicant's specifics private. No fabricated numbers."
 const brief = [
 attribution,
-"Create résumé highlights and interview prep. Choose two or three distinct responsibilities, each supported by its cited fact number. If there is an accomplishment, make it the first bullet, keep the exact outcome without assigning causality, and keep separate evidence of experience and scope. Use one bullet only for a single distinct duty. Start each with a verb. No repeated content. sourceIds are the supporting fact numbers.",
+"Create résumé highlights and interview prep. Choose two or three distinct responsibilities, each supported by its cited fact number. If there is an accomplishment, make it the first bullet, keep the exact outcome without assigning causality, and keep separate evidence of experience and scope. Use just one bullet if there is one distinct duty. Two strong examples are enough. Do not pad with a third bullet. A broad duty and its equivalent from a checkbox are the same evidence. Show a different responsibility, tool, decision or scale in each point. Start each with a verb. Avoid repeated words and filler. sourceIds are the supporting fact numbers.",
 "Write one short interview question about the applicant's own work tied to the new role. Coach with one specific sentence, never assuming extra facts. Keep questions separate from the application. Verify asks for a missing practical requirement. NextQuestion invites evidence. Keep the other fields very brief."
 ].join(" ")
 const letterBrief=[
   "Write a short, gracious US cover letter in this applicant's voice. A hiring manager should understand the move this person wants to make, the work they know and why it matters here. Sound like a real colleague, not a summary of a résumé.",
-  "opening is a two-sentence paragraph. Introduce the application formally in the first sentence with the job title and employer. Remove extra location and requisition text. In the second sentence give a focused reason to choose this work, specific to the service, industry or people served here. Write in the first person. Do not praise the company, explain its business or repeat its mission. If the applicant supplied a motive, use it once in your own words.",
-  "connection is one paragraph. Start broadly with what the applicant knows from their previous role. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. Finish with one useful connection to this employer. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
+  "opening is a two-sentence paragraph. Introduce the application formally in the first sentence with position.letterTitle and employer. Mention the employer just once in that sentence. Remove extra location and requisition text. In the second sentence give a focused reason to choose this work, specific to the service, industry or people served here. Write in the first person. Do not praise the company, explain its business or repeat its mission. If the applicant supplied a motive, use it once in your own words.",
+  "connection is one paragraph. Begin with one observation about the work that connects the previous role to this one. Avoid listing previous duties or paraphrasing a checkbox. Follow with one concrete example, using the confirmed accomplishment if given. Tell it simply without a label. Do not add an outcome or claim that work was faster, easier, or more accurate unless that was given. Show why this experience matters to the specific people served in the new role. Leave out formulaic conclusions like I would bring that same care. Focus on the people who rely on the work. Leave out lists, job description language, industry jargon and general claims about strengths.",
   "closing is a brief courteous invitation to talk, one sentence under 14 words. The app adds the greeting, thanks and signature. No question or signature in your output.",
   "Aim for about 110 words and concise sentences, each under 23 words. Cut any sentence that simply restates another. Read this style sample. Use its warm and matter-of-fact tone, but never borrow facts or copy sentences from it.",
   "Sample opening — I am writing to apply for the Care Coordinator position at Westlake. I would particularly like to help families arrange care in the first days after a hospital stay.",
@@ -270,8 +280,11 @@ function openingIssue(d,job){
   const words=new Set(termsForLetter(first))
   if(!/^I (?:am (?:writing to )?apply(?:ing)?|wish to apply|would like to apply|write to apply)\b/i.test(first))
     return "Open formally with I am writing to apply for the role at this employer."
-  for(const field of ["title","company"]){
-    const identifiers=termsForLetter(job[field]).slice(0,4)
+  const title=letterTitle(job)
+  if(title!==job.title&&first.toLowerCase().split(job.company.toLowerCase()).length>2)
+    return "Use position.letterTitle for the role. Name the employer only once in the first sentence."
+  for(const field of [title,job.company]){
+    const identifiers=termsForLetter(field).slice(0,4)
     if(identifiers.length&&!identifiers.some(w=>words.has(w)))return "Name the employer and job in the first sentence."
   }
   if(d.opening.split(/(?<=[.!?])\s+/).some(s=>s.split(/\s+/).length>32))return "Simplify the opening. Use sentences under 24 words and a single reason for applying."
@@ -369,7 +382,8 @@ export async function compose(
       checkSchema,
       attribution +
         " Time may come at either end of the sentence. Accept any faithful paraphrase within a numbered fact. Reject only if a different duty is given that duration. Explicitly future or conditional contributions are not past claims. " +
-        "Check the body example against the supplied evidence. If an accomplishment was provided, the body must convey the substance of that example. Reject added outcomes such as faster answers, time saved, avoided delays, fewer errors or a higher level of responsibility unless explicitly supported. A statement of intent is different from an achieved result. Reject invented employer details or past relationships. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check applicant history and statements of fact about the employer. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. A missing supplied example is a reason to request a revision. Otherwise return supported true unless you can quote a specific unsupported factual claim. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits.",
+        "Check the body example against the supplied evidence. If an accomplishment was provided, the body must convey the substance of that example. Reject added outcomes such as faster answers, time saved, avoided delays, fewer errors or a higher level of responsibility unless explicitly supported. A statement of intent is different from an achieved result. Reject invented employer details or past relationships. Check that personal facts are supported. Expressions of interest and intentions are permitted. Check applicant history and statements of fact about the employer. Reject any invented qualification, tool, accomplishment, scope, employer, chronology, number, cause or result. Require each bullet to be supported by the specific candidate fact it cites. Judge past experience in all prose against the complete candidate facts. Allow faithful paraphrases. Distinguish statements about the position from statements about the applicant. Job responsibilities come from position.description. Interest in the work, polite closings, transferable relevance and general observations about why a task matters are opinions, exempt from evidence requirements. Never reject an expression of interest for lacking a candidate fact. A missing supplied example is a reason to request a revision. Otherwise return supported true unless you can quote a specific unsupported factual claim. Watch for inferred processes, purposes and decisions not given by the applicant. If false give that quote as issue and concise revision directions as edits. " +
+        "Also select the strongest non-redundant resume bullets in keepBulletNumbers. Use one-based positions in draft.bullets, never fact IDs. Keep the accomplishment first. Drop a second phrasing of the same responsibility unless it adds material evidence. Keep every distinct useful example. This selection cannot override factual review. Check all submitted claims even when you drop a bullet.",
       {
         ...c,
         draft: {
@@ -386,6 +400,14 @@ export async function compose(
     if (!check.output.supported) {
       problem = clean(check.output.edits, 340);
       continue;
+    }
+    // The reviewer selects among previously verified lines. It never
+    // supplies replacement prose or changes the evidence behind a line.
+    const picks=check.output.keepBulletNumbers
+    if(Array.isArray(picks)){
+      const first=id?d.bullets.find(b=>b.fact===id):null
+      const selected=picks.filter(n=>Number.isInteger(n)&&n>=1&&n<=d.bullets.length).map(n=>d.bullets[n-1])
+      if(selected.length)d.bullets=[...new Set(first?[first,...selected]:selected)]
     }
     return {
       profile,

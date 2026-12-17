@@ -935,3 +935,39 @@ test("a sparse saved search offers one change at a time and shows distance and p
  assert.doesNotMatch(alt,/class="watchNew"/)
  assert.doesNotMatch(render(setup+'watchList[0].paused=true;watches()'),/Try 35 miles/)
 })
+
+
+import {compose,letterIssue} from "../writer.mjs"
+const brandedJob={company:"Citizens",title:"Citizens Teller",desc:"Help bank customers with transactions and mobile banking. Explain account options."}
+const tellerLetter={
+ opening:"I am applying for the Teller position at Citizens. I would like to help customers use their bank accounts with confidence.",
+ connection:"In my work at a neighborhood store I help people use the checkout app. I walked a customer through the coupon screen so they could find it again independently.",
+ closing:"I would welcome the opportunity to discuss the position."
+}
+test("the application must name the actual role even when the employer is part of the official title",()=>{
+ assert.equal(letterIssue(tellerLetter,brandedJob),"")
+ for(const opening of ["I am applying for the Citizens Teller position at Citizens.","I am applying for a position at Citizens."]){
+  assert.ok(letterIssue({...tellerLetter,opening:opening+" I would like to help customers use mobile banking."},brandedJob))
+ }
+})
+test("the factual reviewer can cut a repetitive résumé point, never the accomplishment or an unsupported fact",async()=>{
+ const profile={role:"Retail cashier",items:["I showed customers how to use the checkout app.","I handled payments at the register.","I walked a customer through the coupon screen."],accomplishment:"I walked a customer through the coupon screen."}
+ const bullets=[{fact:1,line:"Showed customers the checkout app."},{fact:2,line:"Processed payments at the register."},{fact:3,line:"Helped a customer find coupons in the app."}]
+ let calls=0,format,position
+ const request=async(_,opts)=>{
+  calls++
+  const {text,input}=JSON.parse(opts.body)
+  const action=text.format.name
+  if(action==="verify_applicant_claims")format=text.format.schema
+  if(action==="edit_cover_letter")position=JSON.parse(input).position
+  const out=action==="verify_applicant_claims"?{supported:true,keepBulletNumbers:[2,2,5,-1,"1"]}:
+   action==="edit_cover_letter"?{...tellerLetter,sourceIds:[1,3]}:{bullets,sourceIds:[1,2,3]}
+  return Response.json({status:"completed",model:"test",output:[{content:[{type:"output_text",text:JSON.stringify(out)}]}]})
+ }
+ const draft=await compose(brandedJob,profile,{request,key:"demo"})
+ assert.equal(calls,3)
+ assert.deepEqual(draft.bullets,[bullets[2],bullets[1]])
+ assert.equal(position.title,"Citizens Teller")
+ assert.equal(position.letterTitle,"Teller")
+ assert.ok(format.required.includes("keepBulletNumbers"))
+})
