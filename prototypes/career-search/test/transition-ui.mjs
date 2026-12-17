@@ -66,3 +66,35 @@ test("no employer or answer markup enters the follow-up UI",()=>{
  assert.doesNotMatch(html,/<img|<script>/)
  assert.match(html,/Not sure/)
 })
+
+test("every map card opens listings and the two stretch paths explain uncertainty",()=>{
+ const html=render('s.transition="logistics";pathMap()')
+ for(const name of ["now","month","future"])assert.ok(html.includes('data-do="path:'+name+'"'))
+ assert.equal((html.match(/openings</gi)||[]).length,2)
+ assert.match(html,/Reach role/)
+ assert.doesNotMatch(html,/Start my plan|Explore this goal|Practice a skill|30 days|4 weeks/)
+ const events=read("events.js")
+ assert.doesNotMatch(events.slice(events.indexOf('if(k==="path"'),events.indexOf('if(k==="week"')),/go\("(month|future)"\)/)
+})
+test("a minimum pay preference never defaults to an empty skill tab when another tab has open jobs",()=>{
+ assert.equal(render('s.floor="27";firstTrack({reverse:{},jobs:[{track:"move",availability:{status:"open"}}]})'),"move")
+})
+test("the company brief and learning checklist come after the user marks an application submitted",()=>{
+ const setup='s.job={id:"abc",title:"Logistics Clerk",company:"Express <Goods>",location:"Chicago, IL",source:"Board",kind:"Hybrid",distance:7,pay:[],summary:"Schedule pickups and notify customers of delays.",url:"https://example.org",availability:{status:"open"},screen:{verify:["Check shift"],questions:[]}};'
+ const card=render(setup+'s.result={jobs:[s.job]};vacancy(s.job)')
+ assert.doesNotMatch(card,/gapGuide|Prepare for this role/)
+ const brief=render(setup+'interviewBrief(s.job,{stage:"applied",coach:"Use an example about routes.",profile:{items:[]}})')
+ assert.match(brief,/Express &lt;Goods&gt;/)
+ assert.match(brief,/Schedule pickups/)
+ assert.match(brief,/gapGuide/)
+ assert.match(brief,/roleQuiz/)
+ assert.doesNotMatch(brief,/<Goods>|before applying/)
+ assert.equal(render(setup+'interviewBrief(s.job,{stage:"draft"})'),"")
+})
+test("an early employer card shows posting links while checks run, without a premature fit verdict",()=>{
+ const html=render('earlyCard({company:"Cloud & Co",title:"PM <Data>",location:"Austin, TX",url:"https://example.org/j/1200"})')
+ assert.match(html,/Cloud &amp; Co/)
+ assert.match(html,/PM &lt;Data&gt;/)
+ assert.match(html,/https:\/\/example.org\/j\/1200/)
+ assert.doesNotMatch(html,/Qualified|Check my fit|higher pay|<Data>/i)
+})

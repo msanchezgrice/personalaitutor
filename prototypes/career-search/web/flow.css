@@ -722,3 +722,32 @@
   .vacancy:only-child > .jobNext > :first-child {margin-top:0}
   .vacancy:only-child .bottom6 {margin-top:0}
 }
+
+.roleBrief{margin-top:20px}
+.roleBrief .over{color:#2146d3}
+.roleQuiz{border-top:1px solid #d8e1f2;padding:4px 0;overflow-wrap:anywhere}
+.roleQuiz summary{cursor:pointer;padding:13px 2px;font-weight:700;line-height:1.44;font-size:17px;color:#1e3caa}
+.roleQuiz[open]{padding-bottom:16px}
+.roleQuiz[open] summary{color:#132140}
+.roleBrief .roleQuiz h3{font-size:19px;margin:8px 0}
+.roleBrief .roleQuiz p{font-size:16px;line-height:1.6}
+
+.searchPulse{margin:22px 0 18px;border-radius:18px;border:1px solid #cbd7f0;background:#fff;box-shadow:0 6px 18px #21366009;overflow:hidden}
+.searchState,.earlyCard{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;gap:16px}
+.searchState strong{font:700 19px/1.35 var(--heading,"DM Sans",sans-serif);color:#162851}
+.searchState p,.earlyCard span{display:block;font-size:16px;line-height:1.4;color:#4c5e7b;margin:5px 0 0}
+.earlyCard{border-bottom:1px solid #dbe2f1;overflow-wrap:anywhere}
+.earlyCard b{font-size:20px;line-height:1.35;color:#13203c}
+.earlyCard:last-child{border:0}
+.earlyCard a,.searchState button{flex-shrink:0;font-size:16px}
+.pulseLine{height:3px;background:#eef1fd;overflow:hidden}
+.pulseLine:after{display:block;width:35%;height:100%;background:#2245e8;content:"";animation:jobSweep 1.7s ease-in-out infinite alternate}
+@keyframes jobSweep{to{transform:translateX(186%)}}
+@media(prefers-reduced-motion:reduce){.pulseLine:after{animation:none}}
+.searchingJobs .searchPulse~*:not(.warn){display:none}
+@media(max-width:620px){
+ .searchState,.earlyCard{padding:16px;gap:9px;flex-direction:column;align-items:start}
+ .earlyCard b,.searchState strong{font-size:18px}
+ .searchState p,.earlyCard span{font-size:15px}
+ .earlyCard a,.searchState button{display:flex;align-items:center;min-height:40px}
+}

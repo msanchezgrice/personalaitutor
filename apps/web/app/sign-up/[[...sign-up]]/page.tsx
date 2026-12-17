@@ -41,6 +41,7 @@ export default async function SignUpPage({
 }) {
   const params = await searchParams;
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
+  const careerReturn = forceRedirectUrl === "/?signedin=1";
   // Visitors coming from a career map (?from=map) see what happens to their
   // map and what Proof Studio builds next; everyone else sees the default panel.
   const fromMap = isSignUpFromMap(params?.from);
@@ -79,7 +80,14 @@ export default async function SignUpPage({
         </a>
         <div className={styles.columns}>
           <div className={styles.intro}>
-            {offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (
+            {careerReturn ? (
+              <section>
+                <span className={styles.eyebrow}>Free account · No card needed</span>
+                <h1>Save your applications.</h1>
+                <p>Keep your drafts and interview notes together. You can choose which searches to save and whether to get job emails.</p>
+                <div className={styles.art}><StudioPrint kind="route" /></div>
+              </section>
+            ) : offerPanel ? offerPanel : fromMap ? <SignUpMapPanel /> : fromAssessment ? (
               <section>
                 <span className={styles.eyebrow}>AI-readiness score</span>
                 <h1>Your score is saved. Now raise it.</h1>
@@ -97,10 +105,15 @@ export default async function SignUpPage({
           </div>
           <div className={styles.widget}>
             <div className={styles.mount}>
+              <AuthWidgetFallback mode="sign-up" />
           <SignUp
             routing="path"
             path="/sign-up"
             forceRedirectUrl={forceRedirectUrl}
+            {...(careerReturn ? {
+              signInUrl: "/sign-in?redirect_url=%2F%3Fsignedin%3D1",
+              signInForceRedirectUrl: forceRedirectUrl,
+            } : {})}
             fallbackRedirectUrl={fallbackRedirect}
             appearance={{
               baseTheme: clerkSimple,
@@ -124,7 +137,6 @@ export default async function SignUpPage({
           </div>
         </div>
         <AuthPageTracking mode="sign-up" />
-        <AuthWidgetFallback mode="sign-up" />
       </div>
     </main>
   );

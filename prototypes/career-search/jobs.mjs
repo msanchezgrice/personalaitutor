@@ -3,6 +3,7 @@ import initialFederal from "./data/federal-index.json" with {type:"json"}
 import {federalSearch,readFederal} from "./federal.mjs"
 let publicJobs=initialFederal
 export const publicDirectory=()=>publicJobs
+export const firstOpenings=(query,emit)=>namedOpenings(directory,locate(query.location),query.radius,[query.title],emit)
 let directory=initialDirectory
 export function useBoards(boards){
  const updated=boards.find(b=>b.provider==="usajobs"&&b.slug==="public"&&Array.isArray(b.jobs))
@@ -10,7 +11,7 @@ export function useBoards(boards){
  const byKey=new Map([...initialDirectory,...boards.filter(b=>b.provider!=="usajobs")].map(b=>[b.provider+":"+b.slug,b]))
  directory=[...byKey.values()]
 }
-import {directorySearch,readBoardJob} from "./directory.mjs"
+import {directorySearch,readBoardJob,namedOpenings} from "./directory.mjs"
 import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs"
 import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
@@ -413,7 +414,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       fail(502, "Job results could not be verified.");
     return obj;
   }
-  async function run(q, p, r, page = 1, fresh=false, override=null) {
+  async function run(q, p, r, page = 1, fresh=false, override=null, announce) {
     const queries = override||titles(q),
       payload = {
         job_titles: queries,
@@ -440,9 +441,16 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
             j.title.toLowerCase().includes(x.toLowerCase()),
         ),
     );
+    // Let the interactive caller check the fastest feed while the other
+    // providers are still responding. Only public rows enter the shared cache.
+    const national=directOnly?Promise.resolve(null):invoke(payload)
+    const nearby=page===1?extras({token:dedicated?undefined:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]})
+    if(announce){
+      national.then(obj=>announce((obj?.jobs||[]).map(row=>normalize(row,p,r,queries)).filter(Boolean))).catch(()=>{})
+      nearby.then(part=>announce(part.jobs)).catch(()=>{})
+    }
     const [provider, extra, ...boards] = await Promise.allSettled([
-      directOnly?Promise.resolve(null):invoke(payload),
-      page===1?extras({token:dedicated?undefined:token,p,r,queries,fresh}):Promise.resolve({jobs:[],sources:[]}),
+      national, nearby,
       ...direct.map((j) => publicListing(j, p, r)),
     ]);
     const jobs = boards.map((o) => o.value).filter(Boolean),
@@ -459,7 +467,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
       queries,
     };
   }
-  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false, follow = [], recover = false) => {
+  return async ({ title, location, radius, page = 1, entry=false,transition="",discovery }, fresh = false, follow = [], recover = false, announce) => {
     const p = locate(location),
       r = Number(radius || 25);
     if (
@@ -509,7 +517,7 @@ export function makeSearch({ token, directOnly = false, dedicated = false, reque
     // One metered request per track. Keep the more specific title first.
     const family=titles(q)
     const grouped=dedicated&&transition?[...new Set([...family,...aliases])]:null
-    const primary=run(q,p,r,page,fresh,grouped);
+    const primary=run(q,p,r,page,fresh,grouped,announce);
     // Related titles get their own page budget. Only actual employer language
     // can bring a different title into the list. Recheck with the original query.
     const standard = dedicated||!aliases.length?primary:Promise.allSettled([primary,run(q,p,r,1,fresh,aliases)]).then(([main,other])=>{

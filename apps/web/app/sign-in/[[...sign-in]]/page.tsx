@@ -38,6 +38,7 @@ export default async function SignInPage({
 }) {
   const params = await searchParams;
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
+  const careerReturn = forceRedirectUrl === "/?signedin=1";
 
   return (
     <main className={`${styles.page} ${styles.signIn}`}>
@@ -48,16 +49,21 @@ export default async function SignInPage({
         </a>
         <div className={styles.columns}>
           <div className={styles.intro}>
-            <h1>Welcome back.</h1>
-            <p>Pick up your next lesson, ask your tutor a question or put the finishing touches on your portfolio.</p>
+            <h1>{careerReturn ? "Keep your search going." : "Welcome back."}</h1>
+            <p>{careerReturn ? "Sign in to keep your application drafts together. You can pick up where you left off." : "Find your applications, saved searches and courses in one place."}</p>
             <StudioPortrait name="ops" className={styles.portrait} />
           </div>
           <div className={styles.widget}>
             <div className={styles.mount}>
+              <AuthWidgetFallback mode="sign-in" />
         <SignIn
           routing="path"
           path="/sign-in"
           forceRedirectUrl={forceRedirectUrl}
+          {...(careerReturn ? {
+            signUpUrl: "/sign-up?redirect_url=%2F%3Fsignedin%3D1",
+            signUpForceRedirectUrl: forceRedirectUrl,
+          } : {})}
           fallbackRedirectUrl="/dashboard/"
           appearance={{
             baseTheme: clerkSimple,
@@ -76,7 +82,6 @@ export default async function SignInPage({
           </div>
         </div>
         <AuthPageTracking mode="sign-in" />
-        <AuthWidgetFallback mode="sign-in" />
       </div>
     </main>
   );

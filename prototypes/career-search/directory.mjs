@@ -1,4 +1,4 @@
-import {clean,locate,distance,digest} from "./jobs.mjs"
+import {clean,locate,distance,digest,matchesTitle} from "./jobs.mjs"
 import {boardJob} from "./feeds.mjs"
 import {smartJob} from "./local.mjs"
 import {skillsFrom} from "./reverse.mjs"
@@ -124,4 +124,28 @@ export async function directorySearch(index,p,r,labels,follow=[],request=fetch,r
  const found=await Promise.allSettled(refs.map(row=>readBoardJob(row,p,r,request)))
  const rechecked=repeat.filter((_,i)=>found[i].status==="fulfilled").map(directoryKey)
  return {jobs:found.flatMap(r=>r.value?[r.value]:[]),sources:refs.length?["Employer directory"]:[],partial:found.some(r=>r.status==="rejected"),rechecked}
+}
+
+// Only use the routing index to find employer APIs to ask. Emit the live
+// posting as soon as the employer confirms it, never the historical row.
+export async function namedOpenings(index,p,r,queries,emit,read=readBoardJob,now=Date.now()){
+  const candidates=[]
+  for(const {provider,slug,name,jobs} of index){
+    for(const [id,title,location,date] of jobs){
+      if(!recent(date,now)||!valid(provider,slug,id)||!queries.some(q=>matchesTitle(q,title)))continue
+      const point=city(location)
+      if(!point)continue
+      const miles=distance(p,point.lat,point.lng)
+      if(p.city?(miles==null||miles>r):p.abbr&&p.abbr!==point.abbr)continue
+      candidates.push({provider,slug,name,id,title,location,date,miles})
+    }
+  }
+  candidates.sort((a,b)=>b.date.localeCompare(a.date)||(a.miles||0)-(b.miles||0))
+  const checked=await Promise.allSettled(candidates.slice(0,6).map(async rec=>{
+    const job=await read(rec,p,r)
+    if(job?.availability?.status!=="open")return
+    emit?.(job)
+    return job
+  }))
+  return checked.flatMap(result=>result.value?[result.value]:[])
 }

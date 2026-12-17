@@ -6,10 +6,11 @@ import {useBoards,publicDirectory} from "../../../prototypes/career-search/jobs.
 import {dispatchReminders,mailEnabled,preference,notificationDelta} from "../../../prototypes/career-search/reminders.mjs"
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
-import {makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
+import {firstOpenings,mergeOpenings,makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
 import {readResume} from '../../../prototypes/career-search/resume.mjs'
 import {routeId} from "../../../prototypes/career-search/paths.mjs"
-import {compareJobs,routeCriteria} from '../../../prototypes/career-search/matching.mjs'
+import {attachChecks} from "../../../prototypes/career-search/availability.mjs"
+import {earlyOpening,compareJobs,routeCriteria} from '../../../prototypes/career-search/matching.mjs'
 import {facts,checkFitBatch,compose,matchRole} from '../../../prototypes/career-search/writer.mjs'
 
 const search=makeSearch({token:process.env.JOB_SEARCH_TREG_TOKEN||process.env.TREG_TOKEN,dedicated:!!process.env.JOB_SEARCH_TREG_TOKEN,maxRecords:Infinity})
@@ -21,7 +22,7 @@ async function run(promise){
  if(error){console.error("job studio",error.code);fail(503,"We couldn’t load your applications. Please try again.")}
  return data
 }
-export async function studio(db,action,args,{userId,guest,ip,live,mail=null}){
+export async function studio(db,action,args,{userId,guest,ip,live,mail=null,progress}){
  const owner=digest(userId?"account:"+userId:"guest:"+guest)
  const previousOwner=userId&&guest?digest("guest:"+guest):null
  const items=()=>db.from("job_studio_items")
@@ -67,10 +68,49 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null}){
    const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1,entry:args.entry===true,transition:args.entry===true?routeId(args.transition):""}
    if(query.title.length<2)fail(400,"Enter a job title.")
    const prefs=args.criteria||{}
-   const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"))
-   const criteria={market:benchmarkFor(market,prefs),history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
+   if(![5,10,15,25,35,50,100].includes(query.radius)||!Number.isInteger(query.page)||query.page<1||query.page>8)fail(400,"Check search radius and page.")
+   const place=locate(query.location)
+   const market=prefs.currentPay?null:marketFor(prefs.code,place,data("map")).catch(()=>null)
+   const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit,...routeCriteria(query,prefs)}
-   const result=await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria,(jobs,p)=>checkFitBatch(jobs,p,ai))
+   const options={...query,reach:!query.entry&&args.reach===true,currentTitle:args.currentTitle,compare:args.compare===true,
+      reverse:args.reverse===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true}
+   const shown=new Set()
+   const emit=job=>{
+     if(!progress||shown.size>=4||shown.has(job.url))return
+     const card=earlyOpening(job,options,criteria)
+     if(card){shown.add(card.url);progress(card)}
+   }
+   // Start the title lookup, local employer checks and wage lookup together.
+   // The callback belongs only to this request. Never cache a user's screening.
+   const announce=async jobs=>{
+     for(const j of jobs)if(j.availability)emit(j)
+     const pending=jobs.filter(j=>!j.availability).slice(0,3).map(j=>({...j}))
+     await attachChecks(pending)
+     pending.forEach(emit)
+   }
+   const lookup=async (track,refresh)=>{
+     const main=track.page===1&&track.title===query.title&&!track.discovery
+     const partial=main&&progress?announce:undefined
+     const found=search(track,refresh,[],false,partial)
+     if(!main)return found
+     const indexed=firstOpenings(query,emit)
+     const [raw,direct]=await Promise.allSettled([found.then(res=>{
+        if(progress)res.jobs.forEach(emit)
+        return res
+     }),indexed])
+     if(!direct.value?.length){
+       if(!raw.value)throw raw.reason
+       return raw.value
+     }
+     const base=raw.value||{place:place.label,queries:[query.title],more:false,partial:true,national:"unavailable",sources:[],jobs:[]}
+     return {...base,requireLive:true,jobs:mergeOpenings([...direct.value,...base.jobs]),
+       sources:[...new Set([...base.sources,...direct.value.map(j=>j.source)])]}
+   }
+   const result=await compareJobs(lookup,options,criteria,(jobs,p)=>checkFitBatch(jobs,p,ai),async()=>{
+     const info=await market
+     return info?benchmarkFor(info,prefs):null
+   })
    const rows=result.jobs.map(j=>({owner,job:j.id,listing:{query,...j},checked:new Date().toISOString()}))
    if(rows.length)await run(items().upsert(rows,{onConflict:"owner,job"}))
    return {...result,jobs:result.jobs.map(summarize)}

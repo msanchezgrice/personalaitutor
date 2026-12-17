@@ -422,7 +422,7 @@ function fit() {
       container(
         '<div id="match8">' +
           entryNote(j) + comparison() +
-          "</div>" + gapGuide(j) +
+          "</div>" + (j.screen?.reach?'<p class="confirmMatch">'+esc(j.screen.reach)+' Confirm whether equivalent work counts.</p>':"") +
           more +
           buttonRow(
             btn(
@@ -717,13 +717,43 @@ function applicationPanel(){
    formSteps.map(([key,label])=>'<label><input type="checkbox" data-form-step="'+key+'" '+(progress.includes(key)?"checked":"")+'>'+label+'</label>').join("")+
    '<small>Saved in this tab. Checking an item won’t submit your application.</small></details>'
 }
+// Keep the self-check tied to this employer. Use posting text and the
+// applicant's own evidence, with no new claims about either party.
+function interviewBrief(j,d){
+ if(d.stage!=="applied")return ""
+ const example=d.profile?.items?.[d.bullets?.[0]?.fact-1]
+ const detail=d.eligibility||j.need||j.summary||j.requirements
+ const card=(question,answer)=>'<details class="roleQuiz"><summary>'+esc(question)+'</summary>'+answer+'</details>'
+ const skill=j.bridge?.skills?.[0]
+ const prep=[
+   [/dispatch|logistics|freight|shipping|inventory|warehouse/i,"Tracking an order","Find the promised date, the last confirmed scan and who owns the next step. Rehearse a call about a late shipment."],
+   [/banker|credit union|teller|member service/i,"Explaining a transaction","Look up one account on the employer’s site. Explain a fee and when it applies in words you’d use with a new customer."],
+   [/claims|adjuster|insurance/i,"Taking a claim","Look up the company’s claim process. Explain what a caller needs to bring and what happens after they file."],
+   [/phleboto|clinic|patient|health|dialysis|medical|nurs/i,"A patient’s first visit","Look up this employer’s patient information. Practice explaining how to check in and where to direct a clinical question."],
+   [/product manager|product owner|head of product/i,"Understanding the product","Try one of the company’s products or watch its demo. Pick one point where a new customer might leave. How would you test a change?"],
+   [/software|developer|engineer|technical|IT support/i,"Explaining a technical decision","Look up a feature the team supports. Practice explaining one tradeoff to someone who uses it."],
+   [/support|customer|reception|front desk|service representative/i,"Helping a customer","Find one policy on the company’s help page. Explain it to a customer who needs an exception. When would you involve your manager?"],
+   [/office|administrative|assistant|clerk/i,"Managing priorities","Choose two requests from the posting. Explain which you’d handle first and what you would tell the person waiting."]
+ ].find(([pattern])=>pattern.test(j.title))
+ const focus=prep?.[1]||skill||"The team’s work"
+ const task=prep?.[2]||"Find one service on the employer’s site. How would this job help someone who depends on it? Connect your answer to a duty in the posting."
+ const plan=chosenChange()||s.key&&s.destination?plans():[]
+ const extra=plan[1]?.title===j.title?aLink("Open my practice plan","month"):
+   plan[2]?.title===j.title?aLink("See career milestones","future"):""
+ return container('<div class="over">While you wait · 5 minutes</div><h2>Get to know '+esc(j.company)+'</h2>'+
+   '<p>Try answering out loud, then open each question to check your answer.</p>'+
+   card("What does this team need from a "+j.title+"?",(detail?postingExtract(detail,d.verify):"")+employer(j,"Read the posting"))+
+   card("What would you want to learn about "+j.company+"?",'<h3>'+esc(focus)+'</h3><p>'+esc(task)+'</p>')+
+   card("Which part of your experience would help here?",(example?'<p class="quote8">'+esc(example)+'</p>':"")+'<p>'+esc(d.coach||"Name one thing you did yourself and explain what changed.")+'</p>')+
+   gapGuide(j)+extra,"roleBrief")
+}
 function submittedView(j,d){
  return journey("draft","Next steps","Prepare for your interview.",
    "You marked this application as submitted. Keep the employer’s confirmation for your records.",
    '<div class="split6"><div>'+container('<div class="over">'+esc(j.company)+'</div><h2>'+esc(j.title)+'</h2><p>'+place(j)+'</p>'+
      divider+'<h3>What to prepare</h3><p>'+esc(d.interviewQuestion)+'</p>'+
      buttonRow(btn("See interview question","prep","primary")+aLink("Get my notes","notes","file"))+
-     '<h3>Ask the interviewer</h3><p>'+esc(d.askTheEmployer)+'</p>')+
+     '<h3>Ask the interviewer</h3><p>'+esc(d.askTheEmployer)+'</p>')+interviewBrief(j,d)+
    '</div><aside>'+resultFeedback(j)+container('<h3>Application records</h3>'+
      buttonRow(aLink("View my documents","draft","file")+employer(j,"View posting"))+
      buttonRow(aLink("All applications","library","file")+aLink("Undo submitted status","undoapply","again")))+
@@ -771,11 +801,7 @@ function handoff() {
       ) +
       "</div><aside>" +
       container(
-        '<div class="over">After you apply</div><h3>Prepare for an interview</h3><p>Use an example from your work to answer a question about this role.</p>' +
-          buttonRow(
-            btn("See interview question", "prep", "secondary") +
-              aLink("Get my notes", "notes", "file"),
-          ),
+        '<div class="over">After you apply</div><h3>Keep track of this job</h3><p>Mark it as submitted when the employer confirms receipt. You’ll get interview questions and a short guide to '+esc(j.company)+'.</p>'
       ) +
       buttonRow(
         btn("Find another job", "another", "secondary", "search") + aLink("My career map","map") +

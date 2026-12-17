@@ -2,7 +2,7 @@ import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
-import {data,clean,locate,mergeOpenings} from "./jobs.mjs"
+import {data,clean,locate,mergeOpenings,safeLink} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
 import {checkConditions,inRoute,physicalDuties} from "./paths.mjs"
 import {attachChecks} from "./availability.mjs"
@@ -154,6 +154,16 @@ export function evaluateJob(j, preferences={}){
   const rank=(elevated.test(j.title)&&verify.includes("Check seniority")?-100:0)+(priority?(entry.kind==="paid"?36:entry.kind==="transfer"?29:19):0)-(below?35:0)+(verify.some(msg=>msg.startsWith("Confirm experience in "))?-60:0)+(gaps.length?-500:0)+(raise?75:estimate?.delta>0?25:0)+(target&&comparable&&minimum>=target?12:0)+Math.min(overlap.length,8)*4-verify.length*8+(j.title.toLowerCase()===String(preferences.requested).toLowerCase()?5:0)
   return {rank,advertised,entry,priority,scheduleCheck,unrelatedPay,raise,money,delta,gaps,verify,match:false,scenario:estimate}
 }
+// A voluntary stretch search can show a difference in tenure. Credentials,
+// work constraints and other conflicts remain exclusions in every path.
+function showTenureGap(job,reach){
+  const s=job.screen
+  if(!reach||!s.gaps.length||!s.gaps.every(g=>/^Lists [\d.]+\+ years\. You entered [\d.]+\.$/.test(g)))return
+  s.reach=s.gaps[0]
+  s.gaps=[]
+  s.priority=false
+  s.match=false
+}
 export async function shortlist(result, args, judge){
   const preferences={...args.criteria,requested:args.title}
   if(args.discovery){
@@ -161,7 +171,11 @@ export async function shortlist(result, args, judge){
       .map(j=>j.availability?.status==="open"&&j.desc&&!j.employerText?{...j,employerText:j.desc}:j)
     result={...result,jobs}
   }
-  let rows=result.jobs.filter(j=>inRoute(args.transition,j.title)).map(j=>({...j,screen:evaluateJob(j,preferences)}))
+  let rows=result.jobs.filter(j=>inRoute(args.transition,j.title)).map(j=>{
+    const row={...j,screen:evaluateJob(j,preferences)}
+    showTenureGap(row,args.reach)
+    return row
+  })
    .filter(j=>!j.screen.gaps.length&&(args.discovery||!j.adjacent||args.transition||j.program||j.screen.entry||j.exploreOnly&&j.availability?.status==="open"))
    .sort((a,b)=>b.screen.rank-a.screen.rank)
   if(result.requireLive){
@@ -192,7 +206,10 @@ export async function shortlist(result, args, judge){
         if(direct.entry)s.entry=direct.entry
       }
     }
-    for(const j of rows)if(j.screen.verify.length||j.exploreOnly)j.screen.priority=false
+    for(const j of rows){
+      showTenureGap(j,args.reach)
+      if(j.screen.verify.length||j.exploreOnly)j.screen.priority=false
+    }
     rows=rows.filter(j=>!j.screen.gaps.length)
     for(const j of rows)j.screen.score=scorePosting(j,preferences)
     rows.sort(orderJobs)
@@ -206,6 +223,7 @@ export async function shortlist(result, args, judge){
   // Keep experience-only leads separate even if their posted rate beats the benchmark.
   const floor=value(preferences.floor)
   const choices=rows.filter(j=>{
+    if(j.screen.reach)return false
     if(result.requireLive&&j.availability.status!=="open")return false
     if((!j.requirements&&!j.employerText)||j.exploreOnly)return false
     if(j.screen.verify.length&&(!result.requireLive||!j.employerText))return false
@@ -232,7 +250,7 @@ export async function shortlist(result, args, judge){
     }
   }
   for(const j of rows){
-    if(j.screen.questions?.length||j.screen.verify.length)j.screen.priority=false
+    if(j.screen.questions?.length||j.screen.verify.length||j.screen.reach)j.screen.priority=false
     j.screen.score=scorePosting(j,preferences)+(j.bridge?.boost||0)
   }
   const filtered=rows.filter(j=>!j.screen.gaps.length).sort(orderJobs)
@@ -269,7 +287,22 @@ export function currentOccupation(value){
   return name
 }
 const nextMiles={5:10,10:15,15:25,25:35,35:50}
-export async function compareJobs(search,args,criteria,judge){
+// Progress messages are public posting details only. They must not include
+// a profile, salary verdict, score or the employer's long description.
+export function earlyOpening(job,query,criteria){
+ const {title,company,location,url}=job
+ const miles=job.exactMiles??job.distance
+ if(job.availability?.status!=="open"||!safeLink(url)||!title||!company||!location)return
+ if(locate(query.location).city&&(!Number.isFinite(miles)||miles<0||miles>query.radius))return
+ if(!inRoute(query.transition,title))return
+ const candidate={...job,screen:evaluateJob(job,{...criteria,requested:query.title})}
+ showTenureGap(candidate,query.reach)
+ if(candidate.screen.gaps.length)return
+ if(query.onlyTarget&&Number(criteria.floor)>0&&(!candidate.screen.advertised||job.rateNote||
+    job.pay?.[2]!==criteria.unit||job.pay[0]<+criteria.floor))return
+ return {title,company,location,url}
+}
+export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  const {title,location,radius,page=1,entry,transition}=args
  const first=page===1&&entry===true&&args.compare===true
  const query={title,location,radius,page,entry,transition}
@@ -277,7 +310,9 @@ export async function compareJobs(search,args,criteria,judge){
  const meetsTarget=j=>!args.onlyTarget||!value(criteria.floor)||(
    j.availability?.status==="open"&&j.screen.advertised&&!j.rateNote&&j.pay[2]===criteria.unit&&j.pay[0]>=+criteria.floor)
  if(!first){
-   const result=await shortlist(await search(query,refresh),{...query,criteria},judge)
+   const raw=await search(query,refresh)
+   if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}
+   const result=await shortlist(raw,{...query,criteria,reach:args.reach===true},judge)
    return {...result,jobs:result.jobs.filter(meetsTarget)}
  }
  const same=args.related===false?'':currentOccupation(args.currentTitle)
@@ -292,6 +327,7 @@ export async function compareJobs(search,args,criteria,judge){
  // Search concurrently. Reconsider explicit entry routes that a title-only
  // search would discard. Preserve the original query for the opening recheck.
  const loads=await Promise.allSettled(tracks.map(q=>Promise.resolve().then(()=>search(q,refresh))))
+ if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}
  const parts=await Promise.allSettled(tracks.map(async (q,n)=>{
    if(!loads[n].value)throw loads[n].reason
    const raw=loads[n].value

@@ -341,7 +341,7 @@ function routecheck(){
    panel(t.questions.map((q,i)=>'<fieldset class="routeQuestion"><legend>'+esc(q.label)+'</legend><div class="routeOptions">'+
      [...q.options,["","Not sure"]].map(([value,name])=>'<button type="button" data-do="answer:'+q.id+':'+value+'" aria-pressed="'+((s.answers?.[q.id]||"")===value)+'">'+esc(name)+'</button>').join("")+
      '</div></fieldset>').join("")+
-    '<div class="pathExplain"><b>Next, your career map</b><p>See openings to explore, one skill to practice and a longer-term job to work toward.</p></div>'+
+    '<div class="pathExplain"><b>Next, your career map</b><p>Compare three possible moves and see what employers near you are asking for.</p></div>'+
     action("See my career map","finishroute")+aLink("Skip these questions","skiproute")),false)
 }
 function routeSummary(){
@@ -681,19 +681,19 @@ function plans(){
 function pathMap(){
   const [now,month,future]=plans();
   const cards=[now,month,future].map((r,i)=>{
-    const done=i===1?(s.weeks||[]):(s.miles||[]);
-    const label=["Apply now","Get ready in 30 days","Build toward"][i];
-    const copy=[r.description,"Practice "+r.description.charAt(0).toLowerCase()+r.description.slice(1)+". Leave with a sample you can share.",r.description][i];
-    const action=["Find openings by skill",done.length?"Continue my plan":"Start my plan",done.length?"Review milestones":"Explore this goal"][i];
+    const label=["Apply now","Related role","Reach role"][i];
+    const focus=String(month.description||"").replace(/[.?!]+$/,"");
+    const copy=[r.description,"See how employers use this skill on the job. "+focus+".",r.description][i];
+    const action=["Find openings by skill","See openings","See reach openings"][i];
+    const hint=[(s.loc||"United States")+(s.loc?' · '+s.radius+' mi':'')+(s.floor?" · Target "+price():""),"Compare duties and pay","Check the experience required"][i];
     return '<article class="moveCard" data-lane="'+r.id+'"><div class="laneTitle"><span>0'+(i+1)+'</span>'+label+'</div><h2>'+esc(r.title)+'</h2><p>'+esc(copy)+'</p>'+
-      '<div class="laneFoot">'+(i===0?'<small>'+esc(s.loc||"United States")+(s.loc?' · '+esc(s.radius)+' mi':'')+(s.floor?" · Target "+esc(price()):"")+'</small>':
-        '<small>'+(!done.length?(i===1?'4 weeks · 1 work sample':'3 milestones · Check requirements'):done.length+" of "+(i===1?4:3)+" complete")+'</small>')+
+      '<div class="laneFoot"><small>'+esc(hint)+'</small>'+
       btn(action,"path:"+r.id,i===0?"primary":"secondary")+'</div></article>';
   }).join("");
   const picked=selected().filter(Boolean);
   const detail=picked.slice(0,2).map(t=>esc(t.replace(/\.$/,""))).join(" · ");
   const saved=(s.savedLeads||[]).map(j=>'<div class="kept">'+esc(j.title)+' · '+esc(j.company)+' '+employer(j,"View posting")+' '+aLink("Remove","forgetlead:"+j.id)+'</div>').join("");
-  return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Choose a job to explore today, practice a skill or plan a longer move. You can switch paths anytime.")+
+  return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Pick a role to see openings. Compare pay and requirements, then choose a job to apply for.")+
     routeSummary()+
     (detail?'<div class="evidenceStrip"><b>From your experience</b><span>'+detail+'</span></div>':"")+
     (confirmedWork().length?'<p class="confirmedWork"><b>Experience you confirmed</b> '+confirmedWork().map(x=>esc(x.label)).join(" · ")+'</p>':"")+
@@ -731,7 +731,7 @@ function longerView(){
   return shell("map",title("Build toward",esc(r.title),esc(r.description))+
     '<div class="learning"><section class="paper"><div class="over">Possible route</div><div class="road">'+
     [s.role,mid.title,r.title].map((name,i)=>'<div><small>'+["Today","A step in between","Longer-term goal"][i]+'</small><h3>'+esc(name)+'</h3></div>').join("")+
-    '</div><div class="actions">'+btn2("Try the 30-day plan","path:month")+'</div>'+
+    '</div><div class="actions">'+btn2("View the practice plan","month")+'</div>'+
     (local?'<div class="caseNote"><b>'+amount(years[1])+' annual median</b><br>'+esc(m.bands.place)+' · '+esc(m.title)+'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(m.src)+'">2025 wage data ↗</a></div>':'<p>Use ranges in current postings to compare pay. We do not have an exact local wage benchmark for this title.</p>')+
     (source?'<p><b>'+source.openings.toLocaleString("en-US")+' US openings a year</b> projected, including replacements. Employment change of '+(source.growth>0?"+":"")+source.growth+'% from 2025 to 2035. <a href="'+esc(m.ts)+'" target="_blank" rel="noopener noreferrer">Forecast ↗</a></p>':'')+'</section>'+
     '<section class="paper"><div class="over">Your checklist · '+done.length+' of 3 complete</div><h2>What would it take?</h2><progress max="3" value="'+done.length+'"></progress>'+

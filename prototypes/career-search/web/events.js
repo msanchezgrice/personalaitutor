@@ -68,6 +68,12 @@ function lookup() {
 document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
+  if(k==="rehearse"&&s.job){
+    s.rehearse=a.value
+    s.answersByJob={...s.answersByJob,[s.job.id]:a.value}
+    persist()
+    return
+  }
   if(a.dataset.formStep&&s.step==="handoff"){
     changeApplicationStep(a.dataset.formStep,a.checked)
     $("#formProgress").textContent=applicationProgress().length+" of "+formSteps.length
@@ -350,11 +356,6 @@ async function click(ev) {
     if(!plan)return;
     s.lane=v;
     reportMove("view");
-    if(k==="path"&&v==="month")return go("month");
-    if(k==="path"&&v==="future"){
-      s.goalMarket=plan.code?(await call("locate",{location:s.loc,code:plan.code}).catch(()=>null))?.market:null;
-      return go("future");
-    }
     s.destination={query:plan.title,code:plan.code};s.region=s.loc;
     s.range=s.radius;s.query=plan.title;s.result=null;go("results");
     return loadJobs();
@@ -700,6 +701,7 @@ async function click(ev) {
     s.inputFocus = "";
     s.watchOrigin=""
     s.job = s.result.jobs.find((j) => j.id === v);
+    s.rehearse=s.answersByJob?.[v]||"";
     s.editing = false;
     return go("fit");
   }
@@ -707,7 +709,7 @@ async function click(ev) {
   if (k === "saved") {
     const d = historyRows.find((d) => d.job.id === v);
     s.job = d.job;
-    s.rehearse = "";
+    s.rehearse = s.answersByJob?.[v]||"";
     s.inputFocus = "";
     s.fit = null;
     editing = false;
@@ -817,14 +819,37 @@ function persist() {
   if (s.step === "importReview") return;
   sessionStorage.setItem("national-preview-v1", JSON.stringify(s));
 }
-async function call(k, data = {}) {
+let activeSearch
+async function readSearch(stream,progress){
+  const reader=stream.getReader()
+  const decoder=new TextDecoder()
+  let buffer=""
+  try{
+    for(;;){
+      const {done,value}=await reader.read()
+      buffer+=decoder.decode(value,{stream:!done})
+      const lines=buffer.split("\n")
+      buffer=lines.pop()
+      for(const text of lines){
+        if(!text)continue
+        const event=JSON.parse(text)
+        if(event.error)throw Error(event.error)
+        if(event.result)return event.result
+        if(event.card)progress(event.card)
+      }
+      if(done)throw Error("The connection stopped. Try your search again.")
+    }
+  }finally{reader.releaseLock()}
+}
+async function call(k, data = {}, progress, stop) {
   const r = await fetch((window.jobStudio?"/api/tools/job-studio/":"/api/") + k, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json",...(progress?{Accept:"application/x-ndjson"}:{}) },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(166000),
+    signal: stop||AbortSignal.timeout(166000),
   });
-  const o = await r.json();
+  const o = progress&&r.headers.get("Content-Type")?.startsWith("application/x-ndjson")?
+    await readSearch(r.body,progress):await r.json();
   if (!r.ok) throw Error(o.error || "Request unavailable.");
   window.jobStudio?.track("request",k,{count:o.jobs?.length,matched:o.jobs?.filter(j=>j.screen?.match).length,gate:o.gate===true});
   return o;
@@ -842,7 +867,7 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
-    reverse:true,
+    reverse:true,reach:s.lane==="month"||s.lane==="future",
     compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
     currentTitle:s.role,onlyTarget:!!s.onlyTarget&&+s.floor>0,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
@@ -853,23 +878,47 @@ async function loadJobs(more = false, refresh = false) {
     refresh,
     criteria:{answers:answered().answers,hours:s.hours,code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
   };
-  // Fetch only a resolved occupation. The job feed stays useful if the public tables fail.
-  const target=s.destination?.query===q.title?s.destination.code:null;
-  const [first,context]=await Promise.all([
-    call("jobs",q),
-    target?call("locate",{location:q.location,code:target}).catch(()=>null):null
-  ]);
-  let r=first;
-  // Look a little farther when the first page has no supported raise.
-  if (!q.transition && !more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
-    const morePages=await Promise.allSettled([2,3].map(page=>call("jobs",{...q,page})));
-    for (const morePage of morePages) {
-      if(morePage.status!=="fulfilled")break;
-      const batch=morePage.value;
-      r={...batch,sources:r.sources,partial:r.partial||batch.partial,jobs:[...r.jobs,...batch.jobs.filter(j=>!r.jobs.some(x=>x.id===j.id))]};
-      q.page++;
-      if(!r.more)break;
+  // Give the fastest checked postings a place in the page immediately.
+  // Qualification, pay and the final order arrive together at the end.
+  const started=performance.now()
+  const task=activeSearch=new AbortController()
+  const stop=AbortSignal.any([task.signal,AbortSignal.timeout(55000),...(typeof signal==="undefined"?[]:[signal])])
+  const target=s.destination?.query===q.title?s.destination.code:null
+  const context=target&&!more?call("locate",{location:q.location,code:target}).catch(()=>null):null
+  let r,shown=0
+  const panel=document.createElement("section")
+  panel.className="searchPulse"
+  panel.innerHTML='<div class="searchState"><div><strong role="status">Checking employer sites…</strong><p>'+esc(q.title)+' · '+esc(q.location||"United States")+'</p></div>'+
+    aLink("Edit search","cancelSearch","edit")+'</div><div class="pulseLine"></div><div class="earlyList" aria-live="polite"></div>'
+  const main=$("main")
+  const anchor=more?main.querySelector('[data-do="morejobs"]')?.parentElement:main.querySelector(".find7,.twoTracks,.editSearch")
+  if(anchor)anchor.before(panel)
+  else main.append(panel)
+  if(!more){
+    main.classList.add("searchingJobs")
+    if(panel.getBoundingClientRect().top>innerHeight*0.65||panel.getBoundingClientRect().top<0)panel.scrollIntoView({block:"center"})
+  }
+  const update=card=>{
+    if(stop.aborted||activeSearch!==task||!panel.isConnected)return
+    if(!shown){
+      window.jobStudio?.track("search","firstOpening",{ms:Math.round(performance.now()-started)})
+      panel.querySelector("strong").textContent="Checking requirements and pay…"
     }
+    shown++
+    panel.querySelector(".earlyList").insertAdjacentHTML("beforeend",earlyCard(card))
+  }
+  try{
+    r=await call("jobs",q,more?undefined:update,stop)
+    if(stop.aborted||activeSearch!==task)return
+    window.jobStudio?.track("search","ranked",{ms:Math.round(performance.now()-started),count:r.jobs.length})
+  }catch(error){
+    if(task.signal.aborted||activeSearch!==task)return
+    if(stop.aborted)throw Error("This search took too long. Try a shorter job title or a nearby city.")
+    throw error
+  }finally{
+    if(activeSearch===task)activeSearch=null
+    main.classList.remove("searchingJobs")
+    panel.remove()
   }
   if (page > 1)
     r.jobs = [
@@ -883,7 +932,7 @@ async function loadJobs(more = false, refresh = false) {
   }
   s.result = {
     ...r,transition:q.transition,
-    outlook:context?.market,
+    outlook:more?old.outlook:null,
     query: q.title,
     location: q.location,
     radius: q.radius,
@@ -891,6 +940,16 @@ async function loadJobs(more = false, refresh = false) {
   };
   if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
+  // Slow occupational statistics should never block the job list.
+  const owner=s.result
+  if(context)context.then(info=>{
+    if(!info?.market||owner!==s.result)return
+    owner.outlook=info.market
+    if(s.lane==="future")s.goalMarket=info.market
+    if(s.step==="results"&&s.viewTrack==="move"&&!$(".targetOutlook")){
+      $(".editSearch")?.insertAdjacentHTML("afterend",'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(info.market,true)+'</details>')
+    }
+  })
   for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||onTrack(j,s.viewTrack))&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
     if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
   }
@@ -946,7 +1005,23 @@ document.addEventListener("click", async (ev) => {
     $("#visited").innerHTML =
       '<div class="opened6">You opened the job posting. Finish your application there.</div>';
   const b = ev.target.closest("button");
-  if (!b || !b.closest("#stage,#modal") || working) return;
+  if (!b || !b.closest("#stage,#modal"))return
+  if(activeSearch){
+    const action=b.dataset.do
+    if(action==="cancelSearch"||action==="map"){
+      activeSearch.abort()
+      window.jobStudio?.track("search","cancel")
+      if(action==="map")go("map")
+      else{
+        const edit=$(".editSearch")
+        if(edit)edit.open=true
+        $("main")?.classList.remove("searchingJobs")
+        $("#query")?.focus()
+      }
+    }
+    return
+  }
+  if(working)return
   if(b.dataset.do)window.jobStudio?.track("click",b.dataset.do.split(":")[0]);
   let k = b.dataset.do?.split(":")[0];
   if (k === "job" && b.dataset.do.length > 12) k = "";
@@ -955,7 +1030,7 @@ document.addEventListener("click", async (ev) => {
   const hint = document.createElement("div");
   hint.className = "progress7";
   hint.role = "status";
-  if (loading[k]) {
+  if (loading[k]&&!["searchpath","path","bridgejob","nation","search","morejobs","refresh"].includes(k)&&!(k==="job"&&b.dataset.do.length<10)) {
     hint.textContent = loading[k];
     document.body.append(hint);
     $("#stage").setAttribute("inert", "");

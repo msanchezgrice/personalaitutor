@@ -195,12 +195,13 @@ function gapGuide(j){
  const pending=outstanding.sort((a,b)=>Number(j.replies?.[b.key]?.choice==="no")-Number(j.replies?.[a.key]?.choice==="no"))
  const steps=pending.map(q=>[q.key,...(nextActions[q.key]||["Check the requirement",q.question+" Find a dated example or ask which alternatives count."])])
  const skill=j.bridge?.skills?.[0]
- if(j.availability.status==="posted")steps.unshift(["live","Confirm the opening","Open the employer’s posting and check for an active application before preparing documents."])
+
  if(j.screen?.scheduleCheck)steps.unshift(["checkDays","Confirm the workweek","Ask the hiring team, “Which days and hours would I normally work, and would my schedule rotate?”"])
- if(!steps.length&&j.screen?.verify?.length)steps.push(["verify","Ask before applying",j.screen.verify[0].replace(/[.?!]+$/,"")+". Ask which requirements must be met on day one."])
+ if(!steps.length&&j.screen?.verify?.length)steps.push(["verify","Confirm with the interviewer",j.screen.verify[0].replace(/[.?!]+$/,"")+". Ask which requirements must be met on day one."])
  if(j.screen?.access&&["paid","training"].includes(j.screen.access.kind)||j.program)steps.push(["course","Training terms","Ask "+j.company+" when training starts, what you earn during it and whether any fees must be repaid if you leave."])
  if(!j.screen?.advertised)steps.push(["pay","Starting pay","Ask for the guaranteed starting rate and weekly hours, excluding bonuses and commission."])
  steps.push(["proof","Prepare an example",skill?"Pick a time you used "+skill.toLowerCase()+". Write down the problem, your part and how things turned out.":"Pick a duty from the "+j.title+" posting. Write down when you last did it and what changed because of your work."])
+ if(j.screen?.reach)steps.unshift(["tenure","Discuss related experience",j.screen.reach+" Identify the closest work you have done and ask which responsibilities count."])
  const active=steps.slice(0,4),progress=s.gapProgress?.[j.id]||[]
  const action=([key,title,text])=>{
    const related=key==="detail"?[]:(s.result?.jobs||[]).filter(o=>o.id!==j.id&&!o.outside&&o.availability?.status==="open"&&o.screen?.questions?.some(q=>q.key===key))
@@ -208,7 +209,7 @@ function gapGuide(j){
    return '<button type="button" class="prepItem" aria-pressed="'+progress.includes(key)+'" data-do="prepDone:'+esc(j.id)+':'+key+'"><span aria-hidden="true"></span><span><b>'+esc(title)+'</b>'+esc(text)+
      (other.length?'<small>Also worth checking at '+esc(other.join(" and "))+'</small>':"")+'</span></button>'
  }
- return '<details class="gapGuide"><summary>How to get ready for this role</summary><div class="prepBody"><strong>'+esc(j.company)+' · '+esc(j.title)+'</strong><p>Take 10 minutes to make a plan. Check off what you’ve done. Your answers and résumé stay the same.</p>'+
+ return '<details class="gapGuide"><summary>Bridge the gap</summary><div class="prepBody"><strong>'+esc(j.company)+' · '+esc(j.title)+'</strong><p>While you wait for a reply, work through the parts of this posting you want to discuss. Check off each one as you go.</p>'+
    active.map(action).join("")+'<small>Saved for this tab. Confirm training costs and dates with the employer.</small></div></details>'
 }
 
@@ -285,8 +286,9 @@ function vacancy(j) {
     (j.shift ? " · " + esc(j.shift) : j.kind ? " · " + esc(j.kind) : "") +
     "</div>" +
     federalNote(j)+(j.rateNote?'<p class="confirmMatch">'+esc(j.rateNote)+'</p>':paybar(j)) + proofNote(j) + skillNote(j) + entryNote(j) +
-    (j.screen?.scheduleCheck?'<p class="confirmMatch">'+esc(j.screen.scheduleCheck)+'</p>':j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
-    '</div><div class="jobNext">' + questionPanel(j) + gapGuide(j) +
+    (j.screen?.reach?'<p class="confirmMatch"><b>Experience gap</b> '+esc(j.screen.reach)+' Ask whether equivalent work counts.</p>':"")+
+    (j.screen?.scheduleCheck?'<p class="confirmMatch">'+esc(j.screen.scheduleCheck)+' Ask the employer, “Which days and hours would I normally work?”</p>':j.screen?.experienceFit?'<div class="whyMatch"><b>'+(j.screen.match?"Relevant experience · Higher starting pay":"Relevant experience · Check pay")+'</b><p>'+esc(j.screen.reason)+'</p></div>':(!j.screen?.questions?.length||j.availability?.status==="unknown")&&j.screen?.verify?.length?'<p class="confirmMatch">'+esc(j.screen.verify[0])+'</p>':"")+
+    '</div><div class="jobNext">' + questionPanel(j) +
     (j.screen?.access||j.screen?.entry||j.screen?.questions?.length&&j.availability?.status!=="unknown"?"":"<p>"+esc(j.summary.length>178?snip+"…":j.summary)+"</p>")+
     '<div class="bottom6">' +
     buttonRow(
@@ -300,7 +302,7 @@ function vacancy(j) {
 }
 function firstTrack(r){
   const near=r.jobs.filter(j=>!j.outside)
-  if(r.reverse&&(Number(s.floor)>0||near.some(j=>j.bridge&&j.availability?.status==="open")))return "skills"
+  if(r.reverse&&(near.some(j=>j.bridge&&j.availability?.status==="open")||Number(s.floor)>0&&!near.some(j=>j.availability?.status==="open")))return "skills"
   return r.currentTitle&&near.some(j=>j.track==="current")&&!near.some(j=>j.track==="move")?"current":"move"
 }
 function onTrack(j,key){
@@ -341,6 +343,10 @@ function viewScore(j){
   const boost=s.viewTrack==="skills"&&j.track!=="skills"?j.bridge?.boost||0:0
   return (j.screen?.score||0)+boost+followScore(j)
 }
+function earlyCard(j){
+  return '<article class="earlyCard"><div><b>'+esc(j.title)+'</b><span>'+esc(j.company)+' · '+esc(j.location)+'</span></div>'+
+    employer(j,"View posting")+'</article>'
+}
 function results() {
   const r = s.result,
     alternatives = options()
@@ -352,13 +358,14 @@ function results() {
   const rows=all.filter(j=>!j.outside), farther=all.filter(j=>j.outside), dismissed=new Set(s.dismissed||[]);
   const flagged=rows.filter(j=>followScore(j)<0&&!dismissed.has(j.id))
   const active=rows.filter(j=>j.availability?.status==="open"&&!dismissed.has(j.id)&&!flagged.includes(j));
+  const reach=active.filter(j=>j.screen?.reach);
   const matches=active.filter(j=>j.screen?.experienceFit);
-  const accessible=active.filter(j=>!matches.includes(j)&&j.screen?.access&&
+  const accessible=active.filter(j=>!j.screen?.reach&&!matches.includes(j)&&j.screen?.access&&
     !(j.screen.scenario?.delta<=0||j.screen.delta!=null&&j.screen.delta<=0||s.floor&&j.listed&&j.pay?.[2]===s.unit&&j.pay[0]<+s.floor))
-  const promising=active.filter(j=>!matches.includes(j)&&!accessible.includes(j)&&j.screen?.questions?.length&&
+  const promising=active.filter(j=>!j.screen?.reach&&!matches.includes(j)&&!accessible.includes(j)&&j.screen?.questions?.length&&
     (j.screen.raise||j.screen.scenario?.delta>0||confirmedDetails(j).length>0)&&
     !(j.screen.scenario?.delta<=0||j.screen.delta!=null&&j.screen.delta<=0||s.floor&&j.listed&&j.pay?.[2]===s.unit&&j.pay[0]<+s.floor))
-  const training=active.filter(j=>!accessible.includes(j)&&!matches.includes(j)&&!promising.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
+  const training=active.filter(j=>!j.screen?.reach&&!accessible.includes(j)&&!matches.includes(j)&&!promising.includes(j)&&(j.program||j.screen?.entry?.kind==="paid")&&
     !(j.screen?.scenario?.delta<0||s.currentPay&&(!j.screen.raise&&!(j.program&&j.pay[0]>=Math.max(+s.currentPay,+s.floor||0)&&j.pay[2]===s.unit))));
   const seen=new Set();
   const openings=active.filter(j=>{
@@ -368,7 +375,7 @@ function results() {
     if(seen.has(company))return false;
     seen.add(company);return true;
   }).slice(0,5);
-  const checks=active.filter(j=>![...accessible,...training,...openings,...matches,...promising].includes(j));
+  const checks=active.filter(j=>![...reach,...accessible,...training,...openings,...matches,...promising].includes(j));
   const posted=rows.filter(j=>!flagged.includes(j)&&!dismissed.has(j.id)&&j.availability?.status==="posted");
   const others=rows.filter(j=>!active.includes(j)&&!posted.includes(j)&&!flagged.includes(j));
   const cards=list=>'<div class="jobs6">'+list.map(vacancy).join("")+'</div>';
@@ -382,12 +389,13 @@ function results() {
     shelf(openings,"Related experience to check","These employers mention related experience or training. Check how your background fits.")+
     (!active.length&&!flagged.length?'<div class="fitPrefs"><h3>We couldn’t confirm an active opening here</h3><p>Try a wider radius or a nearby city. You can still check the listings below directly.</p></div>':"")+
     fold(checks,"confirmJobs","Open jobs with details to check","These jobs are active on an employer board. Review the question on each card before spending time on an application.",!matches.length&&!accessible.length&&!training.length&&!openings.length&&!promising.length)+
+    shelf(reach,"Reach openings","The employer lists more experience than you entered. Review the requirement before deciding whether to apply.")+
     fold(posted,"employerJobs","Posted by the employer","The employer lists these roles. Open the posting to check if the application is still available.",!active.length)+
     fold(flagged,"reconsiderJobs","Possible mismatches","You answered no to a question about these jobs. You can edit your answers or review the posting.")+
     fold(others,"uncheckedJobs","Unconfirmed or set aside","These leads may have closed or you set them aside. Check the employer’s site before you draft.");
   return journey(
-    s.lane==="month"||s.lane==="future"?s.lane:"map",
-    s.lane==="month"?"Practice goal · job requirements":s.lane==="future"?"Longer-term goal · openings":"Apply now · live search",
+    "map",
+    s.lane==="month"?"Related role · openings":s.lane==="future"?"Reach role · openings":"Apply now · live search",
     heading,
     s.floor
       ? "Your target is " +
@@ -617,7 +625,7 @@ function watchProfile(){
    (s.role||confirmedWork().length?workChecks():"")+questionPanel(j)+
    (followScore(j)<0?'<p role="status">You flagged a possible mismatch. Check the requirement with the employer before applying.</p>':"")+
    buttonRow(btn("See how I fit","watchFit")))+
-   '</div><aside>'+jobFacts(j)+gapGuide(j)+'</aside></div>')
+   '</div><aside>'+jobFacts(j)+'</aside></div>')
 }
 function searchSettings(w){
  if(w.paused)return ""
