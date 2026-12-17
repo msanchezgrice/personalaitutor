@@ -82,7 +82,14 @@ async function workday(url,j,request){
   if(info.posted===false||Date.parse(info.endDate)<=Date.now())return removed()
   if(info.canApply!==true||info.posted!==true||info.jobDescription?.length<320||
      !Number.isFinite(Date.parse(info.startDate))||Date.parse(info.startDate)>Date.now()+86400000)return
-  return {...state("open","Employer is accepting applications"),requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
+  // A role can serve customers virtually and still require days at a branch.
+  // Trust the verified requisition field, never keywords in a title or benefits.
+  const mode=String(info.remoteType||"").trim()
+  const workplace=/^hybrid$/i.test(mode)?"Hybrid":/^on[- ]?site$/i.test(mode)?"On site":/^remote$/i.test(mode)?"Remote":null
+  const partTime=/^part[- ]?time$/i.test(String(info.timeType||"").trim())
+  return {...state("open","Employer is accepting applications"),
+    ...(workplace?{workplace}:{}),...(partTime?{partTime}:{}),
+    requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
  }catch{return}
 }
 export async function inspect(j,request=fetch){

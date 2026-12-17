@@ -43,6 +43,11 @@ export function mergeRate(job,band){
  return {...job,pay:band,listed:true,estimated:false}
 }
 export function refinePosting(job){
+ const {status,workplace,partTime}=job.availability||{}
+ if(status==="open"&&["Hybrid","On site","Remote"].includes(workplace)){
+   const prefix=partTime||/part[- ]?time/i.test(job.kind||"")?"Part-time · ":""
+   job={...job,kind:prefix+workplace}
+ }
  const price=job.employerText&&startingRate(job.employerText)
  // Some boards expose a structured salary and a second, unitless
  // range in the employer's description. Never pick the larger number.

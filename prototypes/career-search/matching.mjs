@@ -84,7 +84,9 @@ export function evaluateJob(j, preferences={}){
   const requiredText=req.replace(/\b(?:certification|license|licence|credential) (?:is )?\(?(?:preferred|optional|a plus|not required)\)?/gi,"")
   if(!req||/certifi(?:cation|ed)|\blicen[cs]e|clearance|\bcredential|\bregistered nurse|\bpermit\b/i.test(requiredText))verify.push('Check credentials in the posting')
   if(office&&physicalDuties(terms)&&!gaps.includes("Includes physical duties"))gaps.push("Includes physical duties")
-  const setting=String(j.kind||"").toLowerCase().replace(/[- ]/g,"")
+  const checkingSite=(!j.availability||j.availability.status==="posted")&&
+    /^https:\/\/[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com\//i.test(j.url||"")
+  const setting=checkingSite?"":String(j.kind||"").toLowerCase().replace(/[- ]/g,"")
   const wantsHybrid=/\bhybrid\b/i.test(limits)&&!/no hybrid|not hybrid|hybrid (?:ok|optional)|open to hybrid/i.test(limits)
   const remoteOnly=/remote only|fully remote|100% remote|must be remote|no office days/i.test(limits)
   const onSite=/inperson|onsite/.test(setting)

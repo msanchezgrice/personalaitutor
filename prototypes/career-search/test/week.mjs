@@ -1356,3 +1356,41 @@ test("yesterday’s slots are recovered only once and only for a failed saved ch
  assert.equal(recoverPrevious(undefined,now),false)
  assert.equal(recoverPrevious(state,now+day),false)
 })
+
+test("the employer's structured work arrangement wins over an index default, even on a recheck",async()=>{
+ const {inspect}=await import("../availability.mjs")
+ const {refinePosting}=await import("../posting.mjs")
+ const url="https://credit.wd12.myworkdayjobs.com/External/job/Chicago/Personal-Banker_R-1234"
+ const j=job(310,{url,title:"Personal Banker",source:"Local employer",kind:"On site",availability:{status:"posted"}})
+ const req={title:j.title,externalUrl:url,jobReqId:"R-1234",jobPostingSiteId:"External",location:"Chicago, Illinois",canApply:true,posted:true,jobDescription:"Customers visit the branch for help with accounts and digital transfers. ".repeat(8),startDate:new Date().toISOString()}
+ const verified=async(remoteType,timeType="Full time")=>{
+   const {requirements,...availability}=await inspect(j,async()=>Response.json({jobPostingInfo:{...req,remoteType,timeType}}))
+   return refinePosting({...j,availability,employerText:requirements})
+ }
+ const hybrid=await verified("Hybrid")
+ assert.equal(hybrid.kind,"Hybrid")
+ assert.equal(j.kind,"On site")
+ assert.deepEqual(evaluateJob(hybrid,{limits:"Hybrid only"}).gaps,[])
+ assert.ok(evaluateJob(hybrid,{limits:"Remote only"}).gaps.length)
+ assert.equal((await verified("Hybrid","Part time")).kind,"Part-time · Hybrid")
+ assert.equal((await verified("On-Site")).kind,"On site")
+ assert.equal((await verified("Remote")).kind,"Remote")
+ assert.notEqual((await verified("Hybrid benefits may apply")).kind,"Hybrid")
+})
+test("hybrid applicants can reach the employer check before an unverified location default removes a job",()=>{
+ const j=job(311,{source:"Local employer",url:"https://credit.wd12.myworkdayjobs.com/External/job/Chicago/Personal-Banker_R-1234",kind:"On site",availability:{status:"posted"}})
+ const early=evaluateJob(j,{limits:"Hybrid only"})
+ assert.deepEqual(early.gaps,[])
+ assert.ok(early.verify.includes("Check hybrid schedule"))
+ assert.ok(evaluateJob({...j,availability:{status:"open",workplace:"On site"}},{limits:"Hybrid only"}).gaps.length)
+})
+
+test("a syndicated workplace estimate cannot preempt a live Workday application check",()=>{
+ const url="https://credit.wd12.myworkdayjobs.com/External/job/Chicago/Personal-Banker_R-1234"
+ const j=job(312,{url,source:"Hirebase",availability:undefined,kind:"In-Person"})
+ const prefs={limits:"Hybrid only"}
+ assert.deepEqual(evaluateJob(j,prefs).gaps,[])
+ assert.ok(evaluateJob(j,prefs).verify.includes("Check hybrid schedule"))
+ assert.ok(evaluateJob({...j,url:"https://example.org/job/1234"},prefs).gaps.length)
+ assert.ok(evaluateJob({...j,availability:{status:"open"},kind:"On site"},prefs).gaps.length)
+})
