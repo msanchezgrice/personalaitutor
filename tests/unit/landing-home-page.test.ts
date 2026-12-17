@@ -1,6 +1,6 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server.node.js";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import type { RemappedRoute } from "@aitutor/shared";
 
 const { mockGetAuthSeed, mockListRemappedRoutes } = vi.hoisted(() => ({
@@ -13,7 +13,9 @@ vi.mock("@/lib/remapped/routes", () => ({ listRemappedRoutes: mockListRemappedRo
 
 import HomePage, { metadata } from "@/app/page";
 import { landingGuides, landingRemappedRoutes } from "@/components/landing/landing-data";
-import { LANDING_FAQS, LANDING_META_DESCRIPTION } from "@/components/landing/landing-content";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
 vi.stubGlobal("React", React);
 
@@ -42,45 +44,55 @@ afterEach(() => {
 });
 
 describe("home page", () => {
-  test("metadata uses the new title and the hero description", () => {
-    expect(metadata.title).toBe("Find Your Next Job Title | Free Career Map | My AI Skill Tutor");
-    expect(metadata.description).toBe(LANDING_META_DESCRIPTION);
-    expect(metadata.description).toContain("free Career Map with four job titles that fit your résumé");
-    expect(metadata.description).toContain("Learn AI skills and build a portfolio");
-    expect(metadata.description).not.toContain("Career Builder");
+  // The studio is now a generated, public shell. Authentication is resolved in
+  // the browser after load. Build exactly the assets Next serves from apps/web.
+  const web = join(process.cwd(), "apps/web");
+  beforeAll(() => {
+    execFileSync(process.execPath, ["prototypes/career-search/assets.cjs"]);
+  });
+  function home() {
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(web);
+    try {
+      return renderToStaticMarkup(HomePage());
+    } finally {
+      cwd.mockRestore();
+    }
+  }
+
+  test("metadata describes job comparison and application drafting", () => {
+    expect(metadata.title).toBe("Find your next job and get ready for it | My AI Skill Tutor");
+    expect(metadata.description).toContain("experience and pay goals");
+    expect(metadata.description).toContain("résumé and cover letter");
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph?.title).toBe(metadata.title);
   });
 
-  test("emits Organization, WebSite and FAQPage JSON-LD with the new FAQs", async () => {
-    mockGetAuthSeed.mockResolvedValue(null);
-    mockListRemappedRoutes.mockReturnValue([]);
-    const html = renderToStaticMarkup(await HomePage());
-    const blocks = jsonLdBlocks(html);
-    expect(blocks.map((block) => block["@type"])).toEqual(["Organization", "WebSite", "FAQPage"]);
-    const faq = blocks[2];
-    expect(faq.mainEntity).toHaveLength(LANDING_FAQS.length);
-    expect(faq.mainEntity[0]).toEqual({
-      "@type": "Question",
-      name: "Will this get me a job?",
-      acceptedAnswer: { "@type": "Answer", text: LANDING_FAQS[0].answer },
-    });
+  test("emits organization and website data with no stale FAQ markup", () => {
+    const blocks = jsonLdBlocks(home());
+    expect(blocks.map((block) => block["@type"])).toEqual(["Organization", "WebSite"]);
+    expect(blocks[0].name).toBe(blocks[1].name);
+    expect(blocks[0].url).toBe(blocks[1].url);
   });
 
-  test("renders signed out when the session lookup fails", async () => {
+  test("the free map remains reachable without a session", () => {
     mockGetAuthSeed.mockRejectedValue(new Error("CLERK_DOWN"));
-    mockListRemappedRoutes.mockReturnValue([]);
-    const html = renderToStaticMarkup(await HomePage());
-    expect(html).toContain('data-testid="nav-log-in"');
-    expect(html).not.toContain('id="remapped"');
+    const html = home();
+    expect(html).toContain('data-do="intro"');
+    expect(html).toContain('data-step="landing"');
+    expect(html).toContain("Free career map");
+    expect(html).toContain("ph-no-capture");
   });
 
-  test("signed-in visitors get the dashboard shortcut and the Proof Studio trial link", async () => {
+  test("the shared shell contains no private details and loads the map and account controls", () => {
     mockGetAuthSeed.mockResolvedValue({ userId: "user_123", name: "Test" });
-    mockListRemappedRoutes.mockReturnValue([]);
-    const html = renderToStaticMarkup(await HomePage());
-    expect(html).toContain('href="/dashboard/?welcome=1"');
-    expect(html).toContain('href="/workspace?step=new"');
+    const html = home();
+    expect(html).not.toContain("user_123");
+    expect(html).toContain("/career-studio/studio.css");
+    const bundle = readFileSync(join(web, "public/career-studio/studio.js"), "utf8");
+    expect(bundle).toContain("My applications");
+    expect(bundle).toContain("Sign in");
+    expect(bundle).toContain("marketReference");
+    expect(bundle).toContain("bridgejob");
   });
 
   test("Remapped routes show posted titles, skip unknown and retired ids and stop at five", () => {

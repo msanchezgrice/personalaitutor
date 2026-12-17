@@ -7,6 +7,7 @@ function go(v, stay = false) {
 
   const top = window.scrollY;
   $("#stage").innerHTML = head() + pages[v]() + foot();
+  if((watchList.length||deviceWatches.length)&&["landing","library","map"].includes(v))$("header").insertAdjacentHTML("afterend",'<div id="watchReturn">'+watchButton()+'</div>')
   let career = $('header [data-do="tour"]');
   if (career && v !== "explore")
     career.outerHTML =
@@ -42,8 +43,8 @@ function clearJob() {
 }
 function start(key) {
   Object.assign(s, {
-    picked: [],
-    office: false,
+    picked: [],capabilities:[],watchOrigin:"",gapProgress:{},transition:"",changeRole:"",answers:{},hours:"",
+    office: false,strictRadius:false,showFarther:false,viewTrack:"move",
     key,
     scope: "",
     keep: "",
@@ -58,6 +59,7 @@ function lookup() {
   s.role = s.role.trim();
   if (!s.role && !s.detail.trim())
     return fail("Add a title or one task to continue.");
+  if(e.needsContext(s.role,s.detail))return fail("Tell us about one job you’ve done. Replace the example with your own title and one everyday task so we can suggest your next move.")
   if (!s.role) s.role = "My work";
   const matches = e.candidates(s.role);
   if (matches.length > 1) return go("choose");
@@ -66,8 +68,44 @@ function lookup() {
 document.addEventListener("input", (ev) => {
   const a = ev.target,
     k = a.id;
+  if(k==="rehearse"&&s.job){
+    s.rehearse=a.value
+    s.answersByJob={...s.answersByJob,[s.job.id]:a.value}
+    persist()
+    return
+  }
+  if(a.dataset.formStep&&s.step==="handoff"){
+    changeApplicationStep(a.dataset.formStep,a.checked)
+    $("#formProgress").textContent=applicationProgress().length+" of "+formSteps.length
+    persist()
+    return
+  }
+  if(a.dataset.pref==="unit"){
+    const box=a.closest(".watchEdit")
+    for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
+    return
+  }
+  if(a.dataset.capability){
+    const caps=new Set(s.capabilities||[])
+    if(a.checked)caps.add(a.dataset.capability)
+    else caps.delete(a.dataset.capability)
+    s.capabilities=e.confirmed([...caps]).map(x=>x.id)
+    s.fit=null
+    return
+  }
   if (!k || (!Object.hasOwn(s, k) && !["filter", "group"].includes(k))) return;
-  s[k] = k === "office" ? a.checked : a.value;
+  s[k] = ["office","strictRadius","onlyTarget"].includes(k) ? a.checked : a.value;
+  if(k==="unit"&&$("#currentPay")){
+    $("#currentPay").placeholder=s.unit==="year"?"For example, 65000":"For example, 19"
+    $("#floor").placeholder=s.unit==="year"?"For example, 75000":"For example, 22"
+    if(s.currentPay||s.floor){
+      // A dollar amount must never silently change from hourly to annual.
+      s.currentPay=s.floor=$("#floor").value=$("#currentPay").value=""
+      $("#payChoice").hidden=$('[data-do="raiseGoal"]').hidden=true
+    }
+  }
+  if(k==="currentPay")$('[data-do="raiseGoal"]').hidden=!(+s.currentPay>0)
+  if(k==="floor"&&$("#payChoice"))$("#payChoice").hidden=!(+s.floor>0)
   if (k === "story") {
     const submit = document.querySelector('[data-do="tailor"]');
     if (submit && (!historyRows.length || signed()))
@@ -92,7 +130,7 @@ document.addEventListener("input", (ev) => {
     s.page = 0;
     fillExplorer();
   }
-  if (k === "role")
+  if (k === "role" && $("#typeahead"))
     $("#typeahead").innerHTML = e
       .suggest(s.role)
       .map((v, i) => chip(v, "suggest:" + i))
@@ -130,6 +168,250 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="jobMail"){
+    if(!watchCloud||!watchMail.available||!watchList.length)return
+    const r=await call("watch",{op:"mail",enabled:v==="on"})
+    watchMail.subscribed=r.subscribed===true
+    go("watches",true)
+    return toast(watchMail.subscribed?"Job emails are on":"Job emails stopped")
+  }
+  if(k==="moveWatch"){
+    const guest=deviceWatches.find(w=>w.id===v)
+    if(!watchCloud||!guest||guest.paused||!deviceKey)return
+    const {watch}=await call("watch",{op:"save",spec:guest.spec,muted:guest.muted,seen:guest.seen})
+    if(!watchList.some(x=>x.id===watch.id))putWatch([watch,...watchList])
+    deviceWatches=deviceWatches.filter(w=>w.id!==v)
+    try{
+      const other=JSON.parse(localStorage.getItem(deviceKey)||"[]").filter(w=>w.id!==v)
+      localStorage.setItem(deviceKey,JSON.stringify(other))
+    }catch{}
+    go("watches",true)
+    return toast("Search moved to your account")
+  }
+  if(k==="tryWatch"){
+    const [id,option]=tail,w=watchList.find(x=>x.id===id)
+    if(!w||w.paused)return
+    const result=await call("watch",{...(watchCloud?{id}:w),op:"compare",option})
+    if(!watchList.includes(w))return
+    watchComparisons[id]=result
+    return go("watches",true)
+  }
+  if(k==="closeCompare"){
+    delete watchComparisons[v]
+    return go("watches",true)
+  }
+  if(k==="reviseWatch"||k==="useWatch"){
+    const w=watchList.find(x=>x.id===v)
+    if(!w||w.paused)return
+    let changes
+    if(k==="useWatch"){
+      const choice=e.comparisons(w.spec).find(o=>o.key===watchComparisons[v]?.option)
+      if(!choice)return
+      const {criteria,radius,precise,related}=w.spec
+      changes={criteria,radius,precise,related,...choice.change}
+    }else{
+      const form=a.closest(".watchEdit")
+      const field=key=>form.querySelector('[data-pref="'+key+'"]')
+      const criteria={}
+      for(const key of ["unit","floor","currentPay","years","education"]){
+        if(!field(key).reportValidity())return
+        criteria[key]=field(key).value
+      }
+      if(+criteria.years>80)throw Error("Check how many years you’ve worked in this field.")
+      criteria.capabilities=[...form.querySelectorAll("[data-work]:checked")].map(el=>el.dataset.work)
+      changes={criteria,radius:+field("radius").value,precise:field("precise").checked,related:field("related").checked}
+    }
+    const {watch,jobs,otherCount,checks}=await call("watch",{...(watchCloud?{id:w.id}:w),op:"revise",changes})
+    if(!watchList.includes(w))return
+    if(!watchCloud&&watchList.some(x=>x!==w&&x.id===watch.id))throw Error("You already saved this search.")
+    putWatch(watchList.map(x=>x===w?watch:x))
+    delete watchComparisons[w.id]
+    delete watchResults[w.id]
+    delete watchOtherCount[w.id]
+    delete watchChecks[w.id]
+    watchChecks[watch.id]=checks
+    if(s.originWatch===w.id)s.originWatch=watch.id
+    watchResults[watch.id]=jobs
+    watchOtherCount[watch.id]=otherCount
+    go("watches",true)
+    return toast("Search updated")
+  }
+  if(k==="widerWatch"){
+    const w=watchList.find(x=>x.id===v)
+    if(!w)return
+    const {jobs}=await call("watch",{op:"explore",...(watchCloud?{id:w.id}:w)})
+    if(!watchList.includes(w))return
+    watchResults[w.id]=jobs
+    delete watchComparisons[w.id]
+    watchOtherCount[w.id]=0
+    return go("watches",true)
+  }
+  if(k==="watchJob"||k==="hideWatch"){
+    const [id,jobId]=tail,w=watchList.find(x=>x.id===id)
+    const j=watchResults[id]?.find(x=>x.id===jobId)||watchComparisons[id]?.jobs.find(x=>x.id===jobId)
+    if(!j||!w)return
+    if(k==="hideWatch"){
+      const next=watchCloud?(await call("watch",{op:"hide",id,jobId})).watch:{...w,muted:[...(w.muted||[]),jobId].slice(-128),unread:w.unread.filter(x=>x!==jobId)}
+      putWatch(watchList.map(x=>x.id===id?next:x))
+      watchResults[id]=watchResults[id].filter(x=>x.id!==jobId)
+      if(watchComparisons[id])watchComparisons[id].jobs=watchComparisons[id].jobs.filter(x=>x.id!==jobId)
+      delete watchChecks[id]
+      return go("watches",true)
+    }
+    beginSavedApplication(w,j)
+    return go("watchProfile")
+  }
+  if(k==="watchFit"){
+    if(!s.role.trim()||!selected().length||e.needsContext(s.role,s.detail))return fail("Add your role and one task you’ve done so we can compare them with this opening.")
+    s.fit=null
+    s.fitIssue=false
+    return go("fit")
+  }
+  if(["watches","closeWatches","saveWatch","checkWatch","pauseWatch","deleteWatch","readWatch"].includes(k))return manageWatch(k,v)
+  if(k==="accessOnly"){s.accessOnly=!s.accessOnly;return go("results",true)}
+  if(k==="raiseGoal"||k==="clearPay"){
+    if(k==="clearPay"){
+      s.currentPay=s.floor=$("#currentPay").value=$("#floor").value=""
+      $("#payChoice").hidden=$('[data-do="raiseGoal"]').hidden=true
+      s.onlyTarget=$("#onlyTarget").checked=false
+      $("#loc").focus()
+    }else if(+s.currentPay>0){
+      s.floor=$("#floor").value=String(Math.ceil(+s.currentPay*110-1e-7)/100)
+      $("#payChoice").hidden=false
+      $("#floor").focus()
+    }
+    return
+  }
+  if(k==="prepDone"){
+    const [id,key]=tail
+    if(!/^[a-zA-Z0-9_-]+$/.test(id)||!a.closest(".gapGuide"))return
+    const done=a.getAttribute("aria-pressed")==="true"
+    const list=s.gapProgress?.[id]||[]
+    s.gapProgress={...s.gapProgress,[id]:done?list.filter(x=>x!==key):list.concat(key)}
+    a.setAttribute("aria-pressed",String(!done))
+    persist()
+    return
+  }
+  if(k==="detailCheck"||k==="redoCheck"){
+    const [id,key,choice]=tail
+    const j=s.step==="watchProfile"&&s.job?.id===id?s.job:s.result?.jobs.find(row=>row.id===id)
+    if(!j||!/^[a-zA-Z0-9_-]+$/.test(id))return
+    if(k==="redoCheck")j.replies={}
+    else{
+      const question=j.screen.questions.find(q=>q.key===key)
+      if(!question||!(key==="detail"?["skip","save"]:["yes","no","skip"]).includes(choice))return
+      const input=a.closest(".quickCheck").querySelector("input")
+      const text=choice==="save"?input?.value.trim().slice(0,220):""
+      if(choice==="save"&&!text){input?.focus();return}
+      j.replies={...j.replies,[key]:{choice,text}}
+    }
+    if(s.step==="watchProfile")return go("watchProfile",true)
+    const before=a.closest(".quickCheck").getBoundingClientRect().top
+    const open=[...document.querySelectorAll(".otherMatches[open]")].map(d=>d.id)
+    go("results",true)
+    for(const item of open){const d=document.getElementById(item);if(d)d.open=true}
+    const card=document.querySelector('[data-vacancy="'+id+'"] .quickCheck')
+    if(card){
+      const section=card.closest("details")
+      if(section)section.open=true
+      card.focus({preventScroll:true})
+      window.scrollBy(0,card.getBoundingClientRect().top-before)
+    }
+    return
+  }
+  if(k==="scope"||k==="radiusmore"){
+    s.accessOnly=false
+    if(!s.result)return
+    if(k==="radiusmore"){
+      if(!s.result.jobs.some(j=>onTrack(j,s.viewTrack)&&j.outside)){
+        s.viewTrack=["move","current","skills"].find(k=>k!==s.viewTrack&&s.result.jobs.some(j=>onTrack(j,k)&&j.outside))||"move"
+        s.showFarther=true
+      }else s.showFarther=!s.showFarther
+    }
+    else if(["current","move","skills"].includes(v)){s.viewTrack=v;s.showFarther=false}
+    go("results",true)
+    const chosen=$('[data-do="'+a.dataset.do+'"]')
+    chosen?.focus({preventScroll:true})
+    if(k==="radiusmore"&&s.showFarther)$(".fartherSection")?.scrollIntoView({block:"start"})
+    return
+  }
+  if(k==="choosepath"){
+    if(v&&v!==suggestedChange()?.id)return
+    if(s.transition!==v){s.transition=v;s.answers={}}
+    return go("goals",true)
+  }
+  if(k==="routecheck")return go(chosenChange()?"routecheck":"goals")
+  if(k==="answer"){
+    const [key,value]=tail
+    const q=chosenChange()?.questions.find(q=>q.id===key)
+    if(!q||value&&!q.options.some(x=>x[0]===value))return
+    s.answers={...s.answers,[key]:value}
+    go("routecheck",true)
+    document.querySelector('[data-do="answer:'+key+':'+value+'"]')?.focus({preventScroll:true})
+    return
+  }
+  if(k==="classic"||k==="month"||k==="future")return go(k);
+  if(k==="path"||k==="searchpath"){
+    const plan=plans().find(r=>r.id===v);
+    if(!plan)return;
+    s.lane=v;
+    reportMove("view");
+    s.destination={query:plan.title,code:plan.code};s.region=s.loc;
+    s.range=s.radius;s.query=plan.title;s.result=null;go("results");
+    return loadJobs();
+  }
+  if(k==="week"||k==="mile"){
+    const prop=k==="week"?"weeks":"miles";
+    const done=new Set(s[prop]||[]);
+    if(done.has(+v))done.delete(+v);else done.add(+v);
+    s[prop]=[...done];reportMove("progress");
+    return go(s.step,true);
+  }
+  if(k==="makework"){
+    if([0,1,2].some(i=>!s["sample"+i].trim()))return fail("Answer each question to finish your sample.");
+    s.sampleReady=true;
+    s.weeks=[...new Set([...(s.weeks||[]),0])];reportMove("progress");
+    return go("month",true);
+  }
+  if(k==="samplefile"){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([sampleText(plans()[1])],{type:"text/plain;charset=utf-8"}));
+    a.download="practice-sample.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return;
+  }
+  if(k==="editsample"){s.sampleReady=false;return go("month",true)}
+  if(k==="forgetlead"){
+    const saved=s.savedLeads.find(r=>r.id===v);
+    if(saved)reportMove("unsave",saved);
+    s.savedLeads=s.savedLeads.filter(o=>o.id!==v);return go("map",true);
+  }
+  if(k==="feedback"){
+    const expanded=[...document.querySelectorAll(".otherMatches[open]")].map(d=>d.id);
+    const job=s.result.jobs[+tail[1]],kind=tail[0];
+    if(!job)return;
+    if(kind==="wrong"){
+      const ids=new Set(s.dismissed||[]);
+      if(ids.has(job.id))ids.delete(job.id);else ids.add(job.id);
+      s.dismissed=[...ids];
+      reportMove("wrong",job,ids.has(job.id));
+    }else{
+      s.savedLeads=(s.savedLeads||[]).filter(j=>j.id!==job.id);
+      if(kind==="save"){
+        const {title,company,url,id,source}=job;
+        s.savedLeads.unshift({title,company,url,id,source});
+      }
+      reportMove(kind,job);
+    }
+    go("results",true);
+    for(const id of expanded){const d=document.getElementById(id);if(d)d.open=true;}
+    return;
+  }
+  if(k==="outcome"){
+    s.outcomes||={};
+    const set=s.outcomes[s.job.id]!==v;
+    s.outcomes[s.job.id]=set?v:"";
+    reportMove(v,s.job,set);
+    return go("handoff",true);
+  }
   if (k === "usecv") {
     const lines = pendingImport
       .flatMap((x, i) =>
@@ -221,6 +503,11 @@ async function click(ev) {
       );
     return pdfDownload(false);
   }
+  if(k==="copyField"&&s.step==="handoff"){
+    const field=applicationFields().find(item=>item.key===v)
+    if(field)return copy(field.text)
+    return
+  }
   if (k === "copyanswer")
     return s.rehearse?.trim()
       ? copy(s.rehearse)
@@ -244,6 +531,7 @@ async function click(ev) {
       stage: k === "applied" ? "applied" : "draft",
     });
     keepRow(r.draft);
+    reportMove("applied",s.job,k==="applied");
     return go("handoff", true);
   }
   if (k === "explore" && s.step === "explore") return go(s.from || "landing");
@@ -260,6 +548,7 @@ async function click(ev) {
   )
     return go(k);
   if (k === "reset") {
+    previousSearch=null
     s = blank();
     editing = false;
     return go("landing");
@@ -279,11 +568,13 @@ async function click(ev) {
     return;
   }
   if (k === "try") {
+    previousSearch=null
     s = blank();
     s.role = e.byId(v).titles[0];
     return start(v);
   }
   if (k === "openfree") {
+    previousSearch=null
     s = blank();
     return go("intro");
   }
@@ -306,6 +597,7 @@ async function click(ev) {
     return go("work");
   }
   if (k === "demo") {
+    previousSearch=null
     s = blank();
     s.role = ex[v][0];
     if (v == 5)
@@ -331,8 +623,13 @@ async function click(ev) {
     if ($("#bridge") && s.bridge === "11" && !s.own.trim())
       return fail("Add a job or search phrase you want to explore.");
     if ($("#bridge") && s.bridge === "11" && s.own.trim()) s.own = s.own.trim();
-    if (!s.floor && ["product", "desk", "teaching"].includes(careerKind()))
+    if (!s.floor && !s.currentPay && ["product", "desk", "teaching"].includes(careerKind()))
       s.unit = "year";
+    const suggestion=suggestedChange()
+    if(suggestion&&s.changeRole!==s.role){
+      s.transition=suggestion.id;s.answers={};s.changeRole=s.role
+      if(s.office&&suggestion.id==="logistics")s.answers.desk="yes"
+    }
     return go("goals");
   }
   if (k === "keep") {
@@ -346,18 +643,32 @@ async function click(ev) {
     if(s.years!==""&&(!/^\d{1,2}(?:\.\d)?$/.test(s.years)||+s.years>80))return fail("Enter your years of related experience, or leave this blank.");
     if (!$("#currentPay").checkValidity()||!$("#floor").checkValidity())
       return fail("Enter a positive amount or leave it blank.");
+    if([s.currentPay,s.floor].some(x=>x!==""&&(+x<=0||s.unit==="hour"&&+x>2000||s.unit==="year"&&+x<100||+x>10000000)))return fail("Check the pay amounts. Choose per hour or per year, or leave them blank.")
     if (s.goal === 2 && !s.avoid.trim())
       return fail(
         "Name one task that’s changing or choose a different priority.",
       );
-    await call("locate", { location: s.loc });
+    if(chosenChange())return go("routecheck")
+  }
+  if(["build","finishroute","skiproute"].includes(k)){
+    if(k==="skiproute")s.answers={}
+    if(s.transition==="logistics")s.office=s.answers?.desk==="yes"
+    const info=await call("locate", {location:s.loc,code:e.occupationCode(s.key,s.role),years:s.years,currentPay:s.currentPay});
+    const signature=[s.role,s.key,s.transition,s.hours,JSON.stringify(answered().answers),s.office,s.level,s.goal,s.scope,s.own,s.bridge,...selected()].join("|");
+    if(signature!==s.signature)Object.assign(s,{sampleReady:false,sample0:"",sample1:"",sample2:"",weeks:[],miles:[],signature});
+    s.lane="now";
+    s.destination=null;
+    s.market=info.market;
+    s.reference=info.reference;
     s.query = "";
     s.result = null;
     go("map");
     return;
   }
-  if (k === "job" && v.length < 3) {
-    s.query = options()[+v].name;
+  if (k === "bridgejob" || (k === "job" && v.length < 3)) {
+    s.lane="now";
+    s.destination = k === "bridgejob" ? adjacent()[+v] : null;
+    s.query = s.destination ? s.destination.query : options()[+v].name;
     s.region = s.loc;
     s.range = s.radius;
     s.result = null;
@@ -365,6 +676,7 @@ async function click(ev) {
     return loadJobs();
   }
   if (k === "direct") {
+    s.lane="now";s.destination=null;
     s.region = s.loc;
     s.query = "";
     s.range = s.radius;
@@ -387,7 +699,9 @@ async function click(ev) {
     s.fitIssue = false;
     s.rehearse = "";
     s.inputFocus = "";
+    s.watchOrigin=""
     s.job = s.result.jobs.find((j) => j.id === v);
+    s.rehearse=s.answersByJob?.[v]||"";
     s.editing = false;
     return go("fit");
   }
@@ -395,7 +709,7 @@ async function click(ev) {
   if (k === "saved") {
     const d = historyRows.find((d) => d.job.id === v);
     s.job = d.job;
-    s.rehearse = "";
+    s.rehearse = s.answersByJob?.[v]||"";
     s.inputFocus = "";
     s.fit = null;
     editing = false;
@@ -505,14 +819,37 @@ function persist() {
   if (s.step === "importReview") return;
   sessionStorage.setItem("national-preview-v1", JSON.stringify(s));
 }
-async function call(k, data = {}) {
+let activeSearch
+async function readSearch(stream,progress){
+  const reader=stream.getReader()
+  const decoder=new TextDecoder()
+  let buffer=""
+  try{
+    for(;;){
+      const {done,value}=await reader.read()
+      buffer+=decoder.decode(value,{stream:!done})
+      const lines=buffer.split("\n")
+      buffer=lines.pop()
+      for(const text of lines){
+        if(!text)continue
+        const event=JSON.parse(text)
+        if(event.error)throw Error(event.error)
+        if(event.result)return event.result
+        if(event.card)progress(event.card)
+      }
+      if(done)throw Error("The connection stopped. Try your search again.")
+    }
+  }finally{reader.releaseLock()}
+}
+async function call(k, data = {}, progress, stop) {
   const r = await fetch((window.jobStudio?"/api/tools/job-studio/":"/api/") + k, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json",...(progress?{Accept:"application/x-ndjson"}:{}) },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(166000),
+    signal: stop||AbortSignal.timeout(166000),
   });
-  const o = await r.json();
+  const o = progress&&r.headers.get("Content-Type")?.startsWith("application/x-ndjson")?
+    await readSearch(r.body,progress):await r.json();
   if (!r.ok) throw Error(o.error || "Request unavailable.");
   window.jobStudio?.track("request",k,{count:o.jobs?.length,matched:o.jobs?.filter(j=>j.screen?.match).length,gate:o.gate===true});
   return o;
@@ -530,37 +867,92 @@ async function loadJobs(more = false, refresh = false) {
       : 1;
   const q = {
     title: s.query,
+    reverse:true,reach:s.lane==="month"||s.lane==="future",
+    compare:s.lane==="now"&&s.destination?.query===s.query&&page===1,
+    currentTitle:s.role,onlyTarget:!!s.onlyTarget&&+s.floor>0,strictRadius:!!s.strictRadius,
+    transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
+    entry:s.lane==="now",
     location: s.region,
     radius: s.range,
     page,
     refresh,
-    criteria:{currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
+    criteria:{answers:answered().answers,hours:s.hours,code:s.region===s.loc?s.market?.code:null,currentPay:s.currentPay,floor:s.floor,unit:s.unit,years:s.years,education:s.education,office:s.office,history:[s.role,s.scope,...selected()].join(". ").slice(0,2100),limits:s.limits}
   };
-  let r = await call("jobs", q);
-  // Look a little farther when the first page has no supported raise.
-  if (!more && s.currentPay && r.more && !r.jobs.some(j=>j.screen?.match)) {
-    const morePages=await Promise.allSettled([2,3].map(page=>call("jobs",{...q,page})));
-    for (const morePage of morePages) {
-      if(morePage.status!=="fulfilled")break;
-      const batch=morePage.value;
-      r={...batch,jobs:[...r.jobs,...batch.jobs.filter(j=>!r.jobs.some(x=>x.id===j.id))]};
-      q.page++;
-      if(!r.more)break;
+  // Give the fastest checked postings a place in the page immediately.
+  // Qualification, pay and the final order arrive together at the end.
+  const started=performance.now()
+  const task=activeSearch=new AbortController()
+  const stop=AbortSignal.any([task.signal,AbortSignal.timeout(55000),...(typeof signal==="undefined"?[]:[signal])])
+  const target=s.destination?.query===q.title?s.destination.code:null
+  const context=target&&!more?call("locate",{location:q.location,code:target}).catch(()=>null):null
+  let r,shown=0
+  const panel=document.createElement("section")
+  panel.className="searchPulse"
+  panel.innerHTML='<div class="searchState"><div><strong role="status">Checking employer sites…</strong><p>'+esc(q.title)+' · '+esc(q.location||"United States")+'</p></div>'+
+    aLink("Edit search","cancelSearch","edit")+'</div><div class="pulseLine"></div><div class="earlyList" aria-live="polite"></div>'
+  const main=$("main")
+  const anchor=more?main.querySelector('[data-do="morejobs"]')?.parentElement:main.querySelector(".find7,.twoTracks,.editSearch")
+  if(anchor)anchor.before(panel)
+  else main.append(panel)
+  if(!more){
+    main.classList.add("searchingJobs")
+    if(panel.getBoundingClientRect().top>innerHeight*0.65||panel.getBoundingClientRect().top<0)panel.scrollIntoView({block:"center"})
+  }
+  const update=card=>{
+    if(stop.aborted||activeSearch!==task||!panel.isConnected)return
+    if(!shown){
+      window.jobStudio?.track("search","firstOpening",{ms:Math.round(performance.now()-started)})
+      panel.querySelector("strong").textContent="Checking requirements and pay…"
     }
+    shown++
+    panel.querySelector(".earlyList").insertAdjacentHTML("beforeend",earlyCard(card))
+  }
+  try{
+    r=await call("jobs",q,more?undefined:update,stop)
+    if(stop.aborted||activeSearch!==task)return
+    window.jobStudio?.track("search","ranked",{ms:Math.round(performance.now()-started),count:r.jobs.length})
+  }catch(error){
+    if(task.signal.aborted||activeSearch!==task)return
+    if(stop.aborted)throw Error("This search took too long. Try a shorter job title or a nearby city.")
+    throw error
+  }finally{
+    if(activeSearch===task)activeSearch=null
+    main.classList.remove("searchingJobs")
+    panel.remove()
   }
   if (page > 1)
     r.jobs = [
       ...old.jobs,
       ...r.jobs.filter((j) => !old.jobs.some((x) => j.id === x.id)),
     ];
+  if(!more){
+    s.showFarther=false
+    s.accessOnly=false
+    s.viewTrack=firstTrack(r)
+  }
   s.result = {
-    ...r,
+    ...r,transition:q.transition,
+    outlook:more?old.outlook:null,
     query: q.title,
     location: q.location,
     radius: q.radius,
     page:q.page,
   };
+  if(more) s.result.sources=old.sources||r.sources;
   go("results", more);
+  // Slow occupational statistics should never block the job list.
+  const owner=s.result
+  if(context)context.then(info=>{
+    if(!info?.market||owner!==s.result)return
+    owner.outlook=info.market
+    if(s.lane==="future")s.goalMarket=info.market
+    if(s.step==="results"&&s.viewTrack==="move"&&!$(".targetOutlook")){
+      $(".editSearch")?.insertAdjacentHTML("afterend",'<details class="nextSkill targetOutlook"><summary>Local pay and demand for this role</summary>'+marketReference(info.market,true)+'</details>')
+    }
+  })
+  for(const job of s.result.jobs.filter(j=>!j.outside&&(!j.track||onTrack(j,s.viewTrack))&&j.screen?.experienceFit&&!(s.dismissed||[]).includes(j.id)).slice(0,3)){
+    if(!more||!old.jobs.some(x=>x.id===job.id))reportMove("view",job);
+  }
 }
 async function tailor() {
   const profile = applicant();
@@ -574,7 +966,17 @@ async function tailor() {
   editing = false;
   go("draft");
 }
+function reportMove(action,job,active=true){
+  const i=job?(s.result?.jobs||[]).findIndex(x=>x.id===job.id):-1;
+  const props=e.outcome(s.lane||"now",action,i,job?.source,job?.id);
+  if(props)window.jobStudio?.track("outcome",action,{...props,active});
+}
 const loading = {
+  moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
+  tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
+  checkWatch:"Checking employer sites…",saveWatch:"Saving your search…",
+  finishroute:"Building your career map…",skiproute:"Building your career map…",
+  path:"Opening your path…",searchpath:"Comparing live openings…",bridgejob:"Checking local openings…",
   strengthen: "Revising your application and checking the new details…",
   tailor:
     "Writing your letter and checking each claim against your experience…",
@@ -589,6 +991,7 @@ const loading = {
 };
 document.addEventListener("click", async (ev) => {
   const a = ev.target.closest("a");
+  if(a?.dataset.application)reportMove("handoff",s.job);
   if (
     a?.dataset.application &&
     $("#visited") &&
@@ -602,7 +1005,23 @@ document.addEventListener("click", async (ev) => {
     $("#visited").innerHTML =
       '<div class="opened6">You opened the job posting. Finish your application there.</div>';
   const b = ev.target.closest("button");
-  if (!b || !b.closest("#stage,#modal") || working) return;
+  if (!b || !b.closest("#stage,#modal"))return
+  if(activeSearch){
+    const action=b.dataset.do
+    if(action==="cancelSearch"||action==="map"){
+      activeSearch.abort()
+      window.jobStudio?.track("search","cancel")
+      if(action==="map")go("map")
+      else{
+        const edit=$(".editSearch")
+        if(edit)edit.open=true
+        $("main")?.classList.remove("searchingJobs")
+        $("#query")?.focus()
+      }
+    }
+    return
+  }
+  if(working)return
   if(b.dataset.do)window.jobStudio?.track("click",b.dataset.do.split(":")[0]);
   let k = b.dataset.do?.split(":")[0];
   if (k === "job" && b.dataset.do.length > 12) k = "";
@@ -611,7 +1030,7 @@ document.addEventListener("click", async (ev) => {
   const hint = document.createElement("div");
   hint.className = "progress7";
   hint.role = "status";
-  if (loading[k]) {
+  if (loading[k]&&!["searchpath","path","bridgejob","nation","search","morejobs","refresh"].includes(k)&&!(k==="job"&&b.dataset.do.length<10)) {
     hint.textContent = loading[k];
     document.body.append(hint);
     $("#stage").setAttribute("inert", "");
@@ -661,6 +1080,7 @@ async function boot() {
   try {
     const out = await call("status");
     if(typeof signal!=="undefined" && signal.aborted)return;
+    initWatches(out)
     account = out.account;
     authReady = out.canLogin;
     const priorOwner = sessionStorage.getItem("owner");
@@ -680,14 +1100,15 @@ async function boot() {
       sessionStorage.removeItem("login-next");
       if (back === "checkout" && s.job && historyRows.length) {
         s.step = "wall";
-      } else if (historyRows.length) s.step = "library";
+      } else if(back==="watches") s.step="watches";
+      else if (historyRows.length) s.step = "library";
       else if (!saved) s.step = "landing";
     }
     if (
       !Object.hasOwn(pages, s.step) ||
       (["handoff", "draft"].includes(s.step) && !record())
-    )
-      s = blank();
+    ) s = blank();
+    if(params.get("view")==="saved-searches")s.step="watches"
     if (params.has("checkout")) {
       const confirmed = await call("confirm", {
         checkout: params.get("checkout"),
@@ -736,11 +1157,117 @@ async function boot() {
       go(s.job ? "wall" : "landing");
       toast("Checkout canceled. Your first draft is still available.");
     } else go(s.step);
+    if(s.step==="watches"&&(params.get("view")==="saved-searches"||params.has("signedin"))&&reminderTarget())
+      void openReminder(reminderTarget())
+    else void refreshWatches()
     if(["signedin","checkout","cancelled"].some(key=>params.has(key)))history.replaceState(history.state, "", location.pathname);
     persist();
   } catch (err) {
-    go(historyRows.length ? "library" : "landing");
+    if(s.step==="landing")go(historyRows.length ? "library" : "landing");
     toast(err.message);
   }
 }
 boot();
+
+function initWatches(out){
+ watchStorage="career-search:v1:"+(out.owner||"local")
+ watchCloud=!!out.watchCloud
+ accountSearches=!!out.accountSearches
+ watchMail=out.watchMail||{available:false}
+ deviceWatches=[]
+ deviceKey=""
+ // Only offer a guest-to-account move in the same signed-in tab. Never
+ // search local storage for watch keys that might belong to somebody else.
+ if(watchCloud){
+   try{
+     const slot="career-search:from:"+out.owner
+     const previous=out.previousOwner||sessionStorage.getItem(slot)
+     if(/^[a-f0-9]{64}$/.test(previous||"")&&previous!==out.owner){
+       sessionStorage.setItem(slot,previous)
+       deviceKey="career-search:v1:"+previous
+       const stored=JSON.parse(localStorage.getItem(deviceKey)||"[]")
+       deviceWatches=stored.filter(w=>w?.spec&&!w.paused&&/^[a-f0-9]{32}$/.test(w.id)).slice(0,5)
+     }
+   }catch{}
+ }
+ try{
+  const list=watchCloud?out.watches:JSON.parse(localStorage.getItem(watchStorage)||"[]")
+  watchList=list.filter(w=>/^[a-f0-9]{32}$/.test(w.id)&&w.spec&&Array.isArray(w.unread)&&Array.isArray(w.spec.skills)).slice(0,5)
+ }catch{watchList=[]}
+}
+function putWatch(next){
+ if(!watchCloud){
+  try{localStorage.setItem(watchStorage,JSON.stringify(next))}
+  catch{throw Error("Your browser couldn’t save this search. Check your storage settings.")}
+ }
+ watchList=next
+}
+async function checkWatch(w){
+ const {watch,jobs,otherCount,checks}=await call("watch",watchCloud?{id:w.id,op:"check"}:{...w,op:"check"})
+ if(!watchCloud){
+   const stored=JSON.parse(localStorage.getItem(watchStorage)||"[]")
+   if(!stored.find(x=>x.id===w.id&&!x.paused&&x.checked===w.checked)){watchList=stored;return}
+   watchList=stored
+ }
+ if(!watchList.includes(w)&&watchCloud)return
+ putWatch(watchList.map(x=>x.id===w.id?watch:x))
+ watchResults[w.id]=jobs
+ watchOtherCount[w.id]=otherCount
+ watchChecks[w.id]=checks
+ delete watchComparisons[w.id]
+}
+async function openReminder(w){
+ checkingReminder=w.id
+ go("watches",true)
+ try{await checkWatch(w)}catch{w.failed=true}
+ finally{
+   checkingReminder=""
+   if(typeof signal!=="undefined"&&signal.aborted)return
+   if(s.step==="watches")go("watches",true)
+ }
+}
+async function refreshWatches(){
+ if(watchCloud)return
+ for(const w of watchList){
+   if(w.paused||Date.now()-w.checked<86400000||typeof signal!=="undefined"&&signal.aborted)continue
+   try{await checkWatch(w)}catch{w.failed=true}
+   if(typeof signal!=="undefined"&&signal.aborted)return
+   if(s.step==="watches"&&!working)go("watches",true)
+   else if($("#watchReturn"))$("#watchReturn").innerHTML=watchButton()
+ }
+}
+async function manageWatch(k,id){
+ if(k==="closeWatches"&&s.watchOrigin&&previousSearch){s=previousSearch;previousSearch=null}
+ if(k==="closeWatches")return go(s.watchBack==="results"&&s.result?"results":s.watchBack==="library"?"library":"landing")
+ if(k==="watches"){if(!s.watchOrigin)s.watchBack=s.step;return go("watches")}
+ if(k==="saveWatch"){
+   if(!watchStorage)throw Error("Please reload before saving a search.")
+   const r=s.result
+   const spec={title:r.query,precise:$("#watchPrecise").checked,related:$("#watchRelated").checked,currentTitle:s.role,transition:r.transition,location:r.location,radius:r.radius,
+     criteria:{capabilities:s.capabilities,floor:s.floor,currentPay:s.currentPay,unit:s.unit,hours:s.hours,office:s.office,years:s.years,education:s.education,answers:answered().answers,
+       history:[s.role,s.scope,...selected()].join(". ").slice(0,2100)}}
+   const muted=[...(s.dismissed||[]),...r.jobs.filter(j=>followScore(j)<0).map(j=>j.id)].slice(-128)
+   const seen=r.jobs.filter(j=>(!spec.precise||(j.listed&&j.screen?.advertised))&&!j.outside&&j.availability?.status==="open"&&
+    (!(+s.floor||+s.currentPay)||(j.screen?.advertised&&j.pay?.[2]===s.unit&&j.pay[0]>=+s.floor&&j.pay[0]>+s.currentPay))).map(j=>j.id).slice(-512)
+   const {watch}=await call("watch",{op:"save",spec,muted,seen})
+   if(!watchList.some(x=>x.id===watch.id)){
+     if(watchList.length>=5)throw Error("Remove one of your five saved searches first.")
+     putWatch([watch,...watchList])
+   }
+   s.watchBack="results";s.originWatch=watch.id
+   go("watches")
+   return toast("Search saved")
+ }
+ const w=watchList.find(x=>x.id===id)
+ if(!w)return
+ if(k==="checkWatch")await checkWatch(w)
+ else{
+  const op=k==="deleteWatch"?"delete":k==="pauseWatch"?"pause":"read"
+  const paused=!w.paused
+  const change=watchCloud?(await call("watch",{id,op,paused})).watch:op==="pause"?{...w,paused}:{...w,unread:[],follow:[]}
+  if(op==="delete"&&watchList.length===1)watchMail.subscribed=false
+  if(op!=="read"){delete watchComparisons[id];delete watchResults[id];delete watchOtherCount[id];delete watchChecks[id]}
+  putWatch(op==="delete"?watchList.filter(x=>x!==w):watchList.map(x=>x===w?change:x))
+ }
+ go("watches",true)
+}

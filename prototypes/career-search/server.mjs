@@ -1,4 +1,5 @@
-import {shortlist} from "./matching.mjs";
+import {watchDevice} from "./watch.mjs"
+import {compareJobs,routeCriteria} from "./matching.mjs";
 import {checkFitBatch} from "./writer.mjs";
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ import {
   digest,
   clean,
   fail,
-  locate,
+  locate,data,marketFor,benchmarkFor,
 } from "./jobs.mjs";
 import { accounts } from "./accounts.mjs";
 import { readResume } from "./resume.mjs";
@@ -120,21 +121,39 @@ export function api({
         );
         return { draft: d };
       });
-    if (action === "locate") return { place: locate(args.location).label };
+    if (action === "locate") {
+      const place=locate(args.location);
+      const market=await marketFor(args.code,place,data("map"));
+      return {place:place.label,market,reference:benchmarkFor(market,args)};
+    }
+    if (action === "watch") {
+      rate("watch-"+sid,24);
+      return watchDevice(args,undefined,async (jobs,spec)=>{
+        const {title,location,radius,transition}=spec
+        const query={title,location,radius,transition,entry:true,page:1}
+        const insert=db.prepare("INSERT OR REPLACE INTO matches VALUES(?,?,?,?)")
+        for(const j of jobs)insert.run(sid,j.id,JSON.stringify({query,...j}),Date.now())
+      })
+    }
     if (action === "jobs") {
       rate("jobs", 150);
       const query = {
+        transition:args.entry===true&&["bank","claims","health","logistics"].includes(args.transition)?args.transition:"",
         title: clean(args.title, 92),
         location: clean(args.location, 80),
         radius: Number(args.radius || 25),
         page: args.page || 1,
+        entry: args.entry===true,
       };
-      const result = await shortlist(await search(query, !!args.refresh), args, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
+      const prefs=args.criteria||{};
+      const market=prefs.currentPay?null:await marketFor(prefs.code,locate(query.location),data("map"));
+      const criteria={...prefs,...routeCriteria(query,prefs),market:benchmarkFor(market,prefs)};
+      const result = await compareJobs(search,{...query,currentTitle:args.currentTitle,compare:args.compare===true,reverse:args.reverse===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true},criteria, (jobs,prefs)=>checkFitBatch(jobs,prefs,{key:process.env.OPENAI_API_KEY,model:"gpt-5.4-mini"}));
       const remember = db.prepare(
         "INSERT OR REPLACE INTO matches VALUES(?,?,?,?)",
       );
       for (const j of result.jobs)
-        remember.run(sid, j.id, JSON.stringify({ ...j, query }), Date.now());
+        remember.run(sid, j.id, JSON.stringify({query,...j}), Date.now());
       event(sid, result.jobs.length ? "results" : "empty");
       return { ...result, jobs: result.jobs.map(summarize) };
     }
@@ -201,7 +220,8 @@ export function api({
         )
           fail(409, "This draft does not require a new pass.");
         rate("checkout", 10);
-        await check(job);
+        const confirmed=await check(job);
+        if(confirmed.availability&&confirmed.availability.status!=="open")fail(409,"We couldn’t verify this opening. Refresh the search or choose another job.");
         const url = await billing.checkout(sid, id);
         event(sid, "test_checkout_opened");
         return { url };
@@ -243,7 +263,7 @@ export function start() {
     billing,
     db,
     allowPairing: env.AITUTOR_PREVIEW_PAIR === "1",
-    search: makeSearch({ token: env.TREG_TOKEN,maxRecords:3000 }),
+    search: makeSearch({ token:env.JOB_SEARCH_TREG_TOKEN||env.TREG_TOKEN,dedicated:!!env.JOB_SEARCH_TREG_TOKEN,maxRecords:3000 }),
     match: (job, p) =>
       matchRole(job, p, { key: env.OPENAI_API_KEY, model: "gpt-5.4-mini" }),
     writer: (job, profile) =>
@@ -266,7 +286,7 @@ export function start() {
     "'use strict';\n" +
     read("web/engine.js") +
     "\nconst DB=" +
-    read("data/map.json").replaceAll("<", "\\u003c") +
+    JSON.stringify({...JSON.parse(read("data/map.json")),atlas:JSON.parse(read("data/atlas.json"))}).replaceAll("<", "\\u003c") +
     ";\n" +
     ["intake", "application", "pdf", "flow", "events"]
       .map((n) => read("web/" + n + ".js"))

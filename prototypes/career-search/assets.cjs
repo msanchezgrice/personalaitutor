@@ -11,7 +11,7 @@ const write=(name,source)=>{
 const [frame,pdf,base]=read("web/shell.html").split("<script>")
 const styles=["coverage","look","app","flow"].map(n=>read('web/'+n+'.css')).join("\n")
 write('studio.css',frame.split('<style>')[1].split('</style>')[0].replace("/*JOB_CSS*/",()=>styles))
-const logic=base+'\n'+read("web/engine.js")+"\nconst DB="+read("data/map.json").replaceAll("<","\\u003c")+";\n"+
+const logic=base+'\n'+read("web/engine.js")+"\nconst DB="+JSON.stringify({...JSON.parse(read("data/map.json")),atlas:JSON.parse(read("data/atlas.json"))}).replaceAll("<","\\u003c")+";\n"+
  ["intake","application","pdf","flow"].map(n=>read('web/'+n+'.js')).join("\n")
 const html=vm.runInNewContext(logic+'\nhead()+landing()+foot()', {document:{addEventListener(){}}})
 const body=frame.split('<body>')[1].replace('<div id="stage"></div>',()=>'<div id="stage" data-step="landing">'+html+'</div>')

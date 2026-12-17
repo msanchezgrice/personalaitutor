@@ -1,0 +1,178 @@
+// Fetch only the specific public requisition. Never send user text, cookies or
+// tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
+import {boardRate,mergeRate} from "./posting.mjs"
+import {readLD,programUrl} from "./programs.mjs"
+import {clean,locate} from "./jobs.mjs"
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")
+const state=(status,method,at=Date.now())=>({status,method,at})
+const uncertain=()=>state("unknown","Employer confirmation needed")
+const removed=()=>state("closed","Applications unavailable")
+const open=()=>state("open","Employer application available")
+const cache=new Map()
+const flatten=html=>clean(String(html||"").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ").replace(/&(nbsp|#xa0);/gi," ").replace(/&amp;/gi,"&"),8500)
+const hostPatterns=[
+ /^workforcenow\.adp\.com$/,
+ /^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$/,
+ /^wd\d+\.myworkdaysite\.com$/,
+ /^([a-z0-9-]+)\.icims\.com$/,
+ /^(?:recruiting|recruiting2)\.ultipro\.com$/,
+ /^[a-z0-9-]+\.applytojob\.com$/,
+ /^recruiting\.paylocity\.com$/,
+ /^www\.paycomonline\.net$/,
+ /^jobs\.gusto\.com$/,
+ /^jobs\.smartrecruiters\.com$/,
+ /^jobs\.lever\.co$/,
+ /^jobs\.ashbyhq\.com$/,
+ /^(?:job-boards|boards)\.greenhouse\.io$/
+]
+export function probeTarget(input){
+ try{
+  const u=new URL(input)
+  if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.hostname==="workforcenow.adp.com"){
+   const cid=u.searchParams.get("cid"),cc=u.searchParams.get("ccId"),job=u.searchParams.get("jobId")
+   if(u.pathname!=="/mascsr/default/mdf/recruitment/recruitment.html"||
+    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(cid)||!/^\d{6,20}_\d{1,10}$/.test(cc)||!/^\d{4,12}$/.test(job))return null
+   return u.origin+"/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions/"+job+
+     "?cid="+cid+"&ccId="+cc+"&lang=en_US&locale=en_US"
+  }
+  if(u.hostname==="www.paycomonline.net"){
+   const id=u.searchParams.get("job"),client=u.searchParams.get("clientkey")
+   if(u.pathname!=="/v4/ats/web.php/jobs/ViewJobDetails"||!/^\d{4,10}$/.test(id)||!/^[a-f0-9]{32}$/i.test(client))return null
+   return u.origin+u.pathname+"?job="+id+"&clientkey="+client
+  }
+  if(u.hostname==="recruiting.paylocity.com"&&!/^\/Recruiting\/Jobs\/Details\/\d{4,10}(?:\/[\w-]+){0,2}\/?$/i.test(u.pathname))return null
+  if(u.hostname.endsWith(".applytojob.com")&&!/^\/apply\/[\w-]{5,30}\/[\w-]+\/?$/.test(u.pathname))return null
+  if(/greenhouse\.io$/.test(u.hostname)){
+   const m=u.pathname.match(/^\/([a-zA-Z0-9_-]+)\/jobs\/(\d+)\/?$/)
+   return m?"https://boards-api.greenhouse.io/v1/boards/"+m[1]+"/jobs/"+m[2]+"?questions=true&pay_transparency=true":null
+  }
+  if(!/^\/(?:[a-z0-9._~-]+\/){1,12}[a-z0-9._~-]+\/?$/i.test(u.pathname))return null
+  if(/myworkday/.test(u.hostname)&&!u.pathname.includes("/job/"))return null
+  if(u.hostname.endsWith(".icims.com")&&!/^\/jobs\/\d+\//.test(u.pathname))return null
+  if(u.hostname.endsWith(".ultipro.com")&&!/^\/[\w-]+\/JobBoard\/[\w-]+\/OpportunityDetail$/i.test(u.pathname))return null
+  const id=u.searchParams.get("opportunityId")
+  u.hash="";u.search=""
+  if(u.hostname.endsWith(".ultipro.com")){
+   if(!/^[a-f0-9-]{36}$/i.test(id))return null
+   u.searchParams.set("opportunityId",id)
+  }
+  return u.href
+ }catch{return null}
+}
+// Workday's public requisition response carries application status separately
+// from JobPosting markup. An unavailable JSON endpoint cannot establish closure.
+async function workday(url,j,request){
+ const u=new URL(url)
+ const path=u.pathname.match(/^\/(?:[a-z]{2}-[A-Z]{2}\/)?([\w-]+)(\/job\/[\w./~-]+)$/)
+ if(!u.hostname.endsWith(".myworkdayjobs.com")||!path)return
+ const [,site,slug]=path
+ try{
+  const api=u.origin+"/wday/cxs/"+u.hostname.split(".")[0]+"/"+site+slug
+  const res=await request(api,{redirect:"manual",signal:AbortSignal.timeout(2800)})
+  if(!res.ok||Number(res.headers.get("content-length"))>1100000)return
+  const body=await res.text()
+  if(body.length>1100000)return
+  const info=JSON.parse(body).jobPostingInfo
+  if(!info||info.jobPostingSiteId!==site||!info.jobReqId||!slug.replace(/-\d+$/,"").endsWith("_"+info.jobReqId)&&!slug.endsWith("_"+info.jobReqId))return
+  const canonical=probeTarget(info.externalUrl)
+  if(!canonical||new URL(canonical).origin!==u.origin||!new URL(canonical).pathname.endsWith("/"+site+slug))return
+  const city=norm(j.location?.split(",")[0])
+  if(norm(info.title)!==norm(j.title)||!city||!norm(info.location).includes(city))return
+  if(info.posted===false||Date.parse(info.endDate)<=Date.now())return removed()
+  if(info.canApply!==true||info.posted!==true||info.jobDescription?.length<320||
+     !Number.isFinite(Date.parse(info.startDate))||Date.parse(info.startDate)>Date.now()+86400000)return
+  // A role can serve customers virtually and still require days at a branch.
+  // Trust the verified requisition field, never keywords in a title or benefits.
+  const mode=String(info.remoteType||"").trim()
+  const workplace=/^hybrid$/i.test(mode)?"Hybrid":/^on[- ]?site$/i.test(mode)?"On site":/^remote$/i.test(mode)?"Remote":null
+  const partTime=/^part[- ]?time$/i.test(String(info.timeType||"").trim())
+  return {...state("open","Employer is accepting applications"),
+    ...(workplace?{workplace}:{}),...(partTime?{partTime}:{}),
+    requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
+ }catch{return}
+}
+export async function inspect(j,request=fetch){
+ const url=probeTarget(j.url)
+ if(!url)return uncertain()
+ try{
+  const exact=await workday(url,j,request)
+  if(exact)return exact
+  const res=await request(url,{redirect:"manual",signal:AbortSignal.timeout(3700)})
+  if(res.status===410||res.status===404)return removed()
+  if(!res.ok||Number(res.headers.get("content-length"))>1750000)return uncertain()
+  const body=await res.text()
+  if(body.length>2000000)return uncertain()
+  const city=norm(j.location?.split(",")[0])
+  if(!city||!j.title)return uncertain()
+  if(url.startsWith("https://boards-api.greenhouse.io/")){
+   const p=JSON.parse(body)
+   if(Date.parse(p.application_deadline)<=Date.now())return removed()
+   if(!p.questions?.length||probeTarget(p.absolute_url)!==url||norm(p.title)!==norm(j.title)||!norm(p.location?.name).includes(city))return uncertain()
+   const band=boardRate(p)
+   return {...open(),requirements:flatten(p.content),...(band?{band}:{})}
+  }
+  if(new URL(url).hostname==="workforcenow.adp.com"){
+    const job=JSON.parse(body),f=job.customFieldGroup,site=locate(j.location)
+    const id=f?.stringFields?.find(x=>x.nameCode?.codeValue==="ExternalJobID")?.stringValue
+    const internal=f?.indicatorFields?.find(x=>x.nameCode?.codeValue==="InternalPostingFlag")?.indicatorValue
+    const age=Date.now()-Date.parse(job.postDate)
+    if(internal!==false||!id||!new URL(url).pathname.endsWith("/"+id)||norm(job.requisitionTitle)!==norm(j.title)||
+       !job.requisitionLocations?.some(({address:a})=>norm(a?.cityName)===city&&a?.countrySubdivisionLevel1?.codeValue===site.abbr)||
+       !Number.isFinite(age)||age< -86400000||age>30*86400000)return uncertain()
+    const requirements=flatten(job.requisitionDescription)
+    // The public requisition does not certify that the application form still works.
+    if(requirements.length<320||/no longer accepting applications|position has been filled/i.test(requirements))return uncertain()
+    return {...state("posted","Published employer listing"),requirements}
+  }
+  const raw=readLD(body)
+  const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
+  if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
+  if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
+  // Workday renders the application control client-side. An exact recent
+  // published posting is a lead. Do not promote it to an open application.
+  if(raw&&/myworkday/.test(new URL(url).hostname)){
+   const id=raw.identifier?.value
+   const age=Date.now()-Date.parse(raw.datePosted)
+   const addr=[raw.jobLocation].flat().map(x=>x?.address?.addressLocality).join(" ")
+   const slug=new URL(url).pathname.split("/job/")[1]||""
+   if(typeof id==="string"&&/^[a-z0-9_-]{4,48}$/i.test(id)&&
+      (slug.endsWith("_"+id)||slug.replace(/-\d+$/,"").endsWith("_"+id))&&
+      [norm(j.title),norm(j.title+" at "+j.location.split(",")[0])].includes(norm(raw.title))&&
+      age>=-86400000&&age<=30*86400000&&norm(addr+" "+slug.split("/")[0]).includes(city)&&raw.description?.length>=550)
+     return {...state("posted","Published employer listing"),requirements:flatten(raw.description)}
+  }
+  const controls=body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," ").replace(/<(?:a|button|input)\b[^>]*(?:\bdisabled\b|aria-disabled=["']true["'])[^>]*>/gi," ")
+  const apply=/<(?:a|button|input)\b[^>]{0,900}(?:>\s*(?:<[^>]+>\s*){0,3}(?:apply\b|submit application|start application)|value=["'](?:apply|submit application))/i.test(controls)
+  if(!apply||visible.length<550||!norm(visible).includes(city)||!norm(visible).includes(norm(j.title)))return uncertain()
+  if(raw?.title&&norm(raw.title)!==norm(j.title))return uncertain()
+  return {...open(),requirements:raw?.description?flatten(raw.description):visible}
+ }catch{return uncertain()}
+}
+export async function checkEmployer(j,fresh=false){
+ if(j.availability?.status==="open"&&(j.board||programUrl(j.url)||["Greenhouse","Greenhouse Direct","Ashby","Lever"].includes(j.source)))return j.availability
+ const k=JSON.stringify([j.url,j.location,j.title])
+ const prev=cache.get(k)
+ if(!fresh&&prev?.until>Date.now())return prev.result
+ const result=inspect(j)
+ if(cache.size>=130)cache.delete(cache.keys().next().value)
+ cache.set(k,{until:Date.now()+120000,result})
+ return result
+}
+export async function attachChecks(rows,fresh=false){
+ const hosts=new Map()
+ const possible=rows.filter(j=>(!j.availability||j.availability.status==="posted"&&j.url?.includes(".myworkdayjobs.com/"))&&probeTarget(j.url))
+ const active=possible.filter(j=>{
+   const h=new URL(j.url).hostname
+   const count=hosts.get(h)||0
+   if(count>=3)return false
+   hosts.set(h,count+1);return true
+ }).slice(0,10)
+ await Promise.all(active.map(async j=>{
+  const {requirements,band,...availability}=await checkEmployer(j,fresh)
+  if(band)Object.assign(j,mergeRate(j,band))
+  if(availability.status!=="unknown"||!j.availability)j.availability=availability
+  if(requirements)j.employerText=requirements
+ }))
+ for(const j of rows)if(!j.availability)j.availability=uncertain()
+}

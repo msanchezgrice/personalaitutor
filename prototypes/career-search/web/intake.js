@@ -1,6 +1,8 @@
 const e = careerEngine(DB);
 const blank = () => ({
   step: "landing",
+  transition:"",answers:{},hours:"",capabilities:[],watchOrigin:"",
+  lane:"now",sample0:"",sample1:"",sample2:"",sampleReady:false,weeks:[],miles:[],savedLeads:[],dismissed:[],
   role: "",
   key: null,
   picked: [],
@@ -12,11 +14,11 @@ const blank = () => ({
   goal: -1,
   office: false,
   avoid: "",
-  floor: "",
+  floor: "",onlyTarget:false,gapProgress:{},
   currentPay:"",years:"",education:"",interest:"",
   unit: "hour",
   loc: "",
-  radius: "25",
+  radius: "25",strictRadius:false,showFarther:false,viewTrack:"move",
   limits: "",
   route: 0,
   company: "",
@@ -55,8 +57,8 @@ const chapter = {
   intro: 0,
   choose: 0,
   work: 0,
-  goals: 0,
-  map: 0,
+  goals: 0,routecheck:0,
+  map: 0,classic:0,month:0,future:0,
   results: 1,
   fit: 1,
   draft: 2,
@@ -70,10 +72,11 @@ const labels = [
   "Parts of my job are changing",
 ];
 const role = () => e.form(s.key, s.role);
+const confirmedWork=()=>e.confirmed(s.capabilities)
 const selected = () =>
   s.picked
     .map((k) => role().tasks[k])
-    .concat(s.detail.trim() ? [s.detail.trim()] : [], s.imports || []);
+    .concat(s.detail.trim() ? [s.detail.trim()] : [], s.imports || [],confirmedWork().map(x=>x.fact));
 const options = () =>
   e.routes(
     role(),
@@ -238,6 +241,13 @@ function choose() {
       "Use my own description</button></div>",
   );
 }
+function workChecks(){
+ const choices=e.qualifications(s.role,s.detail)
+ const visible=new Set(choices.map(x=>x.id))
+ const list=[...choices,...confirmedWork().filter(x=>!visible.has(x.id))]
+ return '<fieldset class="workChecks"><legend>Which of these have you done?</legend><p>Optional. Pick only work you’ve done yourself. We can use it in your search and résumé.</p><div>'+
+   list.map(x=>'<label><input type="checkbox" data-capability="'+x.id+'" '+(s.capabilities?.includes(x.id)?'checked':'')+'>'+esc(x.label)+'</label>').join("")+'</div></fieldset>'
+}
 function work() {
   const f = role(),
     free = f.type === "custom",
@@ -296,7 +306,7 @@ function work() {
             examples().tool,
             2,
           ) +
-          selectLine("How did you work?", "level", [
+          workChecks()+selectLine("How did you work?", "level", [
             [0, "I’m not sure / it varied"],
             [1, "Learning with support"],
             [2, "Working independently"],
@@ -307,6 +317,45 @@ function work() {
       ),
   );
 }
+function suggestedChange(){
+  return e.transition(s.role,s.key)
+}
+function chosenChange(){
+  const t=suggestedChange()
+  return t&&t.id===s.transition?t:null
+}
+function answered(){
+  return e.transitionFacts(chosenChange()?.id,s.answers)
+}
+function routeChoice(){
+  const t=suggestedChange()
+  if(!t)return ""
+  return '<section class="pathChoice"><div class="over">A move worth exploring</div><h2>'+esc(t.name)+'</h2><p>'+esc(t.why)+'</p><div class="routeOptions">'+
+    [[t.id,"Explore "+t.titles[0]+" jobs"],["","See a wider range of jobs"]].map(([id,label])=>'<button type="button" data-do="choosepath:'+id+'" aria-pressed="'+(s.transition===id)+'">'+esc(label)+'</button>').join("")+
+    '</div></section>'
+}
+function routecheck(){
+  const t=chosenChange()
+  if(!t)return goals()
+  return shell("goals",title(t.name,"A few details about the job","These answers help us check requirements. Leave anything blank if you’re unsure.")+
+   panel(t.questions.map((q,i)=>'<fieldset class="routeQuestion"><legend>'+esc(q.label)+'</legend><div class="routeOptions">'+
+     [...q.options,["","Not sure"]].map(([value,name])=>'<button type="button" data-do="answer:'+q.id+':'+value+'" aria-pressed="'+((s.answers?.[q.id]||"")===value)+'">'+esc(name)+'</button>').join("")+
+     '</div></fieldset>').join("")+
+    '<div class="pathExplain"><b>Next, your career map</b><p>Compare three possible moves and see what employers near you are asking for.</p></div>'+
+    action("See my career map","finishroute")+aLink("Skip these questions","skiproute")),false)
+}
+function routeSummary(){
+  const t=chosenChange()
+  if(!t)return ""
+  const selected=answered().answers
+  const info=t.questions.flatMap(q=>{
+    const item=q.options.find(o=>o[0]===selected[q.id])
+    return item?['<li>'+esc(q.label)+' <b>'+esc(item[1])+'</b></li>']:[]
+  })
+  return '<section class="pathChoice pathReview"><div class="spread wrap"><h2>'+esc(t.name)+'</h2>'+aLink(info.length?"Edit answers":"Add details","routecheck","edit")+'</div>'+
+    (info.length?'<ul>'+info.join("")+'</ul>':'<p>We’ll flag requirements you still need to confirm.</p>')+'</section>'
+}
+
 function goals() {
   return shell(
     "work",
@@ -332,7 +381,20 @@ function goals() {
             )
             .join("") +
           "</div>" +
-          (s.key === "warehouse"
+          '<div class="fitPrefs prioritiesPay"><h3>What would a better offer pay?</h3><p>Optional. Use your regular pay before taxes, without overtime or bonuses. We’ll compare it with the lowest rate the employer lists.</p>'+
+          selectLine("Compare pay", "unit", money)+
+          grid(fieldLine("What you earn now ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),
+            fieldLine("Minimum you’d take ($)","floor",s.unit==="year"?"For example, 75000":"For example, 22","number"))+
+          '<div class="payShortcuts"><button type="button" data-do="raiseGoal" '+(+s.currentPay>0?"":"hidden")+'>Set my minimum 10% higher</button><button type="button" data-do="clearPay">Skip pay for now</button></div>'+
+          '<div id="payChoice" '+(+s.floor>0?"":"hidden")+'><label class="strictCommute"><input id="onlyTarget" type="checkbox" '+(s.onlyTarget?"checked":"")+' /> Require this starting pay in every search</label><small>This hides jobs with undisclosed pay or a different pay period.</small></div>'+
+          '<h3>Where could you work?</h3><p>Enter a city and state or ZIP for local results. Leave blank to search nationwide.</p>'+
+          grid(fieldLine("City or ZIP","loc","Chicago, IL"),selectLine("Search radius","radius",[5,10,15,25,35,50,100].map(x=>[x,x+" miles"])))+
+          '<label class="strictCommute"><input id="strictRadius" type="checkbox" '+(s.strictRadius?"checked":"")+' /> Stay inside this radius</label>'+
+          '<small>Distances are approximate. If you’re flexible, we’ll keep farther jobs in a separate list.</small>'+
+          selectLine("Which hours would work?", "hours", [["","Open to either"],["full","Full-time only"],["part","Part-time only"]])+
+          fieldLine("Schedule or workplace needs (optional)","limits",examples().must)+"</div>"+
+          routeChoice()+
+          (s.key === "warehouse" && !chosenChange()
             ? '<label class="deskSwitch"><input type="checkbox" id="office" ' +
               (s.office ? "checked" : "") +
               "><span><strong>I want a desk job</strong><small>Show me office roles that use my warehouse experience.</small></span></label>"
@@ -357,43 +419,16 @@ function goals() {
                 "avoid",
                 examples().less,
               )) +
-          '<div class="fitPrefs"><h3>What would make this a step up?</h3><p>These details are optional. We compare the bottom of the posted range with your current base pay, using the same pay period.</p>'+
-          grid(fieldLine("Current base pay ($)","currentPay",s.unit==="year"?"For example, 65000":"For example, 19","number"),selectLine("Pay period","unit",money))+
-          grid(
-            fieldLine(
-              "Minimum you’d accept ($)",
-              "floor",
-              s.unit === "year" ? "For example, 85000" : "For example, 24",
-              "number",
-            ),
-            fieldLine("Years doing related work","years","For example, 2","text",4),
-          ) +
-          selectLine("Highest education completed", "education", [["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]]) + "</div>" +
-          grid(
-            fieldLine("US city, state or ZIP (optional)", "loc", "Chicago, IL"),
-            selectLine(
-              "Search radius",
-              "radius",
-              [5, 10, 15, 25, 50, 100].map((x) => [x, x + " miles"]),
-            ),
-          ) +
-          fieldLine(
-            "Schedule or workplace needs (optional)",
-            "limits",
-            examples().must,
-          ) +
-          small(
-            "Enter a city and state or ZIP to search near home. Leave blank for the entire US.",
-          ) +
-          action("See my career map", "build"),
+          grid(fieldLine("Years doing related work","years","For example, 2","text",4),
+          selectLine("Highest education completed", "education", [["","Skip for now"],["0","No diploma"],["1","High school or GED"],["2","Associate degree"],["3","Bachelor’s degree"],["4","Master’s degree"],["5","Doctorate"]])) +
+          action(chosenChange()?"Check this path":"See my career map", "build"),
       ),
   );
 }
 const reasons = ["Similar work", "More responsibility", "Different day-to-day"];
 const price = () =>
   s.floor
-    ? "$" +
-      Number(s.floor).toLocaleString("en-US", { maximumFractionDigits: 2 }) +
+    ? amount(s.floor) +
       "/" +
       (s.unit === "hour" ? "hr" : "year")
     : "";
@@ -418,7 +453,7 @@ const summary = () =>
   (Number(s.level) ? row("Your scope", esc(levels[s.level])) : "") +
   (s.scope ? row("Your context", esc(s.scope)) : "") +
   "</div>";
-function map() {
+function classic() {
   const f = role(),
     list = options(),
     isCur = f.type === "interview",
@@ -448,7 +483,7 @@ function map() {
               "Use your list of changing tasks to check each description. Ask which duties still take the most time.",
             ][s.goal],
     ) +
-      summary() +
+      summary() + marketReference() +
       '<div class="deck ' +
       (list.length < 3 ? "few" : "") +
       '">' +
@@ -498,6 +533,7 @@ function map() {
       small(
         "These are search ideas. Pay, job availability, hours and qualifications still need checking.",
       ) +
+      bridgePanel() +
       '<details class="expand"><summary>Why these options?</summary><p>' +
       esc(
         isCur
@@ -599,4 +635,114 @@ function fillExplorer() {
       )
       .join("") +
     aLink("Try an unlisted job", "openfree", "edit");
+}
+
+function marketReference(m=s.market,target=false){
+  if(!m)return "";
+  const bands=m.bands, outlook=m.national;
+  const annual=bands?.year?.length&&(s.unit==="year"||!bands?.hour?.length);
+  const values=bands?.[annual?"year":"hour"];
+  const money=n=>"$"+n.toLocaleString("en-US", {minimumFractionDigits:annual?0:2,maximumFractionDigits:2});
+  const reference=target?null:s.reference;
+  return '<aside class="marketReference"><div class="over">'+(target?'Occupation behind this search':'Your field today')+'</div><h2>'+esc(target?m.title:s.role)+'</h2>'+
+    (values?.length?'<p><strong>'+money(values[1])+(annual?' a year':' an hour')+'</strong> median in '+esc(bands.place)+'. The middle half earn '+money(values[0])+' to '+money(values[2])+'.</p>'+
+      '<details class="marketMethod"><summary>How we chose this benchmark</summary><p>Occupation used · '+esc(m.title)+'</p>'+
+      (reference?'<p>We’ll compare openings with '+money(values[reference.at])+' ('+["lower quartile","median","upper quartile"][reference.at]+'). '+(s.years===""?"We use the median when experience is unknown.":"Years in this field help us choose a reference point.")+' Your actual pay may differ.</p>':'')+
+      '<a href="'+esc(m.src)+'" target="_blank" rel="noopener noreferrer">2025 wage data</a></details>':'')+
+    (outlook?'<p>Across the US, this occupation is projected to '+(outlook.growth===0?'hold steady':(outlook.growth>0?'grow ':'shrink ')+Math.abs(outlook.growth)+'%')+' from 2025 to 2035, with about '+outlook.openings.toLocaleString("en-US")+' openings a year, including replacements. <a href="'+esc(m.ts)+'" target="_blank" rel="noopener noreferrer">See projection</a></p>':'')+
+    '</aside>';
+}
+function adjacent(){
+  const warehouse=s.key==="warehouse";
+  const primary=new Set(options().map(o=>e.norm(o.name)));
+  return e.pathways(e.occupationCode(s.key,s.role),{higher:s.goal===1})
+    .filter(p=>!warehouse||!s.office||["43-5071.00","43-5032.00"].includes(p.code))
+    .filter(p=>p.query.length<=92&&!primary.has(e.norm(p.query))).slice(0,3);
+}
+function bridgePanel(){
+  const adjacentRoles=adjacent();
+  if(!adjacentRoles.length)return "";
+  return '<section class="bridgePanel"><h2>What could you learn next?</h2><p>Explore a related job. These suggestions compare typical duties across occupations. You may already have some of these skills.</p>'+
+    adjacentRoles.map((p,i)=>{
+      const example={"43-5071.00":"Build a spreadsheet that compares delivery dates and shipping costs for three orders. Pick a carrier for each order and explain why.",
+      "43-5032.00":"Turn a late pickup into a work order. Include the new time, who needs an update and what the driver should do next."}[p.code];
+      return '<details class="nextSkill"><summary>'+esc(p.query)+'</summary>'+
+        '<p><b>What carries over</b> · '+esc(p.code==="43-5071.00"?"Keeping track of stock as it moves":p.code==="43-5032.00"?"Coordinating orders across a team":p.shared)+'</p><p><b>Skill to check</b> · '+esc(p.code==="43-5071.00"?"Using a spreadsheet to compare shipping options":p.code==="43-5032.00"?"Giving clear updates when plans change":p.gap)+'</p>'+
+        '<p><b>'+(example?'Try this':'A typical task')+'</b> · '+esc(example||p.task)+'</p>'+
+        (p.level>0?'<p>This field typically requires more training. Check the education and experience in each posting.</p>':'')+
+        btn("Find openings","bridgejob:"+i,"secondary")+'</details>';
+    }).join("")+'</section>';
+}
+
+function plans(){
+  return e.movePlan({transition:chosenChange()?.id,key:s.key,role:s.role,history:selected().concat(s.scope).join(" "),office:s.office,
+    options:options().map(x=>x.name),level:s.level});
+}
+function pathMap(){
+  const [now,month,future]=plans();
+  const cards=[now,month,future].map((r,i)=>{
+    const label=["Apply now","Related role","Reach role"][i];
+    const focus=String(month.description||"").replace(/[.?!]+$/,"");
+    const copy=[r.description,"Compare job duties and pay. Look for work that involves "+focus.charAt(0).toLowerCase()+focus.slice(1)+".",r.description][i];
+    const action=["Find openings by skill","See openings","See reach openings"][i];
+    const hint=[(s.loc||"United States")+(s.loc?' · '+s.radius+' mi':'')+(s.floor?" · Target "+price():""),"Compare duties and pay","Check the experience required"][i];
+    return '<article class="moveCard" data-lane="'+r.id+'"><div class="laneTitle"><span>0'+(i+1)+'</span>'+label+'</div><h2>'+esc(r.title)+'</h2><p>'+esc(copy)+'</p>'+
+      '<div class="laneFoot"><small>'+esc(hint)+'</small>'+
+      btn(action,"path:"+r.id,i===0?"primary":"secondary")+'</div></article>';
+  }).join("");
+  const picked=selected().filter(Boolean);
+  const detail=picked.slice(0,2).map(t=>esc(t.replace(/\.$/,""))).join(" · ");
+  const saved=(s.savedLeads||[]).map(j=>'<div class="kept">'+esc(j.title)+' · '+esc(j.company)+' '+employer(j,"View posting")+' '+aLink("Remove","forgetlead:"+j.id)+'</div>').join("");
+  return shell("goals",'<div class="mapV2">'+title("Your free career map","Three ways forward","Pick a role to see openings. Compare pay and requirements, then choose a job to apply for.")+
+    routeSummary()+
+    (detail?'<div class="evidenceStrip"><b>From your experience</b><span>'+detail+'</span></div>':"")+
+    (confirmedWork().length?'<p class="confirmedWork"><b>Experience you confirmed</b> '+confirmedWork().map(x=>esc(x.label)).join(" · ")+'</p>':"")+
+    '<div class="moves">'+cards+'</div><p class="routeNote">When you explore a change, we also look for jobs in your current field. Compare the starting pay and requirements before applying.</p>'+
+    (saved?'<section class="paper savedMoves"><h2>Saved in this tab</h2>'+saved+'</section>':"")+
+    marketReference()+
+    '<div class="moreMoves"><h2>Other searches</h2><div class="tokens">'+options().filter(r=>r.name!==now.title).map(r=>chip(r.name,"job:"+options().findIndex(v=>v.name===r.name))).join("")+chip("Search any title","direct")+'</div></div>'+
+    '<details class="nextSkill"><summary>See my original career map</summary><p>Compare more related roles and the tasks they share.</p>'+btn2("Compare roles","classic")+'</details>'+
+    '<div class="actions">'+aLink("Change priorities","goals","edit")+aLink("Edit my work","work","edit")+'</div></div>'+msg,true);
+}
+function steps(list,done,name){
+  return list.map((text,i)=>'<button class="learnStep" aria-pressed="'+done.includes(i)+'" data-do="'+name+':'+i+'"><span class="learnCheck">'+(done.includes(i)?"✓":i+1)+'</span><span><b>'+(name==="mile"?["Check entry requirements","Build evidence","Decide when to apply"][i]:["Week 1 · Try the task","Week 2 · Build a tool","Week 3 · Get feedback","Week 4 · Prepare to apply"][i])+'</b>'+esc(text)+'</span></button>').join("");
+}
+function sampleText(r){
+  return "Practice sample · "+r.title+"\n"+r.project+"\n\n"+r.brief+"\n\n"+r.inputs.map((t,i)=>t+"\n"+s["sample"+i].trim()).join("\n\n");
+}
+function monthView(){
+  const r=plans()[1],done=s.weeks||[];
+  const sample=s.sampleReady?'<div class="sampleOutput"><div class="over">Practice sample</div><h2>'+esc(r.project)+'</h2>'+
+    r.inputs.map((t,i)=>'<p><b>'+esc(t)+'</b><br>'+esc(s["sample"+i])+'</p>').join("")+
+    '<div class="actions">'+btn("Download sample","samplefile","primary","down")+aLink("Edit","editsample","edit")+'</div></div>':
+    r.inputs.map((t,i)=>notearea(t,"sample"+i,"",2)).join("")+btn("Save my work sample","makework");
+  return shell("map",title("Get ready in 30 days",esc(r.title),"Four short steps to practice one part of the job. Check the posting for any required credentials or experience.")+
+    '<div class="learning"><section class="paper"><div class="over">Your plan · '+done.length+' of 4 complete</div><h2>'+esc(r.description)+'</h2>'+
+    '<progress max="4" value="'+done.length+'"></progress><p>Mark each step as you finish it.</p>'+steps(r.weeks,done,"week")+
+    '<div class="actions">'+btn2("See current openings","searchpath:month")+aLink("All three paths","map")+'</div></section>'+
+    '<section class="paper"><div class="over">First task · 5 minutes</div><h2>'+esc(r.project)+'</h2><p class="caseNote">'+esc(r.brief)+'</p>'+
+    sample+msg+small("Saved in this tab. Practice stays separate from your employment history.")+'</section></div>',true);
+}
+function longerView(){
+  const r=plans()[2],mid=plans()[1],done=s.miles||[];
+  const m=s.goalMarket;
+  const years=m?.bands?.year,local=years?.length===3;
+  const source=m?.national;
+  return shell("map",title("Build toward",esc(r.title),esc(r.description))+
+    '<div class="learning"><section class="paper"><div class="over">Possible route</div><div class="road">'+
+    [s.role,mid.title,r.title].map((name,i)=>'<div><small>'+["Today","A step in between","Longer-term goal"][i]+'</small><h3>'+esc(name)+'</h3></div>').join("")+
+    '</div><div class="actions">'+btn2("View the practice plan","month")+'</div>'+
+    (local?'<div class="caseNote"><b>'+amount(years[1])+' annual median</b><br>'+esc(m.bands.place)+' · '+esc(m.title)+'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(m.src)+'">2025 wage data ↗</a></div>':'<p>Use ranges in current postings to compare pay. We do not have an exact local wage benchmark for this title.</p>')+
+    (source?'<p><b>'+source.openings.toLocaleString("en-US")+' US openings a year</b> projected, including replacements. Employment change of '+(source.growth>0?"+":"")+source.growth+'% from 2025 to 2035. <a href="'+esc(m.ts)+'" target="_blank" rel="noopener noreferrer">Forecast ↗</a></p>':'')+'</section>'+
+    '<section class="paper"><div class="over">Your checklist · '+done.length+' of 3 complete</div><h2>What would it take?</h2><progress max="3" value="'+done.length+'"></progress>'+
+    steps(r.steps,done,"mile")+'<div class="actions">'+btn("Compare live openings","searchpath:future")+aLink("All three paths","map")+'</div>'+msg+'</section></div>',true);
+}
+function progressButtons(j){
+  const i=s.result.jobs.findIndex(v=>v.id===j.id);
+  const saved=(s.savedLeads||[]).some(o=>o.id===j.id);
+  const skip=(s.dismissed||[]).includes(j.id);
+  return '<div class="feedActions">'+aLink(saved?"Saved ✓":"Save job","feedback:"+(saved?"unsave":"save")+":"+i)+aLink(skip?"Marked as poor fit · Undo":"Poor fit","feedback:wrong:"+i)+'</div>';
+}
+function resultFeedback(j){
+  return '<section class="caseNote"><h3>How did it go?</h3><p>Optional. Update your progress when you hear back.</p><div class="actions">'+["interview","offer"].map((k,i)=>btn2((s.outcomes?.[j.id]===k?"✓ ":"")+["Got an interview","Received an offer"][i],"outcome:"+k)).join("")+'</div></section>';
 }

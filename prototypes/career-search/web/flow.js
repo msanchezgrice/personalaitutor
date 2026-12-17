@@ -295,19 +295,28 @@ function importReview() {
   );
 }
 function applicant() {
+  const confirmations=[...confirmedDetails(s.job),...confirmedWork().map(x=>x.fact),
+    ...answered().facts,...(s.picked || []).map(n=>role().tasks[n])].filter(t=>t?.trim())
   return {
     role: s.role || record()?.profile.role,
     level: levels[s.level] || "",
     accomplishment: s.story.trim(),
     interest: s.interest || "",
-    items: [
-      s.story,
-      ...(s.imports || []),
-      s.scope,
-      s.detail,
-      ...(s.picked || []).map((n) => role().tasks[n]),
-    ].filter((t) => t?.trim()),
+    confirmations,
+    items: [s.story,s.detail,s.scope,...(s.imports || []),...confirmations].filter(t=>t?.trim()),
   };
+}
+// Keep the next decision visible. Board exports may include several pages
+// of employment terms in the same field as the actual minimum qualifications.
+function postingExtract(text,check){
+  const excerpt=String(text||"").trim()
+  const question=String(check||"").trim()
+  const lead=question&&question.length<=260?question:excerpt.length>260?"Check the full requirements on the employer’s site before you apply.":""
+  const paragraph=t=>t?"<p>"+esc(t)+"</p>":""
+  const more=[question,excerpt].filter((x,i,all)=>x&&x!==lead&&all.indexOf(x)===i)
+  const full=more.join(" ")
+  return paragraph(lead)+(full.length>260?
+    '<details class="postingExtract"><summary>Read the posting excerpt</summary>'+more.map(paragraph).join("")+'</details>':paragraph(full))
 }
 function comparison() {
   const a = s.fit;
@@ -323,10 +332,10 @@ function comparison() {
             "</p></details>"
           : "") +
         "</div>" +
-        ((current().requirements||a.unknown) && !a.unknown.includes("?")
-          ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
-            esc(current().requirements || a.unknown) +
-            "</p></div>"
+        ((current().requirements||a.unknown)
+          ? '<div class="fitrow ask"><span>What to confirm</span>' +
+            postingExtract(current().requirements,a.unknown) +
+            "</div>"
           : "")
     : '<div class="fitrow"><span>What they need</span><p>' +
         esc(current().need || current().summary) +
@@ -403,7 +412,7 @@ function fit() {
       "</div>"
     : "";
   return journey(
-    "results",
+    s.watchOrigin?"watchProfile":"results",
     j.company,
     j.title,
     historyRows.length
@@ -412,8 +421,8 @@ function fit() {
     '<div class="split6"><div>' +
       container(
         '<div id="match8">' +
-          comparison() +
-          "</div>" +
+          entryNote(j) + comparison() +
+          "</div>" + (j.screen?.reach?'<p class="confirmMatch">'+esc(j.screen.reach)+' Confirm whether equivalent work counts.</p>':"") +
           more +
           buttonRow(
             btn(
@@ -425,11 +434,12 @@ function fit() {
                     ? "Draft with my example"
                     : "Skip and draft",
               d ? "saved:" + j.id : "tailor",
-            ) + aLink("Edit experience", "work", "edit"),
+            ) + aLink("Edit experience", s.watchOrigin?"watchProfile":"work", "edit"),
           ),
         "evidence8",
       ) +
       "</div><aside>" +
+      (confirmedDetails(j).length?container('<h3>What you confirmed</h3>'+confirmedDetails(j).map(t=>'<p>'+esc(t)+'</p>').join("")+aLink("Review answers",s.watchOrigin?"watchProfile":"results","edit")):"")+
       jobFacts(j) +
       "</aside></div>",
   );
@@ -445,7 +455,7 @@ async function analyze() {
     s.fit = a;
     persist();
     const n = $("#match8");
-    if (n) n.innerHTML = comparison();
+    if (n) n.innerHTML = entryNote(s.job) + comparison();
     const fields = $("#storyFields");
     if (fields && !$("#story")) fields.innerHTML = storyFields();
   } catch {
@@ -580,9 +590,8 @@ function draft() {
             : pass) +
           "</div><h3>" +
           (d.eligibility ? "Check before you apply" : "The employer may ask") +
-          "</h3><p>" +
-          esc(d.eligibility || d.verify) +
-          "</p>" +
+          "</h3>" +
+          postingExtract(d.eligibility,d.verify) +
           buttonRow(
             btn("Review next steps", "handoff") +
               btn2("Build résumé PDF", "resume", "file") +
@@ -670,14 +679,95 @@ function cvPreview() {
       esc(s.cvOther) +
       "</p>";
 }
+// The employer owns the application. Copy only fields the person has
+// reviewed, never an inferred credential, contact detail or salary.
+function applicationFields(){
+ const d=record(), v=currentDraft()
+ return [
+  ["role","Job title",d.profile.role],
+  ["employer","Employer",s.cvCompany],
+  ["dates","Dates worked",s.cvDates],
+  ["duties","Work experience",v.resume]
+ ].filter(([, ,text])=>typeof text==="string"&&text.trim()).map(([key,label,text])=>({key,label,text:text.trim()}))
+}
+const formSteps=[
+ ["documents","Attach the files the employer requests."],
+ ["tasks","Check your work history and dates."],
+ ["review","Review your answers on the employer’s site."]
+]
+function applicationProgress(){
+ const items=s.formChecks?.[s.job.id]
+ const list=Array.isArray(items)?items:[]
+ return formSteps.map(([key])=>key).filter(key=>list.includes(key))
+}
+function changeApplicationStep(key,complete){
+ if(!formSteps.some(([step])=>step===key))return
+ const value=new Set(applicationProgress())
+ if(complete)value.add(key)
+ else value.delete(key)
+ s.formChecks={...s.formChecks,[s.job.id]:[...value]}
+}
+function applicationPanel(){
+ const progress=applicationProgress()
+ const fields=applicationFields().map(({key,label,text})=>
+   '<div class="formField"><div class="spread"><b>'+label+'</b><button type="button" class="link" data-do="copyField:'+key+'" aria-label="Copy '+label.toLowerCase()+'">'+ico("copy")+'Copy</button></div><p>'+esc(text)+'</p></div>').join("")
+ return '<details class="copyKit"><summary>Copy into the application</summary><p>Use the parts that match the form. Review every field before you submit.</p>'+fields+
+   (!s.cvCompany||!s.cvDates?buttonRow(aLink("Add employer and dates","resume","edit")):"")+'</details>'+
+   '<details class="copyKit"><summary>Before you submit <span id="formProgress" aria-live="polite">'+progress.length+' of 3</span></summary>'+
+   formSteps.map(([key,label])=>'<label><input type="checkbox" data-form-step="'+key+'" '+(progress.includes(key)?"checked":"")+'>'+label+'</label>').join("")+
+   '<small>Saved in this tab. Checking an item won’t submit your application.</small></details>'
+}
+// Keep the self-check tied to this employer. Use posting text and the
+// applicant's own evidence, with no new claims about either party.
+function interviewBrief(j,d){
+ if(d.stage!=="applied")return ""
+ const example=d.profile?.items?.[d.bullets?.[0]?.fact-1]
+ const detail=d.eligibility||j.need||j.summary||j.requirements
+ const card=(question,answer)=>'<details class="roleQuiz"><summary>'+esc(question)+'</summary>'+answer+'</details>'
+ const skill=j.bridge?.skills?.[0]
+ const prep=[
+   [/dispatch|logistics|freight|shipping|inventory|warehouse/i,"Tracking an order","Find the promised date, the last confirmed scan and who owns the next step. Rehearse a call about a late shipment."],
+   [/banker|credit union|teller|member service/i,"Explaining a transaction","Look up one account on the employer’s site. Explain a fee and when it applies in words you’d use with a new customer."],
+   [/claims|adjuster|insurance/i,"Taking a claim","Look up the company’s claim process. Explain what a caller needs to bring and what happens after they file."],
+   [/phleboto|clinic|patient|health|dialysis|medical|nurs/i,"A patient’s first visit","Look up this employer’s patient information. Practice explaining how to check in and where to direct a clinical question."],
+   [/product manager|product owner|head of product/i,"Understanding the product","Try one of the company’s products or watch its demo. Pick one point where a new customer might leave. How would you test a change?"],
+   [/software|developer|engineer|technical|IT support/i,"Explaining a technical decision","Look up a feature the team supports. Practice explaining one tradeoff to someone who uses it."],
+   [/support|customer|reception|front desk|service representative/i,"Helping a customer","Find one policy on the company’s help page. Explain it to a customer who needs an exception. When would you involve your manager?"],
+   [/office|administrative|assistant|clerk/i,"Managing priorities","Choose two requests from the posting. Explain which you’d handle first and what you would tell the person waiting."]
+ ].find(([pattern])=>pattern.test(j.title))
+ const focus=prep?.[1]||skill||"The team’s work"
+ const task=prep?.[2]||"Find one service on the employer’s site. How would this job help someone who depends on it? Connect your answer to a duty in the posting."
+ const plan=chosenChange()||s.key&&s.destination?plans():[]
+ const extra=plan[1]?.title===j.title?aLink("Open my practice plan","month"):
+   plan[2]?.title===j.title?aLink("See career milestones","future"):""
+ return container('<div class="over">While you wait · 5 minutes</div><h2>Get to know '+esc(j.company)+'</h2>'+
+   '<p>Try answering out loud, then open each question to check your answer.</p>'+
+   card("What does this team need from a "+j.title+"?",(detail?postingExtract(detail,d.verify):"")+employer(j,"Read the posting"))+
+   card("What would you want to learn about "+j.company+"?",'<h3>'+esc(focus)+'</h3><p>'+esc(task)+'</p>')+
+   card("Which part of your experience would help here?",(example?'<p class="quote8">'+esc(example)+'</p>':"")+'<p>'+esc(d.coach||"Name one thing you did yourself and explain what changed.")+'</p>')+
+   gapGuide(j)+extra,"roleBrief")
+}
+function submittedView(j,d){
+ return journey("draft","Next steps","Prepare for your interview.",
+   "You marked this application as submitted. Keep the employer’s confirmation for your records.",
+   '<div class="split6"><div>'+container('<div class="over">'+esc(j.company)+'</div><h2>'+esc(j.title)+'</h2><p>'+place(j)+'</p>'+
+     divider+'<h3>What to prepare</h3><p>'+esc(d.interviewQuestion)+'</p>'+
+     buttonRow(btn("See interview question","prep","primary")+aLink("Get my notes","notes","file"))+
+     '<h3>Ask the interviewer</h3><p>'+esc(d.askTheEmployer)+'</p>')+interviewBrief(j,d)+
+   '</div><aside>'+resultFeedback(j)+container('<h3>Application records</h3>'+
+     buttonRow(aLink("View my documents","draft","file")+employer(j,"View posting"))+
+     buttonRow(aLink("All applications","library","file")+aLink("Undo submitted status","undoapply","again")))+
+     buttonRow(btn("Find another job","another","secondary","search"))+'</aside></div>')
+}
 function handoff() {
   const j = current(),
     d = record();
+  if(d.stage==="applied")return submittedView(j,d)
   return journey(
     "draft",
-    "Ready to apply",
-    "Apply on " + j.company + "’s site.",
-    "Download your files here. Your drafts will be here when you come back.",
+    j.availability?.status==="open"?"Ready to apply":"Check the posting first",
+    (j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
+    "Download your files and keep this tab open while you complete the form.",
     '<div class="split6"><div>' +
       container(
         '<div class="over">' +
@@ -693,11 +783,11 @@ function handoff() {
           ) +
           divider +
           (d.eligibility
-            ? '<div class="fitrow ask"><span>Listed requirements</span><p>' +
-              esc(d.eligibility) +
-              "</p></div>"
+            ? '<div class="fitrow ask"><span>What to confirm</span>' +
+              postingExtract(d.eligibility,d.verify) +
+              "</div>"
             : "") +
-          "<h3>Finish on the employer’s site</h3><p>The application opens in a new tab. Upload your files there, answer the employer’s questions and submit. Nothing is sent automatically.</p>" +
+          "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. Only you can submit the application.</p>" +
           buttonRow(
             employer(j, "Open employer application", "primary send6", true),
           ) +
@@ -706,25 +796,18 @@ function handoff() {
             ? "You opened the job posting. Finish your application there."
             : "") +
           "</div>" +
-          buttonRow(
-            d.stage === "applied"
-              ? aLink("Marked as applied · Undo", "undoapply")
-              : aLink("Mark as submitted", "applied"),
-          ),
+          applicationPanel() +
+          buttonRow(aLink("Mark as submitted", "applied")),
       ) +
       "</div><aside>" +
       container(
-        '<div class="over">After you apply</div><h3>Prepare for an interview</h3><p>Use an example from your work to answer a question about this role.</p>' +
-          buttonRow(
-            btn("See interview question", "prep", "secondary") +
-              aLink("Get my notes", "notes", "file"),
-          ),
+        '<div class="over">After you apply</div><h3>Keep track of this job</h3><p>Mark it as submitted when the employer confirms receipt. You’ll get interview questions and a short guide to '+esc(j.company)+'.</p>'
       ) +
       buttonRow(
-        btn("Find another job", "another", "secondary", "search") +
+        btn("Find another job", "another", "secondary", "search") + aLink("My career map","map") +
           aLink("All applications", "library", "file"),
       ) +
-      "</aside></div>",
+      resultFeedback(j)+"</aside></div>",
   );
 }
 function prep() {

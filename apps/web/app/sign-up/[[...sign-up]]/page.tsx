@@ -41,6 +41,7 @@ export default async function SignUpPage({
 }) {
   const params = await searchParams;
   const forceRedirectUrl = safeRedirect(params?.redirect_url);
+  const careerReturn = forceRedirectUrl === "/?signedin=1";
   // Visitors coming from a career map (?from=map) see what happens to their
   // map and what Proof Studio builds next; everyone else sees the default panel.
   const fromMap = isSignUpFromMap(params?.from);
@@ -51,7 +52,14 @@ export default async function SignUpPage({
   const fromValue = signUpFromValue(params?.from);
   const planValue = signUpFromValue(params?.plan);
   const offerPanel =
-    fromValue === "practice" ? (
+    careerReturn ? (
+      <section>
+        <span className={styles.eyebrow}>Free account · No card needed</span>
+        <h1>Save your applications.</h1>
+        <p>Keep your drafts and interview notes together. You can choose which searches to save and whether to get job emails.</p>
+        <div className={styles.art}><StudioPrint kind="route" /></div>
+      </section>
+    ) : fromValue === "practice" ? (
       <section data-testid="practice-signup">
         <span className={styles.eyebrow}>Free workspace · No card</span>
         <h1>Keep your brief private.</h1>
@@ -97,10 +105,15 @@ export default async function SignUpPage({
           </div>
           <div className={styles.widget}>
             <div className={styles.mount}>
+              <AuthWidgetFallback mode="sign-up" />
           <SignUp
             routing="path"
             path="/sign-up"
             forceRedirectUrl={forceRedirectUrl}
+            {...(careerReturn ? {
+              signInUrl: "/sign-in?redirect_url=%2F%3Fsignedin%3D1",
+              signInForceRedirectUrl: forceRedirectUrl,
+            } : {})}
             fallbackRedirectUrl={fallbackRedirect}
             appearance={{
               baseTheme: clerkSimple,
@@ -124,7 +137,6 @@ export default async function SignUpPage({
           </div>
         </div>
         <AuthPageTracking mode="sign-up" />
-        <AuthWidgetFallback mode="sign-up" />
       </div>
     </main>
   );

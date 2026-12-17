@@ -113,6 +113,7 @@ export const WORKSPACE_EVENTS = [
 export const CLIENT_PERSISTED_FUNNEL_EVENTS = new Set([
   ...WORKSPACE_EVENTS,
   "ui_clicked",
+  "job_studio_outcome",
   "ui_field_changed",
   ...PRACTICE_EVENTS,
   "landing_page_viewed",
@@ -192,6 +193,7 @@ export type PersistedFunnelEventKey =
   | "build_log_published"
   | "remapped_route_viewed"
   | "ui_clicked"
+  | "job_studio_outcome"
   | "ui_field_changed"
   | (typeof WORKSPACE_EVENTS)[number]
   | (typeof PRACTICE_EVENTS)[number]

@@ -32,3 +32,15 @@ test("hybrid limits exclude in-person jobs and hold unknown office schedules for
  assert.ok(check({desc:"Hybrid work"}).verify.length)
  assert.ok(evaluateJob({...posted,title:"Senior Product Manager"},{...criteriaHybrid,requested:"Product Manager"}).verify.includes("Check seniority"))
 })
+
+test("a reach search may show a disclosed experience gap but never sells it as a match or relaxes a work constraint", async()=>{
+ const role={...j,company:"A",minYears:4,availability:{status:"open"}}
+ const rank=async(job,prefs={},reach=true)=>(await shortlist({jobs:[job],requireLive:true},{reach,criteria:{...criteria,...prefs}},async()=>[{fit:"supported",index:0,id:j.id,reason:"Inventory"}])).jobs
+ assert.equal((await rank(role,{},false)).length,0)
+ const [lead]=await rank(role)
+ assert.ok(lead?.screen.reach?.includes("4+ years"))
+ assert.equal(lead.screen.match,false)
+ assert.ok(!lead.screen.experienceFit&&!lead.screen.priority)
+ assert.equal((await rank({...role,kind:"On site"},{limits:"remote only"})).length,0)
+ assert.equal((await rank({...role,education:"Bachelor’s degree"})).length,0)
+})

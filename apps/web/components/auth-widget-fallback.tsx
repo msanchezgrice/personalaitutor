@@ -1,86 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import styles from "@/app/auth-studio.module.css";
 
-type AuthWidgetFallbackProps = {
-  mode: "sign-in" | "sign-up";
-};
-
-type ClerkDiagnosticPayload = {
-  diagnostics?: {
-    clientStatus?: number | null;
-    clientErrorCode?: string | null;
-  };
-};
-
-function isLocalHost(hostname: string) {
-  return hostname === "localhost" || hostname === "127.0.0.1";
-}
+type AuthWidgetFallbackProps = { mode: "sign-in" | "sign-up" };
 
 export function AuthWidgetFallback({ mode }: AuthWidgetFallbackProps) {
-  const [show, setShow] = useState(false);
-  const [local, setLocal] = useState(false);
-  const [diag, setDiag] = useState<string | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<"loading" | "ready" | "retry">("loading");
+  const [preview, setPreview] = useState(false);
 
   useEffect(() => {
-    const localHost = isLocalHost(window.location.hostname);
-    setLocal(localHost);
-
-    const timer = window.setTimeout(async () => {
-      const mountedAuthUi = document.querySelector("main form, main input, iframe[data-clerk-provider], [data-clerk-component]");
-      if (mountedAuthUi) return;
-
-      setShow(true);
-
-      if (localHost) {
-        try {
-          const res = await fetch("/api/auth/clerk/diagnostics", { cache: "no-store" });
-          const payload = (await res.json().catch(() => ({}))) as ClerkDiagnosticPayload;
-          const status = payload.diagnostics?.clientStatus;
-          const code = payload.diagnostics?.clientErrorCode;
-          if (status || code) {
-            setDiag(code ? `${status ?? "unknown"} (${code})` : String(status));
-          }
-        } catch {
-          // Keep fallback visible without diagnostics details.
-        }
+    const host = panel.current?.parentElement;
+    if (!host) return;
+    setPreview(location.hostname.endsWith(".vercel.app"));
+    let timer: number | undefined;
+    // A provider script, hidden frame or empty root does not mean there is
+    // a form. Also handle late mounts and transitions to verification screens.
+    const check = () => {
+      const ready = !!host.querySelector("form, input:not([type=hidden]), .cl-card button, .cl-card [role=alert]");
+      if (ready) {
+        window.clearTimeout(timer);
+        timer = undefined;
+        setState("ready");
+      } else if (timer === undefined) {
+        setState("loading");
+        timer = window.setTimeout(() => setState("retry"), 5500);
       }
-    }, 3200);
-
-    return () => window.clearTimeout(timer);
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(host, { childList: true, subtree: true });
+    check();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
-  if (!show) return null;
-
-  const actionLabel = mode === "sign-in" ? "sign in" : "sign up";
-  const prodPath = mode === "sign-in" ? "/sign-in" : "/sign-up";
-
+  const label = mode === "sign-in" ? "sign in" : "create your account";
   return (
-    <section className="mt-4 w-full max-w-xl rounded-2xl border border-amber-300/80 bg-amber-50 p-5 text-left text-[#7c2d12]">
-      <h2 className="font-display text-lg font-semibold mb-2">Auth widget did not load</h2>
-      <p className="text-sm leading-relaxed">
-        Clerk did not render the {actionLabel} form in this environment. This usually indicates local origin configuration or key mismatch.
-      </p>
-      {diag ? (
-        <p className="mt-2 text-xs">
-          Diagnostic: <span className="font-mono">{diag}</span>
-        </p>
-      ) : null}
-      {local ? (
-        <p className="mt-2 text-xs">
-          Run <span className="font-mono">curl http://localhost:6396/api/auth/clerk/diagnostics</span> for exact checks.
-        </p>
-      ) : null}
-      <div className="mt-4">
-        <a
-          className="btn btn-secondary"
-          href={`https://www.myaiskilltutor.com${prodPath}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open Production {mode === "sign-in" ? "Sign In" : "Sign Up"}
-        </a>
-      </div>
-    </section>
+    <div ref={panel} className={styles.pending} hidden={state === "ready"} role="status">
+      {state === "loading" ? (
+        <p>Loading the secure form to {label}…</p>
+      ) : (
+        <>
+          <h2>We couldn’t load the form.</h2>
+          <p>Try again in this tab to keep your place.</p>
+          <button type="button" onClick={() => location.reload()}>Reload form</button>
+          <a href="/">Back to the job search</a>
+          {preview && (
+            <p>This preview can’t share drafts with the live site. You can also{" "}
+              <a href={"https://www.myaiskilltutor.com/" + mode} target="_blank" rel="noreferrer">{label} on the live site</a>.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }

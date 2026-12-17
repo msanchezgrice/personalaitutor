@@ -66,3 +66,11 @@
   .widget :global(.cl-card) {padding-inline:20px}
   .widget :global(.cl-headerTitle) {font-size:21px}
 }
+
+.mount{position:relative;flex-direction:column;align-items:center}
+.pending:not([hidden]){display:grid;gap:12px;padding:26px;background:white;color:#172441;width:100%;border:1px solid #d7def1;border-radius:18px}
+.pending h2{font:700 24px/1.2 var(--heading);margin:0}
+.pending p{font:500 16px/1.5 var(--reading);margin:0}
+.pending a{color:#183cce;text-decoration:underline;text-underline-offset:3px}
+.pending button{border:0;background:#2245e8;color:white;border-radius:10px;padding:14px 18px;font-weight:700;cursor:pointer}
+@media(max-width:870px){.signIn .intro{display:block}.signIn .portrait{display:none}.signIn .intro h1{font-size:clamp(28px,7.5vw,37px)}.signIn .columns{min-height:0}.widget .mount{justify-content:flex-start;min-height:0}}
