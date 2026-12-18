@@ -40,12 +40,27 @@ export async function readPage(row,fresh=false,check=checkEmployer){
  const live=refinePosting(mergeRate(job,band))
  return live.listed&&row.pay&&Date.now()-at<day?mergeRate(live,row.pay):live
 }
+// A postal city can differ from the municipality in a job title. Prefer
+// the explicitly posted ZIP and isolate records we cannot geocode.
+export function postingPoint(row){
+ try{
+   if(!row.location)return
+   if(!row.postal)return locate(row.location)
+   if(!/^\d{5}$/.test(row.postal))return
+   const point=locate(row.postal)
+   if([point.state,point.abbr].some(x=>words(row.location).endsWith(" "+words(x))))return point
+ }catch(error){
+   if(error.status!==400)throw error
+ }
+}
 export async function pageSearch(p,r,terms,fresh,emit){
  if(!p.city)return {jobs:[],sources:[]}
  const near=[]
  for(const row of pages){
    if(!terms.some(t=>matchesTitle(t,row.title)||officeCandidate(t,row.title)))continue
-   const point=locate(row.location),d=distance(p,point.lat,point.lng)
+   const point=postingPoint(row)
+   if(!point)continue
+   const d=distance(p,point.lat,point.lng)
    if(d!==null&&d<=r)near.push({row,d})
  }
  const candidates=near.sort((a,b)=>Number(!!b.row.pay)-Number(!!a.row.pay)||a.d-b.d).slice(0,12)

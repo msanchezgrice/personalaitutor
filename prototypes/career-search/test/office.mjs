@@ -99,3 +99,9 @@ test("hotel desk pay requires a matching property with an active application for
  assert.notEqual((await page(data,form,{...j,company:"Other"})).status,"open")
 })
 
+import {postingPoint} from "../employer-pages.mjs"
+test("unknown municipalities do not take down the other employer pages",()=>{
+ assert.equal(postingPoint({location:"Unknown, Georgia"}),undefined)
+ assert.equal(postingPoint({location:"Chamblee, Georgia",postal:"30341"}).abbr,"GA")
+ assert.equal(postingPoint({location:"Chamblee, Georgia",postal:"10001"}),undefined)
+})
