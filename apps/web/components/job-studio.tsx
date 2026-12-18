@@ -36,6 +36,11 @@ export function JobStudio({ intro }: { intro: string }) {
       track(event, action, props){
         if(!/^[a-z]{1,30}$/i.test(action))return;
         captureAnalyticsEvent("job_studio_"+event,{action,...props});
+        // Persist only milestones. Outcomes already track the reveal, job
+        // selection, successful draft and employer handoff separately.
+        if(event==="step"&&["quickJoin","quickYears","quickChecks","wall"].includes(action)){
+          captureAnalyticsEvent("job_studio_outcome",{action});
+        }
         if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:"first_draft"});
         if(event==="click"&&action==="intro")captureAnalyticsEvent("landing_cta_clicked",{location:"home",landing_variant:"job_studio"});
       }
