@@ -111,3 +111,20 @@ describe("content security policy allows the Google tag", () => {
     expect(headerRules.indexOf(mapRule!)).toBeGreaterThan(headerRules.findIndex((rule) => rule.source === "/(.*)"));
   });
 });
+
+test("preview sign-in can reach only the configured development instance", async () => {
+  const key = "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY";
+  const previous = process.env[key];
+  try {
+    const origin = "example-01.clerk.accounts.dev";
+    process.env[key] = "pk_test_" + Buffer.from(origin + "$").toString("base64");
+    const sources = (await readCspDirectives()).get("connect-src");
+    expect(sources).toContain("https://" + origin);
+    expect(sources).not.toContain("https://*.clerk.accounts.dev");
+    process.env[key] = "pk_live_" + Buffer.from(origin + "$").toString("base64");
+    expect((await readCspDirectives()).get("connect-src")).not.toContain(origin);
+  } finally {
+    if (previous === undefined) delete process.env[key];
+    else process.env[key] = previous;
+  }
+});
