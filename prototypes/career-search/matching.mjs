@@ -358,8 +358,30 @@ export function earlyOpening(job,query,criteria){
  if(!meetsMinimum(candidate,criteria))return
  return {title,company,location,url}
 }
+import {adjacentTitles} from "./related.mjs"
 export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  const {title,location,radius,page=1,entry,transition}=args
+ // Each title gets its own relevance checks and retained employer recheck query.
+ if(args.autoRelated===true&&args.focused===true&&!entry&&!args.compare){
+   const group=[title,...adjacentTitles(title)]
+   if(group.length>1){
+     const market=loadBenchmark?.()
+     const parts=await Promise.allSettled(group.map(t=>compareJobs(search,
+       {...args,title:t,autoRelated:false},criteria,judge,loadBenchmark?()=>market:undefined)))
+     const ok=parts.flatMap((part,i)=>part.status==="fulfilled"?[{...part.value,title:group[i]}]:[])
+     if(!ok.length)throw parts[0].reason
+     const rows=ok.flatMap(r=>r.jobs.map(j=>({...j,query:j.query||{title:r.title,location,radius,page,entry:false,transition:""}})))
+     const priority=j=>Number(j.availability?.status==="open")*4+Number(j.workweek==="confirmed")*2+Number(!!j.review)
+     const jobs=distinctOpenings(mergeOpenings(rows.sort((a,b)=>priority(b)-priority(a))))
+     const unique=key=>[...new Set(ok.flatMap(r=>r[key]||[]))]
+     return {...ok[0],jobs,searchedTitles:ok.map(r=>r.title),queries:unique("queries"),sources:unique("sources"),
+       partial:ok.length<group.length||ok.some(r=>r.partial),more:ok.some(r=>r.more),
+       national:ok.length===group.length&&ok.every(r=>r.national==="available")?"available":
+         ok.some(r=>r.national==="available")?"partial":ok[0].national,
+       // Exclusions overlap. Report only the requested title's counts.
+       belowFloor:parts[0].value?.belowFloor||0,unconfirmedPay:parts[0].value?.unconfirmedPay||0}
+   }
+ }
  const first=page===1&&entry===true&&args.compare===true
  const query={title,location,radius,page,entry,transition}
  const refresh=args.refresh===true

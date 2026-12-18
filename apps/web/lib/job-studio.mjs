@@ -79,7 +79,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,
      years:prefs.years??"",education:prefs.education??"",floor:prefs.floor,currentPay:prefs.currentPay,unit:prefs.unit,...routeCriteria(query,prefs)}
    const options={...query,reach:!query.entry&&args.reach===true,currentTitle:args.currentTitle,compare:args.compare===true,
-      reverse:args.reverse===true,focused:args.focused===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true}
+      reverse:args.reverse===true,focused:args.focused===true,autoRelated:args.autoRelated===true,onlyTarget:args.onlyTarget===true,strictRadius:args.strictRadius===true,refresh:args.refresh===true}
    const shown=new Set()
    const emit=job=>{
      const key=[job.company,job.title].join("|").toLowerCase()

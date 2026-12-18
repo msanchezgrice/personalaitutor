@@ -485,5 +485,18 @@
       "billingDay"
     ],
     "note": "Weekdays, 8 am–5 pm. Yellowstone is recruiting for a plumbing company. ServiceTitan experience is preferred."
+  },
+  {
+    "company": "Porter Logistics",
+    "title": "Customer Success Representative",
+    "url": "https://porterlogistics.applytojob.com/apply/FKR4sO9lTJ/Customer-Success-Representative",
+    "sha256": "619e457de4dba2c58cdaa0a22f9acd05db66c95f317a6a10d56d01b3e6422933",
+    "years": 1,
+    "checks": [
+      "ordersDay",
+      "clients",
+      "officeSuite"
+    ],
+    "note": "On site in Atlanta. The employer prefers logistics experience but accepts customer service or operations support."
   }
 ]

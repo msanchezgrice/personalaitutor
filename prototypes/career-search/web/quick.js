@@ -55,7 +55,7 @@ function quickHome(){
  const pasteFirst=typeof location!=="undefined"&&new URLSearchParams(location.search).get("utm_content")==="paste_job"
  return '<main tabindex="-1" class="quickHome">'+
  '<section><div class="kicker">Free first draft</div>'+
- (pasteFirst?'<h1>Paste a job. Get a <em>free first draft.</em></h1><p class="lead">Bring the posting and one example of your work. Get a cover letter and résumé bullets you can edit and download. No account or card needed.</p><div class="quickStart">'+btn("Paste a job posting","pasteOpen")+aLink("Search for jobs instead","searchInstead","search")+msg+'</div>':
+ (pasteFirst?'<h1>Get a free cover letter and <em>résumé bullets</em></h1><p class="lead">Enter the employer and job title, paste the job description and share one work example. Edit and download both AI drafts. No account or card needed.</p><div class="quickStart">'+btn("Paste a job description","pasteOpen")+aLink("Search for jobs instead","searchInstead","search")+msg+'</div>':
  '<h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
  '<p class="lead">Tell us what you do, then choose a job or paste a posting. AI writes your first draft for free. No account or card needed.</p>'+
  '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
@@ -69,13 +69,14 @@ function quickHome(){
 }
 function quickSearch(){
  return journey("quickHome","Local openings","Where do you want to work?",
-  "Start with a job title. You can try related titles after you see the results.",
+  "We’ll check up to two related titles too, using the same pay and distance limits.",
   container(fieldLine("Job title","query","For example, receptionist","text",74)+
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,20,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
   small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
   '<label class="strictCommute"><input type="checkbox" id="weekdays" '+(s.weekdays?"checked":"")+'> Full time, Monday through Friday</label>'+
   small("We’ll show jobs with unclear hours separately and hide jobs requiring weekends.")+
+  '<label class="strictCommute"><input type="checkbox" id="exactOnly" '+(s.exactOnly?"checked":"")+'> Search only this role</label>'+
   buttonRow(btn("Continue","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
 }
 function quickNext(){
@@ -99,7 +100,7 @@ async function quickFind(refresh=false){
  if(!s.region||!/(?:\d{5}|[a-z]{2,}.+ [a-z]{2,})$/i.test(s.region))return fail("Enter a city and state or a five-digit ZIP code.")
  if($("#floor")?.validity.badInput||s.floor!==""&&!(Number(s.floor)>0&&Number(s.floor)<=2000))return fail("Use an hourly amount, such as 21, or leave it blank.")
  s.loc=s.region;s.radius=s.range
- const key=JSON.stringify([s.query.toLowerCase(),s.region.toLowerCase(),s.range,s.floor,!!s.weekdays,s.quickSource])
+ const key=JSON.stringify([s.query.toLowerCase(),s.region.toLowerCase(),s.range,s.floor,!!s.weekdays,!!s.exactOnly,s.quickSource])
  if(key!==s.reviewKey){
    s.quickTenure=""
    s.quickSelections=[]
@@ -189,7 +190,7 @@ function relatedSearches(){
    ["IT Support Specialist","Help Desk Technician","Desktop Support Technician"]
  ]
  return [...new Set(groups.filter(g=>g.some(x=>x.toLowerCase()===s.query.toLowerCase())).flat())]
-   .filter(title=>title.toLowerCase()!==s.query.toLowerCase()).slice(0,5)
+   .filter(title=>title.toLowerCase()!==s.query.toLowerCase()&&!s.result?.searchedTitles?.includes(title)).slice(0,5)
 }
 function quickResults(){
  const r=s.result
@@ -210,7 +211,8 @@ function quickResults(){
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
  return journey("quickSearch",summary,rows.length?(count?count+(count===1?" job matches":" jobs match")+" your answers":"Compare the openings"):r.partial?"We couldn’t confirm a match yet":s.weekdays?"No confirmed weekday matches":"No matching openings",
   rows.length?count?"We put jobs that match your answers first. Check the full requirements before applying.":"Check what’s missing before you apply. You can change your answers or try a related job title.":pending.length?"Some employers didn’t specify their full schedule. Check their hours below or try a different title.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
-  (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
+  (r.searchedTitles?.length?'<p class="quickReasons">Searched together · '+r.searchedTitles.map(esc).join(" · ")+'</p>':"")+
+  (hidden?'<p class="quickReasons">'+(r.searchedTitles?.length?"For "+esc(s.query)+" only · ":"")+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
   (rows.some(j=>quickQuestions(j).length)?aLink("Edit answers","quickYears","edit"):"")+
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+

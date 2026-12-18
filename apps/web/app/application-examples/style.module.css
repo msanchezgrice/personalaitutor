@@ -1,0 +1,37 @@
+.app{--blue:#2044ea;--line:#d7dfef;background:#fffdf9;color:#121d3a;font:17px/1.64 "DM Sans",Arial,sans-serif;min-height:100vh;overflow-wrap:anywhere}
+.app *{box-sizing:border-box}
+.app header,.app main,.app footer{max-width:1150px;margin:auto;padding:0 5%}
+.app header,.app footer,.links,.brand{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.app header,.app footer{padding-block:20px;border-bottom:1px solid var(--line);justify-content:space-between}
+.app footer{margin-top:68px;justify-content:flex-start;border-top:1px solid var(--line)}
+.app a{color:var(--blue);font-weight:700;text-decoration:none}
+.app a:hover{text-decoration:underline}
+.app .brand{font-size:21px;color:inherit;letter-spacing:-1px;gap:8px}
+.app nav{margin-top:32px;font-size:15px}
+.app h1,.app h2{font-family:"Bricolage Grotesque","DM Sans",Arial,sans-serif;font-weight:800;letter-spacing:-.055em;line-height:1.05;margin:10px 0 20px}
+.app h1{font-size:clamp(38px,6vw,76px);max-width:960px}
+.app h2{font-size:clamp(26px,3vw,36px);margin:52px 0 15px;scroll-margin-top:30px}
+.app em{color:var(--blue);font-style:normal}
+.kicker{text-transform:uppercase;color:var(--blue);font-size:13px;font-weight:800;letter-spacing:.11em;margin-top:56px}
+.kicker:before{content:"";display:inline-block;height:3px;width:26px;background:#ffbc19;vertical-align:middle;margin-right:10px}
+.app p{color:#40516f;margin:0 0 18px}
+.lede{max-width:800px;font-size:clamp(18px,2vw,23px);line-height:1.5}
+.body,.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:42px;align-items:start}
+.grid{grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
+.grid a,.sheet,.letter{border:1px solid var(--line);border-radius:18px;background:white;padding:24px}
+.grid a:hover{border-color:var(--blue);text-decoration:none}
+.grid b{font-size:21px;letter-spacing:-.04em;display:flex;justify-content:space-between;gap:10px}
+.grid p{font-weight:400;margin:4px 0 0}
+.sheet{background:#f3f6fd;margin-top:48px;scroll-margin-top:20px}
+.sheet h2,.sheet .kicker{margin-top:0}
+.sheet h2{margin-top:12px}
+.sheet label,.sheet small{display:block;font-size:15px;margin-top:16px;font-weight:650}
+.sheet textarea{margin-top:6px;line-height:1.5;font-family:inherit;font-size:16px;font-weight:400;display:block;resize:vertical;background:white;color:#152044;width:100%;border:1px solid #98aaca;border-radius:9px;padding:11px}
+.app ul{padding-left:20px;list-style:disc}
+.app li{padding-left:6px;margin-bottom:14px}
+.app li::marker{color:var(--blue)}
+.app .action,.sheet button{display:inline-block;cursor:pointer;border:none;font:inherit;font-weight:700;color:white;background:var(--blue);padding:14px 20px;border-radius:12px;margin-top:12px}
+.letter p{color:inherit}
+.letter p:last-child{margin:0}
+@media(max-width:740px){.grid,.body{grid-template-columns:1fr;gap:12px}.app header{gap:6px;font-size:14px}.brand img{width:25px}.app .brand{font-size:18px}.kicker{margin-top:30px}.links{gap:10px;font-size:15px}.app main{padding:0 20px}.sheet,.letter,.grid a{padding:18px}}
+@media print{.app header,.app footer,.app nav,.links,.grid,.action,.sheet button{display:none}.body{display:block}.sheet,.letter{break-inside:avoid}}

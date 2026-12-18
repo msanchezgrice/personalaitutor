@@ -4,6 +4,9 @@ import reviewed from "./data/posting-checks.json" with {type:"json"}
 // Separate facts the applicant can confirm from employer decisions (screening,
 // accommodations, etc). Never infer qualifications from the target title.
 export const prompts={
+ ordersDay:"I can work on site Monday–Friday from 7 am to 5 pm.",
+ clients:"I’ve handled several customer requests at once by phone and email.",
+ officeSuite:"I’m comfortable using Excel, Outlook and Word.",
  adminTools:"I’ve used Excel, Outlook and Word for administrative work for at least two years.",
  officeDay:"I can work weekdays from 7:30 am to 4:30 pm.",
  customerCredit:"I can explain customer payments, refunds, credits and balances by phone and email.",

@@ -22,6 +22,14 @@ export default async function ToolsHubPage() {
   const index = buildRolesIndex();
   const tools: Tool[] = [
     {
+      href: "/application-examples",
+      name: "Résumé and cover letter examples",
+      illustration: "inspect",
+      body: "See how a task from work becomes a résumé bullet. Pick a job and download your worksheet.",
+      action: "See application examples",
+      testId: "tools-hub-applications",
+    },
+    {
       href: "/tools/resume-updater",
       name: "Résumé line lookup",
       illustration: "inspect",

@@ -35,7 +35,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
      if(!userId) return reply({error:"Sign in to manage reminders."},403);
      const {data,error}=await db.rpc("job_studio_take",{k:"application-mail:"+createHash("sha256").update(userId).digest("hex"),cap:60});
      if(error||!data) return reply({error:"Please wait before trying again."},429);
-     return reply(await reminderSetting(userId,args.enabled,args.qa===true||origin!=="https://www.myaiskilltutor.com"));
+     return reply(await reminderSetting(userId,args.enabled,args.qa===true||req.cookies.get("pb_traffic_type")?.value==="qa"||origin!=="https://www.myaiskilltutor.com"));
    }
    // Keep the JSON API for ordinary clients. Only a returning browser with
    // an established identity streams results. Never clear a pending guest

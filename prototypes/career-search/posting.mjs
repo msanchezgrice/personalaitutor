@@ -12,6 +12,11 @@ export function startingRate(text){
  if(/subject to (?:a )?compensation (?:review|study)/i.test(src))return null
  if(/\b(?:part[- ]time|prn|seasonal(?! conditions)|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
  const found=[]
+ // US postings sometimes omit the currency sign under an explicit earnings heading.
+ for(const m of src.matchAll(/\bWhat You['’]ll Earn\s+(\d{1,3}(?:\.\d\d)?)\s*[-–]\s*(\d{1,3}(?:\.\d\d)?)\/hour based on experience\b/gi)){
+   if(+m[1]>=7&&+m[2]>=+m[1]&&+m[2]<=500&&!/bonus|commission|incentive|up to|potential/i.test(src.slice(Math.max(0,m.index-30),m.index+m[0].length+28)))
+     found.push({pay:[+m[1],+m[2],"hour"],quote:m[0]})
+ }
  for(const m of src.matchAll(amounts)){
    const before=src.slice(Math.max(0,m.index-45),m.index)
    const after=src.slice(m.index+m[0].length,m.index+m[0].length+28)

@@ -1,5 +1,5 @@
 const foot = () =>
-  '<footer class="foot spread wrap"><span><a href="/workspace">Training</a> · <a href="/map">AI career map</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span><div class="actions">' +
+  '<footer class="foot spread wrap"><span><a href="/application-examples">Application examples</a> · <a href="/workspace">Training</a> · <a href="/map">AI career map</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span><div class="actions">' +
   (account
     ? aLink("Sign out", "signout", "lock", "quiet")
     : aLink("Sign in", "signin", "lock", "quiet")) +

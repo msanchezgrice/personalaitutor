@@ -137,6 +137,8 @@ export const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
 const names = {
   "receptionist":["Front Desk Receptionist","Medical Receptionist","Scheduling Coordinator"],
   "medical receptionist":["Medical Office Receptionist","Patient Access Representative","Patient Services Representative"],
+  "customer support specialist":["Customer Success Representative","Customer Service Coordinator","Client Support Specialist"],
+  "patient services representative":["Patient Scheduler","Patient Service Representative","Patient Coordinator"],
   "customer service representative":["Customer Care Representative","Customer Service Specialist","Customer Support Representative"],
   "warehouse associate":["Warehouse Worker","Order Picker","Shipping and Receiving Clerk"],
   "retail sales associate":["Retail Associate","Retail Sales Consultant","Store Associate"],

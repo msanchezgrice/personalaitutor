@@ -86,6 +86,7 @@ document.addEventListener("input", (ev) => {
     for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
     return
   }
+  if(k==="exactOnly"){s.exactOnly=a.checked;return}
   if(k==="weekdays"){s.weekdays=a.checked;return}
   if(a.dataset.criterion){
     const choices=new Set(s.quickSelections)
@@ -935,7 +936,7 @@ async function loadJobs(more = false, refresh = false) {
     title: s.query,
     reverse:true,reach:s.lane==="month"||s.lane==="future",
     compare:!s.quick&&s.lane==="now"&&s.destination?.query===s.query&&page===1,
-    currentTitle:s.role,focused:!!s.quick,onlyTarget:+s.floor>0,strictRadius:!!s.strictRadius,
+    currentTitle:s.role,focused:!!s.quick,autoRelated:!!s.quick&&!s.exactOnly,onlyTarget:+s.floor>0,strictRadius:!!s.strictRadius,
     transition:chosenChange()&&s.lane==="now"&&s.destination?.query===s.query?s.transition:"",
     entry:!s.quick&&s.lane==="now",
     location: s.region,

@@ -327,7 +327,8 @@ export async function inspect(j,request=fetch){
   const band=paylocity&&(paylocityRate(controls)||(!/Salary Description/i.test(controls)&&paylocityBase(requirements)))
   const contracted=u.hostname.endsWith(".applytojob.com")&&/fa-clock-o['"]><\/i>\s*Contracted\s*<\/div>/i.test(controls)
   const commitment=contracted?"Contract":paylocity&&/^part[- ]time\b/i.test(j.title)?"Part-time":undefined
-  return {...open(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
+  const fullTime=u.hostname.endsWith(".applytojob.com")&&raw?.employmentType==="FULL_TIME"&&!contracted
+  return {...open(),requirements,...(fullTime?{fullTime}:{}),...(band?{band}:{}),...(commitment?{commitment}:{})}
  }catch{return uncertain()}
 }
 export async function checkEmployer(j,fresh=false){

@@ -1,3 +1,4 @@
+import { guides } from "./application-examples/guides";
 import { DEMO_PROOF_SITE_HANDLE, EXAMPLE_PROFILE_HANDLES } from "@/components/proof/example-profile";
 import type { MetadataRoute } from "next";
 import {
@@ -30,6 +31,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   const urls = new Set<string>([
     `${appBaseUrl}/`,
+    `${appBaseUrl}/apply`,
+    `${appBaseUrl}/application-examples`,
+    ...guides.map(g=>`${appBaseUrl}/application-examples/${g.slug}`),
     `${appBaseUrl}/map`,
     `${appBaseUrl}/pricing`,
     `${appBaseUrl}/remapped`,
