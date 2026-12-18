@@ -23,7 +23,55 @@ function suggestTitle(text){
 function pasteAction(){
  return '<div class="pasteAction">'+aLink("Paste a job posting","pasteOpen","file")+'</div>'
 }
+function pasteLanding(){
+ return '<main tabindex="-1" class="quickHome importHome"><section><div class="kicker">Free application draft</div>'+
+  '<h1>Turn a job posting into <em>your cover letter.</em></h1>'+
+  '<p class="lead">Paste a link or the job description. Add one work example and get a cover letter and résumé bullets you can edit.</p>'+
+  '<div class="quickStart">'+notearea("Job link or description","postInput","https://… or paste the job posting here",3).replace('maxlength="640"','maxlength="24000"')+
+  msg+btn("Read this job","pasteOpen")+
+  '<p class="freeLine">First job free · No account or card needed</p></div>'+
+  '<div class="otherJobs"><span>Still looking?</span>'+aLink("Find openings","searchInstead")+
+  '<a href="/">Explore job titles</a></div></section>'+
+  '<aside><div class="kicker">Example · Office coordinator</div><h2>See how your work fits.</h2>'+
+  '<dl><dt>The job calls for</dt><dd>Managing appointments and office records</dd>'+
+  '<dt>What you share</dt><dd>“I booked meetings for six teachers and kept student files up to date.”</dd>'+
+  '<dt>Your résumé bullet</dt><dd>Coordinated calendars for six teachers and maintained student records.</dd></dl></aside></main>'
+}
+async function extractPosting(){
+ const input=$("#postInput").value.trim()
+ if(!input)return fail("Paste a job link or description to get started.")
+ const link=/^(?:https?:\/\/|www\.)\S+$/i.test(input)
+ s.postInput=input
+ const capture=(action,props={})=>window.jobStudio?.track("outcome",action,{link,...props})
+ let data
+ try{data=await call("extract",{input})}catch(err){
+   capture("importFailed")
+   throw err
+ }
+ Object.assign(s,{postTitle:data.title,postCompany:data.company,postUrl:data.url,
+   postDescription:data.description,importedPosting:true,trimmedPosting:!!data.truncated,pasteFrom:"quickHome"})
+ capture("imported",{complete:!!(data.company&&data.title)})
+ go("pasteForm")
+}
+function importedForm(){
+ const complete=s.postTitle&&s.postCompany
+ const fields=grid(fieldLine("Job title","postTitle","Job title","text",140),fieldLine("Employer","postCompany","Company name","text",120))
+ const example=/customer|client|support|service/i.test(s.postTitle)?"I answered customer calls and followed up on missing orders.":
+   /reception|office|admin|desk/i.test(s.postTitle)?"I booked appointments and confirmed visits by phone.":
+   /account|payable|bookkeep/i.test(s.postTitle)?"I matched invoices to purchase orders and flagged differences.":"Describe a task you handled and how it helped."
+ return journey("quickHome","Your posting",complete?s.postTitle:"Fill in the missing details",complete?s.postCompany:"Check the job title and employer before you continue.",
+  container((complete?"":fields)+
+   '<details class="postingEdit"'+(s.trimmedPosting?' open':'')+'><summary>'+(complete?"Review or edit job details":"Review the posting")+'</summary>'+
+   (complete?fields:"")+(s.trimmedPosting?small("Only the first part of this long posting fit. Keep the relevant duties and qualifications."):"")+
+   notearea("Job description","postDescription","Duties and requirements",7).replace('maxlength="640"','maxlength="12000"')+
+   fieldLine("Job link (optional)","postUrl","https://…","url",1500)+'</details>'+
+   '<div class="workPrompt"><h2>What have you done that relates?</h2><p>One example from work, school or volunteering is enough.</p></div>'+
+   (s.imports.length?list(s.imports.map(esc)):"")+
+   notearea(s.imports.length?"Another example (optional)":"Your example","detail",example,3)+
+   buttonRow(btn("Review my application","pasteContinue")),"quickFields pasteForm imported"),false)
+}
 function pasteForm(){
+ if(s.importedPosting)return importedForm()
  return journey(s.pasteFrom,"Your posting","Bring a job you found",
    "Copy the duties and requirements from any job listing. We’ll use them to tailor your application.",
    container(
@@ -53,14 +101,14 @@ async function pasteContinue(){
 }
 function quickHome(){
  const pasteFirst=typeof location!=="undefined"&&new URLSearchParams(location.search).get("utm_content")==="paste_job"
+ if(pasteFirst)return pasteLanding()
  return '<main tabindex="-1" class="quickHome">'+
  '<section><div class="kicker">Free first draft</div>'+
- (pasteFirst?'<h1>Get a free cover letter and <em>résumé bullets</em></h1><p class="lead">Enter the employer and job title, paste the job description and share one work example. Edit and download both AI drafts. No account or card needed.</p><div class="quickStart">'+btn("Paste a job description","pasteOpen")+aLink("Search for jobs instead","searchInstead","search")+msg+'</div>':
  '<h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
  '<p class="lead">Tell us what you do, then choose a job or paste a posting. AI writes your first draft for free. No account or card needed.</p>'+
  '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
  btn("Find jobs near me","quickNext")+pasteAction()+msg+
- importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>')+
+ importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>'+
  '<a class="quickMap" href="/">Explore career paths instead →</a></section>'+
  '<aside><div class="kicker">How it works</div><h2>You’ve done the work.<br><em>Show it.</em></h2>'+
  '<dl><dt>Example job requirement</dt><dd>Manage appointments and office records</dd>'+

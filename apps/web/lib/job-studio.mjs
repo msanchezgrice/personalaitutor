@@ -1,3 +1,4 @@
+import {importPosting} from "../../../prototypes/career-search/import-posting.mjs"
 import {watchDevice,refreshDue,watchQuery,nextSweep} from "../../../prototypes/career-search/watch.mjs"
 import {boardSources,inventory,unpack} from "../../../prototypes/career-search/catalog.mjs"
 import {buildDirectory} from "../../../prototypes/career-search/directory.mjs"
@@ -28,12 +29,12 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
  const items=()=>db.from("job_studio_items")
  const mine=()=>items().select("draft,stage,edited").eq("owner",owner).not("draft","is",null).order("written",{ascending:false})
  const expiry=async()=>userId&&live?await billing().expiry(owner):null
- const cap={paste:24,watch:32,jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
+ const cap={extract:24,paste:24,watch:32,jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
  if(!Number.isInteger(cap))fail(404,"Unknown action.")
  const limit=async(k,n)=>{
    if(!await run(db.rpc("job_studio_take",{k,cap:n})))fail(429,"Please pause and try again in a little while.")
  }
- await Promise.all([limit(action+":"+digest(ip),cap),...(["watch","jobs","draft","fit","check","checkout"].includes(action)?[limit("global:"+action,cap*12)]:[])])
+ await Promise.all([limit(action+":"+digest(ip),cap),...(["extract","watch","jobs","draft","fit","check","checkout"].includes(action)?[limit("global:"+action,cap*12)]:[])])
  if(previousOwner)await run(db.rpc("job_studio_link",{guest:previousOwner,member:owner}))
  const watchCloud=enabled()&&!!userId
  if(["jobs","check","watch","draft","checkout"].includes(action))await loadBoards(db).catch(()=>{})
@@ -58,6 +59,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const subscribed=mailAvailable&&watches.length>0&&!!await run(db.from("job_studio_reminders").select("owner").eq("owner",owner).maybeSingle())
    return {watches,watchCloud,accountSearches:enabled(),watchMail:{available:mailAvailable,subscribed},drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
  }
+ if(action==="extract")return importPosting(args.input,{ai})
  if(action==="paste"){
    const job=pastedJob(args)
    await run(items().upsert({owner,job:job.id,listing:job,checked:new Date().toISOString()},{onConflict:"owner,job",ignoreDuplicates:true}))

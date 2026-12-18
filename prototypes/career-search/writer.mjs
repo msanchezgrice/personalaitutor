@@ -497,3 +497,13 @@ export async function checkFitBatch(jobs,prefs,config) {
  {history:clean(prefs.history,2100),education:prefs.education===""?"Unconfirmed":["No diploma confirmed","High school diploma or equivalent","Associate degree","Bachelor’s degree","Master’s degree","Doctorate"][Number(prefs.education)]||"Unconfirmed",relatedYears:prefs.years||"unspecified",preferences:clean(prefs.limits,130),jobs:candidates})
  return output.checks
 }
+
+export async function identifyPosting(description,ai){
+  if(!ai?.key)return {}
+  const signal=AbortSignal.timeout(6200)
+  const {output}=await send({...ai,request:(url,opts)=>fetch(url,{...opts,signal})},
+    "identify_posting",object({title:str,company:str,isJob:{type:"boolean"}}),
+    "Check whether the text describes a single job. Extract its exact job title and hiring employer, copying each verbatim. Never use a job board as employer. For missing or ambiguous fields use an empty string. Do not infer anything from the applicant.",
+    {listing:description.slice(0,9500)})
+  return output
+}

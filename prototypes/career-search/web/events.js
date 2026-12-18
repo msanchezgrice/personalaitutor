@@ -184,7 +184,12 @@ async function click(ev) {
     history.replaceState(history.state,"",u)
     return go("quickHome")
   }
-  if(k==="pasteOpen"){s.pasteFrom=s.step;return go("pasteForm")}
+  if(k==="pasteOpen"){
+    if($("#postInput"))return extractPosting()
+    s.importedPosting=false
+    s.pasteFrom=s.step
+    return go("pasteForm")
+  }
   if(k==="pasteContinue")return pasteContinue()
   if(k==="changeReminder"){
     const enabled=!reminderStatus.enabled
@@ -917,7 +922,7 @@ async function call(k, data = {}, progress, stop) {
   });
   const o = progress&&r.headers.get("Content-Type")?.startsWith("application/x-ndjson")?
     await readSearch(r.body,progress):await r.json();
-  if (!r.ok) throw Error(o.error || "Request unavailable.");
+  if (!r.ok) throw Object.assign(Error(o.error || "Request unavailable."),{status:r.status});
   window.jobStudio?.track("request",k,{count:o.jobs?.length,matched:o.jobs?.filter(j=>j.screen?.match).length,gate:o.gate===true});
   return o;
 }
@@ -1043,6 +1048,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active,quick:!!s.quick});
 }
 const loading = {
+  pasteOpen:"Reading the posting…",
   pasteContinue:"Preparing your posting…",
   moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
   tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
@@ -1141,7 +1147,10 @@ document.addEventListener("click", async (ev) => {
           (s.fit?.question || "What did you do in a similar situation?") +
           " Your answers are still here.",
       );
-    } else if ($("#error")) fail(err.message);
+    } else if ($("#error")) {
+      if(k==="pasteContinue"&&$(".postingEdit")&&err.status===400)$(".postingEdit").open=true
+      fail(err.message)
+    }
     else toast(err.message);
   } finally {
     working = false;
@@ -1159,6 +1168,7 @@ async function boot() {
   let resumeId = "";
   if(quickEntry){
     s.quick=true
+    s.postInput=$("#postInput")?.value||""
     s.detail=initial?.value||""
     if (!params.has("signedin") && !params.has("checkout") && !params.has("cancelled")) {
       // A new visit should start fresh. On reload, verify ownership below
@@ -1207,6 +1217,7 @@ async function boot() {
     }
     if (s.step !== initialStep||working) return;
     if(quickEntry&&!saved){
+      s.postInput=$("#postInput")?.value||""
       s.detail=initial?.value||""
       return go("quickHome")
     }

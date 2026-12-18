@@ -1,3 +1,4 @@
+import {importPosting} from "./import-posting.mjs"
 import {watchDevice} from "./watch.mjs"
 import {compareJobs,routeCriteria} from "./matching.mjs";
 import {checkFitBatch} from "./writer.mjs";
@@ -40,6 +41,7 @@ export function api({
   match,
   verify = verifyJob,
   billing,
+  ai,
   allowPairing = false,
 }) {
   const busy = new Set(),
@@ -99,6 +101,11 @@ export function api({
     const id = clean(args.id, 60);
     if (action === "status")
       return { expiry: await paid(sid), drafts: drafts(sid) };
+    if(action==="extract"){
+      rate("extract-"+sid,24)
+      rate("extract",288)
+      return importPosting(args.input,{ai})
+    }
     if(action==="paste"){
       rate("paste-"+sid,24)
       const job=pastedJob(args)
@@ -269,6 +276,7 @@ export function start() {
   const dispatch = api({
     billing,
     db,
+    ai:{key:env.OPENAI_API_KEY,model:"gpt-5.4-mini"},
     allowPairing: env.AITUTOR_PREVIEW_PAIR === "1",
     search: makeSearch({ token:env.JOB_SEARCH_TREG_TOKEN||env.TREG_TOKEN,dedicated:!!env.JOB_SEARCH_TREG_TOKEN,supplementToken:env.TREG_TOKEN,maxRecords:3000 }),
     match: (job, p) =>
