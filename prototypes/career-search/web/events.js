@@ -448,6 +448,10 @@ async function click(ev) {
   if (k === "signin" || (k === "checkout" && !account)) {
     if (!authReady)
       return fail("Sign-in is unavailable. Your draft is still saved here.");
+    // Keep only an opaque pointer across an owner change. A fresh status
+    // response must prove access before we can reopen this application.
+    if(s.step==="draft"&&s.job?.id)sessionStorage.setItem("login-draft",s.job.id)
+    else sessionStorage.removeItem("login-draft")
     sessionStorage.setItem(
       "login-next",
       k === "checkout" ? "checkout" : s.step,
@@ -465,6 +469,7 @@ async function click(ev) {
     if (owner) sessionStorage.removeItem("career-search:from:" + owner);
     sessionStorage.removeItem("national-preview-v1");
     sessionStorage.removeItem("login-next");
+    sessionStorage.removeItem("login-draft");
     sessionStorage.removeItem("owner");
     location.replace(window.jobStudio?"/sign-out":"/");
     return;
@@ -1139,8 +1144,15 @@ async function boot() {
     if (params.has("signedin")) {
       const back = sessionStorage.getItem("login-next");
       sessionStorage.removeItem("login-next");
-      const dest=e.afterLogin(back,s.job?.id,historyRows,account)
-      if(dest==="draft")s.job=record().job
+      const marker=sessionStorage.getItem("login-draft")
+      sessionStorage.removeItem("login-draft")
+      const target=back==="draft"&&marker?marker:s.job?.id
+      const dest=e.afterLogin(back,target,historyRows,account)
+      if(dest==="draft"){
+        const owned=historyRows.find(d=>d.job.id===target)
+        s.job=owned.job
+        s.priorTitle=owned.profile.role==="Work experience"?"":owned.profile.role
+      }
       if(dest)s.step=dest
       else if(!saved)s.step=quickEntry?"quickHome":"landing"
     }
