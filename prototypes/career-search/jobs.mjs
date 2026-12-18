@@ -586,7 +586,19 @@ export function pastedJob(input){
  const url=link&&safeLink(link)
  if(link&&(!url||link.length>1500||/[\s<>]/.test(link)))fail(400,"Use the full https link to the job or leave the link blank.")
  const id=digest(JSON.stringify(["provided",company.toLowerCase(),title.toLowerCase(),desc,url])).slice(0,32)
- const requirements=desc.split(/\b(?:required qualifications|requirements|what you bring)\s*[:\-]?\s*/i)[1]||desc
+ // Preserve line boundaries when extracting the qualifications. Compound
+ // headings and repeated "requirements" should not split a sentence in two.
+ const lines=raw.replace(/<[^>]*>/g," ").replace(/https?:\/\/\S+|[^\s@]+@[^\s@]+/gi," ")
+  .split(/\r?\n/).map(s=>clean(s,1200).replace(/^[•*–-]\s*/,"")).filter(Boolean)
+ const heading=/^(?:(?:required |minimum |preferred |key )?(?:qualifications|requirements)|what you(?: will)? bring|what we.re looking for)\s*:?$/i
+ const start=lines.findIndex(s=>heading.test(s))
+ const details=[]
+ for(const line of start<0?[]:lines.slice(start+1)){
+  if(/^(?:benefits|about us|compensation|total rewards|how to apply|equal opportunity)\s*:?$/i.test(line))break
+  if(heading.test(line)||/^(?:educational?\/training requirements\/experience|minimum skills, knowledge & ability requirements)/i.test(line))continue
+  details.push(line.replace(/([^.!?;:])$/,"$1."))
+ }
+ const requirements=details.join(" ")||desc.split(/\b(?:required qualifications|requirements|what you bring)\s*:\s*/i).slice(1).join(" ")||desc
  const job=refinePosting({id,company,title,desc,url,pasted:true,source:"Your posting",location:"Pasted job",
    employerText:desc,requirements:requirements.slice(0,1200),summary:desc.slice(0,260),
    checked:Date.now(),availability:{status:"provided",method:"Provided by you"},pay:[],listed:false,estimated:false})

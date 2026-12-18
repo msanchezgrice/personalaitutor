@@ -45,7 +45,7 @@ export async function pageSearch(p,r,terms,fresh,emit){
    const point=locate(row.location),d=distance(p,point.lat,point.lng)
    if(d!==null&&d<=r)near.push({row,d})
  }
- const candidates=near.sort((a,b)=>a.d-b.d).slice(0,12)
+ const candidates=near.sort((a,b)=>Number(!!b.row.pay)-Number(!!a.row.pay)||a.d-b.d).slice(0,12)
  const rows=await Promise.allSettled(candidates.map(async ({row,d})=>{
    const item=await readPage(row,fresh)
    if(!item)return

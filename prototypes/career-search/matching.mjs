@@ -57,7 +57,10 @@ export function evaluateJob(j, preferences={}){
   // A contract with an explicit hourly rate can meet an hourly search.
   // It never establishes an increase in take-home earnings or hours.
   const contract=j.availability?.commitment==="Contract"
-  const rateOnly=contract&&period==="hour"&&!!j.payEvidence&&!targetOnly&&!contingent&&
+  const explicitBase=period==="hour"&&/^base pay\s*\$/i.test(j.payEvidence||"")&&
+    /\bfull[- ]time\b/i.test(terms)&&/\bcommission[- ]based\b/i.test(terms)&&
+    !/\b(?:part[- ]?time|contract|seasonal|temporary|commission[- ]only|draw against|internship|per diem|prn|freelance|independent contractor|100% commission)\b/i.test(terms)&&!contingent&&!targetOnly&&!j.federal
+  const rateOnly=explicitBase||contract&&period==="hour"&&!!j.payEvidence&&!targetOnly&&!contingent&&
     !/\b(?:bonus only|up to|estimated pay|commission|on.target earnings)\b/i.test(terms)
   const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&(!variable||rateOnly)&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
   const comparable=advertised && !contract && unit===period
@@ -307,6 +310,7 @@ function unrelatedWork(j,query,history){
 }
 // Enforce the same constraints before streaming, ranking and pagination.
 function requestedRole(j,query) {
+ if(/^(?:bank )?teller$/i.test(query.title.trim())&&!/\bteller\b/i.test(j.title))return false
  const terms=titles(query.title)
  if(!terms.some(t=>matchesTitle(t,j.title)))return false
  if(/self[- ]storage|insurance sales|outside sales/i.test(j.title)&&!/storage|sales/i.test(query.title))return false

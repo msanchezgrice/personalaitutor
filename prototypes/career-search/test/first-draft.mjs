@@ -150,3 +150,24 @@ test("a pasted posting is a private drafting source, never a live match or an ou
  for(const patch of [{company:" "},{description:"https://jobs.example.org"},{title:""},{url:"javascript:alert(1)"},{url:"https://someone@some.where/x"},{url:"http://127.0.0.1/"},{description:"a".repeat(12010)}])
   assert.throws(()=>pastedJob({...value,...patch}),e=>e.status===400)
 })
+
+test("pasting employer section headings keeps the requirements together",async()=>{
+ const {pastedJob}=await import("../jobs.mjs")
+ const j=pastedJob({company:"Town Office",title:"Office clerk",description:"Answer the main phone and direct visitors to the right office.\nQualifications\nEducational/Training Requirements/Experience (What Your Background Should Look Like)\nHigh School Diploma or GED\nExperience in a customer service role preferred\nMinimum Skills, Knowledge & Ability Requirements\nStrong organizational skills\nBenefits\nFree parking"})
+ assert.match(j.requirements,/^High School Diploma or GED[. ]+Experience/)
+ assert.match(j.requirements,/Strong organizational skills/)
+ assert.doesNotMatch(j.requirements,/Training Requirements|Free parking|Your Background/)
+})
+
+test("a focused bank teller search does not count a sales banker as a teller",async()=>{
+ const roles=["Full-Time Teller","Relationship Banker","Relationship Banker III"]
+ const page=await search(roles.map((title,i)=>job(i+1,{title})),{unit:"hour",history:"I cash checks and take deposits."},{...q,title:"Bank Teller"})
+ assert.deepEqual(page.jobs.map(j=>j.title),["Full-Time Teller"])
+})
+test("commission upside does not erase or add to an explicit full-time hourly base",async()=>{
+ const desc="Full time. Commission based position. You can earn $16.00 to $21.00 per hour in base pay, plus up to $18,000 in commissions."
+ const listed=job(1,{desc,employerText:desc,availability:{status:"open"},pay:[16,21,"hour"],payEvidence:"Base Pay $16.00 to $21.00 per hour"})
+ assert.equal((await search([listed],{unit:"hour",floor:16})).jobs.length,1)
+ assert.equal((await search([listed],{unit:"hour",floor:17})).jobs.length,0)
+ assert.equal((await search([{...listed,payEvidence:""}],{unit:"hour",floor:16})).jobs.length,0)
+})
