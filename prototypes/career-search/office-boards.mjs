@@ -3,6 +3,8 @@
 const rules=[
  [/^accounts payable\b/i,/^(?:accountant(?: i{1,2})?|accounting (?:assistant|clerk|specialist|associate))$/i,
   s=>/\baccounts payable\b/i.test(s.slice(0,620))&&/\b(?:invoices?|vendor payments?|purchase orders?)\b/i.test(s)],
+ [/^medical (?:office )?receptionist$/i,/\b(?:mri|imaging|dental|surgery|orthopedic|clinic|pediatric|medical)\b.{0,40}\breceptionist\b/i,
+  s=>/\bpatients?\b/i.test(s)&&/schedul|check[- ]?in|appointments?|front desk/i.test(s)],
  [/^(?:medical (?:office )?)?receptionist$/i,/^(?:medical )?front desk (?:coordinator|associate|receptionist)$/i,
   s=>/\bpatients?\b/i.test(s)&&/schedul|check[- ]?in|appointments?/i.test(s)],
  [/^administrative (?:assistant|coordinator)$/i,/^office (?:personnel )?administrator(?: \(full time\))?$/i,
@@ -75,4 +77,32 @@ export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
  const commitment=/temp|contract/i.test(row.employmentType)?"Contract":/part[-_ ]?time/i.test(row.employmentType)?"Part-time":""
  return {status:agency?"posted":"open",method:agency?"Published employer listing":"Employer application available",
   at:Date.now(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
+}
+
+// The apply page is smaller than the search landing page and embeds a single
+// requisition. Cross-check the visible hourly rate before trusting its data.
+export async function checkAgencyApplication(u,j,place,request,flatten,postedBand){
+ const [, ,branch,ref]=u.pathname.split("/")
+ const url=u.origin+"/jobs/apply/"+branch+"/"+ref.toUpperCase()+"/"
+ const res=await request(url,{redirect:"manual",signal:AbortSignal.timeout(2600)})
+ if(!res.ok||Number(res.headers.get("content-length"))>1100000)return
+ const html=await res.text()
+ if(html.length>1100000||!/<form\b[^>]*name="application-form"/i.test(html))return
+ const raw=html.match(/window\.__ROUTE_DATA__\s*=\s*([^\n]+?);[\t ]*(?:\r?\n|<\/script>)/)?.[1]
+ if(!raw)return
+ const row=JSON.parse(raw).jobData
+ const a=row?.jobLocation,s=row?.salary,age=Date.now()-row?.createdDate
+ if(!a||!place.city||row.applyUrl!==url||row.detailsUrl?.toLowerCase()!==u.href.toLowerCase()||
+   row.atsReference!==ref.toUpperCase()||String(row.lobId)!==branch||row.isRemote!==false||
+   norm(j.company)!=="randstadusa"||norm(row.title)!==norm(j.title)||norm(a.city)!==norm(place.city)||
+   a.stateAbbreviation!==place.abbr||!Number.isFinite(age)||age< -86400000||age>30*86400000||
+   !(row.expireDate>Date.now())||!(row.quantity>0))return
+ const text=flatten(html.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
+ const rate=text.match(/\$([\d.]+)\s*[-–]\s*\$([\d.]+)\s+per hour\b/i)
+ if(!rate||s?.type!=="per hour"||s.min!==+rate[1]||s.max!==+rate[2])return
+ const band=postedBand(s.min,s.max,"HOUR",s.currency)
+ const requirements=flatten(row.description?.replace(/&#x24;/gi,"$"))
+ if(!band||requirements.length<320)return
+ return {status:"open",method:"Employer application available",at:Date.now(),requirements,band,
+   ...(/temp|contract/i.test(row.type)?{commitment:"Contract"}:{})}
 }

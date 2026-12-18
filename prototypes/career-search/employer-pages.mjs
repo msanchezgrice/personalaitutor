@@ -15,7 +15,8 @@ export function pageRecord(j,info,at){
  const p=locate(j.location),header=" "+words(info.text.slice(0,1450))+" "
  if(!p.city||!header.includes(" "+words(j.title)+" ")||
     ![p.state,p.abbr].some(region=>header.includes(" "+words(p.city+" "+region)+" "))&&
-    !(new URL(j.url).hostname==="careers.dufry.com"&&words(info.text).includes(" "+words(p.city)+" ")))return
+    !(["careers.dufry.com","jobs.ashbyhq.com"].includes(new URL(j.url).hostname)&&words(info.text).includes(" "+words(p.city)+" "))&&
+    !(new URL(j.url).hostname.endsWith(".myworkdayjobs.com")&&words(info.text).includes(" "+words(p.city+" "+p.abbr)+" ")))return
  // Only store public identifiers, time and any literal pay range. No applicant
  // history, tracking data, page HTML or copied job descriptions in the index.
  const {url,title,company,location,date}=j
@@ -68,6 +69,7 @@ export async function recheckPage(job){
 // the city, never a worker's answers or typed search terms. Follow up on
 // matching requisitions only, using the existing Workday validation.
 const boards=[
+ [/medical (?:office )?reception|patient services|scheduling coordinator/i,"LifeStance Health","lifestance.wd5","Careers"],
  [/retail|sales associate|sales consultant|customer service/i,"Verizon","verizon.wd12","verizon-careers"],
  [/retail|sales associate|store associate/i,"EZCORP","ezcorp.wd12","ezcorp"],
  [/customer service|reception|administrative|sales|accounting|technician/i,"Lithia & Driveway","lithia.wd504","LithiaCareers"],

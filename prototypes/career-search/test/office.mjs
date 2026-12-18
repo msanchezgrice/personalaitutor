@@ -66,3 +66,26 @@ test("contract posting pay needs an intact application form and an explicit base
  assert.equal((await page({...rawJob,description:desc+"Up to $25 per hour"},form,row)).band,undefined)
 })
 
+
+test("a medical front desk job can state the schedule in the next bullet",async()=>{
+ const {startingRate}=await import("../posting.mjs")
+ const text="Greet patients and confirm appointments. Compensation of $23.00 per hour - Schedule: weekends."
+ assert.deepEqual(startingRate(text).pay,[23,23,"hour"])
+ assert.equal(startingRate("Compensation of $23.00 per hour - $30 per week"),null)
+ const q={title:"Medical Receptionist",location:"Atlanta, GA",radius:15,focused:true}
+ const row={...job,title:"Weekend MRI Center Receptionist",desc:text,employerText:text,availability:{status:"open"},distance:12}
+ assert.ok(earlyOpening(row,q,{history:"I check in patients"}))
+ assert.equal(earlyOpening({...row,title:"Weekend Spa Receptionist"},q,{}),undefined)
+})
+test("a live staffing application can supply the hourly band only for the same job and visible amount",async()=>{
+ const applyUrl="https://www.randstadusa.com/jobs/apply/308/AB_1234567/"
+ const jobData={applyUrl,atsReference:"AB_1234567",lobId:308,detailsUrl:url,title:job.title,description:desc,
+   type:"Temp to Perm",createdDate:Date.now(),expireDate:Date.now()+10000,isRemote:false,quantity:1,
+   jobLocation:{city:"Atlanta",stateAbbreviation:"GA"},salary:{min:25,max:30,type:"per hour",currency:"USD"}}
+ const run=(diff={})=>inspect(job,async target=>target===applyUrl?
+   new Response('<form name="application-form">$25 - $30 per hour</form><script>window.__ROUTE_DATA__ = '+JSON.stringify({jobData:{...jobData,...diff}})+';\n</script>'):new Response("",{status:404}))
+ assert.deepEqual((await run()).band,[25,30,"hour"])
+ for(const diff of [{atsReference:"AB_7654321"},{quantity:0},{expireDate:1},{salary:{...jobData.salary,min:18}}])
+  assert.notEqual((await run(diff)).status,"open")
+})
+

@@ -1,6 +1,6 @@
 // Fetch only the specific public requisition. Never send user text, cookies or
 // tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
-import {officeTarget,inspectOffice} from "./office-boards.mjs"
+import {officeTarget,inspectOffice,checkAgencyApplication} from "./office-boards.mjs"
 import {boardRate,mergeRate,startingRate} from "./posting.mjs"
 import {readLD,programUrl} from "./programs.mjs"
 import {clean,locate} from "./jobs.mjs"
@@ -180,6 +180,11 @@ export async function inspect(j,request=fetch){
  const url=probeTarget(j.url)
  if(!url)return uncertain()
  try{
+  const target=new URL(url)
+  if(target.hostname==="www.randstadusa.com"){
+    const application=await checkAgencyApplication(target,j,locate(j.location),request,flatten,postedBand).catch(()=>null)
+    if(application)return application
+  }
   const exact=await workday(url,j,request)
   if(exact)return exact
   const res=await request(url,{redirect:"manual",signal:AbortSignal.timeout(3700)})

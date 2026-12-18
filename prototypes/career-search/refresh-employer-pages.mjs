@@ -11,7 +11,7 @@ import {probeTarget} from "./availability.mjs"
 
 const input=JSON.parse(fs.readFileSync(process.argv[2]||new URL("data/employer-pages.json",import.meta.url)))
 const queue=[...new Map(input.filter(j=>probeTarget(j.url)&&
- (officeTarget(new URL(j.url))||/(?:\.adp\.com|\.paycomonline\.net|\.oraclecloud\.com|\.applytojob\.com|\.paylocity\.com|\.dayforcehcm\.com)$/.test(new URL(j.url).hostname)))
+ (officeTarget(new URL(j.url))||/(?:\.myworkdayjobs\.com|^jobs\.ashbyhq\.com|\.adp\.com|\.paycomonline\.net|\.oraclecloud\.com|\.applytojob\.com|\.paylocity\.com|\.dayforcehcm\.com)$/.test(new URL(j.url).hostname)))
  .map(j=>[j.url,j])).values()]
 const total=queue.length,rows=[]
 const browser=await chromium.launch({channel:"chrome"})

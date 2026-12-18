@@ -3,6 +3,8 @@
 const amounts=/\b(?:(?:annual|hourly)\s+)?(?:compensation of|pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range|pay rate|pay|compensation)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
+   // Some boards flatten separate compensation and schedule bullets.
+   .replace(/\b(hour|hourly|hr)\s+[-–—]\s+Schedule\s*:/gi,"$1. Schedule:")
    .replace(/(\$\s*\d+(?:\.\d{1,2})?\s*(?:\/|per)\s*(?:hr|hour))\s+base rate\b/ig,"Base Rate $1")
    .replace(/(\$\s*\d+(?:\.\d{1,2})?\s*(?:to|[-–—])\s*\$?\d+(?:\.\d{1,2})?\s*(?:per|\/)\s*(?:hour|hr))\s+in base pay\b/ig,"Base Pay $1")
  if(/subject to (?:a )?compensation (?:review|study)/i.test(src))return null
