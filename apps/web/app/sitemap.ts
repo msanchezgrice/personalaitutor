@@ -1,3 +1,4 @@
+import { tools as applicationTools } from "@/lib/application-workbench";
 import { guides } from "./application-examples/guides";
 import { DEMO_PROOF_SITE_HANDLE, EXAMPLE_PROFILE_HANDLES } from "@/components/proof/example-profile";
 import type { MetadataRoute } from "next";
@@ -46,6 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${appBaseUrl}/tools/resume-updater`,
     `${appBaseUrl}/tools/job-title-translator`,
     `${appBaseUrl}/tools/job-search`,
+    ...applicationTools.map(t=>`${appBaseUrl}/tools/${t.slug}`),
     `${appBaseUrl}/roles`,
     `${appBaseUrl}/mcp`,
     `${appBaseUrl}/careers-after`,

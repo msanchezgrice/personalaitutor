@@ -1,3 +1,4 @@
+import { tools as applicationTools } from "@/lib/application-workbench";
 import { StudioPrint, type PrintKind } from "@/components/studio-print";
 import type { Metadata } from "next";
 import { RemapSiteFooter, RemapSiteHeader } from "@/components/remap/site-chrome";
@@ -21,6 +22,14 @@ export default async function ToolsHubPage() {
   await ensureLiveTitleCounts();
   const index = buildRolesIndex();
   const tools: Tool[] = [
+    ...applicationTools.map((t): Tool => ({
+      href: "/tools/" + t.slug,
+      name: t.title,
+      illustration: t.id === "skills" ? "translate" : "inspect",
+      body: t.summary,
+      action: t.action,
+      testId: "tools-hub-" + t.id,
+    })),
     {
       href: "/application-examples",
       name: "Résumé and cover letter examples",

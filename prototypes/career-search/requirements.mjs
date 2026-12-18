@@ -98,7 +98,9 @@ export function checkPosting(job,entry=byURL.get(job.url)){
 // branch opening hours and the training schedule are not evidence of a shift.
 export function workweek(job){
  const text=(job.employerText||"").replace(/\s+/g," ")
- const terms=[job.title,job.kind,job.availability?.commitment,text].join(" ")
+ // Remove only explicit exclusions. A separate weekend requirement still conflicts.
+ const schedule=text.replace(/\bno (?:nights, )?weekends?(?:,? or holiday shifts)?(?=[.,;]|$| benefits\b| required\b)/gi," ")
+ const terms=[job.title,job.kind,job.availability?.commitment,schedule].join(" ")
  if(job.availability?.status!=="open"||!text)return "unknown"
  if(job.availability?.partTime||/\b(?:sat(?:urday)?s?|sun(?:day)?s?|weekends?|on[- ]call|part[- ]time|temporary|seasonal(?! conditions)|contract(?:or|ed)?|(?:6|six)[- ]day (?:period|workweek)|per diem|prn|rotating shifts?)\b/i.test(terms))return "conflict"
  const days=/\bmon(?:day)?\s*(?:[-–—]|to|through|thru)\s*fri(?:day)?\b/i

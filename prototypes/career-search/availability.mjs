@@ -39,7 +39,7 @@ export function paylocityBase(text){
 function paylocityRate(controls){
  const fields=[...controls.matchAll(/<div class="job-listing-header">\s*Salary Description\s*<\/div>\s*<div>([^<>]{1,100})<\/div>/gi)]
  if(fields.length!==1)return
- const value=fields[0][1].trim()
+ const value=fields[0][1].trim().replace(/\s+hourly,?\s+DOE$/i," per hour")
  if(!/^\$\d+(?:\.\d\d)?(?:\s*(?:to|[-–—])\s*\$?\d+(?:\.\d\d)?)?\s*(?:per|\/)\s*(?:hour|hr)$/i.test(value))return
  return startingRate("Salary Description "+value)?.pay
 }
@@ -282,7 +282,7 @@ export async function inspect(j,request=fetch){
   }
   const raw=readLD(body)
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
-  if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
+  if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|hiring for this position has been put on hold|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
   if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
   const u=new URL(url)
   if(officeTarget(u))return inspectOffice(u,j,body,raw,locate(j.location),flatten,postedBand)||uncertain()

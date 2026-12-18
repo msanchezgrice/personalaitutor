@@ -10,6 +10,7 @@ export default function Page(){
  <h1>Résumé and cover letter examples <em>by job</em></h1>
  <p className={s.lede}>Choose the job you want. See how an everyday task becomes a résumé bullet, read a sample letter and download a worksheet for your own story.</p>
  <List/>
+ <p><a href="/tools/resume-bullet-point-generator">Write a résumé bullet</a> · <a href="/tools/transferable-skills">Find transferable skills</a> · <a href="/tools/job-application-follow-up-email">Draft a follow-up email</a></p>
  <h2>Already have a posting?</h2>
  <p>Paste the job and one example from your work. Get an editable AI cover letter and résumé bullets for one job free.</p>
  <a className={s.action} href="/apply?utm_content=paste_job">Start my free draft →</a>

@@ -11,7 +11,7 @@ export function pageRecord(j,info,at){
  if(!Number.isFinite(at)||!j.title||!j.location||!j.company||!info?.text||info.text.length<520||
     !probeTarget(j.url)||probeTarget(info.url)!==probeTarget(j.url)&&info.url!==probeTarget(j.url)||
     !info.buttons?.some(t=>/^(?:apply(?: now| for (?:this )?(?:job|position))?|submit application|start application)(?: »)?$/i.test(t))||
-    /no longer accepting applications|position has been filled|posting has expired/i.test(info.text))return
+    /no longer accepting applications|position has been filled|posting has expired|hiring for this position has been put on hold/i.test(info.text))return
  const p=locate(j.location),header=" "+words(info.text.slice(0,1450))+" "
  if(!p.city||!header.includes(" "+words(j.title)+" ")||
     ![p.state,p.abbr].some(region=>header.includes(" "+words(p.city+" "+region)+" "))&&
@@ -84,6 +84,11 @@ export async function recheckPage(job){
 // the city, never a worker's answers or typed search terms. Follow up on
 // matching requisitions only, using the existing Workday validation.
 const boards=[
+ [/teller|banker|member services|accounts payable/i,"PNC","pnc.wd5","External"],
+ [/teller|banker|member services/i,"Fifth Third Bank","fifththird.wd5","53careers"],
+ [/teller|banker|member services|accounts payable/i,"Truist","truist.wd1","Careers"],
+ [/teller|banker|member services/i,"Bank of America","ghr.wd1","US-EMPLSV"],
+ [/medical|patient|scheduling|accounts payable|help desk|desktop support/i,"Wellstar Health System","wellstar.wd1","wellstarcareers"],
  [/medical (?:office )?reception|patient services|scheduling coordinator/i,"LifeStance Health","lifestance.wd5","Careers"],
  [/retail|sales associate|sales consultant|customer service/i,"Verizon","verizon.wd12","verizon-careers"],
  [/retail|sales associate|store associate/i,"EZCORP","ezcorp.wd12","ezcorp"],
@@ -105,14 +110,21 @@ export async function recheckCareers(job){
  const {title,location,company,url,distance,exactMiles}=job
  return careerJob({title,location,company,url,distance,exactMiles},true,checkEmployer)
 }
+const retryAt = new Map()
 export async function searchCareers(p,terms,fresh,emit,request=fetch,check=checkEmployer,radius=25){
  if(!p.city)return {jobs:[],sources:[]}
  const parts=await Promise.allSettled(boards.filter(([category])=>terms.some(t=>category.test(t))).map(async b=>{
    const [,company,host,site]=b
    const api=new URL(endpoint(b)).origin+"/wday/cxs/"+host.split(".")[0]+"/"+site+"/jobs"
+   if(request===fetch && retryAt.get(host)>Date.now())return []
    const res=await request(api,{method:"POST",redirect:"manual",signal:AbortSignal.timeout(2400),
     headers:{"content-type":"application/json",accept:"application/json"},
     body:JSON.stringify({appliedFacets:{},limit:20,offset:0,searchText:p.city})})
+   if(request===fetch && res.status===429){
+     const value=res.headers.get("retry-after")
+     const wait=Number(value)*1000 || (Date.parse(value)-Date.now())
+     retryAt.set(host,Date.now()+Math.max(60000,wait||300000))
+   }
    if(!res.ok||Number(res.headers.get("content-length"))>1000000)return []
    const response=await res.text()
    if(response.length>1000000)return []

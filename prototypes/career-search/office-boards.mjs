@@ -1,6 +1,8 @@
 // Agency listings often use generic payroll titles. Only include them when
 // the employer actually describes the requested work in the requisition.
 const rules=[
+ [/^(?:medical (?:office )?receptionist|patient services representative)$/i,/^(?:front desk|patient care coordinator)$/i,
+  s=>/\bpatients?\b/i.test(s)&&/schedul|check[- ]?in|appointments?/i.test(s)&&/medical records?|\bEMR\b|front office/i.test(s)],
  [/^(?:order entry clerk|customer service representative|customer support specialist|office assistant|scheduling coordinator|member services representative)$/i,/^customer success representative$/i,
   s=>/customer service/i.test(s)&&/orders/i.test(s)&&/phone and email/i.test(s)&&!/quota|commission/i.test(s)],
  [/^(?:inventory clerk|warehouse associate|shipping and receiving clerk)$/i,/^warehouse inventory specialist$/i,

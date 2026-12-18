@@ -1,0 +1,16 @@
+.work{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:24px;margin:34px 0}
+.work>form,.work>div{margin:0;min-width:0}
+.work>div{border-top:4px solid #2448ea}
+.work>div>div:first-child{margin:0 0 18px}
+.work input[type=text],.work select,.work textarea{font:400 16px/1.5 "DM Sans",Arial,sans-serif;display:block;background:white;color:#152044;width:100%;min-width:0;margin:5px 0;border:1px solid #98aaca;padding:11px;border-radius:9px}
+.work textarea{resize:vertical;scroll-margin-top:70px}
+.work fieldset{border:none;padding:0;margin:18px 0 12px}
+.work legend{font-weight:700;font-size:16px}
+.work .check{display:flex;gap:11px;line-height:1.35;cursor:pointer;align-items:start;margin:12px 0}
+.check input{flex-shrink:0;width:19px;height:19px;accent-color:#2144ec}
+.work .sample{white-space:pre-line;line-height:1.5;font-size:18px}
+.work .actions{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap}
+.actions button{padding:10px 16px;color:#2044ea;background:white;border:1px solid #a3b2e3;border-radius:10px;font:700 16px/1.4 "DM Sans",Arial,sans-serif;cursor:pointer}
+.actions button:disabled{opacity:.5}
+.work small{display:block;color:#495979;font-size:14px}
+@media(max-width:760px){.work{grid-template-columns:1fr;gap:16px;margin:24px 0}.work button{width:100%}}
