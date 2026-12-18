@@ -1156,10 +1156,21 @@ async function boot() {
   const quickEntry=location.pathname.replace(/\/$/,"")==="/apply"
   const initial=document.querySelector("#stage #detail")
   let saved = sessionStorage.getItem("national-preview-v1");
+  let resumeId = "";
   if(quickEntry){
     s.quick=true
     s.detail=initial?.value||""
-    if(!params.has("signedin")&&!params.has("checkout")&&!params.has("cancelled"))saved=null
+    if (!params.has("signedin") && !params.has("checkout") && !params.has("cancelled")) {
+      // A new visit should start fresh. On reload, verify ownership below
+      // before displaying a draft from this tab.
+      if (saved && globalThis.performance?.getEntriesByType?.("navigation")?.[0]?.type === "reload") {
+        try {
+          const last = JSON.parse(saved);
+          if (last.quick && last.step === "draft") resumeId = last.job?.id || "";
+        } catch { /* Invalid session data can be discarded. */ }
+      }
+      if (!resumeId) saved = null;
+    }
     // The free-draft form is usable before status returns. An early upload
     // must return to this form, never the career-map landing page.
     if(!saved)s.step="quickHome"
@@ -1185,6 +1196,7 @@ async function boot() {
     if (out.owner) sessionStorage.setItem("owner", out.owner);
     else sessionStorage.removeItem("owner");
     historyRows = out.drafts;
+    if (resumeId && !historyRows.some(d => d.job.id === resumeId)) saved = null;
     expiry = out.expiry;
     // A fast guest may reach the account choice before status resolves.
     // Refresh only that panel, preserving the search and any typed fields.
