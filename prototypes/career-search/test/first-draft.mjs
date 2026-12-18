@@ -122,3 +122,14 @@ test("a verified Paylocity pay field survives when the structured description la
  assert.deepEqual(match.band,[14,16,"hour"])
  assert.equal((await check("Up to $23 per hour with tips")).band,undefined)
 })
+
+test("after an account claim reopen the selected draft only when it belongs to the signed-in user",()=>{
+ const app=engine(data("map"))
+ const saved=[{job:{id:"mine"}}]
+ assert.equal(app.afterLogin("draft","mine",saved,true),"draft")
+ assert.equal(app.afterLogin("draft","other",saved,true),"library")
+ assert.equal(app.afterLogin("checkout","next",saved,true),"wall")
+ assert.equal(app.afterLogin("checkout","mine",saved,true),"draft")
+ assert.equal(app.afterLogin("draft","mine",[],true),null)
+ assert.equal(app.afterLogin("draft","mine",saved,false),null)
+})

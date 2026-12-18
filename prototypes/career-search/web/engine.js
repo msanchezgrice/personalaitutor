@@ -919,6 +919,13 @@ function careerEngine(db) {
       out.push({key:"distance",label:"Try "+distance+" miles",title:"Beyond "+q.radius+" miles, up to "+distance,cta:"Use "+distance+" miles for alerts",change:{radius:distance}})
     return out
   }
+  function afterLogin(back,jobId,rows,authenticated){
+    if(!authenticated)return null
+    if(back==="watches")return "watches"
+    if(!rows.length)return null
+    if(jobId&&["draft","checkout"].includes(back)&&rows.some(d=>d.job.id===jobId))return "draft"
+    return back==="checkout"&&jobId?"wall":"library"
+  }
   function outcome(lane,action,index,source,id){
     if(!["now","month","future"].includes(lane)||!["view","results","choice","drafted","employer","save","unsave","wrong","interview","offer","handoff","applied","progress"].includes(action))return null;
     const posting=/^[a-f0-9]{32}$/.test(id||"")?Number.parseInt(id.slice(0,12),16):undefined;
@@ -927,7 +934,7 @@ function careerEngine(db) {
   }
 
   return {
-    comparisons,qualifications,confirmed,needsContext,transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
+    afterLogin,comparisons,qualifications,confirmed,needsContext,transition,transitionFacts,movePlan,outcome,occupationCode,pathways,
     norm,
     flags,
     bridges,

@@ -1136,11 +1136,10 @@ async function boot() {
     if (params.has("signedin")) {
       const back = sessionStorage.getItem("login-next");
       sessionStorage.removeItem("login-next");
-      if (back === "checkout" && s.job && historyRows.length) {
-        s.step = "wall";
-      } else if(back==="watches") s.step="watches";
-      else if (historyRows.length) s.step = "library";
-      else if (!saved) s.step = "landing";
+      const dest=e.afterLogin(back,s.job?.id,historyRows,account)
+      if(dest==="draft")s.job=record().job
+      if(dest)s.step=dest
+      else if(!saved)s.step=quickEntry?"quickHome":"landing"
     }
     if (
       !Object.hasOwn(pages, s.step) ||
