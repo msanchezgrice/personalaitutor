@@ -580,7 +580,7 @@ function draft() {
     ? "Pass active through " + new Date(expiry).toLocaleDateString()
     : "Saved draft";
   return journey(
-    s.result ? "fit" : "library",
+    s.result||j.pasted ? "fit" : "library",
     j.company,
     "Your application",
     j.title + " · " + j.location,
@@ -775,8 +775,8 @@ function handoff() {
   if(d.stage==="applied")return submittedView(j,d)
   return journey(
     "draft",
-    j.availability?.status==="open"?"Ready to apply":"Check the posting first",
-    (j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
+    j.pasted?"Your posting":j.availability?.status==="open"?"Ready to apply":"Check the posting first",
+    j.pasted?"Apply with "+j.company:(j.availability?.status==="open"?"Apply on ":"Check availability on ") + j.company + "’s site.",
     "Upload your files on the employer’s website. We don’t submit your application.",
     '<div class="split6"><div>' +
       container(
@@ -797,7 +797,7 @@ function handoff() {
               postingExtract(d.eligibility,d.verify) +
               "</div>"
             : "") +
-          "<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. Only you can submit the application.</p>" +
+          (j.pasted?"<h3>Return to the original posting</h3><p>"+(j.url?"Use the link you saved. ":"Open the job where you found it. ")+"Confirm the opening is still available, then follow the employer’s instructions.</p>":"<h3>Finish on the employer’s site</h3><p>The posting opens in a new tab. Only you can submit the application.</p>") +
           buttonRow(
             employer(j, "Open employer application", "primary send6", true),
           ) +

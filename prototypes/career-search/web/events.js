@@ -168,6 +168,8 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="pasteOpen"){s.pasteFrom=s.step;return go("pasteForm")}
+  if(k==="pasteContinue")return pasteContinue()
   if(k==="quickNext")return quickNext()
   if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
   if(k==="quickAll"){s.floor="";return quickFind()}
@@ -782,7 +784,7 @@ async function click(ev) {
     return go("handoff");
   }
   if (k === "another") {
-    if (!s.result) return go("intro");
+    if (!s.result) return go(s.quick?"quickHome":"intro");
     go("results");
     return;
   }
@@ -989,6 +991,7 @@ function reportMove(action,job,active=true){
   if(props)window.jobStudio?.track("outcome",action,{...props,active,quick:!!s.quick});
 }
 const loading = {
+  pasteContinue:"Preparing your posting…",
   moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
   tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
   checkWatch:"Checking employer sites…",saveWatch:"Saving your search…",

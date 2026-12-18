@@ -6,7 +6,7 @@ import {useBoards,publicDirectory} from "../../../prototypes/career-search/jobs.
 import {dispatchReminders,mailEnabled,preference,notificationDelta} from "../../../prototypes/career-search/reminders.mjs"
 import {randomUUID} from 'node:crypto'
 import {createPassClient,liveOrigin} from './job-search-pass.mjs'
-import {firstOpenings,mergeOpenings,makeSearch,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
+import {firstOpenings,mergeOpenings,makeSearch,pastedJob,verifyJob,clean,fail,digest,locate,data,marketFor,benchmarkFor,summarize} from '../../../prototypes/career-search/jobs.mjs'
 import {readResume} from '../../../prototypes/career-search/resume.mjs'
 import {routeId} from "../../../prototypes/career-search/paths.mjs"
 import {attachChecks} from "../../../prototypes/career-search/availability.mjs"
@@ -28,7 +28,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
  const items=()=>db.from("job_studio_items")
  const mine=()=>items().select("draft,stage,edited").eq("owner",owner).not("draft","is",null).order("written",{ascending:false})
  const expiry=async()=>userId&&live?await billing().expiry(owner):null
- const cap={watch:32,jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
+ const cap={paste:24,watch:32,jobs:40,draft:12,fit:32,check:35,checkout:10,confirm:12,"read-resume":10,save:60,stage:60,status:160,locate:100}[action]
  if(!Number.isInteger(cap))fail(404,"Unknown action.")
  const limit=async(k,n)=>{
    if(!await run(db.rpc("job_studio_take",{k,cap:n})))fail(429,"Please pause and try again in a little while.")
@@ -57,6 +57,11 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const mailAvailable=!!(watchCloud&&mailEnabled()&&mail)
    const subscribed=mailAvailable&&watches.length>0&&!!await run(db.from("job_studio_reminders").select("owner").eq("owner",owner).maybeSingle())
    return {watches,watchCloud,accountSearches:enabled(),watchMail:{available:mailAvailable,subscribed},drafts:stored.map(view),expiry:until,account:!!userId,canLogin:true,owner,previousOwner}
+ }
+ if(action==="paste"){
+   const job=pastedJob(args)
+   await run(items().upsert({owner,job:job.id,listing:job,checked:new Date().toISOString()},{onConflict:"owner,job",ignoreDuplicates:true}))
+   return {job:summarize(job)}
  }
  if(action==="read-resume")return readResume(args)
  if(action==="locate"){
@@ -137,7 +142,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    if(!userId||!live)fail(403,"Sign in to continue to checkout.")
    if(row.draft||!(await run(mine().limit(1))).length||await expiry())fail(409,"This draft does not need a new pass.")
    const confirmed=await check()
-   if(confirmed.availability?.status!=="open")fail(409,"We couldn’t verify this opening, so we paused checkout. Choose a confirmed opening or refresh your search.")
+   if(!confirmed.pasted&&confirmed.availability?.status!=="open")fail(409,"We couldn’t verify this opening, so we paused checkout. Choose a confirmed opening or refresh your search.")
    return {url:await billing().checkout(owner,id)}
  }
  if(action==="draft"){

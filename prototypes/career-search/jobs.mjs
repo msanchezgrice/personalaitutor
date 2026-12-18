@@ -569,7 +569,28 @@ export function makeSearch({ token, supplementToken, directOnly = false, dedicat
     }
   };
 }
+// Pasted listings are owner-scoped documents. No remote fetch, public
+// indexing, or validation of the applicant's link takes place here.
+export function pastedJob(input){
+ const company=clean(input.company,120),title=clean(input.title,140)
+ const raw=typeof input.description==="string"?input.description.trim():""
+ if(company.length<2||title.length<2||/[<>]|https?:|@/i.test(company+title))
+    fail(400,"Add the job title and employer as they appear in the posting.")
+ if(raw.length>12000)fail(400,"Keep the responsibilities, qualifications and pay. Leave out the company boilerplate.")
+ const desc=clean(raw.replace(/<[^>]*>/g," ").replace(/https?:\/\/\S+|[^\s@]+@[^\s@]+/gi," "),12000)
+ if(desc.split(/\s+/).length<10||desc.length<55)fail(400,"Paste a few sentences about the duties and qualifications from the listing.")
+ const link=typeof input.url==="string"?input.url.trim():""
+ const url=link&&safeLink(link)
+ if(link&&(!url||link.length>1500||/[\s<>]/.test(link)))fail(400,"Use the full https link to the job or leave the link blank.")
+ const id=digest(JSON.stringify(["provided",company.toLowerCase(),title.toLowerCase(),desc,url])).slice(0,32)
+ const requirements=desc.split(/\b(?:required qualifications|requirements|what you bring)\s*[:\-]?\s*/i)[1]||desc
+ const job=refinePosting({id,company,title,desc,url,pasted:true,source:"Your posting",location:"Pasted job",
+   employerText:desc,requirements:requirements.slice(0,1200),summary:desc.slice(0,260),
+   checked:Date.now(),availability:{status:"provided",method:"Provided by you"},pay:[],listed:false,estimated:false})
+ return job
+}
 export async function verifyJob(job,search){
+  if(job.pasted===true&&job.source==="Your posting")return job
   const live=await fetchJob(job,search)
   if(!live)return
   if(live.source==="Local employer"&&live.availability?.status==="posted"&&live.url.includes(".myworkdayjobs.com/")){

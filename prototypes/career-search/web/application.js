@@ -71,7 +71,7 @@ const place = (j) =>
     ? ""
     : " · " + (j.distance ? "~" + j.distance + " mi" : "nearby"));
 const employer = (j, label = "View employer", cl = "out", apply = false) =>
-  '<a class="' +
+  j.pasted&&!j.url ? "" : '<a class="' +
   cl +
   '" href="' +
   esc(j.url) +
@@ -79,7 +79,7 @@ const employer = (j, label = "View employer", cl = "out", apply = false) =>
   '" ' +
   (apply ? 'data-application="true"' : "") +
   ' rel="noopener noreferrer" target="_blank">' +
-  label +
+  (j.pasted?"Open your link · "+esc(new URL(j.url).hostname):label) +
   " ↗</a>";
 const jobFields = () =>
   '<div class="search7">' +
@@ -465,6 +465,9 @@ function results() {
   );
 }
 function jobFacts(j) {
+  if(j.pasted)return container('<div class="over">Your posting</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+'</p>'+
+    (j.listed?'<strong>'+esc(salary(j))+'</strong><p>From the text you pasted</p>':"")+
+    (j.url?buttonRow(employer(j)):small("Keep the original posting handy for when you apply.")),"spec6")
   return container(
     '<div class="over">' +
       esc(j.company) +
@@ -541,7 +544,7 @@ function wall() {
                 "saved:" + historyRows[0].job.id,
                 "file",
               ) +
-              aLink("Browse other openings", "results", "search"),
+              aLink("Browse other openings", s.result?"results":"quickHome", "search"),
           ),
         "spec6",
       ) +

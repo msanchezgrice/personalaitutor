@@ -133,3 +133,20 @@ test("after an account claim reopen the selected draft only when it belongs to t
  assert.equal(app.afterLogin("draft","mine",[],true),null)
  assert.equal(app.afterLogin("draft","mine",saved,false),null)
 })
+
+test("a pasted posting is a private drafting source, never a live match or an outbound fetch",async()=>{
+ const {pastedJob,verifyJob,summarize}=await import("../jobs.mjs")
+ const value={company:"Hometown Dental",title:"Receptionist",description:"Confirm patient visits, maintain the appointment calendar and coordinate handoffs to other staff. Hourly rate: $21 to $23 per hour.",url:"https://careers.example.org/team/apply"}
+ const j=pastedJob({...value,availability:{status:"open"},id:'override',pay:[72]})
+ assert.equal(j.availability.status,"provided")
+ assert.deepEqual(j.pay,[21,23,"hour"])
+ assert.equal(j.pasted,true)
+ assert.equal(j.url,value.url)
+ assert.equal(j.id,pastedJob({...value,title:" Receptionist "}).id)
+ assert.notEqual(j.id,pastedJob({...value,company:"Other"}).id)
+ assert.equal(summarize(j).desc,undefined)
+ assert.equal((await verifyJob(j,()=>assert.fail("no fetch"))).id,j.id)
+ assert.equal(pastedJob({...value,url:""}).url,"")
+ for(const patch of [{company:" "},{description:"https://jobs.example.org"},{title:""},{url:"javascript:alert(1)"},{url:"https://someone@some.where/x"},{url:"http://127.0.0.1/"},{description:"a".repeat(12010)}])
+  assert.throws(()=>pastedJob({...value,...patch}),e=>e.status===400)
+})

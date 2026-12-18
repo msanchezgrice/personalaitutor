@@ -17,12 +17,43 @@ function suggestTitle(text){
  ]
  return examples.find(([re])=>re.test(text))?.[1]||""
 }
+function pasteAction(){
+ return '<div class="pasteAction">'+aLink("Paste a job posting","pasteOpen","file")+'</div>'
+}
+function pasteForm(){
+ return journey(s.pasteFrom,"Your posting","Bring a job you found",
+   "Copy the duties and requirements from any job listing. We’ll use them to tailor your application.",
+   container(
+    grid(fieldLine("Job title","postTitle","Front desk receptionist","text",140),fieldLine("Employer","postCompany","Company name","text",120))+
+    notearea("Job description","postDescription","Paste the responsibilities and qualifications here.",7).replace('maxlength="640"','maxlength="12000"')+
+    fieldLine("Link to the posting (optional)","postUrl","https://…","url",1500)+
+    small("Keep the link for when you apply. We don’t open it or check availability.")+
+    (s.imports.length?'<h3>From your résumé</h3>'+list(s.imports.map(esc)):"")+
+    notearea(s.imports.length?"Another work example (optional)":"One thing you’ve done at work","detail","I booked appointments and confirmed visits by phone.",2)+
+    buttonRow(btn("Review this job","pasteContinue")),"quickFields pasteForm"),false)
+}
+async function pasteContinue(){
+ const text=[s.detail,...s.imports].join(" ").trim()
+ if(!text)return fail("Add a work example so we can connect your experience to this job.")
+ if(/@|https?:|\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(text))return fail("Remove contact details and links from the work example.")
+ const {job}=await call("paste",{title:s.postTitle,company:s.postCompany,description:s.postDescription,url:s.postUrl})
+ if(s.job?.id!==job.id){s.story="";s.interest="";s.rehearse="";s.inputFocus=""}
+ s.quick=true
+ s.key="custom"
+ s.role="Work experience"
+ s.job=job
+ s.fit=null
+ s.watchOrigin=""
+ editing=false
+ reportMove("choice",job)
+ return go("fit")
+}
 function quickHome(){
  return '<main tabindex="-1" class="quickHome">'+
  '<section><div class="kicker">Free first draft</div><h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
- '<p class="lead">AI tailors them to one job from our listings. No account or card needed.</p>'+
+ '<p class="lead">Find a job here or paste one you’ve found. AI tailors your first draft for free. No account or card needed.</p>'+
  '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
- btn("Choose location","quickNext")+msg+
+ btn("Find jobs near me","quickNext")+pasteAction()+msg+
  importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>'+
  '<a class="quickMap" href="/">Explore career paths instead →</a></section>'+
  '<aside><div class="kicker">How it works</div><h2>You’ve done the work.<br><em>Show it.</em></h2>'+
@@ -37,7 +68,7 @@ function quickSearch(){
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
   small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
-  buttonRow(btn("Show jobs","quickFind","primary","search")),"quickFields"),false)
+  buttonRow(btn("Show jobs","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
 }
 function quickNext(){
  const text=[s.detail,...s.imports].join(" ").trim()
@@ -79,7 +110,7 @@ function quickResults(){
   rows.length?"Check the requirements before you choose.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
   (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
-  (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+'</div>'+
+  (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+
   (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
   '<div class="quickList">'+rows.map(j=>card(j,true)).join("")+'</div>'+
   (leads.length?'<details class="quickLeads"><summary>Other listings to check ('+leads.length+')</summary><p>We couldn’t confirm that these employers are still accepting applications.</p>'+leads.map(j=>card(j,false)).join("")+'</details>':"")+
@@ -89,16 +120,16 @@ function quickFit(){
  const j=current(),saved=record(),free=!historyRows.length
  const label=saved?"View saved draft":free?"Write my free AI draft":signed()?"Write my draft":"See options for this job"
  const requirement=j.requirements||j.summary||"Check the full requirements on the employer’s site."
- return journey("results",j.company,j.title,"",
+ return journey(j.pasted?"pasteForm":"results",j.company,j.title,j.pasted?"From your posting. Confirm that the employer is still accepting applications.":"",
    '<div class="split6"><div>'+container('<h2>What they’re looking for</h2>'+
     postingExtract(requirement,j.screen?.verify?.[0])+
     '<h3>Your experience</h3>'+list(selected().filter(Boolean).map(esc))+
-    aLink("Edit experience","quickHome","edit")+
+    aLink(j.pasted?"Edit posting or experience":"Edit experience",j.pasted?"pasteForm":"quickHome","edit")+
     fieldLine("Your current or previous job title (optional)","priorTitle","Your own title, if you had one")+
     '<div class="quickStory"><span>Optional example</span>'+storyFields()+'</div>'+
     (free?'<p class="quickNotice">Your free draft covers one job. It’s used when ready, even if you don’t download it. Edits stay free. Drafts for other jobs need a $19 pass.</p>':"")+
     buttonRow(btn(label,saved?"saved:"+j.id:"tailor")),"quickFit")+
    '</div><aside>'+jobFacts(j)+'</aside></div>')
 }
-Object.assign(pages,{quickHome,quickSearch})
-Object.assign(chapter,{quickHome:0,quickSearch:1})
+Object.assign(pages,{quickHome,quickSearch,pasteForm})
+Object.assign(chapter,{quickHome:0,quickSearch:1,pasteForm:1})

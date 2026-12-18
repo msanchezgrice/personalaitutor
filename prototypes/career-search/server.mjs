@@ -12,7 +12,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 import {
   makeSearch,
-  verifyJob,
+  pastedJob,verifyJob,
   summarize,
   digest,
   clean,
@@ -86,6 +86,7 @@ export function api({
     buckets.set(key, times);
   };
   async function check(job) {
+    if(job.pasted)return job;
     const current = await verify(job, search);
     if (!current || current.id !== job.id || current.desc !== job.desc)
       fail(
@@ -98,6 +99,12 @@ export function api({
     const id = clean(args.id, 60);
     if (action === "status")
       return { expiry: await paid(sid), drafts: drafts(sid) };
+    if(action==="paste"){
+      rate("paste-"+sid,24)
+      const job=pastedJob(args)
+      db.prepare("INSERT OR IGNORE INTO matches VALUES(?,?,?,?)").run(sid,job.id,JSON.stringify(job),Date.now())
+      return {job:summarize(job)}
+    }
     if (action === "read-resume") {
       rate("resume-" + sid, 12);
       return readResume(args);
@@ -221,7 +228,7 @@ export function api({
           fail(409, "This draft does not require a new pass.");
         rate("checkout", 10);
         const confirmed=await check(job);
-        if(confirmed.availability&&confirmed.availability.status!=="open")fail(409,"We couldn’t verify this opening. Refresh the search or choose another job.");
+        if(!confirmed.pasted&&confirmed.availability&&confirmed.availability.status!=="open")fail(409,"We couldn’t verify this opening. Refresh the search or choose another job.");
         const url = await billing.checkout(sid, id);
         event(sid, "test_checkout_opened");
         return { url };

@@ -54,3 +54,13 @@
  .quickActions {gap:10px}
  .quickFields,.quickFit {gap:15px}
 }
+
+.pasteAction {display:flex;justify-content:center;align-items:center}
+.pasteAction button {font-size:16px;padding:11px 6px;min-height:44px}
+.quickStart>.pasteAction {margin-top:4px}
+.quickStart .pasteAction button {background:white;border:1px solid #c8d4f3;border-radius:12px;width:100%;display:flex;justify-content:center}
+.quickFields.pasteForm textarea {line-height:1.48;max-height:40vh}
+.pasteForm .duo {margin:0}
+[data-step="pasteForm"] .control {min-width:0}
+[data-step="pasteForm"] .control textarea {font-size:16px}
+.quickActions .pasteAction {margin:0}

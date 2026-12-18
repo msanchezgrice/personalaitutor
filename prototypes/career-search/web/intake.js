@@ -6,7 +6,7 @@ const blank = () => ({
   role: "",
   key: null,
   picked: [],
-  detail: "",
+  detail: "", postTitle:"", postCompany:"", postDescription:"", postUrl:"", pasteFrom:"quickHome",
   scope: "",
   level: 0,
   bridge: "",
