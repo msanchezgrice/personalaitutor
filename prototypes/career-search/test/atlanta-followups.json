@@ -1,0 +1,12 @@
+[
+ {"years":3,"checks":["hs","reception","patient","part"]},
+ {"years":3,"checks":["hs","reception","patient","part","weekend","ehr","hipaa","light"]},
+ {"years":4,"checks":["hs","admin","morning","oracle","excel","factory","payroll","teams"]},
+ {"years":3,"checks":["hs","calls","records","office","margin","digital","auto","license"]},
+ {"years":2,"checks":["cash","vault"]},
+ {"years":2,"checks":["hs","orders","lift","heavy","mid","shifts","inventory"]},
+ {"years":2,"checks":["hs","sell","flexible","airport","extra"]},
+ {"years":2,"checks":["guests","flexible","both","desk"]},
+ {"years":4,"checks":["degree","invoices","payments","quickbooks","contract","ledger","erp","temp","accounting","finance","short"]},
+ {"years":4,"checks":["support","endpoints","network","incident","client","remote","rack","server","onsite"]}
+]

@@ -1,3 +1,4 @@
+import {checkPosting} from "./requirements.mjs"
 import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
@@ -282,7 +283,7 @@ export async function shortlist(result, args, judge){
   // A nearby branch with a lower rate must not hide another qualifying location.
   const eligible=args.focused?distinctOpenings(ranked.filter(j=>meetsMinimum(j,preferences))):ranked
   const returned=eligible.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
-  return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:returned,excluded:result.jobs.length-filtered.length}
+  return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:args.focused?returned.map(j=>({...j,review:checkPosting(j)})):returned,excluded:result.jobs.length-filtered.length}
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.
@@ -317,7 +318,7 @@ function requestedRole(j,query) {
  if(/self[- ]storage|insurance sales|outside sales/i.test(j.title)&&!/storage|sales/i.test(query.title))return false
  const leadership=/\b(?:senior|sr|supervisor|manager|head|director|principal|lead|vp)\b/i
  if(leadership.test(j.title)&&!leadership.test(query.title))return false
- if(/hotel|guest service/i.test(query.title)&&!/\b(?:hotel|guest|hospitality|lodging|inn|resort|suites|marriott|hilton)\b/i.test([j.title,j.company,j.desc].join(" ")))return false
+ if(/hotel|guest service/i.test(query.title)&&!/\b(?:hotel|guest|hospitality|lodging|inn|resort|suites|marriott|hilton|room keys)\b/i.test([j.title,j.company,j.desc].join(" ")))return false
  return true
 }
 function insideRadius(j,radius){

@@ -51,7 +51,7 @@ async function pasteContinue(){
 function quickHome(){
  return '<main tabindex="-1" class="quickHome">'+
  '<section><div class="kicker">Free first draft</div><h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
- '<p class="lead">Find a job here or paste one you’ve found. AI tailors your first draft for free. No account or card needed.</p>'+
+ '<p class="lead">Tell us what you do, then choose a job or paste a posting. AI writes your first draft for free. No account or card needed.</p>'+
  '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
  btn("Find jobs near me","quickNext")+pasteAction()+msg+
  importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>'+
@@ -68,7 +68,7 @@ function quickSearch(){
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
   small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
-  buttonRow(btn("Show jobs","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
+  buttonRow(btn("Continue","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
 }
 function quickNext(){
  const text=[s.detail,...s.imports].join(" ").trim()
@@ -91,25 +91,87 @@ async function quickFind(refresh=false){
  if(!s.region||!/(?:\d{5}|[a-z]{2,}.+ [a-z]{2,})$/i.test(s.region))return fail("Enter a city and state or a five-digit ZIP code.")
  if($("#floor")?.validity.badInput||s.floor!==""&&!(Number(s.floor)>0&&Number(s.floor)<=2000))return fail("Use an hourly amount, such as 21, or leave it blank.")
  s.loc=s.region;s.radius=s.range
- return loadJobs(false,refresh)
+ const key=JSON.stringify([s.query.toLowerCase(),s.region.toLowerCase(),s.range,s.floor,s.quickSource])
+ if(key!==s.reviewKey){
+   s.quickTenure=""
+   s.quickSelections=[]
+   s.reviewKey=key
+   s.result=null
+ }
+ if(refresh)return loadJobs(false,true)
+ if(s.step==="quickSearch")s.result=null
+ return go(account||s.guestChoice?"quickYears":"quickJoin")
+}
+function quickJoin(){
+ return journey("quickSearch","Save your work","Keep your draft for later?",
+  "A free account lets you open your draft on any device. Guests can edit and download here in this browser.",
+  container('<h2>'+esc(s.query)+'</h2><p>'+esc(s.region)+' · '+Number(s.range)+' mi</p>'+
+  (authReady?buttonRow(btn("Create a free account","quickRegister")):"")+
+  buttonRow(btn("Continue as a guest","quickGuest",authReady?"secondary":"primary"))+
+  (authReady?small("Already have an account? "+aLink("Sign in","signin","lock")):"")+
+  small("Next, answer two short questions to compare your experience with local openings."),"quickFields"),false)
+}
+function quickYears(){
+ return journey("quickSearch","1 of 2 · "+s.query,"How long have you done similar work?",
+  "Count related work under any job title. We’ll compare it with the experience employers ask for.",
+  container(selectLine("Years of related experience","quickTenure",[["","I’m not sure"],["0","Less than a year"],["1","1 year"],["2","2 years"],["3","3 years"],["4","4 years"],["5","5 years or more"]])+
+  buttonRow(btn("Check job requirements","quickCompare")),"quickFields"),false)
+}
+function quickQuestions(j){
+ return j.review?.checks|| (j.screen?.questions||[]).filter(x=>x.fact&&x.key).map(x=>({key:"skill-"+x.key,label:x.fact}))
+}
+function quickChecks(){
+ const available=s.result.jobs.filter(j=>j.availability?.status==="open")
+ const options=new Map()
+ for(const j of available)for(const item of quickQuestions(j)){
+   if(!options.has(item.key))options.set(item.key,item.label)
+ }
+ return journey("quickYears","2 of 2 · "+s.query,"Which of these are true for you?",
+  "These come from the openings we found. Skip anything that doesn’t fit or that you’re unsure about. You’ll still see every result.",
+  '<div class="confirmList">'+[...options].map(([key,label])=>
+   '<label><input type="checkbox" data-criterion="'+esc(key)+'" '+(s.quickSelections.includes(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join("")+'</div>'+
+  buttonRow(btn("Show my jobs","quickReveal"))+small("Your checklist stays in this tab. It isn’t added to your application."),false)
+}
+function jobCheck(j){
+ const missing=quickQuestions(j).filter(x=>!s.quickSelections?.includes(x.key)).map(x=>x.label)
+ const n=j.review?.years
+ if(n&&Number(s.quickTenure||0)<n)missing.unshift(n+"+ "+(n===1?"year":"years")+" of related work")
+ return {met:!!j.review&&!missing.length,missing,confirmed:quickQuestions(j).length-missing.length}
+}
+function quickProof(j){
+ const {met,missing}=jobCheck(j)
+ const badge=met?"Matches your answers":j.review?"Still to check":"Review requirements"
+ const note=j.review?.note||(!j.review&&j.screen?.verify?.[0])||""
+ return '<div class="fitProof"><b class="'+(met?"meets":"pending")+'">'+badge+'</b>'+
+  (note?small(esc(note)):"")+
+  (missing.length?'<details><summary>'+missing.length+' unconfirmed '+(missing.length===1?'item':'items')+'</summary>'+list(missing.map(esc))+'</details>':
+   met?'<details><summary>Why this matches</summary>'+list([...(j.review.years?[j.review.years+"+ years of related work"]:[]),...j.review.checks.map(x=>esc(x.label))])+'</details>':"")+'</div>'
+}
+function quickReveal(){
+ const open=s.result.jobs.filter(j=>j.availability?.status==="open")
+ window.jobStudio?.track("outcome","results",{results:true,count:open.length,matched:open.filter(j=>jobCheck(j).met).length,partial:!!s.result.partial,quick:true})
+ return go("results")
 }
 function quickResults(){
  const r=s.result
  const rows=r.jobs.filter(j=>j.availability?.status==="open")
+ rows.sort((a,b)=>Number(jobCheck(b).met)-Number(jobCheck(a).met)||jobCheck(b).confirmed-jobCheck(a).confirmed)
+ const count=rows.filter(j=>jobCheck(j).met).length
  const leads=r.jobs.filter(j=>j.availability?.status!=="open")
  const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
  const hidden=+s.floor?[
    r.belowFloor?Number(r.belowFloor)+(r.belowFloor===1?" opening starts":" openings start")+" below "+amount(s.floor)+"/hr.":"",
    r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no confirmed hourly starting rate.":""
  ].filter(Boolean).join(" "):""
- const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
-  (j.screen?.verify?.[0]?small(esc(j.screen.verify[0])):"")+'</div>'+
+ const card=(j,checked)=>'<article class="quickJob" data-job="'+esc(j.id)+'" data-met="'+(checked&&jobCheck(j).met)+'"><div><div class="quickPay">'+esc(salary(j))+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+  (checked?quickProof(j):"")+'</div>'+
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
- return journey("quickSearch",summary,rows.length?"Choose a job":r.partial?"We couldn’t confirm a match yet":"No matching openings",
-  rows.length?"Choose an opening to compare its requirements with your experience.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+ return journey("quickSearch",summary,rows.length?(count?count+(count===1?" job matches":" jobs match")+" your answers":"Compare the openings"):r.partial?"We couldn’t confirm a match yet":"No matching openings",
+  rows.length?"We put jobs with posted pay that match your answers first. Check the full requirements before applying.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
   (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
+  (rows.some(j=>quickQuestions(j).length)?aLink("Edit answers","quickYears","edit"):"")+
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+
   (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
   '<div class="quickList">'+rows.map(j=>card(j,true)).join("")+'</div>'+
@@ -120,7 +182,7 @@ function quickComparison(j){
  const a=s.fit
  const check=a?.unknown||j.screen?.verify?.[0]
  const note=a?.source&&a.relevant?'<p>'+esc(a.relevant)+'</p>':""
- return note+postingExtract(j.requirements||j.summary||"Check the full posting on the employer’s site.",check)
+ return (j.pasted?'':quickProof(j))+note+postingExtract(j.requirements||j.summary||"Check the full posting on the employer’s site.",check)
 }
 function quickFit(){
  const j=current(),saved=record(),free=!historyRows.length
@@ -132,9 +194,9 @@ function quickFit(){
     aLink(j.pasted?"Edit posting or experience":"Edit experience",j.pasted?"pasteForm":"quickHome","edit")+
     fieldLine("Your current or previous job title (optional)","priorTitle","Your own title, if you had one")+
     '<div class="quickStory"><span>Optional example</span>'+storyFields()+'</div>'+
-    (free?'<p class="quickNotice">Your free draft covers one job. It’s used when ready, even if you don’t download it. Edits stay free. Drafts for other jobs need a $19 pass.</p>':"")+
+    (free?'<p class="quickNotice">This job uses your free draft as soon as it’s ready. Edits and downloads stay free. To draft for other jobs, pay $19 once for 30 days. No automatic renewal.</p>':"")+
     buttonRow(btn(label,saved?"saved:"+j.id:"tailor")),"quickFit")+
    '</div><aside>'+jobFacts(j)+'</aside></div>')
 }
-Object.assign(pages,{quickHome,quickSearch,pasteForm})
-Object.assign(chapter,{quickHome:0,quickSearch:1,pasteForm:1})
+Object.assign(pages,{quickHome,quickSearch,quickJoin,quickYears,quickChecks,pasteForm})
+Object.assign(chapter,{quickHome:0,quickSearch:1,quickJoin:1,quickYears:1,quickChecks:1,pasteForm:1})

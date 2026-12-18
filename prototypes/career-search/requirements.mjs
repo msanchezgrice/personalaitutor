@@ -1,0 +1,78 @@
+import {createHash} from "node:crypto"
+import reviewed from "./data/posting-checks.json" with {type:"json"}
+
+// Separate facts the applicant can confirm from employer decisions (screening,
+// accommodations, etc). Never infer qualifications from the target title.
+export const prompts={
+ hs:"I have a high school diploma or equivalent.",
+ reception:"I’ve managed appointments and improved an office routine.",
+ patient:"I’ve helped patients with check-in, scheduling or payments.",
+ part:"Part-time work suits me.",
+ weekend:"I can take a weekend contract, including Saturdays 8 am–9 pm and Sundays 8 am–5 pm.",
+ ehr:"I use Microsoft Office and electronic medical records.",
+ hipaa:"I know how to protect patient information under HIPAA.",
+ light:"I can handle the listed duties, including moving up to 25 lb, with accommodations if needed.",
+ admin:"I’ve handled office records, scheduling and competing deadlines.",
+ morning:"I can work Monday–Friday, 7:30 am–4 pm.",
+ oracle:"I’ve used Oracle at work.",
+ excel:"I build Excel reports with pivot tables, VLOOKUP, XLOOKUP, SUMIFS and IF.",
+ factory:"I can work on a factory floor without climate control and move 50 lb with accommodations if needed.",
+ payroll:"I’ve checked time sheets, staffing schedules and payroll entries.",
+ teams:"I use Excel, Outlook, Teams and data entry systems.",
+ calls:"I resolve customer issues by phone and in writing.",
+ records:"I can handle billing calculations, payments and account records.",
+ office:"I use Excel, Word, PowerPoint and Outlook.",
+ margin:"I can calculate gross profit and handle customer orders.",
+ license:"I hold a valid Georgia driver’s license.",
+ cpr:"I have current CPR certification.",
+ digital:"I’ve handled customer requests on a computer, including email and chat.",
+ auto:"I can work at a dealership 8 am–6 pm and alternate Saturdays, including vehicle handoffs.",
+ cash:"I’ve counted, sorted and balanced cash accurately.",
+ vault:"I’m open to vault work, split shifts and the listed physical test.",
+ orders:"I can read pick lists, scan stock and check item counts.",
+ heavy:"I can move 50 lb regularly and 100 lb occasionally, with accommodations if needed.",
+ mid:"I can work the mid shift in a warehouse without climate control.",
+ shifts:"I can cover different shifts, holidays and overtime.",
+ second:"I can work the noon–8:30 pm shift and learn equipment procedures.",
+ lift:"I can stand for extended periods and move 50 lb with accommodations if needed.",
+ inventory:"I use inventory management software.",
+ driver:"I have a valid driver’s license and a good driving record.",
+ outside:"I can work outdoors and carry 75 lb with accommodations if needed.",
+ sell:"I’ve helped customers choose products and suggested additional purchases.",
+ flexible:"I can work evenings, weekends and holidays.",
+ airport:"I can work any airport shift, stand and lift 40–60 lb with accommodations if needed.",
+ extra:"I can take extra shifts during peak sales periods.",
+ guests:"I’ve checked hotel guests in, managed reservations and taken payments.",
+ both:"I can work both 7 am–3 pm and 3 pm–11 pm, including weekends and holidays.",
+ desk:"I can assist guests in English and handle front desk duties including standing, bending and lifting with accommodations if needed.",
+ invoices:"I’ve matched invoices to orders, coded expenses and reconciled vendor statements.",
+ payments:"I’ve processed checks, wires and ACH batches using three-way matching.",
+ quickbooks:"I use QuickBooks.",
+ contract:"I’m open to contract work.",
+ degree:"I have a bachelor’s degree.",
+ ledger:"I use Excel and accounting software for general ledger entries and financial reporting.",
+ erp:"I use Oracle, apply GAAP and maintain vendor records.",
+ temp:"I can take a temporary-to-hire job, Monday–Friday, 8 am–5 pm.",
+ accounting:"I have a bachelor’s degree in accounting.",
+ finance:"I’ve worked with enterprise accounting and expense systems.",
+ short:"A 30–45 day assignment with four days on site each week works for me.",
+ support:"I’ve handled escalated Windows support tickets and taken on more responsibility.",
+ endpoints:"I support Microsoft 365, Teams, Exchange, SharePoint, Entra ID and managed devices.",
+ network:"I troubleshoot VPNs, Wi-Fi, switches, DNS and DHCP at Tier 2.",
+ incident:"I’ve diagnosed firewall and access point problems with network logs, Wireshark and Intune.",
+ client:"I can join an on-call rotation and meet the client assignment conditions in the posting.",
+ remote:"I’ve supported remote workers with MFA, permissions, OneDrive and network connectivity.",
+ rack:"I’ve installed network equipment, servers and backup power supplies.",
+ server:"I use Windows Server, IIS, SQL Server, LDAP, WINS, NetBIOS, ServiceNow and ITIL.",
+ onsite:"I’ve done on-site and remote support and can travel, walk between sites and lift 25 lb with accommodations if needed."
+}
+const byURL=new Map(reviewed.map(row=>[row.url,row]))
+export function checkPosting(job,entry=byURL.get(job.url)){
+ if(!entry||entry.url!==job.url||entry.title!==job.title||entry.company!==job.company||
+    job.availability?.status!=="open"||job.outside||!job.screen?.advertised||!job.listed||
+    job.rateNote||job.estimated||!job.payEvidence||!(job.pay?.[0]>0)||!["year","hour"].includes(job.pay[2]))return
+ const text=String(job.employerText||"").toLowerCase().replace(/[^a-z0-9]/g,"")
+ if(!text||createHash("sha256").update(text).digest("hex")!==entry.sha256)return
+ if(!entry.checks.length||!entry.checks.every(key=>Object.hasOwn(prompts,key)))return
+ return {years:entry.years,checks:entry.checks.map(key=>({key,label:prompts[key]})),note:entry.note}
+}

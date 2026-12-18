@@ -64,3 +64,15 @@
 [data-step="pasteForm"] .control {min-width:0}
 [data-step="pasteForm"] .control textarea {font-size:16px}
 .quickActions .pasteAction {margin:0}
+
+.confirmList {display:grid;gap:10px;margin-top:22px}
+.confirmList label {display:flex;align-items:flex-start;gap:14px;line-height:1.45;cursor:pointer;font-size:17px;font-weight:550;color:#273854;padding:16px;background:white;border:1px solid #d9e1f2;border-radius:13px}
+.confirmList input {accent-color:#2043ec;width:21px;height:21px;flex:none;margin:2px 0 0}
+.confirmList label:has(:checked) {border-color:#2945ed;background:#f1f5ff}
+.confirmList label:focus-within {outline:2px solid #2043ec;outline-offset:2px}
+.fitProof {font-size:15px;line-height:1.45;margin:14px 0 0}
+.fitProof b {display:inline-block;padding:4px 10px;border-radius:7px}
+.fitProof .meets {background:#e2f5ed;color:#104f3f}
+.fitProof .pending {background:#f0f3fc;color:#42516d}
+.fitProof summary {color:#2043dc;font-weight:650;cursor:pointer;padding:10px 0 2px}
+.fitProof li {font-size:15px}

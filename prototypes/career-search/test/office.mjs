@@ -89,3 +89,13 @@ test("a live staffing application can supply the hourly band only for the same j
   assert.notEqual((await run(diff)).status,"open")
 })
 
+
+test("hotel desk pay requires a matching property with an active application form",async()=>{
+ const j={...job,url:"https://careers.hireology.com/testhotel/123456/description",company:"Test Hotel",title:"Front Desk Agent"}
+ const data={...raw,title:j.title,url:j.url,hiringOrganization:{name:j.company},baseSalary:{currency:"USD",value:{value:16,unitText:"hour"}}}
+ const form='<a>APPLY NOW</a><form data-qa-id="apply-form"></form>'
+ assert.deepEqual((await page(data,form,j)).band,[16,16,"hour"])
+ assert.notEqual((await page(data,'<a>APPLY NOW</a>',j)).status,"open")
+ assert.notEqual((await page(data,form,{...j,company:"Other"})).status,"open")
+})
+

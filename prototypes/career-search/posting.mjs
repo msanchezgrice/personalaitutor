@@ -3,6 +3,8 @@
 const amounts=/\b(?:(?:annual|hourly)\s+)?(?:compensation of|pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range|pay rate|pay|compensation)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
+   .replace(/\bClassification Grade [\w -]{1,20}\s*\|\s*Range from\s+(\$[\d,.]+\/yr)\b/gi,"Salary $1")
+   .replace(/(\bSalary:\s*\$[\d,]+)\s*\+\s*per year\b/gi,"$1 per year")
    // Some boards flatten separate compensation and schedule bullets.
    .replace(/\b(hour|hourly|hr)\s+[-–—]\s+Schedule\s*:/gi,"$1. Schedule:")
    .replace(/(\$\s*\d+(?:\.\d{1,2})?\s*(?:\/|per)\s*(?:hr|hour))\s+base rate\b/ig,"Base Rate $1")
@@ -22,7 +24,8 @@ export function startingRate(text){
    if(second&&(/^h/i.test(second[2])!==(period==="hour")))continue
    const lo=Number(m[1].replaceAll(",","")),hi=Number((m[2]||second?.[1]||m[1]).replaceAll(",",""))
    if(!(lo>=(period==="hour"?7:14000)&&hi>=lo&&hi<=(period==="hour"?500:950000)))continue
-   found.push({pay:[lo,hi,period],quote:(m[0]+(second?.[0]||"")).trim()})
+   const from=period==="year"&&!m[2]&&!second&&/(?:\|\s*Range from\s+\$[\d,.]+\/yr\b|Salary:\s*\$[\d,]+\s*\+\s*per year\b)/i.test(text)
+   found.push({pay:[lo,from?null:hi,period],quote:(m[0]+(second?.[0]||"")).trim()})
  }
  return new Set(found.map(x=>x.pay.join("/"))).size===1?found[0]:null
 }
@@ -69,10 +72,10 @@ export function refinePosting(job){
  }
  if(!price||job.rateNote||job.program)return job
  const [lo,,period]=job.pay||[]
- if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2]||job.pay[1]!=null&&price.pay[1]!==lo&&job.pay[1]!==price.pay[1])){
+ if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2]||job.pay[1]!=null&&price.pay[1]!=null&&price.pay[1]!==lo&&job.pay[1]!==price.pay[1])){
   return {...job,listed:false,pay:[],rateNote:"The listed rates differ. Ask the employer for the starting base pay."}
  }
- return {...job,pay:job.listed&&lo&&job.pay[1]!=null&&!job.estimated?job.pay:price.pay,listed:true,estimated:false,payEvidence:price.quote}
+ return {...job,pay:job.listed&&lo&&job.pay[1]!=null&&!job.estimated&&(price.pay[1]!=null||job.pay[1]!==lo)?job.pay:price.pay,listed:true,estimated:false,payEvidence:price.quote}
 }
 
 // These are questions, never inferred applicant facts. Answers belong to this

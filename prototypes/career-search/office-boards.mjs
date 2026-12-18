@@ -1,6 +1,8 @@
 // Agency listings often use generic payroll titles. Only include them when
 // the employer actually describes the requested work in the requisition.
 const rules=[
+ [/^IT Support Specialist$/i,/^IT,? Support Technician$/i,s=>/desktop support|end.user support|service desk/i.test(s)],
+ [/^medical (?:office )?receptionist$/i,/^front (desk|office) clerk\b/i,s=>/patient/i.test(s)&&/clinical|clinic|medical record/i.test(s)],
  [/^accounts payable\b/i,/^(?:accountant(?: i{1,2})?|accounting (?:assistant|clerk|specialist|associate))$/i,
   s=>/\baccounts payable\b/i.test(s.slice(0,620))&&/\b(?:invoices?|vendor payments?|purchase orders?)\b/i.test(s)],
  [/^medical (?:office )?receptionist$/i,/\b(?:mri|imaging|dental|surgery|orthopedic|clinic|pediatric|medical)\b.{0,40}\breceptionist\b/i,
@@ -15,6 +17,7 @@ export const officeMatch=(term,j)=>j.availability?.status==="open"&&rules.some((
  query.test(term)&&role.test(j.title)&&test(j.employerText||""))
 
 const routes=new Map([
+ ["careers.hireology.com",/^\/[a-z0-9-]{2,95}\/\d{5,10}\/description$/],
  ["www.randstadusa.com",/^\/jobs\/\d{1,6}\/ab_\d{5,10}\/[\w-]{2,180}\/$/],
  ["www.roberthalf.com",/^\/us\/en\/job\/[\w-]+\/[\w-]+\/\d{5}-\d{10}-usen$/],
  ["www.focuspeople.com",/^\/jobs\/[\w-]+-\d{4,9}\/$/],
@@ -59,7 +62,12 @@ export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
  const v=row.baseSalary?.value
  const unit=/^hour(?:ly)?$/i.test(v?.unitText)?"HOUR":v?.unitText
  let band=postedBand(Number(v?.minValue),Number(v?.maxValue),unit,row.baseSalary?.currency)
- if(host==="www.randstadusa.com"){
+ if(host==="careers.hireology.com"){
+  // Pay must come from this property's own opening, with a current form.
+  if(!/<form\b[^>]*data-qa-id="apply-form"/i.test(body)||!/>APPLY NOW<\/a>/i.test(body))return
+  if(v?.value!=null&&v.minValue==null&&v.maxValue==null)
+   band=postedBand(+v.value,+v.value,unit,row.baseSalary.currency)
+ }else if(host==="www.randstadusa.com"){
   const [, ,branch,id]=u.pathname.split("/")
   const cta=body.match(/<a\b[^>]*href="\/jobs\/apply\/(\d+)\/(AB_\d+)\/"[^>]*>\s*apply\s*<\/a>/i)
   if(!cta||cta[1]!==branch||cta[2].toLowerCase()!==id||row.identifier?.value!==cta[2]||

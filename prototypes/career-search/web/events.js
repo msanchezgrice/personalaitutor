@@ -85,6 +85,13 @@ document.addEventListener("input", (ev) => {
     for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
     return
   }
+  if(a.dataset.criterion){
+    const choices=new Set(s.quickSelections)
+    if(a.checked)choices.add(a.dataset.criterion)
+    else choices.delete(a.dataset.criterion)
+    s.quickSelections=[...choices]
+    return
+  }
   if(a.dataset.capability){
     const caps=new Set(s.capabilities||[])
     if(a.checked)caps.add(a.dataset.capability)
@@ -170,6 +177,20 @@ async function click(ev) {
     v = tail.join(":");
   if(k==="pasteOpen"){s.pasteFrom=s.step;return go("pasteForm")}
   if(k==="pasteContinue")return pasteContinue()
+  if(k==="quickGuest"){s.guestChoice=true;return go("quickYears")}
+  if(k==="quickRegister"){
+    if(!authReady)return fail("Please continue as a guest for now.")
+    sessionStorage.setItem("login-next","quickJoin")
+    sessionStorage.removeItem("login-draft")
+    persist()
+    location.assign("/sign-up?redirect_url=%2F%3Fsignedin%3D1")
+    return
+  }
+  if(k==="quickCompare"){
+    if(s.result&&s.result.query===s.query&&s.result.location===s.region&&s.result.jobs.some(j=>j.availability?.status==="open"&&quickQuestions(j).length))return go("quickChecks")
+    return loadJobs()
+  }
+  if(k==="quickReveal")return quickReveal()
   if(k==="quickNext")return quickNext()
   if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
   if(k==="quickAll"){s.floor="";return quickFind()}
@@ -960,6 +981,7 @@ async function loadJobs(more = false, refresh = false) {
     page:q.page,
   };
   if(more) s.result.sources=old.sources||r.sources;
+  if(s.quick&&!more&&r.jobs.some(j=>j.availability?.status==="open"&&quickQuestions(j).length))return go("quickChecks")
   go("results", more);
   const visible=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside)
   window.jobStudio?.track("outcome","results",{results:true,count:visible.length,partial:!!r.partial,quick:!!s.quick});
@@ -1153,7 +1175,8 @@ async function boot() {
         s.job=owned.job
         s.priorTitle=owned.profile.role==="Work experience"?"":owned.profile.role
       }
-      if(dest)s.step=dest
+      if(back==="quickJoin"&&account&&saved&&s.quick&&s.reviewKey)s.step="quickYears"
+      else if(dest)s.step=dest
       else if(!saved)s.step=quickEntry?"quickHome":"landing"
     }
     if (
@@ -1161,6 +1184,14 @@ async function boot() {
       (["handoff", "draft"].includes(s.step) && !record())
     ) s = blank();
     if(params.get("view")==="saved-searches")s.step="watches"
+    if(params.get("view")==="applications"){
+      if(!account&&authReady){
+        sessionStorage.setItem("login-next","library")
+        location.replace("/sign-in?redirect_url=%2F%3Fsignedin%3D1")
+        return
+      }
+      s.step="library"
+    }
     if (params.has("checkout")) {
       const confirmed = await call("confirm", {
         checkout: params.get("checkout"),
