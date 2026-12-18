@@ -66,6 +66,10 @@ export function probeTarget(input){
  try{
   const u=new URL(input)
   if(u.protocol!=="https:"||u.port||u.username||u.password)return null
+  if(u.hostname==="jobs.yellowstonelocal.com"){
+    const slug=u.pathname.match(/^\/o\/([a-z0-9-]{3,115}-\d{5,10})$/)?.[1]
+    return slug&&!u.search&&!u.hash?u.origin+"/api/offers/"+slug:null
+  }
   if(officeTarget(u))return u.href
   if(!hostPatterns.some(re=>re.test(u.hostname)))return null
   if(u.hostname==="jobs.ashbyhq.com"){
@@ -204,6 +208,18 @@ export async function inspect(j,request=fetch){
   if(body.length>2000000)return uncertain()
   const city=norm(j.location?.split(",")[0])
   if(!city||!j.title)return uncertain()
+  if(target.hostname==="jobs.yellowstonelocal.com"){
+    const o=JSON.parse(body).offer,place=locate(j.location)
+    const age=Date.now()-Date.parse(o?.published_at)
+    if(o?.status!=="published"||o.careers_url!==j.url||o.careers_apply_url!==j.url+"/c/new"||
+      target.pathname!=="/api/offers/"+o.slug||o.company_name!==j.company||norm(o.title)!==norm(j.title)||
+      norm(o.city)!==city||o.state_code!==place.abbr||o.country_code!=="US"||
+      !(age>=-86400000&&age<30*86400000)||!o.description||!o.requirements)return uncertain()
+    const requirements=flatten(o.description+" "+o.requirements)
+    if(requirements.length<320||/no longer accepting applications|position has been filled/i.test(requirements))return uncertain()
+    const band=postedBand(+o.salary?.min,+o.salary?.max,o.salary?.period?.toUpperCase(),o.salary?.currency)
+    return {...state("posted","Published employer listing"),requirements,fullTime:o.employment_type_code==="fulltime_permanent",...(band?{band}:{})}
+  }
   if(url.startsWith("https://api.ashbyhq.com/")){
     const canonical=new URL(j.url).pathname.replace(/(?:\/application)?\/?$/,"")
     const link="https://jobs.ashbyhq.com"+canonical

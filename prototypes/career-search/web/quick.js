@@ -52,21 +52,24 @@ async function pasteContinue(){
  return go("fit")
 }
 function quickHome(){
+ const pasteFirst=typeof location!=="undefined"&&new URLSearchParams(location.search).get("utm_content")==="paste_job"
  return '<main tabindex="-1" class="quickHome">'+
- '<section><div class="kicker">Free first draft</div><h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
+ '<section><div class="kicker">Free first draft</div>'+
+ (pasteFirst?'<h1>Paste a job. Get a <em>free first draft.</em></h1><p class="lead">Bring the posting and one example of your work. Get a cover letter and résumé bullets you can edit and download. No account or card needed.</p><div class="quickStart">'+btn("Paste a job posting","pasteOpen")+aLink("Search for jobs instead","searchInstead","search")+msg+'</div>':
+ '<h1>Get a free cover letter and <em>résumé bullets</em> for a job you want</h1>'+
  '<p class="lead">Tell us what you do, then choose a job or paste a posting. AI writes your first draft for free. No account or card needed.</p>'+
  '<div class="quickStart">'+notearea("One thing you’ve done at work","detail","I answered phones and booked appointments.",2)+
  btn("Find jobs near me","quickNext")+pasteAction()+msg+
- importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>'+
+ importBlock()+small("Choose up to six lines from your résumé to use.")+'</div>')+
  '<a class="quickMap" href="/">Explore career paths instead →</a></section>'+
  '<aside><div class="kicker">How it works</div><h2>You’ve done the work.<br><em>Show it.</em></h2>'+
- '<dl><dt>Example job requirement</dt><dd>Confirm patient visits by phone</dd>'+
- '<dt>Your experience</dt><dd>I checked in dental patients, took payments and called 30 patients daily to confirm visits.</dd>'+
- '<dt>Tailored résumé bullet</dt><dd>Called 30 dental patients daily to confirm visits</dd></dl></aside></main>'
+ '<dl><dt>Example job requirement</dt><dd>Manage appointments and office records</dd>'+
+ '<dt>Your experience</dt><dd>I booked meetings for six teachers and kept student files up to date.</dd>'+
+ '<dt>Tailored résumé bullet</dt><dd>Managed calendars for six teachers and maintained student records.</dd></dl></aside></main>'
 }
 function quickSearch(){
  return journey("quickHome","Local openings","Where do you want to work?",
-  "Choose a job title to search. You can change it anytime.",
+  "Start with a job title. You can try related titles after you see the results.",
   container(fieldLine("Job title","query","For example, receptionist","text",74)+
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,20,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
@@ -120,7 +123,7 @@ let reminderStatus={}
 function reminderChoice(){
  if(!reminderStatus.available)return ""
  return small((reminderStatus.preview?"Preview only · Emails won’t be sent. ":"")+
-   (reminderStatus.enabled?"Application reminders are on. ":"Get up to three application reminders in your first three days. Unsubscribe anytime. ")+
+   (reminderStatus.enabled?"Application reminders are on. ":"Get up to three email reminders in the first three days after signup. Unsubscribe anytime. ")+
    aLink(reminderStatus.enabled?"Turn off reminders":"Email me reminders","changeReminder","mail"))
 }
 function reminderArea(){
@@ -161,9 +164,10 @@ function jobCheck(j){
 }
 function quickProof(j){
  const {met,missing}=jobCheck(j)
- const badge=!scheduleFits(j)?"Hours unconfirmed":met?"Matches your answers":j.review?"Still to check":"Review requirements"
+ const badge=!scheduleFits(j)?"Ask about hours":met?"Matches your answers":j.review?"Still to check":"Review requirements"
  const note=j.review?.note||(!j.review&&j.screen?.verify?.[0])||""
  return '<div class="fitProof"><b class="'+(met?"meets":"pending")+'">'+badge+'</b>'+
+  (!scheduleFits(j)?'<details><summary>What to ask</summary><p>Is the '+esc(j.title)+' position full time, Monday through Friday? Are any weekend shifts required?</p></details>':"")+
   (note?small(esc(note)):"")+
   (missing.length?'<details><summary>'+missing.length+' unconfirmed '+(missing.length===1?'item':'items')+'</summary>'+list(missing.map(esc))+'</details>':
    met?'<details><summary>Why this matches</summary>'+list([...(j.review.years?[j.review.years+"+ "+(j.review.years===1?"year":"years")+" of related work"]:[]),...j.review.checks.map(x=>esc(x.label))])+'</details>':"")+'</div>'
@@ -175,10 +179,10 @@ function quickReveal(){
 }
 function relatedSearches(){
  const groups=[
-   ["Medical Receptionist","Patient Services Representative","Patient Scheduler","Patient Care Coordinator"],
+   ["Medical Receptionist","Patient Services Representative","Patient Scheduler","Patient Care Coordinator","Office Assistant"],
    ["Administrative Assistant","Office Coordinator","Office Assistant","Records Clerk"],
    ["Front Desk Coordinator","Receptionist","Office Assistant","Scheduling Coordinator","Administrative Assistant"],
-   ["Customer Service Representative","Customer Support Specialist","Order Entry Clerk","Billing Clerk"],
+   ["Customer Service Representative","Customer Support Specialist","Order Entry Clerk","Billing Clerk","Office Assistant"],
    ["Bank Teller","Member Services Representative","Accounts Receivable Clerk"],
    ["Warehouse Associate","Shipping and Receiving Clerk","Inventory Clerk"],
    ["Accounts Payable Specialist","Accounting Clerk","Billing Specialist"],
@@ -205,7 +209,7 @@ function quickResults(){
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
  return journey("quickSearch",summary,rows.length?(count?count+(count===1?" job matches":" jobs match")+" your answers":"Compare the openings"):r.partial?"We couldn’t confirm a match yet":s.weekdays?"No confirmed weekday matches":"No matching openings",
-  rows.length?"We put jobs with posted pay that match your answers first. Check the full requirements before applying.":pending.length?"Some employers didn’t specify their full schedule. Check their hours below or try a different title.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+  rows.length?count?"We put jobs that match your answers first. Check the full requirements before applying.":"Check what’s missing before you apply. You can change your answers or try a related job title.":pending.length?"Some employers didn’t specify their full schedule. Check their hours below or try a different title.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
   (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
   (rows.some(j=>quickQuestions(j).length)?aLink("Edit answers","quickYears","edit"):"")+

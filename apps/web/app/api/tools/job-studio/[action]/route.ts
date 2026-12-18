@@ -1,7 +1,7 @@
 import { reminderSetting } from "@/lib/application-mail";
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { jobSearchMail } from "@/lib/job-search-mail";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { studio } from "@/lib/job-studio.mjs";
@@ -33,7 +33,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
    const db=getSupabaseAdminClient();
    if (action==="application-mail") {
      if(!userId) return reply({error:"Sign in to manage reminders."},403);
-     const {data,error}=await db.rpc("job_studio_take",{k:"application-mail:"+userId,cap:60});
+     const {data,error}=await db.rpc("job_studio_take",{k:"application-mail:"+createHash("sha256").update(userId).digest("hex"),cap:60});
      if(error||!data) return reply({error:"Please wait before trying again."},429);
      return reply(await reminderSetting(userId,args.enabled,args.qa===true||origin!=="https://www.myaiskilltutor.com"));
    }

@@ -51,3 +51,20 @@ test("preview and unconfirmed accounts cannot send, receipts prevent repeats and
  assert.equal(await deliver("test",ops),"skip")
  assert.equal(sends,1)
 })
+
+import {inspect,probeTarget} from '../availability.mjs'
+test("verify third-party recruiter, role, actual city and live application before using its hourly range",async()=>{
+ const j={url:"https://jobs.yellowstonelocal.com/o/office-assistant-12345678",title:"Office Assistant",location:"Atlanta, Georgia",company:"Yellowstone Local"}
+ const post={company_name:j.company,city:"Atlanta",state_code:"GA",country_code:"US",published_at:new Date().toISOString(),
+  careers_url:j.url,careers_apply_url:j.url+"/c/new",status:"published",title:j.title,slug:"office-assistant-12345678",
+  description:"Office administration. ".repeat(24),requirements:"Calendar management and record keeping.",
+  salary:{min:"20",max:"22",period:"hour",currency:"USD"},employment_type_code:"fulltime_permanent"}
+ const run=patch=>inspect(j,async()=>Response.json({offer:{...post,...patch}}))
+ assert.equal(probeTarget(j.url+"?ref=other"),null)
+ assert.equal(probeTarget(j.url+"/c/new"),null)
+ assert.deepEqual((await run({})).band,[20,22,"hour"])
+ assert.equal((await run({})).status,"posted")
+ for(const patch of [{city:"Marietta"},{title:"Other"},{company_name:"Another agency"},{careers_apply_url:"https://example.com"},{status:"expired"},{requirements:""}]){
+   assert.equal((await run(patch)).status,"unknown")
+ }
+})

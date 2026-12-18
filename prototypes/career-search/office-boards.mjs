@@ -1,6 +1,10 @@
 // Agency listings often use generic payroll titles. Only include them when
 // the employer actually describes the requested work in the requisition.
 const rules=[
+ [/^(?:inventory clerk|warehouse associate|shipping and receiving clerk)$/i,/^warehouse inventory specialist$/i,
+  s=>/inventory accuracy|inventory control/i.test(s)&&/scanning devices/i.test(s)],
+ [/^(?:scheduling coordinator|customer support specialist)$/i,/^customer service representative$/i,
+  s=>/appointment scheduling/i.test(s)&&/customer calls|phone calls|inbound/i.test(s)],
  [/^(?:office assistant|office coordinator|administrative assistant|administrative coordinator)$/i,/^office (?:personnel administrator|administrative coordinator)(?: \(full time\))?$/i,
   s=>/administrative/i.test(s)&&/filing|clerical|answer.{0,20}telephone|correspondence|records/i.test(s)],
  [/^(?:accounts receivable clerk|billing clerk|billing specialist)$/i,/^accounts receivable specialist$/i,

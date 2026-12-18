@@ -457,5 +457,33 @@
       "lateDay"
     ],
     "note": "Weekdays, 3 pm–11:30 pm. The rate shown excludes the shift premium."
+  },
+  {
+    "company": "RJ Schinner",
+    "title": "Warehouse Inventory Specialist",
+    "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=ad5a1a1a-c040-43e3-81fa-5f1652308e29&ccId=19000101_000001&jobId=522270&lang=en_US",
+    "sha256": "f064823a356bfdccb431cab5e1153b58c962c65bea0c44198ba5087b210c9ef9",
+    "years": 2,
+    "checks": [
+      "products",
+      "handheld",
+      "lift",
+      "industrial",
+      "earlyDay"
+    ],
+    "note": "Weekdays from 6 am. End times can vary with workload. Forklift experience is preferred."
+  },
+  {
+    "company": "Yellowstone Local",
+    "title": "Customer Service Representative",
+    "url": "https://jobs.yellowstonelocal.com/o/customer-service-representative-26575900",
+    "sha256": "be627043a07489c777b032d266387b0140e3695918a2ec91db00d69f59ccfa86",
+    "years": 0,
+    "checks": [
+      "service",
+      "schedulingTools",
+      "billingDay"
+    ],
+    "note": "Weekdays, 8 am–5 pm. Yellowstone is recruiting for a plumbing company. ServiceTitan experience is preferred."
   }
 ]

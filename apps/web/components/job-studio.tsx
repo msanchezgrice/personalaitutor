@@ -19,8 +19,9 @@ const rememberStart = `(() => {
   const root = document.currentScript?.previousElementSibling;
   if (!root?.querySelector('#stage')) return;
   const remember = event => {
-    if (window.jobStudio || !event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do="quickNext"]')) return;
-    root.dataset.startPending = '1';
+    if (window.jobStudio) return;
+    const button = event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do]');
+    if (button && ['intro','quickNext','pasteOpen','searchInstead'].includes(button.dataset.do)) root.dataset.startPending = button.dataset.do;
   };
   root.addEventListener('click', remember);
   root.addEventListener('studio:ready', () => root.removeEventListener('click', remember), {once:true});
@@ -42,6 +43,8 @@ export function JobStudio({ intro }: { intro: string }) {
           captureAnalyticsEvent("job_studio_outcome",{action});
         }
         if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:"first_draft"});
+        if(event==="click"&&action==="pasteOpen"&&document.querySelector('#stage[data-step="quickHome"]'))
+          captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:new URLSearchParams(location.search).get("utm_content")==="paste_job"?"paste_job":"first_draft"});
         if(event==="click"&&action==="intro")captureAnalyticsEvent("landing_cta_clicked",{location:"home",landing_variant:"job_studio"});
       }
     };
@@ -49,8 +52,10 @@ export function JobStudio({ intro }: { intro: string }) {
     const root = landing.current;
     root?.dispatchEvent(new Event("studio:ready"));
     if (root?.dataset.startPending) {
+      const action=root.dataset.startPending;
       delete root.dataset.startPending;
-      root.querySelector<HTMLButtonElement>('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do="quickNext"]')?.click();
+      if (["intro","quickNext","pasteOpen","searchInstead"].includes(action))
+        root.querySelector<HTMLButtonElement>('#stage:is([data-step="landing"],[data-step="quickHome"]) button[data-do="'+action+'"]')?.click();
     }
     return ()=>{owner.abort();delete window.jobStudio};
   },[ready]);
@@ -61,7 +66,7 @@ export function JobStudio({ intro }: { intro: string }) {
       onClickCapture={event=>{
         if(!window.jobStudio && event.target instanceof Element &&
           event.target.closest('#stage[data-step="landing"] button[data-do="intro"]')){
-          event.currentTarget.dataset.startPending="1";
+          event.currentTarget.dataset.startPending="intro";
         }
       }}
       dangerouslySetInnerHTML={{__html:intro}} />

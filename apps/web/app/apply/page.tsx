@@ -9,10 +9,13 @@ export const metadata = {
   alternates: { canonical: "/apply" },
 };
 
-export default function FirstDraftPage() {
-  const intro = readFileSync(join(process.cwd(),"public","career-studio","apply.html"),"utf8");
+export default async function FirstDraftPage({searchParams}:{searchParams:Promise<{utm_content?:string}>}) {
+  const paste = (await searchParams).utm_content === "paste_job";
+  const intro = paste
+    ? readFileSync(join(process.cwd(),"public","career-studio","apply-paste.html"),"utf8")
+    : readFileSync(join(process.cwd(),"public","career-studio","apply.html"),"utf8");
   return <>
     <JobStudio intro={intro} />
-    <HomePageTracking location="apply" variant="first_draft" />
+    <HomePageTracking location="apply" variant={paste?"paste_job":"first_draft"} />
   </>;
 }

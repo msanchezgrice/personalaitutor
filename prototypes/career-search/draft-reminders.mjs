@@ -2,7 +2,7 @@ import {createHash} from "node:crypto"
 export const reminders=[
  {id:"start",hour:1,until:24,subject:"Still looking for the right job?",body:"Search local jobs or paste a listing. Get a free AI cover letter and résumé bullets for one job.",cta:"Find a job",path:"/apply"},
  {id:"review",hour:24,until:48,subject:"Your draft is ready to review",body:"Check the facts, add your contact details and download your files. Follow the employer’s instructions to apply.",cta:"Review my draft",path:"/?view=applications"},
- {id:"follow",hour:48,until:72,subject:"Did you apply on the employer’s site?",body:"If you did, mark the job as applied. Then practice an interview answer for the role.",cta:"Open my applications",path:"/?view=applications"}
+ {id:"follow",hour:48,until:72,subject:"Did you apply on the employer’s site?",body:"If you did, choose “Mark as submitted” in your draft to update your tracker. Then practice an interview answer for the role.",cta:"Open my applications",path:"/?view=applications"}
 ]
 export function dueReminder({verified,consent,qa,suppressed,paid,age,stage,sent}){
  if(verified!==true||consent!==true||qa!==false||suppressed!==false||paid!==false||

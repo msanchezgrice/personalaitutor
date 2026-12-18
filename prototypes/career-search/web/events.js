@@ -177,6 +177,12 @@ async function click(ev) {
   }
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
+  if(k==="searchInstead"){
+    const u=new URL(location.href)
+    u.searchParams.delete("utm_content")
+    history.replaceState(history.state,"",u)
+    return go("quickHome")
+  }
   if(k==="pasteOpen"){s.pasteFrom=s.step;return go("pasteForm")}
   if(k==="pasteContinue")return pasteContinue()
   if(k==="changeReminder"){

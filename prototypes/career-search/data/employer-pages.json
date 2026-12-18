@@ -696,5 +696,33 @@
    18.25,
    "hour"
   ]
+ },
+ {
+  "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=ad5a1a1a-c040-43e3-81fa-5f1652308e29&ccId=19000101_000001&jobId=522270&lang=en_US",
+  "title": "Warehouse Inventory Specialist",
+  "company": "RJ Schinner",
+  "location": "Atlanta, Georgia",
+  "date": "2026-11-18",
+  "at": 1797564942816,
+  "pay": [
+   21,
+   23,
+   "hour"
+  ],
+  "postal": "30336"
+ },
+ {
+  "url": "https://jobs.yellowstonelocal.com/o/customer-service-representative-26575900",
+  "title": "Customer Service Representative",
+  "company": "Yellowstone Local",
+  "location": "Atlanta, Georgia",
+  "date": "2026-12-15",
+  "at": 1797565398599,
+  "pay": [
+   18,
+   24,
+   "hour"
+  ],
+  "postal": "30316"
  }
 ]
