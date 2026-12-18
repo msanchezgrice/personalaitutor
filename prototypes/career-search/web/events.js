@@ -1153,6 +1153,13 @@ async function boot() {
     else sessionStorage.removeItem("owner");
     historyRows = out.drafts;
     expiry = out.expiry;
+    // A fast guest may reach the account choice before status resolves.
+    // Refresh only that panel, preserving the search and any typed fields.
+    if (s.step==="quickJoin"&&initialStep==="quickHome") {
+      go(account?"quickYears":"quickJoin",true)
+      persist()
+      return
+    }
     if (s.step !== initialStep||working) return;
     if(quickEntry&&!saved){
       s.detail=initial?.value||""

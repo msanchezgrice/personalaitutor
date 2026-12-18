@@ -136,7 +136,7 @@ function jobCheck(j){
  const missing=quickQuestions(j).filter(x=>!s.quickSelections?.includes(x.key)).map(x=>x.label)
  const n=j.review?.years
  if(n&&Number(s.quickTenure||0)<n)missing.unshift(n+"+ "+(n===1?"year":"years")+" of related work")
- return {met:!!j.review&&!missing.length,missing,confirmed:quickQuestions(j).length-missing.length}
+ return {met:!!j.review&&!missing.length,missing}
 }
 function quickProof(j){
  const {met,missing}=jobCheck(j)
@@ -145,7 +145,7 @@ function quickProof(j){
  return '<div class="fitProof"><b class="'+(met?"meets":"pending")+'">'+badge+'</b>'+
   (note?small(esc(note)):"")+
   (missing.length?'<details><summary>'+missing.length+' unconfirmed '+(missing.length===1?'item':'items')+'</summary>'+list(missing.map(esc))+'</details>':
-   met?'<details><summary>Why this matches</summary>'+list([...(j.review.years?[j.review.years+"+ years of related work"]:[]),...j.review.checks.map(x=>esc(x.label))])+'</details>':"")+'</div>'
+   met?'<details><summary>Why this matches</summary>'+list([...(j.review.years?[j.review.years+"+ "+(j.review.years===1?"year":"years")+" of related work"]:[]),...j.review.checks.map(x=>esc(x.label))])+'</details>':"")+'</div>'
 }
 function quickReveal(){
  const open=s.result.jobs.filter(j=>j.availability?.status==="open")
@@ -155,7 +155,7 @@ function quickReveal(){
 function quickResults(){
  const r=s.result
  const rows=r.jobs.filter(j=>j.availability?.status==="open")
- rows.sort((a,b)=>Number(jobCheck(b).met)-Number(jobCheck(a).met)||jobCheck(b).confirmed-jobCheck(a).confirmed)
+ rows.sort((a,b)=>Number(jobCheck(b).met)-Number(jobCheck(a).met))
  const count=rows.filter(j=>jobCheck(j).met).length
  const leads=r.jobs.filter(j=>j.availability?.status!=="open")
  const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
