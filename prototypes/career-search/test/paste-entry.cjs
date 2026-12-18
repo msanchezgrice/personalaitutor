@@ -30,6 +30,8 @@ const asset=n=>fs.readFileSync(path.join(__dirname,'../../../apps/web/public/car
  assert.equal(input,link)
  assert.equal(await p.inputValue('#postCompany'),'Park & Main')
  assert.equal(await p.inputValue('#postUrl'),link)
+ assert.equal(await p.locator('[data-do="pasteDraft"]').count(),1)
+ assert.equal(await p.locator('.pathnav').innerText().catch(()=>"" ).then(s=>s.includes('Openings')),false)
  await p.fill('#detail','I checked in patients and scheduled appointments.')
  await click('quickHome')
  await p.fill('#postInput','https://blocked.example.org/')

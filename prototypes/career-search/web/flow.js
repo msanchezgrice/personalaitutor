@@ -595,7 +595,7 @@ function draft() {
     s.result||j.pasted ? "fit" : "library",
     j.company,
     "Your application",
-    j.title + " · " + j.location,
+    j.pasted ? j.title : j.title + " · " + j.location,
     (recovered
       ? '<div class="receipt8" role="status"><b>Payment confirmed · $19</b><p>30 days of tailored applications, through ' +
         new Date(expiry).toLocaleDateString() +

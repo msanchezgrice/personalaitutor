@@ -163,7 +163,7 @@ function shell(back, inside, wide = false) {
         ? "Free career map"
         : s.step === "explore"
           ? "Preview tools"
-          : s.role,
+          : s.quick && s.role==="Work experience" ? "" : s.role,
     ) +
     "</div></div>" +
     inside +

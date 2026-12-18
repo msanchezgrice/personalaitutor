@@ -28,7 +28,7 @@ function pasteLanding(){
   '<h1>Turn a job posting into <em>your cover letter.</em></h1>'+
   '<p class="lead">Paste a link or the job description. Add one work example and get a cover letter and résumé bullets you can edit.</p>'+
   '<div class="quickStart">'+notearea("Job link or description","postInput","https://… or paste the job posting here",3).replace('maxlength="640"','maxlength="24000"')+
-  msg+btn("Read this job","pasteOpen")+
+  msg+btn("Get job details","pasteOpen")+
   '<p class="freeLine">First job free · No account or card needed</p></div>'+
   '<div class="otherJobs"><span>Still looking?</span>'+aLink("Find openings","searchInstead")+
   '<a href="/">Explore job titles</a></div></section>'+
@@ -65,10 +65,12 @@ function importedForm(){
    (complete?fields:"")+(s.trimmedPosting?small("Only the first part of this long posting fit. Keep the relevant duties and qualifications."):"")+
    notearea("Job description","postDescription","Duties and requirements",7).replace('maxlength="640"','maxlength="12000"')+
    fieldLine("Job link (optional)","postUrl","https://…","url",1500)+'</details>'+
-   '<div class="workPrompt"><h2>What have you done that relates?</h2><p>One example from work, school or volunteering is enough.</p></div>'+
+   '<div class="workPrompt"><h2>What similar work have you done?</h2><p>One example from work, school or volunteering is enough.</p></div>'+
    (s.imports.length?list(s.imports.map(esc)):"")+
    notearea(s.imports.length?"Another example (optional)":"Your example","detail",example,3)+
-   buttonRow(btn("Review my application","pasteContinue")),"quickFields pasteForm imported"),false)
+   fieldLine("Your current or previous title (optional)","priorTitle","Your job title")+
+   (historyRows.length?buttonRow(btn("Review this job","pasteContinue")):
+     buttonRow(btn("Write my free draft","pasteDraft"))+small("You can edit and download your draft before you apply.")),"quickFields pasteForm imported"),false)
 }
 function pasteForm(){
  if(s.importedPosting)return importedForm()
@@ -83,7 +85,7 @@ function pasteForm(){
     notearea(s.imports.length?"Another work example (optional)":"One thing you’ve done at work","detail","I booked appointments and confirmed visits by phone.",2)+
     buttonRow(btn("Review this job","pasteContinue")),"quickFields pasteForm"),false)
 }
-async function pasteContinue(){
+async function pasteContinue(write=false){
  const text=[s.detail,...s.imports].join(" ").trim()
  if(!text)return fail("Add a work example so we can connect your experience to this job.")
  if(/@|https?:|\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(text))return fail("Remove contact details and links from the work example.")
@@ -97,6 +99,11 @@ async function pasteContinue(){
  s.watchOrigin=""
  editing=false
  reportMove("choice",job)
+ if(write){
+   if(record())return go("draft")
+   if(historyRows.length&&!signed())return go("wall")
+   return tailor()
+ }
  return go("fit")
 }
 function quickHome(){

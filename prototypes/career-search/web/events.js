@@ -179,6 +179,7 @@ async function click(ev) {
   let [k, ...tail] = (a.dataset.do || "").split(":"),
     v = tail.join(":");
   if(k==="searchInstead"){
+    s.importedPosting=false
     const u=new URL(location.href)
     u.searchParams.delete("utm_content")
     history.replaceState(history.state,"",u)
@@ -190,6 +191,7 @@ async function click(ev) {
     s.pasteFrom=s.step
     return go("pasteForm")
   }
+  if(k==="pasteDraft")return pasteContinue(true)
   if(k==="pasteContinue")return pasteContinue()
   if(k==="changeReminder"){
     const enabled=!reminderStatus.enabled
@@ -1049,6 +1051,7 @@ function reportMove(action,job,active=true){
 }
 const loading = {
   pasteOpen:"Reading the posting…",
+  pasteDraft:"Writing your cover letter and résumé bullets…",
   pasteContinue:"Preparing your posting…",
   moveWatch:"Saving to your account…",jobMail:"Updating job emails…",
   tryWatch:"Checking other options…",useWatch:"Updating your search…",reviseWatch:"Updating your search…",
@@ -1118,7 +1121,7 @@ document.addEventListener("click", async (ev) => {
     $("#stage").setAttribute("inert", "");
   }
   const messageTimer =
-    k === "tailor" || k === "strengthen"
+    k === "pasteDraft" || k === "tailor" || k === "strengthen"
       ? setTimeout(() => {
           hint.textContent =
             "Checking your work history and the employer’s requirements…";
@@ -1148,7 +1151,7 @@ document.addEventListener("click", async (ev) => {
           " Your answers are still here.",
       );
     } else if ($("#error")) {
-      if(k==="pasteContinue"&&$(".postingEdit")&&err.status===400)$(".postingEdit").open=true
+      if((k==="pasteContinue"||k==="pasteDraft")&&$(".postingEdit")&&err.status===400)$(".postingEdit").open=true
       fail(err.message)
     }
     else toast(err.message);
