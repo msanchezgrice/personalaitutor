@@ -6,11 +6,12 @@
 import {chromium} from "@playwright/test"
 import fs from "node:fs"
 import {pageRecord,readPage} from "./employer-pages.mjs"
+import {officeTarget} from "./office-boards.mjs"
 import {probeTarget} from "./availability.mjs"
 
 const input=JSON.parse(fs.readFileSync(process.argv[2]||new URL("data/employer-pages.json",import.meta.url)))
 const queue=[...new Map(input.filter(j=>probeTarget(j.url)&&
- /(?:\.adp\.com|\.paycomonline\.net|\.oraclecloud\.com|\.applytojob\.com|\.paylocity\.com|\.dayforcehcm\.com)$/.test(new URL(j.url).hostname))
+ (officeTarget(new URL(j.url))||/(?:\.adp\.com|\.paycomonline\.net|\.oraclecloud\.com|\.applytojob\.com|\.paylocity\.com|\.dayforcehcm\.com)$/.test(new URL(j.url).hostname)))
  .map(j=>[j.url,j])).values()]
 const total=queue.length,rows=[]
 const browser=await chromium.launch({channel:"chrome"})
@@ -26,13 +27,18 @@ async function visit(){
    })
    const response=await page.goto(j.url,{waitUntil:"domcontentloaded",timeout:16000})
    if(!response?.ok())continue
-   await page.waitForFunction(()=>document.body.innerText.length>520&&
-     [...document.querySelectorAll('a[href],button,input[type=submit],[role=button]')].some(el=>
-       el.getClientRects().length&&!el.disabled&&/^(?:apply|submit application|start application)\b/i.test((el.innerText||el.value||el.getAttribute("aria-label")||"").trim())),null,{timeout:11000})
-   const rendered=await page.evaluate(()=>({url:location.href,text:document.body.innerText,
-    buttons:[...document.querySelectorAll('a[href],button,input[type=submit],[role=button]')]
-     .filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==="visible"&&!el.disabled&&el.getAttribute("aria-disabled")!=="true")
-     .map(el=>(el.innerText||el.value||el.getAttribute("aria-label")||"").trim())}))
+   // Playwright locators also see the public application button in shadow roots.
+   await page.getByRole("button",{name:/^(apply|submit application|start application)\b/i})
+    .or(page.getByRole("link",{name:/^apply\b/i})).first().waitFor({state:"visible",timeout:11000})
+   const buttons=await page.locator('a[href],button,input[type=submit],[role=button]').evaluateAll(els=>els
+    .filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==="visible"&&!el.disabled&&el.getAttribute("aria-disabled")!=="true")
+    .map(el=>(el.innerText||el.value||el.getAttribute("aria-label")||"").trim()))
+   let text=await page.locator("body").innerText()
+   if(new URL(j.url).hostname==="www.roberthalf.com"){
+    const city=await page.getByText(j.location,{exact:true}).first().innerText({timeout:2500})
+    text=city+"\n"+text
+   }
+   const rendered={url:page.url(),text,buttons}
    const row=pageRecord(j,rendered,Date.now())
    if(row&&await readPage(row,true))rows.push(row)
   }catch{ /* An unavailable page cannot renew its receipt. */ }

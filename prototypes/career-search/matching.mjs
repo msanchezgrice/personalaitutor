@@ -2,6 +2,7 @@ import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
 import engine from "./web/engine.js"
+import {officeMatch} from "./office-boards.mjs"
 import {data,clean,locate,mergeOpenings,safeLink,titles,matchesTitle} from "./jobs.mjs"
 import {routeId} from "./paths.mjs"
 import {checkConditions,inRoute,physicalDuties} from "./paths.mjs"
@@ -56,7 +57,7 @@ export function evaluateJob(j, preferences={}){
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   // A contract with an explicit hourly rate can meet an hourly search.
   // It never establishes an increase in take-home earnings or hours.
-  const contract=j.availability?.commitment==="Contract"
+  const contract=["Contract","Part-time"].includes(j.availability?.commitment)
   const explicitBase=period==="hour"&&/^base pay\s*\$/i.test(j.payEvidence||"")&&
     /\bfull[- ]time\b/i.test(terms)&&/\bcommission[- ]based\b/i.test(terms)&&
     !/\b(?:part[- ]?time|contract|seasonal|temporary|commission[- ]only|draw against|internship|per diem|prn|freelance|independent contractor|100% commission)\b/i.test(terms)&&!contingent&&!targetOnly&&!j.federal
@@ -67,7 +68,7 @@ export function evaluateJob(j, preferences={}){
   const estimate=(!current && advertised && !contract)?scenario(preferences.market,period,minimum):null
   const delta=comparable&&current?Math.round((minimum-current)*100)/100:null
   const raise=delta!==null&&delta>0&&(!target||minimum>=target)
-  const money=contract?"Contract · Check weekly hours":targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
+  const money=contract?j.availability.commitment+" · Check weekly hours":targetOnly?"Confirm the base rate. This figure is a target.":unrelatedPay?"Check starting pay":contingent?"Confirm pay during training":variable?"Check hours and pay terms":estimate?
     (estimate.pct>0?"+" : "")+estimate.pct+"% vs market reference":raise?annual(delta)+(period==="hour"?"/hr":"/year")+" above current pay": !current?"Add current pay to compare":!minimum||!j.listed||j.estimated?"Starting pay unconfirmed":unit!==period?"Different pay period":delta<=0?"No confirmed increase":target&&hi>=target?"Starts below your target":"Below your target"
   const gaps=[],verify=[]
   checkConditions(j,preferences,gaps,verify)
@@ -312,7 +313,7 @@ function unrelatedWork(j,query,history){
 function requestedRole(j,query) {
  if(/^(?:bank )?teller$/i.test(query.title.trim())&&!/\bteller\b/i.test(j.title))return false
  const terms=titles(query.title)
- if(!terms.some(t=>matchesTitle(t,j.title)))return false
+ if(!terms.some(t=>matchesTitle(t,j.title)||officeMatch(t,j)))return false
  if(/self[- ]storage|insurance sales|outside sales/i.test(j.title)&&!/storage|sales/i.test(query.title))return false
  const leadership=/\b(?:senior|sr|supervisor|manager|head|director|principal|lead|vp)\b/i
  if(leadership.test(j.title)&&!leadership.test(query.title))return false

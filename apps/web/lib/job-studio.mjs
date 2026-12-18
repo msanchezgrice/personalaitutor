@@ -89,10 +89,18 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    }
    // Start the title lookup, local employer checks and wage lookup together.
    // The callback belongs only to this request. Never cache a user's screening.
+   const started=new Set()
    const announce=async jobs=>{
      for(const j of jobs)if(j.availability)emit(j)
-     const pending=jobs.filter(j=>!j.availability).slice(0,3).map(j=>({...j}))
-     await attachChecks(pending,false,emit)
+     const pending=[]
+     for(const j of jobs){
+       if(started.size>=(options.focused?16:6))break
+       if(!j.availability&&j.url&&!started.has(j.url)){
+         started.add(j.url)
+         pending.push({...j})
+       }
+     }
+     await attachChecks(pending,false,emit,undefined,options.focused?12:3)
    }
    const lookup=async (track,refresh)=>{
      const main=track.page===1&&track.title===query.title&&!track.discovery
@@ -112,7 +120,11 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
      return {...base,requireLive:true,jobs:mergeOpenings([...direct.value,...base.jobs]),
        sources:[...new Set([...base.sources,...direct.value.map(j=>j.source)])]}
    }
-   const result=await compareJobs(lookup,options,criteria,(jobs,p)=>checkFitBatch(jobs,p,ai),async()=>{
+   // The focused flow shows openings, not qualification claims. Keep the
+   // full employer, hard-constraint and pay screens. Compare experience
+   // against the chosen posting on the detail screen, off the search path.
+   const judge=options.focused&&!options.compare&&!options.entry?undefined:(jobs,p)=>checkFitBatch(jobs,p,ai)
+   const result=await compareJobs(lookup,options,criteria,judge,async()=>{
      const info=await market
      return info?benchmarkFor(info,prefs):null
    })

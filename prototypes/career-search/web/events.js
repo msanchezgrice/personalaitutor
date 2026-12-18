@@ -15,7 +15,7 @@ function go(v, stay = false) {
         ? aLink("My applications", "library", "file", "quiet")
         : aLink("Sign in", "signin", "lock", "quiet");
   if (v === "cv") cvPreview();
-  if (v === "fit" && !s.quick && !s.fit && !s.fitIssue && !record()) analyze();
+  if (v === "fit" && (!s.quick || !current()?.pasted) && !s.fit && !s.fitIssue && !record()) analyze();
   if (v === "explore") fillExplorer();
   if (!stay) {
     window.scrollTo({top:0,left:0,behavior:"instant"});

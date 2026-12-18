@@ -1,5 +1,6 @@
 // Fetch only the specific public requisition. Never send user text, cookies or
 // tokens to an employer, follow redirects, or resolve arbitrary listing URLs.
+import {officeTarget,inspectOffice} from "./office-boards.mjs"
 import {boardRate,mergeRate,startingRate} from "./posting.mjs"
 import {readLD,programUrl} from "./programs.mjs"
 import {clean,locate} from "./jobs.mjs"
@@ -54,7 +55,9 @@ const hostPatterns=[
 export function probeTarget(input){
  try{
   const u=new URL(input)
-  if(u.protocol!=="https:"||u.port||u.username||u.password||!hostPatterns.some(re=>re.test(u.hostname)))return null
+  if(u.protocol!=="https:"||u.port||u.username||u.password)return null
+  if(officeTarget(u))return u.href
+  if(!hostPatterns.some(re=>re.test(u.hostname)))return null
   if(u.hostname==="jobs.ashbyhq.com"){
     const m=u.pathname.match(/^\/([a-zA-Z0-9_-]{1,78})\/[a-f0-9-]{36}(?:\/application)?\/?$/)
     return m?"https://api.ashbyhq.com/posting-api/job-board/"+m[1]+"?includeCompensation=true":null
@@ -247,6 +250,7 @@ export async function inspect(j,request=fetch){
   if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
   if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
   const u=new URL(url)
+  if(officeTarget(u))return inspectOffice(u,j,body,raw,locate(j.location),flatten,postedBand)||uncertain()
   if(u.hostname==="www.paycomonline.net"){
    const a=raw?.jobLocation?.address,site=locate(j.location)
    const company=s=>norm(String(s).replace(/\b(inc|llc|corp|ltd)\.?$/i,""))
@@ -258,7 +262,8 @@ export async function inspect(j,request=fetch){
    const requirements=flatten([raw.description,raw.responsibilities,raw.qualifications].join(" "))
    const v=raw.baseSalary?.value
    const band=postedBand(v?.minValue,v?.maxValue,v?.unitText,raw.baseSalary?.currency)
-   return requirements.length>=320?{...state("posted","Published employer listing"),requirements,...(band?{band}:{})}:uncertain()
+   const commitment=/Position Type:\s*PT\d?\b|part[-_ ]?time/i.test([raw.employmentType,raw.description].join(" "))?"Part-time":""
+   return requirements.length>=320?{...state("posted","Published employer listing"),requirements,...(commitment?{commitment}:{}),...(band?{band}:{})}:uncertain()
   }
   if(u.hostname==="jobs.jobvite.com"||u.hostname==="www.careers-page.com"){
    const page=body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>|<!--[\s\S]*?-->/gi," ")

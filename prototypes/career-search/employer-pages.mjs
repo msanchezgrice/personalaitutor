@@ -1,5 +1,6 @@
 // A browser receipt is evidence of an enabled Apply control on a particular
 // public posting. It cannot establish that a job is still available by itself.
+import {officeCandidate,officeMatch} from "./office-boards.mjs"
 import pages from "./data/employer-pages.json" with {type:"json"}
 import {locate,distance,matchesTitle,idFor,clean} from "./jobs.mjs"
 import {probeTarget,checkEmployer} from "./availability.mjs"
@@ -9,11 +10,12 @@ const words=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
 export function pageRecord(j,info,at){
  if(!Number.isFinite(at)||!j.title||!j.location||!j.company||!info?.text||info.text.length<520||
     !probeTarget(j.url)||probeTarget(info.url)!==probeTarget(j.url)&&info.url!==probeTarget(j.url)||
-    !info.buttons?.some(t=>/^(?:apply(?: now| for (?:this )?(?:job|position))?|submit application|start application)$/i.test(t))||
+    !info.buttons?.some(t=>/^(?:apply(?: now| for (?:this )?(?:job|position))?|submit application|start application)(?: »)?$/i.test(t))||
     /no longer accepting applications|position has been filled|posting has expired/i.test(info.text))return
  const p=locate(j.location),header=" "+words(info.text.slice(0,1450))+" "
  if(!p.city||!header.includes(" "+words(j.title)+" ")||
-    ![p.state,p.abbr].some(region=>header.includes(" "+words(p.city+" "+region)+" ")))return
+    ![p.state,p.abbr].some(region=>header.includes(" "+words(p.city+" "+region)+" "))&&
+    !(new URL(j.url).hostname==="careers.dufry.com"&&words(info.text).includes(" "+words(p.city)+" ")))return
  // Only store public identifiers, time and any literal pay range. No applicant
  // history, tracking data, page HTML or copied job descriptions in the index.
  const {url,title,company,location,date}=j
@@ -29,7 +31,7 @@ export async function readPage(row,fresh=false,check=checkEmployer){
  // observation and a live public requisition with matching title, ID and city.
  if(status==="posted"&&Date.now()-at>=day)return
  const availability=status==="open"?{status,method,...details}:
-  {status:"open",method:"Application seen on employer site",at}
+  {...details,status:"open",method:"Application seen on employer site",at}
  const job={url,title,company,location,date,id:idFor(url),source:"Employer posting",availability,
    desc:requirements,employerText:requirements,summary:clean(requirements,245),requirements:clean(requirements,1350),
    checked:Date.now(),pay:[],listed:false,estimated:false}
@@ -41,14 +43,14 @@ export async function pageSearch(p,r,terms,fresh,emit){
  if(!p.city)return {jobs:[],sources:[]}
  const near=[]
  for(const row of pages){
-   if(!terms.some(t=>matchesTitle(t,row.title)))continue
+   if(!terms.some(t=>matchesTitle(t,row.title)||officeCandidate(t,row.title)))continue
    const point=locate(row.location),d=distance(p,point.lat,point.lng)
    if(d!==null&&d<=r)near.push({row,d})
  }
  const candidates=near.sort((a,b)=>Number(!!b.row.pay)-Number(!!a.row.pay)||a.d-b.d).slice(0,12)
  const rows=await Promise.allSettled(candidates.map(async ({row,d})=>{
    const item=await readPage(row,fresh)
-   if(!item)return
+   if(!item||!terms.some(t=>matchesTitle(t,item.title)||officeMatch(t,item)))return
    const job={...item,distance:Math.round(d),exactMiles:d}
    emit?.([job])
    return job

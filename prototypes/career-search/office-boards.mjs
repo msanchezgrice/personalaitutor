@@ -1,0 +1,78 @@
+// Agency listings often use generic payroll titles. Only include them when
+// the employer actually describes the requested work in the requisition.
+const rules=[
+ [/^accounts payable\b/i,/^(?:accountant(?: i{1,2})?|accounting (?:assistant|clerk|specialist|associate))$/i,
+  s=>/\baccounts payable\b/i.test(s.slice(0,620))&&/\b(?:invoices?|vendor payments?|purchase orders?)\b/i.test(s)],
+ [/^(?:medical (?:office )?)?receptionist$/i,/^(?:medical )?front desk (?:coordinator|associate|receptionist)$/i,
+  s=>/\bpatients?\b/i.test(s)&&/schedul|check[- ]?in|appointments?/i.test(s)],
+ [/^administrative (?:assistant|coordinator)$/i,/^office (?:personnel )?administrator(?: \(full time\))?$/i,
+  s=>/\badministrative\b/i.test(s)&&/clerical|correspondence|records|filing|files|schedule/i.test(s)]
+]
+export const officeCandidate=(term,title)=>rules.some(([query,role])=>query.test(term)&&role.test(title))
+export const officeMatch=(term,j)=>j.availability?.status==="open"&&rules.some(([query,role,test])=>
+ query.test(term)&&role.test(j.title)&&test(j.employerText||""))
+
+const routes=new Map([
+ ["www.randstadusa.com",/^\/jobs\/\d{1,6}\/ab_\d{5,10}\/[\w-]{2,180}\/$/],
+ ["www.roberthalf.com",/^\/us\/en\/job\/[\w-]+\/[\w-]+\/\d{5}-\d{10}-usen$/],
+ ["www.focuspeople.com",/^\/jobs\/[\w-]+-\d{4,9}\/$/],
+ ["jobs.compassgroupcareers.com",/^\/United_States\/job\/[\w%.-]{2,180}\/\d{7,12}\/$/],
+ ["careers.dufry.com",/^\/Hudson\/job\/[\w%.-]{2,180}\/\d{7,12}\/$/]
+])
+export const officeTarget=u=>!u.search&&!u.hash&&!/%(?:2e|2f|5c|25)/i.test(u.pathname)&&routes.get(u.hostname)?.test(u.pathname)
+const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"")
+function primary(body){
+ for(const m of body.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/ig)){
+  try{
+   const row=JSON.parse(m[1]).mainEntity
+   if(row?.["@type"]==="JobPosting")return row
+  }catch{}
+ }
+}
+function sap(u,body,flatten){
+ const field=k=>body.match(new RegExp('itemprop="'+k+'" content="([^"]+)"','i'))?.[1]
+ const id=u.pathname.split("/").at(-2)
+ const active=body.match(/<a\b[^>]*href="\/talentcommunity\/apply\/(\d+)\/(?:\?[^"]*)?"[^>]*>\s*apply now/i)
+ if(active?.[1]!==id||/\bdisabled\b/i.test(active[0]))return
+ const desc=body.split(/itemprop="description"[^>]*>/i)[1]?.split(/<div[^>]*class="[^"]*apply|<\/section>|<script/i)[0]
+ return {title:flatten(body.match(/itemprop="title"[^>]*>([^<]+)/i)?.[1]),datePosted:field("datePosted"),
+  hiringOrganization:{name:field("hiringOrganization")?.replace(/ Careers$/,"")},description:desc,
+  jobLocation:{address:{addressLocality:field("addressLocality"),addressRegion:field("addressRegion"),addressCountry:field("addressCountry")}}}
+}
+export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
+ const canonical=body.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1]
+ if(canonical!==u.href)return
+ const host=u.hostname,agency=host==="www.roberthalf.com",retail=host==="careers.dufry.com"
+ const compiled=retail||host==="jobs.compassgroupcareers.com"
+ const row=agency?primary(body):compiled?sap(u,body,flatten):raw
+ const a=row?.jobLocation?.address,age=Date.now()-Date.parse(row?.datePosted)
+ if(!a||!place.city||norm(row.title)!==norm(j.title)||!j.company||norm(row.hiringOrganization?.name)!==norm(j.company)||
+    norm(a.addressLocality)!==norm(place.city)||![place.abbr,place.state].includes(a.addressRegion)||
+    !["US","USA","United States"].includes(a.addressCountry)||!Number.isFinite(age)||age< -86400000||age>30*86400000||
+    row.validThrough&&!(Date.parse(row.validThrough)>Date.now())||row.url&&row.url!==u.href)return
+ // The same benefits paragraph is appended to both full and part time
+ // postings. It does not describe the schedule of a specific vacancy.
+ const requirements=flatten(row.description).replace(/\bFull-time and part-time positions are offered the following benefits:/i,"Benefits:")
+ if(requirements.length<320)return
+ const v=row.baseSalary?.value
+ const unit=/^hour(?:ly)?$/i.test(v?.unitText)?"HOUR":v?.unitText
+ let band=postedBand(Number(v?.minValue),Number(v?.maxValue),unit,row.baseSalary?.currency)
+ if(host==="www.randstadusa.com"){
+  const [, ,branch,id]=u.pathname.split("/")
+  const cta=body.match(/<a\b[^>]*href="\/jobs\/apply\/(\d+)\/(AB_\d+)\/"[^>]*>\s*apply\s*<\/a>/i)
+  if(!cta||cta[1]!==branch||cta[2].toLowerCase()!==id||row.identifier?.value!==cta[2]||
+    !/aria-disabled="false"/.test(cta[0])||/\s(?:disabled|hidden)\b/i.test(cta[0]))return
+ }else if(host==="www.focuspeople.com"){
+  const form=body.match(/<form\b[^>]*id="matador-application-form"[^>]*>[\s\S]*?<\/form>/i)?.[0]
+  if(!form?.includes('action="https://www.focuspeople.com/matador/api/application"')||
+    !/<input\b(?![^>]*\bdisabled\b)[^>]*type="submit"[^>]*value="Submit Application"/i.test(form))return
+  const rate=requirements.match(/\bPay Rate:\s*\$([\d.]+)\s*[-–—]\s*\$([\d.]+) per hour\b/i)
+  if(!row.baseSalary&&rate)band=postedBand(+rate[1],+rate[2],"HOUR","USD")
+ }else if(retail){
+  const rate=requirements.match(/\bAdvertised Compensation:\s*\$([\d.]+)\s*p\/h\b/i)
+  if(rate)band=postedBand(+rate[1],+rate[1],"HOUR","USD")
+ }
+ const commitment=/temp|contract/i.test(row.employmentType)?"Contract":/part[-_ ]?time/i.test(row.employmentType)?"Part-time":""
+ return {status:agency?"posted":"open",method:agency?"Published employer listing":"Employer application available",
+  at:Date.now(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
+}

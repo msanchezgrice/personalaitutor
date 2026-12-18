@@ -1,0 +1,68 @@
+import {test} from "node:test"
+import assert from "node:assert/strict"
+import {inspect,probeTarget} from "../availability.mjs"
+import {earlyOpening,compareJobs} from "../matching.mjs"
+const url="https://www.randstadusa.com/jobs/308/ab_1234567/accounting-specialist_atlanta/"
+const job={title:"Accounting Specialist",company:"Randstad USA",location:"Atlanta, Georgia",url}
+const desc="Process invoices and match them against purchase orders. Reconcile vendor statements and handle accounts payable. ".repeat(5)
+const raw={"@type":"JobPosting",title:job.title,description:desc,url,identifier:{value:"AB_1234567"},datePosted:new Date().toISOString(),validThrough:new Date(Date.now()+86400000).toISOString(),employmentType:["TEMPORARY","FULL_TIME"],hiringOrganization:{name:job.company},jobLocation:{address:{addressLocality:"Atlanta",addressRegion:"GA",addressCountry:"US"}},baseSalary:{currency:"USD",value:{minValue:25,maxValue:30,unitText:"HOUR"}}}
+const page=(j,button='',row=job)=>inspect(row,async()=>new Response('<link rel="canonical" href="'+row.url+'"><script type="application/ld+json">'+JSON.stringify(j)+'</script>'+button))
+test("staffing rates require the same live job, USD, city, agency and application ID",async()=>{
+ const cta='<a aria-disabled="false" href="/jobs/apply/308/AB_1234567/">Apply</a>'
+ const j=await page(raw,cta)
+ assert.equal(j.status,'open')
+ assert.equal(j.commitment,'Contract')
+ assert.deepEqual(j.band,[25,30,'hour'])
+ assert.notEqual((await page(raw,cta.replace('1234567','9999999'))).status,'open')
+ assert.notEqual((await page(raw,cta.replace('false','true'))).status,'open')
+ assert.notEqual((await page({...raw,jobLocation:{address:{addressLocality:"Atlanta",addressRegion:"TX"}}},cta)).status,'open')
+ assert.notEqual((await page({...raw,validThrough:'2020-01-01'},cta)).status,'open')
+ assert.equal((await page({...raw,baseSalary:{...raw.baseSalary,currency:'CAD'}},cta)).band,undefined)
+ assert.equal(probeTarget(url.replace(".com/",".com.bad.net/")),null)
+ assert.equal(probeTarget(url+"?next=/admin"),null)
+})
+test("Robert Half primary posting is a lead until the browser confirms the application",async()=>{
+ const row={...job,url:"https://www.roberthalf.com/us/en/job/atlanta-ga/accounting-specialist/00900-0013500000-usen",company:"Robert Half"}
+ const v={...raw,employmentType:"Temp to Perm",url:undefined,hiringOrganization:{name:row.company},baseSalary:{currency:"USD",value:{minValue:"25",maxValue:"29",unitText:"Hourly"}}}
+ const r=await page({mainEntity:v},'',row)
+ assert.equal(r.status,"posted")
+ assert.deepEqual(r.band,[25,29,"hour"])
+ assert.notEqual((await page({mainEntity:{...v,title:"Bookkeeper"}},'',row)).status,'posted')
+})
+test("office aliases must describe the requested work and meet the floor before appearing",async()=>{
+ const q={title:"Accounts Payable Specialist",radius:25,location:"Atlanta, GA",focused:true},p={history:"I match purchase orders and vendor payments.",floor:22,unit:"hour"}
+ const j={...job,id:"1",desc,employerText:desc,availability:{status:"open"},distance:6,pay:[25,30,"hour"],listed:true}
+ assert.ok(earlyOpening(j,q,p))
+ assert.equal(earlyOpening({...j,desc:"Support audit",employerText:"Report on invoices and audits"},q,p),undefined)
+ assert.equal(earlyOpening({...j,pay:[21,32,"hour"]},q,p),undefined)
+ assert.equal(earlyOpening({...j,title:"Accounting Manager"},q,p),undefined)
+ const med={...q,title:"Medical Receptionist"}
+ assert.equal(earlyOpening({...j,title:"Front Desk Coordinator"},med,p),undefined)
+ assert.ok(earlyOpening({...j,title:"Front Desk Coordinator",desc:"Check in dental patients and schedule appointments",employerText:"Check in dental patients and schedule appointments"},med,p))
+ assert.equal((await compareJobs(async()=>({jobs:[j]}),q,p)).jobs.length,1)
+})
+
+test("an office administrator is relevant only with administrative work, location and a current job-specific application",async()=>{
+ const row={...job,title:"Office Personnel Administrator (Full Time)",company:"Compass Group",url:"https://jobs.compassgroupcareers.com/United_States/job/Atlanta-OFFICE-GA-30303/1457878700/"}
+ const meta=Object.entries({addressLocality:"Atlanta",addressRegion:"GA",addressCountry:"US",hiringOrganization:row.company,datePosted:new Date().toUTCString()}).map(([k,v])=>'<meta itemprop="'+k+'" content="'+v+'">').join("")
+ const body='<link rel="canonical" href="'+row.url+'">'+meta+'<a href="/talentcommunity/apply/1457878700/?locale=en_US">Apply now »</a><span itemprop="title">'+row.title+'</span><span itemprop="description">Pay Range: $20.00 to $25.00 per hour. '+("Provide administrative support with filing, records and phone calls. ").repeat(8)+'Full-time and part-time positions are offered the following benefits: a savings plan.</span>'
+ const probe=html=>inspect(row,async()=>new Response(html))
+ const live=await probe(body)
+ assert.equal(live.status,"open")
+ assert.equal((await probe(body.replace("apply/1457878700","apply/1111111100"))).status,"unknown")
+ const {readPage}=await import("../employer-pages.mjs")
+ const result=await readPage({...row,at:Date.now()},true,()=>live)
+ assert.deepEqual(result.pay,[20,25,"hour"])
+ const q={title:"Administrative Assistant",focused:true,radius:25,location:"Atlanta, GA"},p={floor:20,unit:"hour"}
+ assert.ok(earlyOpening({...result,distance:2},q,p))
+ assert.equal(earlyOpening({...result,distance:2,employerText:"Run a sales team."},q,p),undefined)
+})
+test("contract posting pay needs an intact application form and an explicit base rate",async()=>{
+ const row={...job,title:"Accountant II",company:"Focus People",url:"https://www.focuspeople.com/jobs/accountant-ii-12345/"}
+ const rawJob={...raw,url:row.url,title:row.title,baseSalary:undefined,hiringOrganization:{name:row.company},description:"Pay Rate: $23.00–$25.00 per hour. "+desc,employmentType:"CONTRACTOR"}
+ const form='<form id="matador-application-form" action="https://www.focuspeople.com/matador/api/application"><input type="submit" value="Submit Application"></form>'
+ assert.deepEqual((await page(rawJob,form,row)).band,[23,25,"hour"])
+ assert.equal((await page(rawJob,form.replace("<input","<input disabled"),row)).status,"unknown")
+ assert.equal((await page({...rawJob,description:desc+"Up to $25 per hour"},form,row)).band,undefined)
+})
+

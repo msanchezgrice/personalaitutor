@@ -466,6 +466,17 @@ async function analyze() {
     a.evidence = p.items[a.source - 1];
     s.fit = a;
     persist();
+    if(s.quick){
+      const region=$("#quickComparison")
+      // Do not move fields or change the prompt once the visitor starts writing.
+      if(region&&!$("#story")?.value&&!document.activeElement?.matches("textarea,input")&&!region.querySelector("details[open]")){
+        region.innerHTML=quickComparison(current())
+        const prompt=storyPrompt()
+        if($(".storyLabel"))$(".storyLabel").textContent=prompt.question
+        if($("#storyTip"))$("#storyTip").textContent=prompt.hint
+      }
+      return
+    }
     const n = $("#match8");
     if (n) n.innerHTML = entryNote(s.job) + comparison();
     const fields = $("#storyFields");
@@ -473,6 +484,7 @@ async function analyze() {
   } catch {
     if (t === matchEpoch && s.step === "fit" && s.job.id === id) {
       s.fitIssue = true;
+      if(s.quick)return
       $("#match8").innerHTML = comparison();
       if ($("#storyFields") && !$("#story"))
         $("#storyFields").innerHTML = storyFields();

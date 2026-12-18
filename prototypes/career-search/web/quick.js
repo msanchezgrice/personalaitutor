@@ -102,12 +102,12 @@ function quickResults(){
    r.belowFloor?Number(r.belowFloor)+(r.belowFloor===1?" opening starts":" openings start")+" below "+amount(s.floor)+"/hr.":"",
    r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no confirmed hourly starting rate.":""
  ].filter(Boolean).join(" "):""
- const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+(j.kind==='Contract'?' · Contract':'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+ const card=(j,checked)=>'<article class="quickJob"><div><div class="quickPay">'+esc(salary(j))+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
   (j.screen?.verify?.[0]?small(esc(j.screen.verify[0])):"")+'</div>'+
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
  return journey("quickSearch",summary,rows.length?"Choose a job":r.partial?"We couldn’t confirm a match yet":"No matching openings",
-  rows.length?"Check the requirements before you choose.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
+  rows.length?"Choose an opening to compare its requirements with your experience.":(+s.floor?"Try a larger radius or remove your pay minimum.":"Try a larger radius or another title."),
   (hidden?'<p class="quickReasons">'+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+
@@ -116,13 +116,18 @@ function quickResults(){
   (leads.length?'<details class="quickLeads"><summary>Other listings to check ('+leads.length+')</summary><p>We couldn’t confirm that these employers are still accepting applications.</p>'+leads.map(j=>card(j,false)).join("")+'</details>':"")+
   (r.more?buttonRow(btn("More jobs","morejobs","secondary")):""),false)
 }
+function quickComparison(j){
+ const a=s.fit
+ const check=a?.unknown||j.screen?.verify?.[0]
+ const note=a?.source&&a.relevant?'<p>'+esc(a.relevant)+'</p>':""
+ return note+postingExtract(j.requirements||j.summary||"Check the full posting on the employer’s site.",check)
+}
 function quickFit(){
  const j=current(),saved=record(),free=!historyRows.length
  const label=saved?"View saved draft":free?"Write my free AI draft":signed()?"Write my draft":"See options for this job"
- const requirement=j.requirements||j.summary||"Check the full requirements on the employer’s site."
  return journey(j.pasted?"pasteForm":"results",j.company,j.title,j.pasted?"From your posting. Confirm that the employer is still accepting applications.":"",
    '<div class="split6"><div>'+container('<h2>What they’re looking for</h2>'+
-    postingExtract(requirement,j.screen?.verify?.[0])+
+    '<div id="quickComparison" aria-live="polite">'+quickComparison(j)+'</div>'+
     '<h3>Your experience</h3>'+list(selected().filter(Boolean).map(esc))+
     aLink(j.pasted?"Edit posting or experience":"Edit experience",j.pasted?"pasteForm":"quickHome","edit")+
     fieldLine("Your current or previous job title (optional)","priorTitle","Your own title, if you had one")+

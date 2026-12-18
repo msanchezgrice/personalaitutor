@@ -8,6 +8,14 @@
   "at": 1797556493969
  },
  {
+  "url": "https://careers.dufry.com/Hudson/job/Atlanta-Retail-Associate-GA-30301/1465664233/",
+  "title": "Retail Associate",
+  "company": "Dufry",
+  "location": "Atlanta, Georgia",
+  "date": "2026-12-11",
+  "at": 1797559037563
+ },
+ {
   "url": "https://egud.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/184954",
   "title": "Retail Sales Associate – Full Time",
   "company": "AutoZone",
@@ -93,6 +101,14 @@
    18,
    "hour"
   ]
+ },
+ {
+  "url": "https://jobs.compassgroupcareers.com/United_States/job/Atlanta-OFFICE-PERSONNEL-ADMINISTRATOR-%28FULL-TIME%29-GA-30303/1457878700/",
+  "title": "Office Personnel Administrator (Full Time)",
+  "company": "Compass Group",
+  "location": "Atlanta, Georgia",
+  "date": "2026-12-11",
+  "at": 1797559036586
  },
  {
   "url": "https://jobs.dayforcehcm.com/en-US/brs/BBNCALLJOBSROLLUP/jobs/34899",
@@ -325,6 +341,14 @@
   ]
  },
  {
+  "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=53296056-3592-4360-ac74-363cc7c14384&ccId=19000101_000001&jobId=615762&lang=en_US",
+  "title": "Teller",
+  "company": "ServisFirst Bank",
+  "location": "Atlanta, Georgia",
+  "date": "2026-12-07",
+  "at": 1797559040668
+ },
+ {
   "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=6263207b-ac49-4563-990b-f3f5961bef9b&ccId=19000101_000001&jobId=568576&lang=en_US",
   "title": "Warehouse Associate",
   "company": "Thruway",
@@ -446,6 +470,19 @@
   ]
  },
  {
+  "url": "https://www.focuspeople.com/jobs/accountant-ii-21548/",
+  "title": "Accountant II",
+  "company": "Focus People",
+  "location": "Atlanta, GA",
+  "date": "2026-11-20",
+  "at": 1797559041705,
+  "pay": [
+   23,
+   25,
+   "hour"
+  ]
+ },
+ {
   "url": "https://www.paycomonline.net/v4/ats/web.php/jobs/ViewJobDetails?job=242661&clientkey=b11e6d713dc49575fcbe2327d7011e58",
   "title": "Guest Service Agent",
   "company": "Legacy Ventures",
@@ -483,5 +520,47 @@
    20.76,
    "hour"
   ]
+ },
+ {
+  "url": "https://www.paycomonline.net/v4/ats/web.php/jobs/ViewJobDetails?job=624596&clientkey=da88637f3bb44d26dffdf3560f609808",
+  "title": "Front Desk Coordinator",
+  "company": "U.S. Oral Surgery Management",
+  "location": "Atlanta, Georgia",
+  "date": "2026-12-10",
+  "at": 1797559038774,
+  "pay": [
+   22,
+   23,
+   "hour"
+  ]
+ },
+ {
+  "url": "https://www.randstadusa.com/jobs/308/ab_5172765/accounting-specialist_atlanta/",
+  "title": "Accounting Specialist",
+  "company": "Randstad USA",
+  "location": "Atlanta, GA",
+  "date": "2026-11-24",
+  "at": 1797559041279,
+  "pay": [
+   28.85,
+   31.25,
+   "hour"
+  ]
+ },
+ {
+  "url": "https://www.roberthalf.com/us/en/job/alpharetta-ga/accounts-payable-specialist/00920-0013556261-usen",
+  "title": "Accounts Payable Specialist",
+  "company": "Robert Half",
+  "location": "Alpharetta, GA",
+  "date": "2026-12-10",
+  "at": 1797559040118
+ },
+ {
+  "url": "https://www.roberthalf.com/us/en/job/alpharetta-ga/accounts-payable-specialist/00920-0013556289-usen",
+  "title": "Accounts Payable Specialist",
+  "company": "Robert Half",
+  "location": "Alpharetta, GA",
+  "date": "2026-12-10",
+  "at": 1797559041304
  }
 ]
