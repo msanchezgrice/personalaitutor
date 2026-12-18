@@ -129,7 +129,7 @@ function quickChecks(){
  return journey("quickYears","2 of 2 · "+s.query,"Which of these are true for you?",
   "These come from the openings we found. Skip anything that doesn’t fit or that you’re unsure about. You’ll still see every result.",
   '<div class="confirmList">'+[...options].map(([key,label])=>
-   '<label><input type="checkbox" data-criterion="'+esc(key)+'" '+(s.quickSelections.includes(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join("")+'</div>'+
+   '<label><input type="checkbox" data-criterion="'+esc(key)+'" '+(s.quickSelections?.includes(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join("")+'</div>'+
   buttonRow(btn("Show my jobs","quickReveal"))+small("Your checklist stays in this tab. It isn’t added to your application."),false)
 }
 function jobCheck(j){

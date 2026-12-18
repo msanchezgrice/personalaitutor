@@ -1,8 +1,9 @@
 function go(v, stay = false) {
   $("#toast").classList.remove("show");
+  const repaint = stay && $("#stage").dataset.step===v;
   s.step = v;
   $("#stage").dataset.step=v;
-  window.jobStudio?.track("step",v);
+  if(!repaint)window.jobStudio?.track("step",v);
   if (v !== "draft") recovered = false;
 
   const top = window.scrollY;
