@@ -1,3 +1,4 @@
+import { normalizePaidSource } from "@/lib/paid-source";
 import { externalMetrics } from "@/lib/interactions";
 import { adTrackingAllowed } from "@/lib/ad-consent";
 import { fbCustomEvent } from "@/lib/fb-pixel";
@@ -68,19 +69,7 @@ function cleanText(value: string | null | undefined) {
   return normalized || null;
 }
 
-export function isMetaAttributionSource(value: string | null | undefined) {
-  const source = cleanText(value)?.toLowerCase() ?? "";
-  if (!source) return false;
-
-  return (
-    source === "fb" ||
-    source === "ig" ||
-    source === "an" ||
-    source.includes("facebook") ||
-    source.includes("meta") ||
-    source.includes("instagram")
-  );
-}
+export { isMetaAttributionSource, normalizePaidSource } from "@/lib/paid-source";
 
 function eventAttributionProps(attribution: AttributionEnvelope | null | undefined) {
   const first = attribution?.first;
@@ -141,20 +130,6 @@ function personAttributionProps(attribution: AttributionEnvelope | null | undefi
     last_msclkid: last?.msclkid ?? null,
     paid_source: normalizePaidSource(attribution),
   } satisfies PosthogCaptureProperties;
-}
-
-export function normalizePaidSource(attribution: AttributionEnvelope | null | undefined) {
-  const last = attribution?.last;
-  const source = last?.utmSource?.toLowerCase() ?? "";
-
-  if (source.includes("linkedin")) return "linkedin";
-  if (source === "x" || source.includes("twitter")) return "x";
-  if (isMetaAttributionSource(source)) {
-    return "facebook";
-  }
-  if (source.includes("google") || last?.gclid) return "google";
-  if (source.includes("bing") || last?.msclkid) return "bing";
-  return "unknown";
 }
 
 export function getAnalyticsDistinctId() {
@@ -253,6 +228,17 @@ export function captureAnalyticsEvent(
   const metrics = externalMetrics(event, eventProps);
   forwardEventToGoogleAnalytics(event, metrics);
   // Meta only needs explicit milestones. No drafts, answers, raw clicks or tokens.
+  // The studio emits "drafted" only when the server created a new draft.
+  // Never pass the posting ID or any of the applicant's data to the pixel.
+  if (
+    event === "job_studio_outcome" && properties?.action === "drafted" &&
+    properties.drafted === true && properties.pasted === true &&
+    browserLocation()?.pathname === "/apply" && adTrackingAllowed()
+  ) {
+    try {
+      fbCustomEvent("PastedJobDraftCreated");
+    } catch { /* A blocked pixel must not interrupt the application. */ }
+  }
   if (event.startsWith("workspace_") && browserLocation()?.pathname === "/workspace" && adTrackingAllowed()) {
     try {
       if (event === "workspace_role_selected") fbCustomEvent("WorkspaceProjectStarted");

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizePaidSource } from "@/lib/paid-source";
 import { createHash } from "node:crypto";
 import Stripe from "stripe";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -120,18 +121,6 @@ function isEligibleFirstPaidInvoice(invoice: Stripe.Invoice) {
       Number.isFinite(amountPaid) &&
       amountPaid > 0,
   );
-}
-
-function normalizePaidSource(input: RelayInput["profile"]["acquisition"]) {
-  const last = input?.last;
-  const source = cleanText(last?.utmSource)?.toLowerCase() ?? "";
-
-  if (source.includes("linkedin")) return "linkedin";
-  if (source === "x" || source.includes("twitter")) return "x";
-  if (source.includes("facebook") || source.includes("instagram") || source.includes("meta")) return "facebook";
-  if (source.includes("google") || last?.gclid) return "google";
-  if (source.includes("bing") || last?.msclkid) return "bing";
-  return "unknown";
 }
 
 function sha256(value: string | null | undefined) {

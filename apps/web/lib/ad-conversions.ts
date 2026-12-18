@@ -1,3 +1,4 @@
+import { normalizePaidSource } from "@/lib/paid-source";
 import {
   captureAnalyticsEvent,
   createAnalyticsEventId,
@@ -166,20 +167,6 @@ function sendServerConversion(payload: {
   }).catch(() => {
     // Non-blocking analytics path.
   });
-}
-
-function normalizePaidSource(attribution: AttributionEnvelope | null | undefined) {
-  const last = attribution?.last;
-  const source = (last?.utmSource || "").toLowerCase();
-
-  if (source.includes("linkedin")) return "linkedin";
-  if (source === "x" || source.includes("twitter")) return "x";
-  if (source.includes("facebook") || source.includes("instagram") || source.includes("meta")) {
-    return "facebook";
-  }
-  if (source.includes("google") || last?.gclid) return "google";
-  if (source.includes("bing") || last?.msclkid) return "bing";
-  return "unknown";
 }
 
 /** Redacts map tokens and drops the fragment before a URL goes to an ad platform. */
