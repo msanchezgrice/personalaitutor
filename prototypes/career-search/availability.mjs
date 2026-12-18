@@ -14,7 +14,7 @@ const flatten=html=>clean(String(html||"")
  .replace(/&amp;(?=(?:amp|lt|gt|quot|nbsp|#39|#x27|#160|#xa0);)/gi,"&")
  .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/<[^>]+>/g," ")
  .replace(/&(?:nbsp|#xa0|#160);/gi," ").replace(/&#(?:39|x27);/gi,"'")
- .replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
+ .replace(/&#(?:8211|8212);/g,"–").replace(/&quot;/gi,'"').replace(/&amp;/gi,"&"),8500)
 // Dayforce displays these fields separately from the job description.
 // Reject ambiguous rates, mixed locations and an unspecified pay period.
 function dayforceRate(rec){
@@ -82,7 +82,7 @@ export function probeTarget(input){
   if(u.hostname==="www.paycomonline.net"){
    const id=u.searchParams.get("job"),client=u.searchParams.get("clientkey")
    if(u.pathname!=="/v4/ats/web.php/jobs/ViewJobDetails"||!/^\d{4,10}$/.test(id)||!/^[a-f0-9]{32}$/i.test(client))return null
-   return u.origin+u.pathname+"?job="+id+"&clientkey="+client
+   return u.origin+"/v4/ats/web.php/portal/"+client+"/jobs/"+id
   }
   if(u.hostname==="recruiting.paylocity.com"&&!/^\/Recruiting\/Jobs\/Details\/\d{4,10}(?:\/[\w-]+){0,2}\/?$/i.test(u.pathname))return null
   if(u.hostname.endsWith(".applytojob.com")&&!/^\/apply\/[\w-]{5,30}\/[\w-]+\/?$/.test(u.pathname))return null
@@ -157,6 +157,22 @@ function hostedApplication(u,j,html){
    return (href===path||href===u.origin+path)&&!/\b(?:disabled|hidden)\b/i.test(link)&&/^Apply\b/i.test(flatten(label))
  })
 }
+// A pay range must state both the unit and currency and a nonzero floor.
+export function postedBand(min,max,unit,currency){
+ if(currency!=="USD"||!Number.isFinite(min)||!Number.isFinite(max)||min>max)return
+ if(unit==="HOUR"&&min>=7&&max<=500)return [min,max,"hour"]
+ if(unit==="YEAR"&&min>=14000&&max<=950000)return [min,max,"year"]
+}
+function adpBand(j){
+ if(j.requisitionLocations.length!==1)return
+ const fields=j.customFieldGroup.stringFields.filter(x=>x.nameCode?.codeValue==="SalaryRange")
+ if(fields.length!==1)return
+ const range=String(fields[0].stringValue).trim().match(/^([\d,.]+)(?:\s+to\s+([\d,.]+))?\s+\(USD\)\s+(Hourly|Annually)$/i)
+ const {minimumRate:lo,maximumRate:hi}=j.payGradeRange||{}
+ if(!range||lo?.currencyCode!=="USD"||hi?.currencyCode!=="USD"||
+  +range[1].replaceAll(",","")!==lo.amountValue||+(range[2]||range[1]).replaceAll(",","")!==hi.amountValue)return
+ return postedBand(lo.amountValue,hi.amountValue,/hour/i.test(range[3])?"HOUR":"YEAR","USD")
+}
 export async function inspect(j,request=fetch){
  const url=probeTarget(j.url)
  if(!url)return uncertain()
@@ -223,13 +239,27 @@ export async function inspect(j,request=fetch){
     const requirements=flatten(job.requisitionDescription)
     // The public requisition does not certify that the application form still works.
     if(requirements.length<320||/no longer accepting applications|position has been filled/i.test(requirements))return uncertain()
-    return {...state("posted","Published employer listing"),requirements}
+    const band=adpBand(job)
+    return {...state("posted","Published employer listing"),requirements,...(band?{band}:{})}
   }
   const raw=readLD(body)
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
   if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
   if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
   const u=new URL(url)
+  if(u.hostname==="www.paycomonline.net"){
+   const a=raw?.jobLocation?.address,site=locate(j.location)
+   const company=s=>norm(String(s).replace(/\b(inc|llc|corp|ltd)\.?$/i,""))
+   const age=Date.now()-Date.parse(raw?.datePosted)
+   if(raw?.url!==url||!a||norm(a.addressLocality)!==city||a.addressRegion!==site.abbr||
+    !["US","USA"].includes(a.addressCountry)||!j.company||company(raw.hiringOrganization?.name)!==company(j.company)||
+    ![norm(j.title),norm(j.title+site.city+site.abbr)].includes(norm(raw.title))||
+    !Number.isFinite(age)||age< -86400000||age>30*86400000)return uncertain()
+   const requirements=flatten([raw.description,raw.responsibilities,raw.qualifications].join(" "))
+   const v=raw.baseSalary?.value
+   const band=postedBand(v?.minValue,v?.maxValue,v?.unitText,raw.baseSalary?.currency)
+   return requirements.length>=320?{...state("posted","Published employer listing"),requirements,...(band?{band}:{})}:uncertain()
+  }
   if(u.hostname==="jobs.jobvite.com"||u.hostname==="www.careers-page.com"){
    const page=body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>|<!--[\s\S]*?-->/gi," ")
    if(visible.length<550||!hostedApplication(u,j,page))return uncertain()

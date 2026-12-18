@@ -20,6 +20,7 @@ import {employerSearch as searchEmployers,recheckEmployer} from "./employers.mjs
 import {routeQueries,routeId} from "./paths.mjs"
 export {readEmployer,nearbyEmployerLinks} from "./employers.mjs"
 import {refinePosting,mergeRate} from "./posting.mjs"
+import {pageSearch,recheckPage,searchCareers,recheckCareers} from "./employer-pages.mjs"
 import {checkEmployer} from "./availability.mjs";
 import {skillPlan,sharedSkills} from "./reverse.mjs";
 import {localSearch} from "./local.mjs";
@@ -132,7 +133,7 @@ const tidyURL = (u) => {
   url.searchParams.sort();
   return url.href.replace(/\/$/, "");
 };
-const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
+export const idFor = (url) => digest(tidyURL(url)).slice(0, 32);
 const names = {
   "receptionist":["Front Desk Receptionist","Medical Receptionist","Scheduling Coordinator"],
   "medical receptionist":["Medical Office Receptionist","Patient Access Representative","Patient Services Representative"],
@@ -546,7 +547,9 @@ export function makeSearch({ token, supplementToken, directOnly = false, dedicat
         partial:!a||!b||!!a.partial||!!b.partial};
     });
     const value=!local&&!transition?standard:page>1||!p.abbr?standard.then(part=>({...part,requireLive:true,refresh:fresh})):Promise.allSettled([
-      standard,local?localSearch({title:q,p,r,token:transition||dedicated?null:token,fresh,expand:entry===true}):{jobs:[],sources:[]},
+      standard,local?pageSearch(p,r,titles(q),fresh,announce):{jobs:[],sources:[]},
+      local?searchCareers(p,titles(q),fresh,announce,undefined,undefined,r):{jobs:[],sources:[]},
+      local?localSearch({title:q,p,r,token:transition||dedicated?null:token,fresh,expand:entry===true}):{jobs:[],sources:[]},
       transition?employerSearch({transition,p,r,fresh}):{jobs:[],sources:[]},
       local&&entry===true&&(!transition||["bank","health"].includes(transition))?programSearch(q,p,r,zipData,fresh):Promise.resolve({jobs:[],sources:[]})
     ]).then(parts=>{
@@ -601,6 +604,8 @@ export async function verifyJob(job,search){
   return refinePosting(live)
 }
 async function fetchJob(job, search) {
+  if(job.source==="Employer careers API")return recheckCareers(job)
+  if(job.source==="Employer posting")return recheckPage(job)
   if(job.federal){
     const rec=publicJobs.jobs.find(row=>row.id===job.remoteId&&row.title===job.title&&row.company===job.company)
     if(!rec)return

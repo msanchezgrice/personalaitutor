@@ -52,7 +52,7 @@ export function evaluateJob(j, preferences={}){
     .replace(/\bbenefits offered to full[- ]time and part[- ]time employees may vary by state\b/gi,"")
   const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(terms)
   const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
-  const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal(?! conditions)|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   // A contract with an explicit hourly rate can meet an hourly search.
   // It never establishes an increase in take-home earnings or hours.
@@ -269,13 +269,15 @@ export async function shortlist(result, args, judge){
   // A small diversity bonus only breaks close calls. A second strong posting
   // from the same employer should still beat a weaker alternative.
   for(const j of first)j.screen.score+=8
-  const ranked=args.focused?distinctOpenings(filtered.sort(orderJobs)):filtered.sort(orderJobs)
+  const ranked=filtered.sort(orderJobs)
   const open=ranked.filter(j=>j.availability?.status==="open")
   const belowFloor=open.filter(j=>j.screen.advertised&&j.pay?.[2]===preferences.unit&&j.pay[0]<+preferences.floor).length
   const unconfirmedPay=open.filter(j=>!j.screen.advertised||j.pay?.[2]!==preferences.unit||j.rateNote).length
   // Keep a previously unread, rechecked opening visible even when 16 newer
   // candidates rank ahead of it. Every normal qualification check still applies.
-  const returned=ranked.filter(j=>!args.focused||meetsMinimum(j,preferences)).filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
+  // A nearby branch with a lower rate must not hide another qualifying location.
+  const eligible=args.focused?distinctOpenings(ranked.filter(j=>meetsMinimum(j,preferences))):ranked
+  const returned=eligible.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
   return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:returned,excluded:result.jobs.length-filtered.length}
 }
 

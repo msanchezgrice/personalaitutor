@@ -1,15 +1,18 @@
 // Facts from the exact public requisition only. Never use an annualized guess,
 // a maximum, an incentive or a figure for another stage of training as a floor.
-const amounts=/\b(?:(?:annual|hourly)\s+)?(?:compensation of|pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
+const amounts=/\b(?:(?:annual|hourly)\s+)?(?:compensation of|pay starts (?:at|from)|base (?:salary|pay|rate)|starting (?:hourly )?(?:pay|wage|rate|salary)|starting (?:at|from|between)|salary(?: description)?|hourly rate|pay range|pay rate|pay|compensation)(?: range)?\s*(?:is |of )?:?\s*(?:between |starting at )?\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:to|and|[-–—])\s*\$?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:(?:per|an?|\/)\s*)?(hourly|hour|hr|year|annually|yr)?\b/gi
 export function startingRate(text){
  const src=String(text||"").replace(/\s+/g," ")
- if(/\b(?:part[- ]time|prn|seasonal|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
+   .replace(/(\$\s*\d+(?:\.\d{1,2})?\s*(?:\/|per)\s*(?:hr|hour))\s+base rate\b/ig,"Base Rate $1")
+   .replace(/(\$\s*\d+(?:\.\d{1,2})?\s*(?:to|[-–—])\s*\$?\d+(?:\.\d{1,2})?\s*(?:per|\/)\s*(?:hour|hr))\s+in base pay\b/ig,"Base Pay $1")
+ if(/subject to (?:a )?compensation (?:review|study)/i.test(src))return null
+ if(/\b(?:part[- ]time|prn|seasonal(?! conditions)|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
  const found=[]
  for(const m of src.matchAll(amounts)){
    const before=src.slice(Math.max(0,m.index-45),m.index)
    const after=src.slice(m.index+m[0].length,m.index+m[0].length+28)
    const twoRates=!!m[3]&&/^\s+to\s+\$\s*[\d,.]+\s*(?:(?:per|an?|\/)\s*)?(?:hourly|hour|hr|year|annually|yr)\b/i.test(src.slice(m.index+m[0].length))
-   if(/(?:target|estimated|projected|potential|up to|bonus|stipend|example|incentive|average|maximum|additional|total)\b[^.!?]{0,25}$/i.test(before)||!twoRates&&/^(?:[kK]\b|\s*(?:to\s+\$|[-–—]|\+|per\b|\/|monthly|weekly|daily|biweekly|bonus|commission))/.test(after))continue
+   if(/(?:target|estimated|projected|potential|up to|bonus|stipend|example|incentive|average|maximum|additional|holiday|overtime|tips?|premium|shift differential|total)\b[^.!?]{0,25}$/i.test(before)||!twoRates&&/^(?:[kK]\b|\s*(?:to\s+\$|[-–—]|\+|per\b|\/|monthly|weekly|daily|biweekly|bonus|commission))/.test(after))continue
    const u=m[3]||m[0].match(/^(annual|hourly)\b/i)?.[1]
    if(!u)continue
    const period=/^h/i.test(u)?"hour":"year"
@@ -38,9 +41,12 @@ export function boardRate(offer){
 }
 export function mergeRate(job,band){
  if(!band||job.rateNote)return job
- if(job.listed&&!job.estimated&&job.pay?.length&&job.pay.join("/")!==band.join("/"))
+ if(job.listed&&!job.estimated&&job.pay?.length&&(job.pay[0]!==band[0]||job.pay[2]!==band[2]||job.pay[1]!=null&&job.pay[1]!==band[1]))
   return {...job,pay:[],listed:false,payEvidence:"",rateNote:"The listed rates differ. Ask the employer for the starting base pay."}
- return {...job,pay:band,listed:true,estimated:false}
+ const [lo,hi,unit]=band
+ const dollars=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2})
+ const evidence=dollars(lo)+(lo===hi?"":" – "+dollars(hi))+" per "+unit+" in the employer’s posted pay field."
+ return {...job,pay:band,listed:true,estimated:false,payEvidence:job.payEvidence||evidence}
 }
 export function refinePosting(job){
  const {status,workplace,partTime,commitment}=job.availability||{}
@@ -49,6 +55,8 @@ export function refinePosting(job){
    const prefix=partTime||/part[- ]?time/i.test(job.kind||"")?"Part-time · ":""
    job={...job,kind:prefix+workplace}
  }
+ if(/subject to (?:a )?compensation (?:review|study)/i.test(job.employerText||job.desc||""))
+   return {...job,pay:[],listed:false,payEvidence:"",rateNote:"The employer is still reviewing the starting rate."}
  const price=job.employerText&&startingRate(job.employerText)
  // Some boards expose a structured salary and a second, unitless
  // range in the employer's description. Never pick the larger number.
@@ -59,10 +67,10 @@ export function refinePosting(job){
  }
  if(!price||job.rateNote||job.program)return job
  const [lo,,period]=job.pay||[]
- if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2])){
+ if(job.listed&&lo&&!job.estimated&&(lo!==price.pay[0]||period!==price.pay[2]||job.pay[1]!=null&&price.pay[1]!==lo&&job.pay[1]!==price.pay[1])){
   return {...job,listed:false,pay:[],rateNote:"The listed rates differ. Ask the employer for the starting base pay."}
  }
- return {...job,pay:job.listed&&lo&&!job.estimated?job.pay:price.pay,listed:true,estimated:false,payEvidence:price.quote}
+ return {...job,pay:job.listed&&lo&&job.pay[1]!=null&&!job.estimated?job.pay:price.pay,listed:true,estimated:false,payEvidence:price.quote}
 }
 
 // These are questions, never inferred applicant facts. Answers belong to this
