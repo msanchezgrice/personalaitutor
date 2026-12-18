@@ -86,6 +86,7 @@ document.addEventListener("input", (ev) => {
     for(const key of ["currentPay","floor"])box.querySelector('[data-pref="'+key+'"]').value=""
     return
   }
+  if(k==="weekdays"){s.weekdays=a.checked;return}
   if(a.dataset.criterion){
     const choices=new Set(s.quickSelections)
     if(a.checked)choices.add(a.dataset.criterion)
@@ -178,6 +179,19 @@ async function click(ev) {
     v = tail.join(":");
   if(k==="pasteOpen"){s.pasteFrom=s.step;return go("pasteForm")}
   if(k==="pasteContinue")return pasteContinue()
+  if(k==="changeReminder"){
+    const enabled=!reminderStatus.enabled
+    reminderStatus=await call("application-mail",{enabled,qa:sessionStorage.getItem("studio-qa")==="1"})
+    const area=$("#draftReminder")
+    if(area)area.innerHTML=reminderStatus.available?reminderChoice():small("Reminders are unavailable. Your search is unchanged.")
+    if(reminderStatus.available)toast(reminderStatus.enabled?"Application reminders on":"Application reminders off")
+    return
+  }
+  if(k==="relatedSearch"){
+    const title=relatedSearches()[Number(v)]
+    if(title){s.query=title;return quickFind()}
+    return
+  }
   if(k==="quickGuest"){s.guestChoice=true;return go("quickYears")}
   if(k==="quickRegister"){
     if(!authReady)return fail("Please continue as a guest for now.")
@@ -188,7 +202,7 @@ async function click(ev) {
     return
   }
   if(k==="quickCompare"){
-    if(s.result&&s.result.query===s.query&&s.result.location===s.region&&s.result.jobs.some(j=>j.availability?.status==="open"&&quickQuestions(j).length))return go("quickChecks")
+    if(s.result&&s.result.query===s.query&&s.result.location===s.region&&questionJobs().some(j=>quickQuestions(j).length))return go("quickChecks")
     return loadJobs()
   }
   if(k==="quickReveal")return quickReveal()
@@ -945,7 +959,7 @@ async function loadJobs(more = false, refresh = false) {
     if(panel.getBoundingClientRect().top>innerHeight*0.65||panel.getBoundingClientRect().top<0)panel.scrollIntoView({block:"center"})
   }
   const update=card=>{
-    if(stop.aborted||activeSearch!==task||!panel.isConnected)return
+    if(stop.aborted||activeSearch!==task||!panel.isConnected||s.quick&&s.weekdays)return
     if(!shown){
       window.jobStudio?.track("search","firstOpening",{ms:Math.round(performance.now()-started)})
       panel.querySelector("strong").textContent="Checking requirements and pay…"
@@ -985,9 +999,9 @@ async function loadJobs(more = false, refresh = false) {
     page:q.page,
   };
   if(more) s.result.sources=old.sources||r.sources;
-  if(s.quick&&!more&&r.jobs.some(j=>j.availability?.status==="open"&&quickQuestions(j).length))return go("quickChecks")
+  if(s.quick&&!more&&questionJobs().some(j=>quickQuestions(j).length))return go("quickChecks")
   go("results", more);
-  const visible=r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside)
+  const visible=s.quick?questionJobs():r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside)
   window.jobStudio?.track("outcome","results",{results:true,count:visible.length,partial:!!r.partial,quick:!!s.quick});
   // Slow occupational statistics should never block the job list.
   const owner=s.result
@@ -1130,6 +1144,7 @@ document.addEventListener("click", async (ev) => {
   }
 });
 async function boot() {
+  if(new URLSearchParams(location.search).get("pb_traffic_type")==="qa")sessionStorage.setItem("studio-qa","1")
   const params = new URLSearchParams(location.search);
   const quickEntry=location.pathname.replace(/\/$/,"")==="/apply"
   const initial=document.querySelector("#stage #detail")
@@ -1149,6 +1164,13 @@ async function boot() {
     initWatches(out)
     account = out.account;
     authReady = out.canLogin;
+    if(account&&window.jobStudio){
+      call("application-mail").then(value=>{
+        reminderStatus=value
+        const area=$("#draftReminder")
+        if(area)area.innerHTML=reminderChoice()
+      }).catch(()=>{})
+    }
     const priorOwner = sessionStorage.getItem("owner");
     // Old clients could leave a draft with no owner after signing out.
     if (window.jobStudio && out.owner && !priorOwner) saved = null;

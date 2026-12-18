@@ -73,7 +73,7 @@ export async function studio(db,action,args,{userId,guest,ip,live,mail=null,prog
    const query={title:clean(args.title,92),location:clean(args.location,80),radius:Number(args.radius||25),page:args.page||1,entry:args.entry===true,transition:args.entry===true?routeId(args.transition):""}
    if(query.title.length<2)fail(400,"Enter a job title.")
    const prefs=args.criteria||{}
-   if(![5,10,15,25,35,50,100].includes(query.radius)||!Number.isInteger(query.page)||query.page<1||query.page>8)fail(400,"Check search radius and page.")
+   if(![5,10,15,20,25,35,50,100].includes(query.radius)||!Number.isInteger(query.page)||query.page<1||query.page>8)fail(400,"Check search radius and page.")
    const place=locate(query.location)
    const market=prefs.currentPay?null:marketFor(prefs.code,place,data("map")).catch(()=>null)
    const criteria={history:clean(prefs.history,2100),limits:clean(prefs.limits,320),office:prefs.office===true,

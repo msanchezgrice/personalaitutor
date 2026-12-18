@@ -1,3 +1,4 @@
+import { reminderSetting } from "@/lib/application-mail";
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
@@ -30,6 +31,12 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
    const live=origin==="https://www.myaiskilltutor.com"&&process.env.CAREER_LIVE_PAYMENTS==="enabled";
    const session={userId,guest,ip,live,mail:jobSearchMail};
    const db=getSupabaseAdminClient();
+   if (action==="application-mail") {
+     if(!userId) return reply({error:"Sign in to manage reminders."},403);
+     const {data,error}=await db.rpc("job_studio_take",{k:"application-mail:"+userId,cap:60});
+     if(error||!data) return reply({error:"Please wait before trying again."},429);
+     return reply(await reminderSetting(userId,args.enabled,args.qa===true||origin!=="https://www.myaiskilltutor.com"));
+   }
    // Keep the JSON API for ordinary clients. Only a returning browser with
    // an established identity streams results. Never clear a pending guest
    // claim before an authenticated status request has linked it successfully.

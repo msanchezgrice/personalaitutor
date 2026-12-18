@@ -1,4 +1,4 @@
-import {checkPosting} from "./requirements.mjs"
+import {checkPosting,workweek} from "./requirements.mjs"
 import {accessFor} from "./transfer.mjs"
 import {skillsFrom,bridgeFor,roleConflict,sharedSkills} from "./reverse.mjs"
 import {refinePosting,followUps,educationChecks,scorePosting,orderJobs} from "./posting.mjs"
@@ -283,7 +283,7 @@ export async function shortlist(result, args, judge){
   // A nearby branch with a lower rate must not hide another qualifying location.
   const eligible=args.focused?distinctOpenings(ranked.filter(j=>meetsMinimum(j,preferences))):ranked
   const returned=eligible.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
-  return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:args.focused?returned.map(j=>({...j,review:checkPosting(j)})):returned,excluded:result.jobs.length-filtered.length}
+  return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:args.focused?returned.map(j=>({...j,workweek:workweek(j),review:checkPosting(j)})):returned,excluded:result.jobs.length-filtered.length}
 }
 
 // Only a short occupational title travels to the providers. Never send the work narrative.

@@ -258,7 +258,8 @@ export async function inspect(j,request=fetch){
     // The public requisition does not certify that the application form still works.
     if(requirements.length<320||/no longer accepting applications|position has been filled/i.test(requirements))return uncertain()
     const band=adpBand(job)
-    return {...state("posted","Published employer listing"),requirements,...(band?{band}:{})}
+    const fullTime=/^(?:regular )?full[- ]time$/i.test(job.workLevelCode?.shortName)
+    return {...state("posted","Published employer listing"),requirements,...(fullTime?{fullTime}:{}),...(band?{band}:{})}
   }
   const raw=readLD(body)
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
@@ -330,7 +331,8 @@ export async function attachChecks(rows,fresh=false,emit,check=checkEmployer,lim
  }).slice(0,limit)
  await Promise.all(active.map(async j=>{
   const {requirements,band,...availability}=await check(j,fresh)
-  if(band)Object.assign(j,mergeRate(j,band))
+  if(availability.unverifiedRate)Object.assign(j,{pay:[],listed:false,payEvidence:""})
+  else if(band)Object.assign(j,mergeRate(j,band))
   if(availability.status!=="unknown"||!j.availability)j.availability=availability
   if(requirements)j.employerText=requirements
   if(j.availability?.status==="open")emit?.(j)

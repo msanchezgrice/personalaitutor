@@ -489,7 +489,7 @@ export function makeSearch({ token, supplementToken, directOnly = false, dedicat
     const p = locate(location),
       r = Number(radius || 25);
     if (
-      ![5, 10, 15, 25, 35, 50, 100].includes(r) ||
+      ![5, 10, 15, 20, 25, 35, 50, 100].includes(r) ||
       !Number.isInteger(page) ||
       page < 1 ||
       page > 8

@@ -404,5 +404,58 @@
       "light"
     ],
     "note": "Weekends only. Confirm clinic hours. The employer lists 1–2 years and prefers EHR experience. The base rate excludes the sign-on bonus."
+  },
+  {
+    "company": "Compass Group",
+    "title": "Office Administrative Coordinator (Full Time)",
+    "url": "https://jobs.compassgroupcareers.com/United_States/job/ATLANTA-OFFICE-ADMINISTRATIVE-COORDINATOR-%28FULL-TIME%29-GA-30339/1444527500/",
+    "sha256": "009f72b80aefc839b259de27260449e87ab5d097c2c5468765aaabb014552b4a",
+    "years": 2,
+    "checks": [
+      "adminTools",
+      "officeDay"
+    ],
+    "note": "Weekdays, 7:30 am–4:30 pm. Hospitality or catering experience is preferred."
+  },
+  {
+    "company": "US Cabinet Depot",
+    "title": "Accounts Receivable Specialist",
+    "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=a221c987-aea8-4dd5-b95a-0690f2f01190&ccId=19000101_000001&jobId=958383&lang=en_US",
+    "sha256": "5f727415aeab806daa5c439f32292670d3c0e7746602b0301b43d96ca1924411",
+    "years": 0,
+    "checks": [
+      "outlookExcel",
+      "customerCredit",
+      "billingDay"
+    ],
+    "note": "Weekdays, 8 am–5 pm. Experience with receivables, payments or customer service is preferred."
+  },
+  {
+    "company": "DHL Group",
+    "title": "Material Handler",
+    "url": "https://careers.dhl.com/global/en/job/DPDHGLOBAL11205228ENGLOBALEXTERNALTALENTREEF/Material-Handler",
+    "sha256": "cbfb216f1b0f77d48d9700694f1f317e8107eb9fa895d9340a33c7bc6a3f06de",
+    "years": 0,
+    "checks": [
+      "scanner",
+      "lift",
+      "machinery",
+      "earlyDay"
+    ],
+    "note": "Weekdays, 6 am–2:30 pm. Prior forklift experience is preferred."
+  },
+  {
+    "company": "DHL Group",
+    "title": "Material Handler",
+    "url": "https://careers.dhl.com/global/en/job/DPDHGLOBAL11205231ENGLOBALEXTERNALTALENTREEF/Material-Handler",
+    "sha256": "130d32219d9ecfe0aca6c6b1436c9822d9d9ef20ceaf89afa92d9800fedf26c8",
+    "years": 0,
+    "checks": [
+      "scanner",
+      "lift",
+      "machinery",
+      "lateDay"
+    ],
+    "note": "Weekdays, 3 pm–11:30 pm. The rate shown excludes the shift premium."
   }
 ]

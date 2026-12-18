@@ -559,7 +559,7 @@ function library() {
     signed()
       ? "Your pass runs through " + new Date(expiry).toLocaleDateString() + "."
       : "Your first application and all your saved files are here.",
-    container(
+    reminderArea()+container(
       historyRows
         .map(
           (d) =>

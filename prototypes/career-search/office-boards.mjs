@@ -1,6 +1,12 @@
 // Agency listings often use generic payroll titles. Only include them when
 // the employer actually describes the requested work in the requisition.
 const rules=[
+ [/^(?:office assistant|office coordinator|administrative assistant|administrative coordinator)$/i,/^office (?:personnel administrator|administrative coordinator)(?: \(full time\))?$/i,
+  s=>/administrative/i.test(s)&&/filing|clerical|answer.{0,20}telephone|correspondence|records/i.test(s)],
+ [/^(?:accounts receivable clerk|billing clerk|billing specialist)$/i,/^accounts receivable specialist$/i,
+  s=>/customer (?:payments|refunds|service)/i.test(s)&&/billing|credit memos/i.test(s)],
+ [/^(?:shipping and receiving clerk|warehouse associate|warehouse worker|inventory clerk)$/i,/^material handler$/i,
+  s=>/warehouse/i.test(s)&&/picking|receiving|inventory|orders/i.test(s)],
  [/^IT Support Specialist$/i,/^IT,? Support Technician$/i,s=>/desktop support|end.user support|service desk/i.test(s)],
  [/^medical (?:office )?receptionist$/i,/^front (desk|office) clerk\b/i,s=>/patient/i.test(s)&&/clinical|clinic|medical record/i.test(s)],
  [/^accounts payable\b/i,/^(?:accountant(?: i{1,2})?|accounting (?:assistant|clerk|specialist|associate))$/i,
@@ -17,6 +23,7 @@ export const officeMatch=(term,j)=>j.availability?.status==="open"&&rules.some((
  query.test(term)&&role.test(j.title)&&test(j.employerText||""))
 
 const routes=new Map([
+ ["careers.dhl.com",/^\/global\/en\/job\/DPDHGLOBAL\d{6,10}ENGLOBALEXTERNALTALENTREEF\/[\w-]{3,110}$/],
  ["careers.hireology.com",/^\/[a-z0-9-]{2,95}\/\d{5,10}\/description$/],
  ["www.randstadusa.com",/^\/jobs\/\d{1,6}\/ab_\d{5,10}\/[\w-]{2,180}\/$/],
  ["www.roberthalf.com",/^\/us\/en\/job\/[\w-]+\/[\w-]+\/\d{5}-\d{10}-usen$/],
@@ -48,16 +55,24 @@ export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
  const canonical=body.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1]
  if(canonical!==u.href)return
  const host=u.hostname,agency=host==="www.roberthalf.com",retail=host==="careers.dufry.com"
+ const freight=host==="careers.dhl.com"
+ if(freight){
+  const id=raw?.identifier?.value
+  if(!/^\d{6,10}$/.test(id)||!u.pathname.includes("DPDHGLOBAL"+id+"ENGLOBAL")||
+     raw?.hiringOrganization?.name!=="DPDHL"||!["DHL Group","DHL Supply Chain"].includes(j.company)||
+     !body.includes('"applyUrl":"https://cf-apply.jobappnetwork.com/apply/c_dhl/l_en/')||
+     !body.match(/"applyUrl":"https:\/\/cf-apply\.jobappnetwork\.com\/apply\/c_dhl\/l_en\/[\w-]+-(\d+)\.html"/g)?.some(s=>s.endsWith("-"+id+'.html"')))return
+ }
  const compiled=retail||host==="jobs.compassgroupcareers.com"
  const row=agency?primary(body):compiled?sap(u,body,flatten):raw
  const a=row?.jobLocation?.address,age=Date.now()-Date.parse(row?.datePosted)
- if(!a||!place.city||norm(row.title)!==norm(j.title)||!j.company||norm(row.hiringOrganization?.name)!==norm(j.company)||
+ if(!a||!place.city||norm(row.title)!==norm(j.title)||!j.company||(!freight&&norm(row.hiringOrganization?.name)!==norm(j.company))||
     norm(a.addressLocality)!==norm(place.city)||![place.abbr,place.state].includes(a.addressRegion)||
-    !["US","USA","United States"].includes(a.addressCountry)||!Number.isFinite(age)||age< -86400000||age>30*86400000||
+    !["US","USA","United States","United States of America"].includes(a.addressCountry)||!Number.isFinite(age)||age< -86400000||age>30*86400000||
     row.validThrough&&!(Date.parse(row.validThrough)>Date.now())||row.url&&row.url!==u.href)return
  // The same benefits paragraph is appended to both full and part time
  // postings. It does not describe the schedule of a specific vacancy.
- const requirements=flatten(row.description).replace(/\bFull-time and part-time positions are offered the following benefits:/i,"Benefits:")
+ const requirements=flatten(row.description).replace(/\bFull-time and part-time positions (?:are offered|offer) the following benefits(?: to associates)?:/i,"Benefits:")
  if(requirements.length<320)return
  const v=row.baseSalary?.value
  const unit=/^hour(?:ly)?$/i.test(v?.unitText)?"HOUR":v?.unitText
@@ -82,9 +97,14 @@ export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
   const rate=requirements.match(/\bAdvertised Compensation:\s*\$([\d.]+)\s*p\/h\b/i)
   if(rate)band=postedBand(+rate[1],+rate[1],"HOUR","USD")
  }
+ if(freight){
+  // A shift differential cannot be added to the posted base.
+  const hourly=requirements.match(/\bPay:\s*\$(\d{1,3}\.\d{2}) per hour\b(?!\s*(?:-|–|to\b))/i)
+  if(hourly)band=postedBand(+hourly[1],+hourly[1],"HOUR","USD")
+ }
  const commitment=/temp|contract/i.test(row.employmentType)?"Contract":/part[-_ ]?time/i.test(row.employmentType)?"Part-time":""
  return {status:agency?"posted":"open",method:agency?"Published employer listing":"Employer application available",
-  at:Date.now(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
+  at:Date.now(),requirements,...(freight&&!band?{unverifiedRate:true}:{}),...(freight&&row.workHours==="40 hours per week"?{fullTime:true}:{}),...(band?{band}:{}),...(commitment?{commitment}:{})}
 }
 
 // The apply page is smaller than the search landing page and embeds a single

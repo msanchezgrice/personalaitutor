@@ -22,7 +22,7 @@ function role(s){
 }
 export function watchSpec(q){
  const c=q.criteria||{},radius=Number(q.radius),place=locate(q.location)
- if(![5,10,15,25,35,50,100].includes(radius))fail(400,"Choose a search distance.")
+ if(![5,10,15,20,25,35,50,100].includes(radius))fail(400,"Choose a search distance.")
  const {answers,transition,office,hours}=routeCriteria({...q,entry:true},c)
  return {title:role(q.title),...(q.precise===true?{precise:true}:{}),related:q.related===true,currentTitle:currentOccupation(q.currentTitle)?role(q.currentTitle):"",location:place.label,radius,transition,
   skills:c.history?skillsFrom(c.history):knownSkills(q.skills),

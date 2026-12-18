@@ -76,3 +76,8 @@
 .fitProof .pending {background:#f0f3fc;color:#42516d}
 .fitProof summary {color:#2043dc;font-weight:650;cursor:pointer;padding:10px 0 2px}
 .fitProof li {font-size:15px}
+.relatedSearches{margin:2rem 0 1rem;border-top:1px solid #dbe2ef;padding-top:1.25rem}
+.relatedSearches h2{font-size:1.25rem;margin:0}
+.relatedSearches p{margin:.45rem 0 .8rem}
+.relatedSearches button{margin:0 .45rem .5rem 0;max-width:100%;white-space:normal}
+#draftReminder:not(:empty){margin-top:1.25rem;border-top:1px solid #dbe2ef;padding-top:.75rem}

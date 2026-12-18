@@ -4,6 +4,15 @@ import reviewed from "./data/posting-checks.json" with {type:"json"}
 // Separate facts the applicant can confirm from employer decisions (screening,
 // accommodations, etc). Never infer qualifications from the target title.
 export const prompts={
+ adminTools:"I’ve used Excel, Outlook and Word for administrative work for at least two years.",
+ officeDay:"I can work weekdays from 7:30 am to 4:30 pm.",
+ customerCredit:"I can explain customer payments, refunds, credits and balances by phone and email.",
+ outlookExcel:"I use Outlook and Excel for work.",
+ billingDay:"I can work weekdays from 8 am to 5 pm.",
+ scanner:"I’ve used an RF scanner for at least six months.",
+ machinery:"I’m willing to train on powered warehouse equipment.",
+ earlyDay:"I can work weekdays from 6 am to 2:30 pm.",
+ lateDay:"I can work weekdays from 3 pm to 11:30 pm.",
  hs:"I have a high school diploma or equivalent.",
  reception:"I’ve managed appointments and improved an office routine.",
  patient:"I’ve helped patients with check-in, scheduling or payments.",
@@ -75,4 +84,22 @@ export function checkPosting(job,entry=byURL.get(job.url)){
  if(!text||createHash("sha256").update(text).digest("hex")!==entry.sha256)return
  if(!entry.checks.length||!entry.checks.every(key=>Object.hasOwn(prompts,key)))return
  return {years:entry.years,checks:entry.checks.map(key=>({key,label:prompts[key]})),note:entry.note}
+}
+
+// Require a schedule for this position. Benefits for full-time staff,
+// branch opening hours and the training schedule are not evidence of a shift.
+export function workweek(job){
+ const text=(job.employerText||"").replace(/\s+/g," ")
+ const terms=[job.title,job.kind,job.availability?.commitment,text].join(" ")
+ if(job.availability?.status!=="open"||!text)return "unknown"
+ if(job.availability?.partTime||/\b(?:sat(?:urday)?s?|sun(?:day)?s?|weekends?|on[- ]call|part[- ]time|temporary|seasonal|contract(?:or)?|per diem|prn|rotating shifts?)\b/i.test(terms))return "conflict"
+ const days=/\bmon(?:day)?\s*(?:[-–—]|to|through|thru)\s*fri(?:day)?\b/i
+ const full=job.availability.fullTime===true||/\bfull[- ]time\b/i.test(job.title)||
+    /\bfull[- ]time (?:role|schedule|position|shift|job)\b/i.test(text)
+ if(!full||!days.test(text))return "unknown"
+ const occurrence=text.match(days)
+ const near=text.slice(Math.max(0,occurrence.index-100),occurrence.index+105)
+ if(/training|business hours|office hours|open from|hours of operation|orientation|availability|as needed/i.test(near)||
+   !/(?:\bshift\b|\bschedule\b|\d\s*(?:[ap]\.?m\.?))/i.test(near))return "unknown"
+ return "confirmed"
 }
