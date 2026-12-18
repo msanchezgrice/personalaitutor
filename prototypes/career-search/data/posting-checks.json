@@ -388,5 +388,21 @@
       "onsite"
     ],
     "note": "Check travel frequency and the equipment at each site."
+  },
+  {
+    "company": "AllCare Georgia",
+    "title": "Part-Time Medical Receptionist (Front Desk Coordinator / Weekends Only)",
+    "url": "https://recruiting.paylocity.com/Recruiting/Jobs/Details/4317160/fca88527-9bc3-4198-a2c1-fd1c0283d1a1",
+    "sha256": "bf55f87030c64faec93c8c96a9a606758f4c52144e52e11efbccada90fb28722",
+    "years": 2,
+    "checks": [
+      "hs",
+      "patient",
+      "ehr",
+      "part",
+      "weekend",
+      "light"
+    ],
+    "note": "Weekends only. Confirm clinic hours. The employer lists 1–2 years and prefers EHR experience. The base rate excludes the sign-on bonus."
   }
 ]

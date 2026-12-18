@@ -63,7 +63,7 @@ export function evaluateJob(j, preferences={}){
     /\bfull[- ]time\b/i.test(terms)&&/\bcommission[- ]based\b/i.test(terms)&&
     !/\b(?:part[- ]?time|contract|seasonal|temporary|commission[- ]only|draw against|internship|per diem|prn|freelance|independent contractor|100% commission)\b/i.test(terms)&&!contingent&&!targetOnly&&!j.federal
   const rateOnly=explicitBase||contract&&period==="hour"&&!!j.payEvidence&&!targetOnly&&!contingent&&
-    !/\b(?:bonus only|up to|estimated pay|commission|on.target earnings)\b/i.test(terms)
+    !/\b(?:bonus only|up to(?!\s+\d+(?:\.\d+)?\s*(?:lbs?\.?|pounds?|kg)\b)|estimated pay|commission|on.target earnings)\b/i.test(terms)
   const minimum=value(lo), advertised=!unrelatedPay&&!!minimum&&(!variable||rateOnly)&&!j.estimated&&j.listed===true&&(!hi||hi>=minimum)
   const comparable=advertised && !contract && unit===period
   const estimate=(!current && advertised && !contract)?scenario(preferences.market,period,minimum):null

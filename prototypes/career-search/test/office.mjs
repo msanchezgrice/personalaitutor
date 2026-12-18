@@ -105,3 +105,17 @@ test("unknown municipalities do not take down the other employer pages",()=>{
  assert.equal(postingPoint({location:"Chamblee, Georgia",postal:"30341"}).abbr,"GA")
  assert.equal(postingPoint({location:"Chamblee, Georgia",postal:"10001"}),undefined)
 })
+import {paylocityBase} from "../availability.mjs"
+test("only an explicit employer hourly range is counted, excluding sign-on bonuses",()=>{
+ const pay="Why Join Test Clinic? $18-$20/hr depending on experience $500.00 sign-on bonus after 90 days"
+ assert.deepEqual(paylocityBase(pay),[18,20,"hour"])
+ assert.equal(paylocityBase(pay.replace("hr","month")),undefined)
+ assert.equal(paylocityBase(pay.replace("$18","Up to $18")),undefined)
+ assert.equal(paylocityBase(pay+" or $15-$18/hr"),undefined)
+})
+import {evaluateJob} from "../matching.mjs"
+test("a lift limit isn't a maximum wage",()=>{
+ const base={title:"Part-time clinic receptionist",availability:{status:"open",commitment:"Part-time"},listed:true,pay:[18,20,"hour"],payEvidence:"$18-$20/hr"}
+ assert.equal(evaluateJob({...base,desc:"Occasional lifting up to 20 pounds."}).advertised,true)
+ assert.equal(evaluateJob({...base,desc:"Pay up to $20 per hour."}).advertised,false)
+})

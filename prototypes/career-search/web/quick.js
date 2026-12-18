@@ -106,7 +106,7 @@ function quickJoin(){
  return journey("quickSearch","Save your work","Keep your draft for later?",
   "A free account lets you open your draft on any device. Guests can edit and download here in this browser.",
   container('<h2>'+esc(s.query)+'</h2><p>'+esc(s.region)+' · '+Number(s.range)+' mi</p>'+
-  (authReady?buttonRow(btn("Create a free account","quickRegister")):"")+
+  (authReady&&window.jobStudio?buttonRow(btn("Create a free account","quickRegister")):"")+
   buttonRow(btn("Continue as a guest","quickGuest",authReady?"secondary":"primary"))+
   (authReady?small("Already have an account? "+aLink("Sign in","signin","lock")):"")+
   small("Next, answer two short questions to compare your experience with local openings."),"quickFields"),false)

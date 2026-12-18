@@ -745,6 +745,9 @@ async function click(ev) {
     s.editing = false;
     return go("fit");
   }
+  // Opening the pass offer is not a generation. Keep the server-side
+  // entitlement check for every actual write, even for racing tabs.
+  if (k==="tailor"&&s.quick&&historyRows.length&&!record()&&!signed())return go("wall")
   if (k === "tailor") return tailor();
   if (k === "saved") {
     const d = historyRows.find((d) => d.job.id === v);

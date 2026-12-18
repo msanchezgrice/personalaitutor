@@ -26,6 +26,16 @@ function dayforceRate(rec){
  const rate=rates[0].value
  if(Number.isFinite(rate)&&rate>=7&&rate<=500)return [rate,rate,"hour"]
 }
+// An explicit base range in the employer's benefits section can precede
+// a separate sign-on bonus. Read the hourly range only, never the bonus.
+export function paylocityBase(text){
+ const found=[...text.matchAll(/\$\s*\d+(?:\.\d{2})?\s*[-–—]\s*\$\d+(?:\.\d{2})?\s*\/\s*(?:hr|hour)\b/gi)]
+ if(found.length!==1)return
+ const [{index,0:amount}]=found
+ if(!/\bWhy Join [\w &.-]{2,45}\?\s*$/i.test(text.slice(0,index))||
+    !/^\s+depending on experience\b/i.test(text.slice(index+amount.length)))return
+ return startingRate("Pay "+amount)?.pay
+}
 function paylocityRate(controls){
  const fields=[...controls.matchAll(/<div class="job-listing-header">\s*Salary Description\s*<\/div>\s*<div>([^<>]{1,100})<\/div>/gi)]
  if(fields.length!==1)return
@@ -292,8 +302,11 @@ export async function inspect(j,request=fetch){
   const apply=/<(?:a|button|input)\b[^>]{0,900}(?:>\s*(?:<[^>]+>\s*){0,3}(?:apply\b|submit application|start application)|value=["'](?:apply|submit application))/i.test(controls)
   if(!apply||visible.length<550||!norm(visible).includes(city)||!norm(visible).includes(norm(j.title)))return uncertain()
   if(raw?.title&&norm(raw.title)!==norm(j.title))return uncertain()
-  const band=u.hostname==="recruiting.paylocity.com"&&paylocityRate(controls)
-  return {...open(),requirements:raw?.description?flatten(raw.description):visible,...(band?{band}:{})}
+  const requirements=raw?.description?flatten(raw.description):visible
+  const paylocity=u.hostname==="recruiting.paylocity.com"
+  const band=paylocity&&(paylocityRate(controls)||(!/Salary Description/i.test(controls)&&paylocityBase(requirements)))
+  const commitment=paylocity&&/^part[- ]time\b/i.test(j.title)?"Part-time":undefined
+  return {...open(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
  }catch{return uncertain()}
 }
 export async function checkEmployer(j,fresh=false){

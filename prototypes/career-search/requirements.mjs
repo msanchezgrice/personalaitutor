@@ -8,7 +8,7 @@ export const prompts={
  reception:"I’ve managed appointments and improved an office routine.",
  patient:"I’ve helped patients with check-in, scheduling or payments.",
  part:"Part-time work suits me.",
- weekend:"I can take a weekend contract, including Saturdays 8 am–9 pm and Sundays 8 am–5 pm.",
+ weekend:"I can work weekends, including Saturdays 8 am–9 pm and Sundays 8 am–5 pm.",
  ehr:"I use Microsoft Office and electronic medical records.",
  hipaa:"I know how to protect patient information under HIPAA.",
  light:"I can handle the listed duties, including moving up to 25 lb, with accommodations if needed.",
