@@ -44,3 +44,10 @@ test('expired, blocked and multi-role pages ask for the description',async()=>{
 test('long paste and malformed input get useful errors',async()=>{
  for(const s of [undefined,'','abc','j '.repeat(15020)])await assert.rejects(importPosting(s),e=>e.status===400)
 })
+
+test('a tool mentioned in one task cannot migrate to a different résumé line',async()=>{
+ const {unsupportedSetting}=await import('../writer.mjs')
+ const profile={role:'Customer service',items:['I logged follow-ups in Salesforce.','I explained a refund by email.']}
+ assert.match(unsupportedSetting({bullets:[{fact:2,line:'Explained a refund by email in Salesforce.'}]},profile),/cited fact/i)
+ assert.equal(unsupportedSetting({bullets:[{fact:1,line:'Logged follow-ups in Salesforce.'},{fact:2,line:'Explained a refund by email.'}]},profile),'')
+})

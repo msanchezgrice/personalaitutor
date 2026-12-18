@@ -302,6 +302,12 @@ function importReview() {
   );
 }
 function applicant() {
+  // Keep distinct tasks separately attributable even when entered in one box.
+  let details=[s.detail]
+  if(s.importedPosting&&s.job?.pasted&&globalThis.Intl?.Segmenter){
+    const sentences=Array.from(new Intl.Segmenter("en",{granularity:"sentence"}).segment(s.detail),v=>v.segment.trim())
+    if(sentences.length>1&&sentences.length<=6)details=sentences
+  }
   const confirmations=[...confirmedDetails(s.job),...confirmedWork().map(x=>x.fact),
     ...answered().facts,...(s.picked || []).map(n=>role().tasks[n])].filter(t=>t?.trim())
   return {
@@ -310,7 +316,7 @@ function applicant() {
     accomplishment: s.story.trim(),
     interest: s.interest || "",
     confirmations,
-    items: [s.story,s.detail,s.scope,...(s.imports || []),...confirmations].filter(t=>t?.trim()),
+    items: [s.story,...details,s.scope,...(s.imports || []),...confirmations].filter(t=>t?.trim()),
   };
 }
 // Keep the next decision visible. Board exports may include several pages
