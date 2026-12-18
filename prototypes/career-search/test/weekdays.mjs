@@ -9,7 +9,8 @@ import {startingRate} from '../posting.mjs'
 test("require both full-time evidence and a weekday shift without conflicting duties",()=>{
  const job={title:"Clerk",availability:{status:"open"},employerText:"Full time schedule. Monday through Friday, 7 am to 4 pm."}
  assert.equal(workweek(job),"confirmed")
- for(const conflict of ["Alternate Saturdays","occasional weekends","rotating shifts","on call","PRN","temporary role","part-time contract"]){
+ assert.equal(workweek({...job,employerText:job.employerText+" Exposure to seasonal conditions."}),"confirmed")
+ for(const conflict of ["Alternate Saturdays","occasional weekends","rotating shifts","on call","PRN","temporary role","part-time contract","5 days in a 6-day period","Contracted"]){
    assert.equal(workweek({...job,employerText:job.employerText+" "+conflict}),"conflict")
  }
  for(const employerText of ["Monday to Friday 8am-4pm","Full time position. Training Monday-Friday 8am-4pm","Full time employees get benefits. Shift Mon-Fri","Full time schedule. Office hours Monday through Friday."]){

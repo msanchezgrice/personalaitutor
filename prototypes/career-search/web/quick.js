@@ -151,7 +151,7 @@ function quickChecks(){
    if(!options.has(item.key))options.set(item.key,item.label)
  }
  return journey("quickYears","Job requirements · "+s.query,"Which of these are true for you?",
-  "These come from the openings we found. Skip anything that doesn’t fit or that you’re unsure about. You’ll still see every result.",
+  "Check only what you know is true. These questions come from the postings. You can still see the jobs if you skip them.",
   '<div class="confirmList">'+[...options].map(([key,label])=>
    '<label><input type="checkbox" data-criterion="'+esc(key)+'" '+(s.quickSelections?.includes(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join("")+'</div>'+
   buttonRow(btn("Show my jobs","quickReveal"))+small("Your checklist stays in this tab. It isn’t added to your application."),false)

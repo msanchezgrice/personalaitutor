@@ -97,7 +97,7 @@ export function workweek(job){
  const text=(job.employerText||"").replace(/\s+/g," ")
  const terms=[job.title,job.kind,job.availability?.commitment,text].join(" ")
  if(job.availability?.status!=="open"||!text)return "unknown"
- if(job.availability?.partTime||/\b(?:sat(?:urday)?s?|sun(?:day)?s?|weekends?|on[- ]call|part[- ]time|temporary|seasonal|contract(?:or)?|per diem|prn|rotating shifts?)\b/i.test(terms))return "conflict"
+ if(job.availability?.partTime||/\b(?:sat(?:urday)?s?|sun(?:day)?s?|weekends?|on[- ]call|part[- ]time|temporary|seasonal(?! conditions)|contract(?:or|ed)?|(?:6|six)[- ]day (?:period|workweek)|per diem|prn|rotating shifts?)\b/i.test(terms))return "conflict"
  const days=/\bmon(?:day)?\s*(?:[-–—]|to|through|thru)\s*fri(?:day)?\b/i
  const full=job.availability.fullTime===true||/\bfull[- ]time\b/i.test(job.title)||
     /\bfull[- ]time (?:role|schedule|position|shift|job)\b/i.test(text)

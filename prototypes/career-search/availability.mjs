@@ -253,7 +253,10 @@ export async function inspect(j,request=fetch){
        norm(rec.PrimaryLocation?.split(",")[0])!==city||!(Date.parse(rec.ExternalPostedStartDate)<=Date.now()))return uncertain()
     if(Date.parse(rec.ExternalPostedEndDate)<=Date.now())return removed()
     const requirements=flatten([rec.ExternalDescriptionStr,rec.ExternalQualificationsStr].join(" "))
-    return requirements.length>=320?{...state("posted","Published employer listing"),requirements}:uncertain()
+    const fullTime=/^full[- ]time$/i.test(rec.JobSchedule)
+    const partTime=/^part[- ]time$/i.test(rec.JobSchedule)
+    return requirements.length>=320?{...state("posted","Published employer listing"),requirements,
+      ...(fullTime?{fullTime}:{}),...(partTime?{partTime}:{})}:uncertain()
   }
   if(url.startsWith("https://boards-api.greenhouse.io/")){
    const p=JSON.parse(body)
@@ -322,7 +325,8 @@ export async function inspect(j,request=fetch){
   const requirements=raw?.description?flatten(raw.description):visible
   const paylocity=u.hostname==="recruiting.paylocity.com"
   const band=paylocity&&(paylocityRate(controls)||(!/Salary Description/i.test(controls)&&paylocityBase(requirements)))
-  const commitment=paylocity&&/^part[- ]time\b/i.test(j.title)?"Part-time":undefined
+  const contracted=u.hostname.endsWith(".applytojob.com")&&/fa-clock-o['"]><\/i>\s*Contracted\s*<\/div>/i.test(controls)
+  const commitment=contracted?"Contract":paylocity&&/^part[- ]time\b/i.test(j.title)?"Part-time":undefined
   return {...open(),requirements,...(band?{band}:{}),...(commitment?{commitment}:{})}
  }catch{return uncertain()}
 }
