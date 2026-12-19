@@ -42,7 +42,7 @@ export function JobStudio({ intro }: { intro: string }) {
         if(event==="step"&&["quickJoin","quickYears","quickChecks","wall"].includes(action)){
           captureAnalyticsEvent("job_studio_outcome",{action});
         }
-        if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:"first_draft"});
+        if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:new URLSearchParams(location.search).get("utm_content")==="next_title"?"next_title":"first_draft"});
         if(event==="click"&&action==="pasteOpen"&&document.querySelector('#stage[data-step="quickHome"]'))
           captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:new URLSearchParams(location.search).get("utm_content")==="paste_job"?"paste_job":"first_draft"});
         if(event==="click"&&action==="intro")captureAnalyticsEvent("landing_cta_clicked",{location:"home",landing_variant:"job_studio"});

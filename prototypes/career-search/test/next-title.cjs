@@ -1,0 +1,48 @@
+const {chromium}=require("@playwright/test"),assert=require("node:assert/strict")
+const fs=require("node:fs"),path=require("node:path")
+const root=path.resolve(__dirname,"../../../apps/web/public/career-studio")
+const read=f=>fs.readFileSync(path.join(root,f),"utf8")
+;(async()=>{
+ const b=await chromium.launch({channel:"chrome"})
+ try{
+ const p=await b.newPage({viewport:{width:375,height:812}})
+ p.setDefaultTimeout(3000)
+ const errors=[]
+ p.on("pageerror",e=>errors.push(e.message))
+ await p.route("https://example.org/**",r=>r.request().resourceType()==="document"?
+   r.fulfill({contentType:"text/html",body:"<meta charset=utf-8><style>"+read("studio.css")+"</style>"+read(fs.existsSync(path.join(root,"apply-title.html"))?"apply-title.html":"apply.html")}):r.fulfill({json:{drafts:[]}}))
+ await p.goto("https://example.org/apply?utm_content=next_title")
+ assert.match(await p.textContent("h1"),/find your next job title/i)
+ const example="I book appointments and handle cancellations."
+ await p.fill("#detail",example)
+ await p.addScriptTag({content:read("studio.js")})
+ await p.evaluate(()=>{window.events=[];window.jobStudio={track:(...args)=>events.push(args)};window.startJobStudio(new AbortController().signal)})
+ await p.waitForFunction(()=>events.some(([e])=>e==="step"))
+ const click=k=>p.locator('[data-do="'+k+'"]').first().click()
+ await click("quickNext")
+ assert.deepEqual(await p.locator(".titlePick strong").allTextContents(),["Scheduling Coordinator","Receptionist","Office Assistant"])
+ assert.equal(await p.locator("#region").count(),0)
+ assert.ok(!/\$19|sign up/i.test(await p.innerText("main")))
+ await click("pickTitle:1")
+ assert.equal(await p.inputValue("#query"),"Receptionist")
+ await click("titleIdeas")
+ await click("quickHome")
+ assert.equal(await p.inputValue("#detail"),example)
+ for(const [text,role] of [["I scan packages in a warehouse","Inventory Clerk"],["I check invoices against purchase orders","Accounts Payable Specialist"],["Product manager","Product Owner"],["I take customer orders and keep inventory sheets","Order Entry Clerk"],["I unload deliveries and match purchase orders to shipments","Shipping and Receiving Clerk"],["Barista","Food Servers"],["I answer billing questions and issue refunds","Customer Service Representative"]]){
+   await p.fill("#detail",text)
+   await click("quickNext")
+   assert.ok((await p.innerText("main")).includes(role),text)
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await click("quickHome")
+ }
+ await p.fill("#detail","something vague")
+ await click("quickNext")
+ assert.equal(await p.locator(".titlePick").count(),0)
+ assert.match(await p.innerText("#error"),/job title/i)
+ const events=await p.evaluate(()=>window.events)
+ assert.ok(events.some(([,k])=>k==="titlesShown")&&events.some(([,k])=>k==="titleSelected"))
+ assert.ok(!JSON.stringify(events).includes(example))
+ assert.deepEqual(errors,[])
+ console.log("Title landing, early typing, eight backgrounds, search handoff, back, low evidence and analytics passed")
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

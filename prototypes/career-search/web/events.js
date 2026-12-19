@@ -213,6 +213,7 @@ async function click(ev) {
     return loadJobs()
   }
   if(k==="quickReveal")return quickReveal()
+  if(k==="pickTitle")return pickTitle(Number(v))
   if(k==="quickNext")return quickNext()
   if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
   if(k==="quickAll"){s.floor="";return quickFind()}
