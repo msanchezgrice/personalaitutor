@@ -84,6 +84,13 @@ export async function recheckPage(job){
 // the city, never a worker's answers or typed search terms. Follow up on
 // matching requisitions only, using the existing Workday validation.
 const boards=[
+ [/teller|banker|member services|accounts payable/i,"Ameris Bank","amerisbank.wd108","Ameris_Bank_Careers"],
+ [/medical|patient|scheduling|administrative|IT support/i,"Children’s Healthcare of Atlanta","choa.wd12","externalcareers"],
+ [/accounting|accounts payable|billing|office assistant/i,"Cherry Bekaert","cbh.wd12","CherryBekaert"],
+ [/administrative|office assistant|IT support|accounting/i,"Technical College System of Georgia","georgia.wd5","TGC"],
+ [/warehouse|inventory|material handler|receiving|shipping|logistics/i,"Ryder System, Inc.","ryder.wd5","RyderCareers"],
+ [/administrative|inventory|customer service|warehouse|IT support/i,"The Home Depot","homedepot.wd5","CareerDepot"],
+ [/billing|accounts payable|administrative|IT support/i,"OneDigital","onedigital.wd504","OneDigital"],
  [/teller|banker|member services|accounts payable/i,"PNC","pnc.wd5","External"],
  [/teller|banker|member services/i,"Fifth Third Bank","fifththird.wd5","53careers"],
  [/teller|banker|member services|accounts payable/i,"Truist","truist.wd1","Careers"],
@@ -111,26 +118,43 @@ export async function recheckCareers(job){
  return careerJob({title,location,company,url,distance,exactMiles},true,checkEmployer)
 }
 const retryAt = new Map()
+// Related titles share one identical city lookup per employer. Remove the
+// promise on settlement so failures and old listings are never cached.
+const boardRequests=new Map()
+async function readBoard(api,city,host,request){
+ const key=JSON.stringify([api,city])
+ if(request===fetch&&boardRequests.has(key))return boardRequests.get(key)
+ const get=async()=>{
+    const res=await request(api,{method:"POST",redirect:"manual",signal:AbortSignal.timeout(2400),
+     headers:{"content-type":"application/json",accept:"application/json"},
+     body:JSON.stringify({appliedFacets:{},limit:20,offset:0,searchText:city})})
+    if(request===fetch&&res.status===429){
+      const value=res.headers.get("retry-after")
+      const wait=Number(value)*1000 || (Date.parse(value)-Date.now())
+      retryAt.set(host,Date.now()+Math.max(60000,wait||300000))
+    }
+    if(!res.ok||Number(res.headers.get("content-length"))>1000000)return []
+    const response=await res.text()
+    if(response.length>1000000)return []
+    return JSON.parse(response).jobPostings
+ }
+ if(request!==fetch)return get()
+ const result=get()
+ boardRequests.set(key,result)
+ try{return await result}finally{boardRequests.delete(key)}
+}
 export async function searchCareers(p,terms,fresh,emit,request=fetch,check=checkEmployer,radius=25){
  if(!p.city)return {jobs:[],sources:[]}
  const parts=await Promise.allSettled(boards.filter(([category])=>terms.some(t=>category.test(t))).map(async b=>{
    const [,company,host,site]=b
    const api=new URL(endpoint(b)).origin+"/wday/cxs/"+host.split(".")[0]+"/"+site+"/jobs"
    if(request===fetch && retryAt.get(host)>Date.now())return []
-   const res=await request(api,{method:"POST",redirect:"manual",signal:AbortSignal.timeout(2400),
-    headers:{"content-type":"application/json",accept:"application/json"},
-    body:JSON.stringify({appliedFacets:{},limit:20,offset:0,searchText:p.city})})
-   if(request===fetch && res.status===429){
-     const value=res.headers.get("retry-after")
-     const wait=Number(value)*1000 || (Date.parse(value)-Date.now())
-     retryAt.set(host,Date.now()+Math.max(60000,wait||300000))
-   }
-   if(!res.ok||Number(res.headers.get("content-length"))>1000000)return []
-   const response=await res.text()
-   if(response.length>1000000)return []
-   const hits=JSON.parse(response).jobPostings.filter(item=>{
-    const location=" "+words(item.locationsText)
-    return [p.abbr,p.state].some(s=>location.endsWith(" "+words(p.city+" "+s)))&&
+   const posts=await readBoard(api,p.city,host,request)
+   const hits=posts.filter(item=>{
+    const location=" "+words(item.locationsText).replace(/ \d{5}$/,"")
+    const sameCity=[p.abbr,p.state].some(s=>location.endsWith(" "+words(p.city+" "+s)))||
+     (host==="amerisbank.wd108"&&location.startsWith(" "+words(p.abbr+" "+p.city)+" "))
+    return sameCity&&
      /^\/job\/[\w.~-]+\/[\w.~-]+$/.test(item.externalPath)&&terms.some(t=>matchesTitle(t,item.title))
    }).slice(0,3)
    return Promise.all(hits.map(async item=>{

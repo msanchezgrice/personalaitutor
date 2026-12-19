@@ -149,6 +149,7 @@ async function workday(url,j,request){
   const partTime=/^part[- ]?time$/i.test(String(info.timeType||"").trim())
   return {...state("open","Employer is accepting applications"),
     ...(workplace?{workplace}:{}),...(partTime?{partTime}:{}),
+    ...(/^full[- ]?time$/i.test(info.timeType?.trim())?{fullTime:true}:{}),
     requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
  }catch{return}
 }

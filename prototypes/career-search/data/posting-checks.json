@@ -1,5 +1,14 @@
 [
   {
+    "company": "Atlanta Fibroid Center",
+    "title": "Front Desk",
+    "url": "https://recruiting.paylocity.com/recruiting/jobs/Details/4416141/Atlanta-Fibroid-Center/Front-Desk",
+    "sha256": "41f3ab16bda1a54691a725618b958d07c10c45fd9c71d0f8bb7054381d5c43f8",
+    "years": 2,
+    "checks": ["medicalDesk", "medicalRecords"],
+    "note": "On site in Lawrenceville. Weekdays, eight-hour shifts. Specialty practice experience preferred."
+  },
+  {
     "company": "U.S. Oral Surgery Management",
     "title": "Front Desk Coordinator",
     "url": "https://www.paycomonline.net/v4/ats/web.php/jobs/ViewJobDetails?job=624596&clientkey=da88637f3bb44d26dffdf3560f609808",

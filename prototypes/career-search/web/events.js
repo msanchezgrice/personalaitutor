@@ -16,7 +16,7 @@ function go(v, stay = false) {
         ? aLink("My applications", "library", "file", "quiet")
         : aLink("Sign in", "signin", "lock", "quiet");
   if (v === "cv") cvPreview();
-  if (v === "fit" && (!s.quick || !current()?.pasted) && !s.fit && !s.fitIssue && !record()) analyze();
+  if (v === "fit" && (!s.quick || !current()?.pasted) && !s.fit && !s.fitIssue && !record() && (!s.quick || selected().length)) analyze();
   if (v === "explore") fillExplorer();
   if (!stay) {
     window.scrollTo({top:0,left:0,behavior:"instant"});
@@ -213,6 +213,7 @@ async function click(ev) {
     return loadJobs()
   }
   if(k==="quickReveal")return quickReveal()
+  if(k==="quizArea"||k==="quizGoal")return quizPick(k,Number(v))
   if(k==="pickTitle")return pickTitle(Number(v))
   if(k==="quickNext")return quickNext()
   if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
@@ -1007,7 +1008,7 @@ async function loadJobs(more = false, refresh = false) {
     page:q.page,
   };
   if(more) s.result.sources=old.sources||r.sources;
-  if(s.quick&&!more&&questionJobs().some(j=>quickQuestions(j).length))return go("quickChecks")
+  if(s.quick&&!quizEntry()&&!more&&questionJobs().some(j=>quickQuestions(j).length))return go("quickChecks")
   go("results", more);
   const visible=s.quick?questionJobs():r.jobs.filter(j=>j.availability?.status==="open"&&!j.outside)
   window.jobStudio?.track("outcome","results",{results:true,count:visible.length,partial:!!r.partial,quick:!!s.quick});
@@ -1027,6 +1028,7 @@ async function loadJobs(more = false, refresh = false) {
 }
 async function tailor() {
   const profile = applicant();
+  if(s.quick&&quizEntry()&&!profile.items.length)return fail("Add a task or work example so the letter can draw on your experience.")
   persist();
   const r = await call("draft", { id: s.job.id, profile });
   if (r.gate) {

@@ -65,3 +65,19 @@ test("direct employer search requires matching location, open application and st
  assert(rows.jobs.every(j=>j.url.endsWith("_R10000")&&j.pay[0]===17))
  assert.equal((await get(async()=>({status:"posted",requirements:"Hiring now"}))).jobs.length,0)
 })
+
+test("Ryder postal suffixes and Ameris branches still require the correct city and an open posting",async()=>{
+ const {searchCareers}=await import("../employer-pages.mjs")
+ const {locate}=await import("../jobs.mjs")
+ const request=async u=>{
+   const bank=u.includes("amerisbank.")
+   const title=bank?"Bank Teller":"Warehouse Associate"
+   const locations=bank?["GA-Atlanta-Piedmont","GA-AtlantaNorth","GA-Macon-West"]:["USA - Atlanta GA 30315","Atlanta IL 61723","Atlanta GA 30315 remote"]
+   return Response.json({jobPostings:locations.map((locationsText,n)=>({locationsText,title,externalPath:"/job/Atlanta-GA/Test_R1000"+n}))})
+ }
+ for(const [term,company] of [["Bank Teller","Ameris Bank"],["Warehouse Associate","Ryder System, Inc."]]){
+   const r=await searchCareers(locate("Atlanta, GA"),[term],true,null,request,async j=>({status:j.company===company?"open":"unknown",requirements:"Job description. ".repeat(44)}))
+   assert.equal(r.jobs.length,1)
+   assert.match(r.jobs[0].url,/R10000$/)
+ }
+})

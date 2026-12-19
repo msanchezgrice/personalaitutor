@@ -4,6 +4,8 @@ import reviewed from "./data/posting-checks.json" with {type:"json"}
 // Separate facts the applicant can confirm from employer decisions (screening,
 // accommodations, etc). Never infer qualifications from the target title.
 export const prompts={
+ medicalDesk:"I’ve worked at a medical front desk or in medical office administration for at least two years.",
+ medicalRecords:"I’ve used both electronic medical records and practice management software.",
  ordersDay:"I can work on site Monday–Friday from 7 am to 5 pm.",
  clients:"I’ve handled several customer requests at once by phone and email.",
  officeSuite:"I’m comfortable using Excel, Outlook and Word.",

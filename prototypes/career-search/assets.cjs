@@ -22,5 +22,7 @@ const paste=vm.runInNewContext(logic+'\ns.quick=true;s.step="quickHome";head()+q
 write("apply-paste.html",frame.split('<body>')[1].replace('<div id="stage"></div>',()=>'<div id="stage" data-step="quickHome">'+paste+'</div>'))
 const titles=vm.runInNewContext(logic+'\ns.quick=true;s.step="quickHome";head()+quickHome()+foot()', {document:{addEventListener(){}},location:{search:"?utm_content=next_title"},URLSearchParams})
 write("apply-title.html",frame.split('<body>')[1].replace('<div id="stage"></div>',()=>'<div id="stage" data-step="quickHome">'+titles+'</div>'))
+const quiz=vm.runInNewContext(logic+'\ns.quick=true;s.step="quickHome";head()+quickHome()+foot()', {document:{addEventListener(){}},location:{search:"?utm_content=career_quiz"},URLSearchParams})
+write("apply-quiz.html",frame.split('<body>')[1].replace('<div id="stage"></div>',()=>'<div id="stage" data-step="quickHome">'+quiz+'</div>'))
 const bundle=(logic+"\n"+read("web/events.js")).replaceAll("document.addEventListener(","listen(")
 write("studio.js",pdf.split("</script>")[0]+'\n;window.startJobStudio=function(signal){\n"use strict";\nconst listen=(name,cb)=>document.addEventListener(name,cb,{signal});\n'+bundle+'\n};')
