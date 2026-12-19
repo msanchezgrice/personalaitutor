@@ -216,6 +216,15 @@ async function click(ev) {
   if(k==="quizArea"||k==="quizGoal")return quizPick(k,Number(v))
   if(k==="pickTitle")return pickTitle(Number(v))
   if(k==="quickNext")return quickNext()
+  if(k==="quickWider"||k==="quickCloser"){
+    const range=k==="quickCloser"?s.originalRange:nextRadius()
+    if(!range)return
+    if(!s.originalRange)s.originalRange=s.range
+    s.range=String(range)
+    if(k==="quickCloser")s.originalRange=""
+    return quickFind(false,true)
+  }
+  if(k==="quickFind")s.originalRange=""
   if(k==="quickFind"||k==="quickRetry")return quickFind(k==="quickRetry")
   if(k==="quickAll"){s.floor="";return quickFind()}
   if(k==="jobMail"){

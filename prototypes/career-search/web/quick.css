@@ -120,3 +120,7 @@
  .tapHome .tapList button:last-child{grid-column:1/-1;flex-direction:row;align-items:center}
  .tapHome .tapList button>svg{display:none}
 }
+.commuteChoice{margin:22px 0;padding:20px;border:1px solid #d3def7;border-radius:16px;background:#f5f8ff}
+.commuteChoice h2{font-size:1.25rem;margin:0}
+.commuteChoice p{margin:6px 0 14px}
+.commuteChoice .link,.commuteChoice button+button{margin:8px}

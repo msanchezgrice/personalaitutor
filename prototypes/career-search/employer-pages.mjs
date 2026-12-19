@@ -84,6 +84,12 @@ export async function recheckPage(job){
 // the city, never a worker's answers or typed search terms. Follow up on
 // matching requisitions only, using the existing Workday validation.
 const boards=[
+ [/shipping|receiving|inventory|warehouse|clerk/i,"McLane Company","mclaneco.wd5","McLaneCareers"],
+ [/customer service|shipping|logistics|operations/i,"RXO","rxo.wd501","rxojobs"],
+ [/administrative|accounts payable|IT support|service desk/i,"Habitat For Humanity","habitat.wd12","External"],
+ [/customer service|administrative|coordinator/i,"Invitation Homes","invitationhomes.wd503","INVH"],
+ [/patient|receptionist|front desk/i,"CenterWell Senior Primary Care","humana.wd5","CenterWell_External_Career_Site"],
+ [/warehouse|stock|inventory|receiving/i,"Ferguson","ferguson.wd1","Ferguson_Experienced"],
  [/teller|banker|member services|accounts payable/i,"Ameris Bank","amerisbank.wd108","Ameris_Bank_Careers"],
  [/medical|patient|scheduling|administrative|IT support/i,"Children’s Healthcare of Atlanta","choa.wd12","externalcareers"],
  [/accounting|accounts payable|billing|office assistant/i,"Cherry Bekaert","cbh.wd12","CherryBekaert"],
@@ -143,6 +149,20 @@ async function readBoard(api,city,host,request){
  boardRequests.set(key,result)
  try{return await result}finally{boardRequests.delete(key)}
 }
+// Workday can return suburbs in a city search. Accept a single known city
+// and state, or a ZIP verified against both. Reject ambiguous multi-site rows.
+export function boardPlace(raw,p,host){
+ const text=String(raw||"").trim()
+ const parts=/^(?:USA - )?([A-Za-z .'-]+?),?\s+([A-Z]{2}|[A-Z][a-z]+(?: [A-Z][a-z]+)?)(?: (\d{5}))?$/.exec(text)
+ if(parts&&[p.abbr,p.state].includes(parts[2])){
+   try{
+     const point=locate(parts[3]||parts[1]+", "+parts[2])
+     if(point.abbr===p.abbr&&point.city&&words(point.city)===words(parts[1]))return point
+   }catch(error){if(error.status!==400)throw error}
+   return
+ }
+ if(host==="amerisbank.wd108"&&words(text).startsWith(words(p.abbr+" "+p.city)+" "))return locate(p.city+", "+p.abbr)
+}
 export async function searchCareers(p,terms,fresh,emit,request=fetch,check=checkEmployer,radius=25){
  if(!p.city)return {jobs:[],sources:[]}
  const parts=await Promise.allSettled(boards.filter(([category])=>terms.some(t=>category.test(t))).map(async b=>{
@@ -150,19 +170,17 @@ export async function searchCareers(p,terms,fresh,emit,request=fetch,check=check
    const api=new URL(endpoint(b)).origin+"/wday/cxs/"+host.split(".")[0]+"/"+site+"/jobs"
    if(request===fetch && retryAt.get(host)>Date.now())return []
    const posts=await readBoard(api,p.city,host,request)
-   const hits=posts.filter(item=>{
-    const location=" "+words(item.locationsText).replace(/ \d{5}$/,"")
-    const sameCity=[p.abbr,p.state].some(s=>location.endsWith(" "+words(p.city+" "+s)))||
-     (host==="amerisbank.wd108"&&location.startsWith(" "+words(p.abbr+" "+p.city)+" "))
-    return sameCity&&
-     /^\/job\/[\w.~-]+\/[\w.~-]+$/.test(item.externalPath)&&terms.some(t=>matchesTitle(t,item.title))
-   }).slice(0,3)
-   return Promise.all(hits.map(async item=>{
+   const hits=posts.flatMap(item=>{
+    if(!/^\/job\/[\w.~-]+\/[\w.~-]+$/.test(item.externalPath)||!terms.some(t=>matchesTitle(t,item.title)))return []
+    const point=boardPlace(item.locationsText,p,host)
+    if(!point)return []
+    const d=distance(p,point.lat,point.lng)
+    return d===null||d>radius?[]:[{item,point,d}]
+   }).sort((a,b)=>a.d-b.d).slice(0,3)
+   return Promise.all(hits.map(async ({item,point,d})=>{
     const url=endpoint(b)+item.externalPath
     if(!probeTarget(url))return
-    const d=distance(p,locate(p.label).lat,locate(p.label).lng)
-    if(d===null||d>radius)return
-    const job=await careerJob({company,title:item.title,url,location:p.label,distance:Math.round(d),exactMiles:d},fresh,check)
+    const job=await careerJob({company,title:item.title,url,location:point.label,distance:Math.round(d),exactMiles:d},fresh,check)
     if(job)emit?.([job])
     return job
    }))

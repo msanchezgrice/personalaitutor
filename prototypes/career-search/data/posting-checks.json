@@ -507,5 +507,56 @@
       "officeSuite"
     ],
     "note": "On site in Atlanta. The employer prefers logistics experience but accepts customer service or operations support."
+  },
+  {
+    "company": "Georgia Department of Public Health",
+    "title": "Customer Service Representative 2",
+    "url": "https://www.governmentjobs.com/careers/georgiadph/jobs/5574707-0/customer-service-representative-2",
+    "sha256": "2d147b50d477cbfd8fcacecbe818ba72538a4715dd3149fda979de337c5ee17d",
+    "years": 2,
+    "checks": [
+      "hs",
+      "publicSupport"
+    ],
+    "note": "East Health Center, Lithonia. Weekday core hours are 8:15 am to 5 pm. Emergency response can involve temporary work at another location. Healthcare experience is preferred."
+  },
+  {
+    "company": "CenterWell Senior Primary Care",
+    "title": "Float Receptionist",
+    "url": "https://humana.wd5.myworkdayjobs.com/CenterWell_External_Career_Site/job/Atlanta-GA/Float-Receptionist_R-433316",
+    "sha256": "07784c12030c9d5103a2f49a71b5ac41af53d72a9a088e4496e30c8f4a1e2988",
+    "years": 0,
+    "checks": [
+      "hs",
+      "service",
+      "accessDb",
+      "travelCenters"
+    ],
+    "note": "Travel between Atlanta clinics is required. Some sites may be outside your radius. Healthcare experience is preferred."
+  },
+  {
+    "company": "Ryder System, Inc.",
+    "title": "Shipping and Receiving Coordinator",
+    "url": "https://ryder.wd5.myworkdayjobs.com/RyderCareers/job/USA---College-Park-GA-30337/Shipping-and-Receiving-Coordinator_R191201-1",
+    "sha256": "265ae428005455accfb8db0eab0a196bfa1be1708e184702e0731432a8c4e454",
+    "years": 2,
+    "checks": [
+      "hs",
+      "warehouseSap",
+      "shippingNight"
+    ],
+    "note": "Night shift ending after midnight. Check equipment certification and travel expectations."
+  },
+  {
+    "company": "Thrasher Electric, LLC",
+    "title": "IT Coordinator",
+    "url": "https://recruiting.paylocity.com/Recruiting/Jobs/Details/4720490",
+    "sha256": "39604d237ffffa3aac8a83500908def0325a50c0940c275fe7df721f935ae8c2",
+    "years": 0,
+    "checks": [
+      "deviceSetup",
+      "techDay"
+    ],
+    "note": "On site in Kennesaw. The employer welcomes experience from school and personal projects."
   }
 ]

@@ -4,6 +4,13 @@ import reviewed from "./data/posting-checks.json" with {type:"json"}
 // Separate facts the applicant can confirm from employer decisions (screening,
 // accommodations, etc). Never infer qualifications from the target title.
 export const prompts={
+ deviceSetup:"I’m comfortable with Windows, Microsoft 365, mobile devices and office equipment.",
+ techDay:"I can work on site from 7 am to 4 pm, Monday through Friday.",
+ publicSupport:"I have at least two years of customer service, clerical or administrative experience.",
+ travelCenters:"I can travel between Atlanta clinics and work weekdays from 8 am to 5 pm.",
+ accessDb:"I know how to use Word, Excel, Outlook and Microsoft Access.",
+ warehouseSap:"I’ve used both SAP and a warehouse management system for at least two years.",
+ shippingNight:"I can work Monday through Friday from 4 pm to 12:30 am.",
  medicalDesk:"I’ve worked at a medical front desk or in medical office administration for at least two years.",
  medicalRecords:"I’ve used both electronic medical records and practice management software.",
  ordersDay:"I can work on site Monday–Friday from 7 am to 5 pm.",
@@ -99,17 +106,20 @@ export function checkPosting(job,entry=byURL.get(job.url)){
 // Require a schedule for this position. Benefits for full-time staff,
 // branch opening hours and the training schedule are not evidence of a shift.
 export function workweek(job){
- const text=(job.employerText||"").replace(/\s+/g," ")
+ const text=(job.employerText||"").replace(/&(?:ndash|mdash|#8211|#8212);/gi,"–").replace(/\s+/g," ")
  // Remove only explicit exclusions. A separate weekend requirement still conflicts.
  const schedule=text.replace(/\bno (?:nights, )?weekends?(?:,? or holiday shifts)?(?=[.,;]|$| benefits\b| required\b)/gi," ")
- const terms=[job.title,job.kind,job.availability?.commitment,schedule].join(" ")
+ const shift=schedule.replace(/temporary assignments outside the normal work location/gi,"other worksites").replace(/performance measurement guidelines of the contract\b/gi,"performance guidelines")
+ const terms=[job.title,job.kind,job.availability?.commitment,shift].join(" ")
  if(job.availability?.status!=="open"||!text)return "unknown"
  if(job.availability?.partTime||/\b(?:sat(?:urday)?s?|sun(?:day)?s?|weekends?|on[- ]call|part[- ]time|temporary|seasonal(?! conditions)|contract(?:or|ed)?|(?:6|six)[- ]day (?:period|workweek)|per diem|prn|rotating shifts?)\b/i.test(terms))return "conflict"
  const days=/\bmon(?:day)?\s*(?:[-–—]|to|through|thru)\s*fri(?:day)?\b/i
- const full=job.availability.fullTime===true||/\bfull[- ]time\b/i.test(job.title)||
+ const full=job.availability.fullTime===true||/\bscheduled weekly hours\s*:?\s*40\b/i.test(text)||/\b(?:employment type|job type|position type)\s*:?\s*(?:regular[- ])?full[- ]time\b/i.test(text)||/\bfull[- ]time\b/i.test(job.title)||
     /\bfull[- ]time (?:role|schedule|position|shift|job)\b/i.test(text)
- if(!full||!days.test(text))return "unknown"
+ if(!full)return "unknown"
+ if(/\bflexible schedules within (?:our )?core working hours of M-F \d{1,2}:\d{2}am-\d{1,2}pm\b/i.test(text))return "confirmed"
  const occurrence=text.match(days)
+ if(!occurrence)return "unknown"
  const near=text.slice(Math.max(0,occurrence.index-100),occurrence.index+105)
  if(/training|business hours|office hours|open from|hours of operation|orientation|availability|as needed/i.test(near)||
    !/(?:\bshift\b|\bschedule\b|\d\s*(?:[ap]\.?m\.?))/i.test(near))return "unknown"

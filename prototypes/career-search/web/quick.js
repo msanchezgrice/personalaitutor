@@ -75,7 +75,7 @@ function quickSearch(){
   container(fieldLine("Job title","query","For example, receptionist","text",74)+
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,20,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
-  small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
+  small("We use the lowest posted rate. For full-time salaries, we divide yearly pay by 2,080 hours. Leave blank to see all jobs.")+
   '<label class="strictCommute"><input type="checkbox" id="weekdays" '+(s.weekdays?"checked":"")+'> Full time, Monday through Friday</label>'+
   small("We’ll show jobs with unclear hours separately and hide jobs requiring weekends.")+
   '<label class="strictCommute"><input type="checkbox" id="exactOnly" '+(s.exactOnly?"checked":"")+'> Search only this role</label>'+
@@ -101,7 +101,7 @@ function quickNext(){
  s.result=null
  return go(s.titleEntry?"titleIdeas":"quickSearch")
 }
-async function quickFind(refresh=false){
+async function quickFind(refresh=false,keepAnswers=false){
  s.query=s.query.trim()
  s.region=s.region.trim()
  if(s.query.length<2||s.query.split(/\s+/).length>8||/[@\d]{3}|@|https?:/i.test(s.query))return fail("Enter a job title, such as office assistant.")
@@ -110,8 +110,7 @@ async function quickFind(refresh=false){
  s.loc=s.region;s.radius=s.range
  const key=JSON.stringify([s.query.toLowerCase(),s.region.toLowerCase(),s.range,s.floor,!!s.weekdays,!!s.exactOnly,s.quickSource])
  if(key!==s.reviewKey){
-   s.quickTenure=""
-   s.quickSelections=[]
+   if(!keepAnswers){s.quickTenure="";s.quickSelections=[]}
    s.reviewKey=key
    s.result=null
  }
@@ -201,6 +200,18 @@ function relatedSearches(){
  return [...new Set(groups.filter(g=>g.some(x=>x.toLowerCase()===s.query.toLowerCase())).flat())]
    .filter(title=>title.toLowerCase()!==s.query.toLowerCase()&&!s.result?.searchedTitles?.includes(title)).slice(0,5)
 }
+function nextRadius(){
+ return [5,10,15,20,25,35,50,100].find(n=>n>Number(s.range))
+}
+function commuteChoice(){
+ const miles=nextRadius()
+ if(!quizEntry())return ""
+ const undo=s.originalRange&&Number(s.range)>Number(s.originalRange)
+ if(!miles)return undo?buttonRow(btn("Back to "+Number(s.originalRange)+" miles","quickCloser","secondary","again")):""
+ return '<aside class="commuteChoice"><h2>Would you travel farther?</h2><p>Keep your pay and schedule. Only the search radius changes.</p>'+
+ btn("Search within "+miles+" miles","quickWider","secondary","search")+
+ (undo?aLink("Back to "+Number(s.originalRange)+" miles","quickCloser","again"):"")+"</aside>"
+}
 function quickResults(){
  const r=s.result
  const rows=questionJobs()
@@ -212,9 +223,9 @@ function quickResults(){
  const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(s.weekdays?" · Full time, Mon–Fri":"")+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
  const hidden=+s.floor?[
    r.belowFloor?Number(r.belowFloor)+(r.belowFloor===1?" opening starts":" openings start")+" below "+amount(s.floor)+"/hr.":"",
-   r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no confirmed hourly starting rate.":""
+   r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no comparable starting pay.":""
  ].filter(Boolean).join(" "):""
- const card=(j,checked)=>'<article class="quickJob" data-job="'+esc(j.id)+'" data-met="'+(checked&&jobCheck(j).met)+'"><div><div class="quickPay">'+esc(salary(j))+(j.workweek==="confirmed"?" · Full time, Mon–Fri":"")+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+ const card=(j,checked)=>'<article class="quickJob" data-job="'+esc(j.id)+'" data-met="'+(checked&&jobCheck(j).met)+'"><div><div class="quickPay">'+esc(salary(j))+(j.pay?.[2]==="year"&&+s.floor?" · ≈ "+amount(j.pay[0]/2080)+"/hr at 40 hrs/week":"")+(j.workweek==="confirmed"?" · Full time, Mon–Fri":"")+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+(s.originalRange&&j.distance>+s.originalRange?" · Beyond your original "+Number(s.originalRange)+" miles":"")+'</p>'+
   (checked?quickProof(j):"")+'</div>'+
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
@@ -227,6 +238,7 @@ function quickResults(){
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+
   (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
   '<div class="quickList">'+rows.map(j=>card(j,true)).join("")+'</div>'+
+  (count<3||s.originalRange?commuteChoice():"")+
   (incompatible?small(incompatible+(incompatible===1?" listing excluded":" listings excluded")+" because the schedule or job type doesn’t fit."):"")+
   (pending.length?'<details class="quickLeads" data-hours><summary>Ask about hours ('+pending.length+')</summary><p>These employers haven’t confirmed full-time weekday hours. Check before applying.</p>'+pending.map(j=>card(j,true)).join("")+'</details>':"")+
   (leads.length?'<details class="quickLeads"><summary>Other listings to check ('+leads.length+')</summary><p>We couldn’t confirm that these employers are still accepting applications.</p>'+leads.map(j=>card(j,false)).join("")+'</details>':"")+
