@@ -52,9 +52,11 @@ export function evaluateJob(j, preferences={}){
   const current=value(currentPay),target=value(floor),[lo,hi,period]=j.pay||[]
   const terms=[j.title,j.desc,j.requirements].filter(Boolean).join(" ")
     .replace(/\bbenefits offered to full[- ]time and part[- ]time employees may vary by state\b/gi,"")
-  const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(terms)
+  // Telework eligibility after probation is independent of starting pay.
+  const compensation=terms.replace(/(?:hybrid )?teleworking option for eligible positions after probation/gi,"")
+  const contingent=/\b(?:after|following|once|upon)\b[^.]{0,65}\b(?:training|licens(?:ing|ure)|certification|probation)\b[^.]{0,78}(?:\$|salary|pay |earn )|\b(?:paid hourly|hourly rate)\b[^.]{0,50}\bduring training\b/i.test(compensation)
   const targetOnly=/\btarget(?:ed)? (?:annual |base )?(?:compensation|pay|salary)\b[^.]{0,55}\$/i.test(terms)
-  const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal(?! conditions)|temporary(?! assignments across)|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
+  const variable=targetOnly||contingent||j.federal&&!/^Full-time · Permanent$/i.test(j.kind||"")||/\b(part[- ]?time|seasonal(?! conditions)|temporary(?! assignments (?:across|outside the normal work location))|per diem|prn|commission[- ]?(only|based)|100% commission|independent contractor|contract (?:role|position|assignment|work)|freelance|\d+[- ]months? contract|on[- ]call only|internship)\b/i.test(terms)
   const unrelatedPay=unrelatedAmount(j.desc,lo)
   // A contract with an explicit hourly rate can meet an hourly search.
   // It never establishes an increase in take-home earnings or hours.
@@ -276,12 +278,12 @@ export async function shortlist(result, args, judge){
   for(const j of first)j.screen.score+=8
   const ranked=filtered.sort(orderJobs)
   const open=ranked.filter(j=>j.availability?.status==="open")
-  const belowFloor=open.filter(j=>j.screen.advertised&&j.pay?.[2]===preferences.unit&&j.pay[0]<+preferences.floor).length
-  const unconfirmedPay=open.filter(j=>!j.screen.advertised||j.pay?.[2]!==preferences.unit||j.rateNote).length
+  const belowFloor=open.filter(j=>{const low=filterRate(j,preferences,args.focused);return low!==null&&low<+preferences.floor}).length
+  const unconfirmedPay=open.filter(j=>filterRate(j,preferences,args.focused)===null).length
   // Keep a previously unread, rechecked opening visible even when 16 newer
   // candidates rank ahead of it. Every normal qualification check still applies.
   // A nearby branch with a lower rate must not hide another qualifying location.
-  const eligible=args.focused?distinctOpenings(ranked.filter(j=>meetsMinimum(j,preferences))):ranked
+  const eligible=args.focused?distinctOpenings(ranked.filter(j=>meetsMinimum(j,preferences,true))):ranked
   const returned=eligible.filter((j,i)=>i<16||result.rechecked?.includes(j.directoryKey))
   return {...result,...(args.focused&&floor?{belowFloor,unconfirmedPay}:{}),jobs:args.focused?returned.map(j=>({...j,workweek:workweek(j),review:checkPosting(j)})):returned,excluded:result.jobs.length-filtered.length}
 }
@@ -325,9 +327,19 @@ function insideRadius(j,radius){
  const miles=j.exactMiles??j.distance
  return Number.isFinite(miles)&&miles>=0&&miles<=radius
 }
-function meetsMinimum(j,c){
+// Only the quick search compares full-time salary floors. Keep posted units
+// intact for ranking, wage comparisons, application details and saved searches.
+export function filterRate(j,c,focused=false){
+ if(!j.screen?.advertised||j.rateNote||j.estimated||!Number.isFinite(j.pay?.[0])||j.pay[0]<=0)return null
+ if(j.pay[2]===c.unit)return j.pay[0]
+ if(focused&&c.unit==="hour"&&j.pay[2]==="year"&&j.payEvidence&&
+    (j.availability?.fullTime===true||workweek(j)==="confirmed")&&
+    !j.availability.partTime&&!j.availability.commitment)return j.pay[0]/2080
+ return null
+}
+function meetsMinimum(j,c,focused=false){
  if(!value(c.floor))return true
- return j.availability?.status==="open"&&j.screen.advertised&&!j.rateNote&&j.pay?.[2]===c.unit&&j.pay[0]>=+c.floor
+ return j.availability?.status==="open"&&filterRate(j,c,focused)>=+c.floor
 }
 export function distinctOpenings(jobs){
  const seen=new Set()
@@ -355,7 +367,7 @@ export function earlyOpening(job,query,criteria){
    showTenureGap(checked,query.reach)
    if(checked.screen.gaps.length||Number(criteria.floor)>0&&!checked.screen.advertised)return
  }
- if(!meetsMinimum(candidate,criteria))return
+ if(!meetsMinimum(candidate,criteria,query.focused))return
  return {title,company,location,url}
 }
 import {adjacentTitles} from "./related.mjs"
@@ -385,7 +397,7 @@ export async function compareJobs(search,args,criteria,judge,loadBenchmark){
  const first=page===1&&entry===true&&args.compare===true
  const query={title,location,radius,page,entry,transition}
  const refresh=args.refresh===true
- const meetsTarget=j=>meetsMinimum(j,criteria)
+ const meetsTarget=j=>meetsMinimum(j,criteria,args.focused)
  if(!first){
    const raw=await search(query,refresh)
    if(loadBenchmark)criteria={...criteria,market:await loadBenchmark()}

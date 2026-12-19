@@ -1,6 +1,16 @@
 // Agency listings often use generic payroll titles. Only include them when
 // the employer actually describes the requested work in the requisition.
 const rules=[
+ [/^(?:patient scheduler|patient services representative|scheduling coordinator|medical receptionist)$/i,/^patient services coordinator$/i,
+  s=>/schedule|scheduling/i.test(s)&&/patient visits|appointments/i.test(s)],
+ [/^(?:IT support specialist|help desk technician|desktop support technician)$/i,/^IT coordinator$/i,
+  s=>/windows/i.test(s)&&/help desk|technical support/i.test(s)],
+ [/^(?:office assistant|administrative assistant|front desk coordinator|member services representative|order entry clerk|customer support specialist)$/i,/^customer service representative(?: [12])?$/i,
+  s=>/customer service and administrative support/i.test(s)&&/data entry/i.test(s)&&/payments/i.test(s)],
+ [/^(?:warehouse associate|inventory clerk|shipping and receiving clerk)$/i,/^(?:warehouse )?material handler(?: (?:1st|2nd) shift)?$/i,
+  s=>/warehouse|shipping|receiving/i.test(s)&&/order|stock|handl|inventory/i.test(s)],
+ [/^(?:shipping and receiving clerk|inventory clerk)$/i,/^shipping and receiving coordinator$/i,
+  s=>/shipping|receiving/i.test(s)&&/warehouse|inventory/i.test(s)],
  [/^(?:medical (?:office )?receptionist|patient services representative)$/i,/^(?:front desk|patient care coordinator)$/i,
   s=>/\bpatients?\b/i.test(s)&&/schedul|check[- ]?in|appointments?/i.test(s)&&/medical records?|\bEMR\b|front office/i.test(s)],
  [/^(?:order entry clerk|customer service representative|customer support specialist|office assistant|scheduling coordinator|member services representative)$/i,/^customer success representative$/i,
@@ -31,6 +41,7 @@ export const officeMatch=(term,j)=>j.availability?.status==="open"&&rules.some((
  query.test(term)&&role.test(j.title)&&test(j.employerText||""))
 
 const routes=new Map([
+ ["www.governmentjobs.com",/^\/careers\/georgiadph\/jobs\/\d{7}-0\/[a-z0-9-]{3,115}$/],
  ["careers.dhl.com",/^\/global\/en\/job\/DPDHGLOBAL\d{6,10}ENGLOBALEXTERNALTALENTREEF\/[\w-]{3,110}$/],
  ["careers.hireology.com",/^\/[a-z0-9-]{2,95}\/\d{5,10}\/description$/],
  ["www.randstadusa.com",/^\/jobs\/\d{1,6}\/ab_\d{5,10}\/[\w-]{2,180}\/$/],
@@ -59,7 +70,27 @@ function sap(u,body,flatten){
   hiringOrganization:{name:field("hiringOrganization")?.replace(/ Careers$/,"")},description:desc,
   jobLocation:{address:{addressLocality:field("addressLocality"),addressRegion:field("addressRegion"),addressCountry:field("addressCountry")}}}
 }
+// County is the advertised area. Only map a worksite where the department
+// explicitly identifies a facility with a known street address.
+function publicHealth(u,j,body,raw,flatten,postedBand){
+ const id=u.pathname.split("/")[4]
+ const org="Georgia Department of Public Health"
+ if(!body.includes('data-analytics-job-id="'+id+'"')||!body.includes('data-analytics-job-type="Full Time Salaried"')||
+    !/<button id="apply-button" class="[\w -]+">\s*Apply\s*<\/button>/i.test(body)||
+    raw?.hiringOrganization?.name!==org+" (GA)"||j.company!==org||raw.title!==j.title||
+    raw.jobLocation?.address?.addressLocality!=="DeKalb County, GA"||raw.directApply!==true||
+    !(Date.parse(raw.validThrough)>Date.now())||!(Date.parse(raw.datePosted)<=Date.now()))return
+ const requirements=flatten(raw.description)
+ if(!/LOCATION:\s*East Health Center\b/i.test(requirements)||j.location!=="Lithonia, Georgia"||
+    !/DeKalb Public Health/i.test(requirements)||requirements.length<500)return
+ const val=raw.baseSalary?.value
+ const band=postedBand(val?.minValue,val?.maxValue,val?.unitText,raw.baseSalary?.currency)
+ const pay=requirements.match(/SALARY INFORMATION:\s*\$([\d,.]+) Annually/i)
+ if(!band||band[2]!=="year"||!pay||+pay[1].replaceAll(",","")!==band[0])return
+ return {status:"open",method:"Employer application available",at:Date.now(),requirements,fullTime:true,band}
+}
 export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
+ if(u.hostname==="www.governmentjobs.com")return publicHealth(u,j,body,raw,flatten,postedBand)
  const canonical=body.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1]
  if(canonical!==u.href)return
  const host=u.hostname,agency=host==="www.roberthalf.com",retail=host==="careers.dufry.com"
@@ -112,7 +143,7 @@ export function inspectOffice(u,j,body,raw,place,flatten,postedBand){
  }
  const commitment=/temp|contract/i.test(row.employmentType)?"Contract":/part[-_ ]?time/i.test(row.employmentType)?"Part-time":""
  return {status:agency?"posted":"open",method:agency?"Published employer listing":"Employer application available",
-  at:Date.now(),requirements,...(freight&&!band?{unverifiedRate:true}:{}),...(freight&&row.workHours==="40 hours per week"?{fullTime:true}:{}),...(band?{band}:{}),...(commitment?{commitment}:{})}
+  at:Date.now(),requirements,...(freight&&!band?{unverifiedRate:true}:{}),...(!commitment&&(row.employmentType==="FULL_TIME"||freight&&row.workHours==="40 hours per week")?{fullTime:true}:{}),...(band?{band}:{}),...(commitment?{commitment}:{})}
 }
 
 // The apply page is smaller than the search landing page and embeds a single

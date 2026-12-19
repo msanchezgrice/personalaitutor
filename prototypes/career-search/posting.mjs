@@ -12,6 +12,12 @@ export function startingRate(text){
  if(/subject to (?:a )?compensation (?:review|study)/i.test(src))return null
  if(/\b(?:part[- ]time|prn|seasonal(?! conditions)|commission[- ]only|per diem|temporary (?:role|job|position)|(?:upon|following|after|during) (?:completion of )?(?:the )?(?:training|certification|licensing))\b/i.test(src))return null
  const found=[]
+ // Explicit annual base pay with separate bonus text in a different sentence.
+ const base=/\bPay Range The compensation range below reflects a good faith estimate of starting base pay for full time \(40 hours per week\) employment at the time of posting\.[^$]{0,370}(\$[\d,]+ - \$[\d,]+ per year)\b/gi
+ for(const m of src.matchAll(base)){
+   const [lo,hi]=m[1].match(/[\d,]+/g).map(t=>Number(t.replaceAll(",","")))
+   if(lo>=14000&&hi>=lo&&hi<=950000)found.push({pay:[lo,hi,"year"],quote:m[1]})
+ }
  // US postings sometimes omit the currency sign under an explicit earnings heading.
  for(const m of src.matchAll(/\bWhat You['’]ll Earn\s+(\d{1,3}(?:\.\d\d)?)\s*[-–]\s*(\d{1,3}(?:\.\d\d)?)\/hour based on experience\b/gi)){
    if(+m[1]>=7&&+m[2]>=+m[1]&&+m[2]<=500&&!/bonus|commission|incentive|up to|potential/i.test(src.slice(Math.max(0,m.index-30),m.index+m[0].length+28)))

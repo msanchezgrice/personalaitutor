@@ -149,6 +149,7 @@ async function workday(url,j,request){
   const partTime=/^part[- ]?time$/i.test(String(info.timeType||"").trim())
   return {...state("open","Employer is accepting applications"),
     ...(workplace?{workplace}:{}),...(partTime?{partTime}:{}),
+    ...(/^full[- ]?time$/i.test(info.timeType?.trim())?{fullTime:true}:{}),
     requirements:flatten([info.timeType,info.remoteType,info.jobDescription].join(" "))}
  }catch{return}
 }
@@ -280,7 +281,7 @@ export async function inspect(j,request=fetch){
     const fullTime=/^(?:regular )?full[- ]time$/i.test(job.workLevelCode?.shortName)
     return {...state("posted","Published employer listing"),requirements,...(fullTime?{fullTime}:{}),...(band?{band}:{})}
   }
-  const raw=readLD(body)
+  const raw=readLD(target.hostname==="www.governmentjobs.com"?body.replace("ld&#x2B;json","ld+json"):body)
   const visible=flatten(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi," "))
   if(/posting (?:is |has )?(?:closed|expired)|job (?:is )?no longer (?:open|available|posted)|no longer accepting applications|position has been filled|hiring for this position has been put on hold|job not found|page you are looking for doesn.t exist/i.test(visible.slice(0,1400)))return removed()
   if(raw&&Date.parse(raw.validThrough)<=Date.now())return removed()
@@ -327,7 +328,8 @@ export async function inspect(j,request=fetch){
   const band=paylocity&&(paylocityRate(controls)||(!/Salary Description/i.test(controls)&&paylocityBase(requirements)))
   const contracted=u.hostname.endsWith(".applytojob.com")&&/fa-clock-o['"]><\/i>\s*Contracted\s*<\/div>/i.test(controls)
   const commitment=contracted?"Contract":paylocity&&/^part[- ]time\b/i.test(j.title)?"Part-time":undefined
-  const fullTime=u.hostname.endsWith(".applytojob.com")&&raw?.employmentType==="FULL_TIME"&&!contracted
+  const fullTime=!commitment&&(u.hostname.endsWith(".applytojob.com")&&raw?.employmentType==="FULL_TIME"||
+    paylocity&&/<div class="job-listing-header">\s*Job Type\s*<\/div>\s*<div>\s*Full[- ]time\s*<\/div>/i.test(controls))
   return {...open(),requirements,...(fullTime?{fullTime}:{}),...(band?{band}:{}),...(commitment?{commitment}:{})}
  }catch{return uncertain()}
 }

@@ -21,7 +21,7 @@ const rememberStart = `(() => {
   const remember = event => {
     if (window.jobStudio) return;
     const button = event.target.closest?.('#stage[data-step="landing"] button[data-do="intro"],#stage[data-step="quickHome"] button[data-do]');
-    if (button && ['intro','quickNext','pasteOpen','searchInstead'].includes(button.dataset.do)) root.dataset.startPending = button.dataset.do;
+    if (button && (['intro','quickNext','pasteOpen','searchInstead'].includes(button.dataset.do) || /^quizArea:[0-8]$/.test(button.dataset.do))) root.dataset.startPending = button.dataset.do;
   };
   root.addEventListener('click', remember);
   root.addEventListener('studio:ready', () => root.removeEventListener('click', remember), {once:true});
@@ -42,6 +42,7 @@ export function JobStudio({ intro }: { intro: string }) {
         if(event==="step"&&["quickJoin","quickYears","quickChecks","wall"].includes(action)){
           captureAnalyticsEvent("job_studio_outcome",{action});
         }
+        if(event==="click"&&action==="quizArea")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:"career_quiz"});
         if(event==="click"&&action==="quickNext")captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:new URLSearchParams(location.search).get("utm_content")==="next_title"?"next_title":"first_draft"});
         if(event==="click"&&action==="pasteOpen"&&document.querySelector('#stage[data-step="quickHome"]'))
           captureAnalyticsEvent("landing_cta_clicked",{location:"apply",landing_variant:new URLSearchParams(location.search).get("utm_content")==="paste_job"?"paste_job":"first_draft"});
@@ -54,7 +55,7 @@ export function JobStudio({ intro }: { intro: string }) {
     if (root?.dataset.startPending) {
       const action=root.dataset.startPending;
       delete root.dataset.startPending;
-      if (["intro","quickNext","pasteOpen","searchInstead"].includes(action))
+      if (["intro","quickNext","pasteOpen","searchInstead"].includes(action) || /^quizArea:[0-8]$/.test(action))
         root.querySelector<HTMLButtonElement>('#stage:is([data-step="landing"],[data-step="quickHome"]) button[data-do="'+action+'"]')?.click();
     }
     return ()=>{owner.abort();delete window.jobStudio};

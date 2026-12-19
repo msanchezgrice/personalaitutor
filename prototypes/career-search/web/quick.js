@@ -52,6 +52,7 @@ async function pasteContinue(){
  return go("fit")
 }
 function quickHome(){
+ if(quizEntry())return quizStart()
  if(titleEntry())return titleLanding()
  const pasteFirst=typeof location!=="undefined"&&new URLSearchParams(location.search).get("utm_content")==="paste_job"
  return '<main tabindex="-1" class="quickHome">'+
@@ -74,11 +75,11 @@ function quickSearch(){
   container(fieldLine("Job title","query","For example, receptionist","text",74)+
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,20,25,35,50,100].map(n=>[n,n+" miles"])))+
   fieldLine("Minimum hourly pay ($) · optional","floor","Any pay","number")+
-  small("The bottom of the posted hourly range must meet your minimum. Leave blank to include jobs without listed pay.")+
+  small("We use the lowest posted rate. For full-time salaries, we divide yearly pay by 2,080 hours. Leave blank to see all jobs.")+
   '<label class="strictCommute"><input type="checkbox" id="weekdays" '+(s.weekdays?"checked":"")+'> Full time, Monday through Friday</label>'+
   small("We’ll show jobs with unclear hours separately and hide jobs requiring weekends.")+
   '<label class="strictCommute"><input type="checkbox" id="exactOnly" '+(s.exactOnly?"checked":"")+'> Search only this role</label>'+
-  buttonRow(btn("Continue","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
+  buttonRow(btn(quizEntry()?"Show openings":"Continue","quickFind","primary","search"))+pasteAction(),"quickFields"),false)
 }
 function quickNext(){
  const text=[s.detail,...s.imports].join(" ").trim()
@@ -100,7 +101,7 @@ function quickNext(){
  s.result=null
  return go(s.titleEntry?"titleIdeas":"quickSearch")
 }
-async function quickFind(refresh=false){
+async function quickFind(refresh=false,keepAnswers=false){
  s.query=s.query.trim()
  s.region=s.region.trim()
  if(s.query.length<2||s.query.split(/\s+/).length>8||/[@\d]{3}|@|https?:/i.test(s.query))return fail("Enter a job title, such as office assistant.")
@@ -109,12 +110,12 @@ async function quickFind(refresh=false){
  s.loc=s.region;s.radius=s.range
  const key=JSON.stringify([s.query.toLowerCase(),s.region.toLowerCase(),s.range,s.floor,!!s.weekdays,!!s.exactOnly,s.quickSource])
  if(key!==s.reviewKey){
-   s.quickTenure=""
-   s.quickSelections=[]
+   if(!keepAnswers){s.quickTenure="";s.quickSelections=[]}
    s.reviewKey=key
    s.result=null
  }
  if(refresh)return loadJobs(false,true)
+ if(quizEntry())return loadJobs()
  if(s.step==="quickSearch")s.result=null
  return go(account||s.guestChoice?"quickYears":"quickJoin")
 }
@@ -138,7 +139,7 @@ function reminderArea(){
  return account&&window.jobStudio?'<div id="draftReminder" aria-live="polite">'+reminderChoice()+'</div>':""
 }
 function quickYears(){
- return journey("quickSearch","Experience · "+s.query,"How long have you done similar work?",
+ return journey(quizEntry()?"results":"quickSearch","Experience · "+s.query,"How long have you done similar work?",
   "Count related work under any job title. We’ll compare it with the experience employers ask for.",
   container(selectLine("Years of related experience","quickTenure",[["","I’m not sure"],["0","Less than a year"],["1","1 year"],["2","2 years"],["3","3 years"],["4","4 years"],["5","5 years or more"]])+
   buttonRow(btn("Check job requirements","quickCompare"))+reminderArea(),"quickFields"),false)
@@ -199,6 +200,18 @@ function relatedSearches(){
  return [...new Set(groups.filter(g=>g.some(x=>x.toLowerCase()===s.query.toLowerCase())).flat())]
    .filter(title=>title.toLowerCase()!==s.query.toLowerCase()&&!s.result?.searchedTitles?.includes(title)).slice(0,5)
 }
+function nextRadius(){
+ return [5,10,15,20,25,35,50,100].find(n=>n>Number(s.range))
+}
+function commuteChoice(){
+ const miles=nextRadius()
+ if(!quizEntry())return ""
+ const undo=s.originalRange&&Number(s.range)>Number(s.originalRange)
+ if(!miles)return undo?buttonRow(btn("Back to "+Number(s.originalRange)+" miles","quickCloser","secondary","again")):""
+ return '<aside class="commuteChoice"><h2>Would you travel farther?</h2><p>Keep your pay and schedule. Only the search radius changes.</p>'+
+ btn("Search within "+miles+" miles","quickWider","secondary","search")+
+ (undo?aLink("Back to "+Number(s.originalRange)+" miles","quickCloser","again"):"")+"</aside>"
+}
 function quickResults(){
  const r=s.result
  const rows=questionJobs()
@@ -210,9 +223,9 @@ function quickResults(){
  const summary=esc(s.query)+" · "+esc(r.place)+" · "+Number(r.radius)+" mi"+(s.weekdays?" · Full time, Mon–Fri":"")+(+s.floor?" · From "+amount(s.floor)+"/hr":"")
  const hidden=+s.floor?[
    r.belowFloor?Number(r.belowFloor)+(r.belowFloor===1?" opening starts":" openings start")+" below "+amount(s.floor)+"/hr.":"",
-   r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no confirmed hourly starting rate.":""
+   r.unconfirmedPay?Number(r.unconfirmedPay)+(r.unconfirmedPay===1?" opening has":" openings have")+" no comparable starting pay.":""
  ].filter(Boolean).join(" "):""
- const card=(j,checked)=>'<article class="quickJob" data-job="'+esc(j.id)+'" data-met="'+(checked&&jobCheck(j).met)+'"><div><div class="quickPay">'+esc(salary(j))+(j.workweek==="confirmed"?" · Full time, Mon–Fri":"")+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+'</p>'+
+ const card=(j,checked)=>'<article class="quickJob" data-job="'+esc(j.id)+'" data-met="'+(checked&&jobCheck(j).met)+'"><div><div class="quickPay">'+esc(salary(j))+(j.pay?.[2]==="year"&&+s.floor?" · ≈ "+amount(j.pay[0]/2080)+"/hr at 40 hrs/week":"")+(j.workweek==="confirmed"?" · Full time, Mon–Fri":"")+(['Contract','Part-time'].includes(j.kind)?' · '+esc(j.kind):'')+'</div><h2>'+esc(j.title)+'</h2><p>'+esc(j.company)+' · '+place(j)+(s.originalRange&&j.distance>+s.originalRange?" · Beyond your original "+Number(s.originalRange)+" miles":"")+'</p>'+
   (checked?quickProof(j):"")+'</div>'+
   (checked?btn(recordFor(j)?"View saved draft":"View job",recordFor(j)?"saved:"+j.id:"job:"+j.id,"secondary"):employer(j,"Check posting"))+'</article>'
  const recordFor=j=>historyRows.some(d=>d.job.id===j.id)
@@ -221,10 +234,11 @@ function quickResults(){
   (r.searchedTitles?.length?'<p class="quickReasons">Searched together · '+r.searchedTitles.map(esc).join(" · ")+'</p>':"")+
   (hidden?'<p class="quickReasons">'+(r.searchedTitles?.length?"For "+esc(s.query)+" only · ":"")+esc(hidden)+'</p>':"")+
   '<div class="quickActions">'+btn("Change search","quickSearch","secondary","edit")+
-  (rows.some(j=>quickQuestions(j).length)?aLink("Edit answers","quickYears","edit"):"")+
+  (rows.some(j=>quickQuestions(j).length)?(quizEntry()?btn(s.quickSelections?.length?"Review my answers":"Check my fit","quickYears"):aLink("Edit answers","quickYears","edit")):"")+
   (+s.floor?aLink("See all pay ranges","quickAll","search"):"")+pasteAction()+'</div>'+
   (r.partial?'<div class="quickPartial" role="status">Some sources didn’t load. '+aLink("Search again","quickRetry","again")+'</div>':"")+
   '<div class="quickList">'+rows.map(j=>card(j,true)).join("")+'</div>'+
+  (count<3||s.originalRange?commuteChoice():"")+
   (incompatible?small(incompatible+(incompatible===1?" listing excluded":" listings excluded")+" because the schedule or job type doesn’t fit."):"")+
   (pending.length?'<details class="quickLeads" data-hours><summary>Ask about hours ('+pending.length+')</summary><p>These employers haven’t confirmed full-time weekday hours. Check before applying.</p>'+pending.map(j=>card(j,true)).join("")+'</details>':"")+
   (leads.length?'<details class="quickLeads"><summary>Other listings to check ('+leads.length+')</summary><p>We couldn’t confirm that these employers are still accepting applications.</p>'+leads.map(j=>card(j,false)).join("")+'</details>':"")+
@@ -243,11 +257,11 @@ function quickFit(){
  return journey(j.pasted?"pasteForm":"results",j.company,j.title,j.pasted?"From your posting. Confirm that the employer is still accepting applications.":"",
    '<div class="split6"><div>'+container('<h2>What they’re looking for</h2>'+
     '<div id="quickComparison" aria-live="polite">'+quickComparison(j)+'</div>'+
-    '<h3>Your experience</h3>'+list(selected().filter(Boolean).map(esc))+
-    aLink(j.pasted?"Edit posting or experience":"Edit experience",j.pasted?"pasteForm":"quickHome","edit")+
+    '<h3>Your experience</h3>'+(quizEntry()&&!j.pasted?notearea("What did you do at work?","detail",quizExample(),3):list(selected().filter(Boolean).map(esc))+
+    aLink(j.pasted?"Edit posting or experience":"Edit experience",j.pasted?"pasteForm":"quickHome","edit"))+
     fieldLine("Your current or previous job title (optional)","priorTitle","Your own title, if you had one")+
     '<div class="quickStory"><span>Optional example</span>'+storyFields()+'</div>'+
-    (free?'<p class="quickNotice">This job uses your free draft as soon as it’s ready. Edits and downloads stay free. To draft for other jobs, pay $19 once for 30 days. No automatic renewal.</p>':"")+
+    (free&&quizEntry()?small("Your first draft is free. You can edit and download it without an account."):free?'<p class="quickNotice">This job uses your free draft as soon as it’s ready. Edits and downloads stay free. To draft for other jobs, pay $19 once for 30 days. No automatic renewal.</p>':"")+
     buttonRow(btn(label,saved?"saved:"+j.id:"tailor")),"quickFit")+
    '</div><aside>'+jobFacts(j)+'</aside></div>')
 }
@@ -329,6 +343,7 @@ function titleLanding(){
   '<div class="titleSample">'+titleSuggestions(example).map(([name],i)=>'<div><b>0'+(i+1)+'</b>'+name+'</div>').join("")+'</div></aside></main>'
 }
 function titleIdeas(){
+ if(quizEntry())return quizIdeas()
  const rows=titleSuggestions(s.quickSource)
  return journey("quickHome","Your experience",rows.length===1?"A job title to explore":rows.length+" job titles to explore",
   "Choose a title to look for openings near you. We’ll check the requirements for each job.",
@@ -337,7 +352,7 @@ function titleIdeas(){
   ).join("")+'</div>'+aLink("Search a different title","quickSearch","search"),false)
 }
 function pickTitle(index){
- const row=titleSuggestions(s.quickSource)[index]
+ const row=(quizEntry()?quizRows():titleSuggestions(s.quickSource))[index]
  if(!row)return
  s.query=row[0]
  window.jobStudio?.track("outcome","titleSelected",{rank:index+1})
@@ -345,3 +360,102 @@ function pickTitle(index){
 }
 pages.titleIdeas=titleIdeas
 chapter.titleIdeas=0
+
+// The quiz only chooses searches. Neither the choices nor posting criteria
+// are evidence of tasks an applicant performed.
+function quizEntry(){
+ return s.quiz===true || typeof location!=="undefined" && new URLSearchParams(location.search).get("utm_content")==="career_quiz"
+}
+const quizAreas=[
+ ["Office & reception","I booked appointments and handled cancellations.","Receptionist","Administrative Assistant","Office Coordinator","Scheduling Coordinator"],
+ ["Retail & customer service","I handled returns and answered billing questions.","Customer Service Representative","Accounts Receivable Specialist","Order Entry Clerk","Office Assistant"],
+ ["Healthcare","I scheduled patient visits and verified insurance.","Medical Receptionist","Patient Services Representative","Patient Scheduler","Office Assistant"],
+ ["Warehouse & logistics","I matched incoming shipments to purchase orders.","Shipping and Receiving Clerk","Inventory Clerk","Warehouse Associate","Order Entry Clerk"],
+ ["Technology & IT","I fixed laptop issues and reset passwords.","IT Support Specialist","Desktop Support Technician","Help Desk Technician","Customer Support Specialist"],
+ ["Banking & accounting","I balanced cash drawers and checked transactions.","Bank Teller","Accounts Payable Specialist","Accounts Receivable Clerk","Accounting Clerk"],
+ ["Hotels & guest services","I managed reservations and room changes.","Front Desk Coordinator","Administrative Assistant","Receptionist","Scheduling Coordinator"],
+ ["Other work","I kept records and responded to requests.","Office Assistant","Customer Service Representative","Receptionist","Inventory Clerk"],
+ ["Looking for my first job","I organized supplies at a school event.","Office Assistant","Customer Service Representative","Retail Sales Associate","Warehouse Associate"]
+]
+const quizGoals=[
+ ["Weekday hours","Look for full-time jobs from Monday to Friday."],
+ ["Higher pay","Set the lowest hourly rate you’d accept."],
+ ["Less physical work","Explore jobs with more time at a desk."],
+ ["A new field","Try a different use for familiar skills."]
+]
+const quizTasks={
+ "Receptionist":"Welcome visitors, answer calls and book appointments.",
+ "Administrative Assistant":"Manage calendars, documents and requests across a team.",
+ "Office Coordinator":"Keep meetings, supplies and office services organized.",
+ "Scheduling Coordinator":"Book visits and help people find a new time when plans change.",
+ "Office Assistant":"Answer calls, organize records and follow up on requests.",
+ "Customer Service Representative":"Help customers resolve order and billing problems.",
+ "Customer Support Specialist":"Diagnose issues and explain the next steps to customers.",
+ "Accounts Receivable Specialist":"Track payments and help customers resolve billing issues.",
+ "Order Entry Clerk":"Check order details and correct errors before shipping.",
+ "Medical Receptionist":"Check patients in and confirm their appointments.",
+ "Patient Services Representative":"Help patients with forms, coverage and visit details.",
+ "Patient Scheduler":"Coordinate calendars across clinics and care teams.",
+ "Shipping and Receiving Clerk":"Match deliveries with orders and record discrepancies.",
+ "Inventory Clerk":"Count stock and investigate differences in records.",
+ "Warehouse Associate":"Receive products and prepare orders for shipping.",
+ "IT Support Specialist":"Troubleshoot devices and help people regain access.",
+ "Desktop Support Technician":"Set up computers and resolve hardware or software issues.",
+ "Help Desk Technician":"Walk people through fixes and document support tickets.",
+ "Bank Teller":"Handle deposits, explain fees and balance transactions.",
+ "Accounts Payable Specialist":"Match invoices to orders and resolve supplier payment issues.",
+ "Accounts Receivable Clerk":"Record payments and check customer balances.",
+ "Accounting Clerk":"Organize financial records and reconcile transactions.",
+ "Front Desk Coordinator":"Coordinate visitors, appointments and incoming requests.",
+ "Retail Sales Associate":"Help shoppers compare products and process purchases."
+}
+function quizRows(){
+ const area=quizAreas[s.quizArea]
+ const rank=s.quizGoal===2
+   ? [ ["Office Assistant","Scheduling Coordinator","Office Coordinator"],["Order Entry Clerk","Customer Service Representative","Accounts Receivable Specialist"],
+       ["Patient Scheduler","Office Assistant","Patient Services Representative"],["Order Entry Clerk","Customer Service Representative","Scheduling Coordinator"],
+       ["Help Desk Technician","IT Support Specialist","Customer Support Specialist"],["Accounting Clerk","Accounts Payable Specialist","Accounts Receivable Clerk"],
+       ["Scheduling Coordinator","Receptionist","Office Assistant"] ][s.quizArea]||["Office Assistant","Customer Service Representative","Order Entry Clerk"]
+   : s.quizGoal===3?["Office Assistant","Customer Support Specialist","Order Entry Clerk"].map((t,i)=>area.includes(t)?["Accounts Receivable Clerk","Scheduling Coordinator","Administrative Assistant"][i]:t)
+   : (s.quizGoal===1?[3,4,2]:[2,3,4]).map(n=>area[n])
+ return rank.map(t=>[t,quizTasks[t]])
+}
+function quizExample(){
+ return quizAreas[s.quizArea]?.[1]||"I kept records and responded to questions."
+}
+function quizStart(){
+ return '<main tabindex="-1" class="quickHome tapHome"><section><div class="kicker">Free career quiz · Atlanta</div>'+
+ '<h1>Find your next <em>job title.</em></h1><p class="lead">Two taps. Three job ideas. No signup.</p></section>'+
+ '<section><div class="tapCount">Question 1 of 2</div><h2>What kind of work have you done most?</h2>'+
+ '<div class="tapList">'+quizAreas.map(([label],i)=>'<button data-do="quizArea:'+i+'"><i>'+quizIcon(i)+'</i>'+label+ico("right")+'</button>').join("")+'</div></section>'+msg+'</main>'
+}
+function quizIcon(i){
+ const paths=["M3 20h18M5 20V4h10v16M15 9h5v11M8 8h1m3 0h.1M8 12h1m3 0h.1M9 20v-4h2v4", "M4 7h16l1 14H3L4 7Zm5 2V6a3 3 0 0 1 6 0v3", "M8 3h8v5h5v8h-5v5H8v-5H3V8h5Z", "M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5", "M4 4h16v12H4zM2 20h20", "M18 7c-1-4-11-4-11 1 0 5 11 2 11 8 0 5-11 5-12 1M12 2v20", "M3 20h18M5 20V4h10v16M15 9h5v11M8 8h1m3 0h.1M8 12h1m3 0h.1M9 20v-4h2v4", "M5 12h.1M12 12h.1M19 12h.1", "M12 2c0 7 3 10 10 10-7 0-10 3-10 10 0-7-3-10-10-10C9 12 12 9 12 2Z", "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5", "M18 7c-1-4-11-4-11 1 0 5 11 2 11 8 0 5-11 5-12 1M12 2v20", "M6 12V3h12v9M3 10v6h18v-6M7 16v5m10-5v5M7 12h10", "M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"]
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'
+}
+function quizPriority(){
+ return journey("quickHome","Question 2 of 2 · "+quizAreas[s.quizArea][0],"What matters most in your next job?","Choose one priority.",
+ '<div class="tapList">'+quizGoals.map(([label,hint],i)=>'<button data-do="quizGoal:'+i+'"><i>'+quizIcon(i+9)+'</i><span>'+label+'<small>'+hint+'</small></span>'+ico("right")+'</button>').join("")+'</div>',false)
+}
+function quizPick(k,i){
+ if(k==="quizArea"&&quizAreas[i]){
+   if(s.quizArea!==i){
+     Object.assign(s,{detail:"",imports:[],priorTitle:"",story:"",query:"",quickSource:"",reviewKey:"",quickSelections:[],quickTenure:"",job:null,result:null,fit:null})
+   }
+   s.quiz=true;s.quizArea=i
+   return go("quizPriority")
+ }
+ if(k!=="quizGoal"||!quizGoals[i]||!quizAreas[s.quizArea])return
+ Object.assign(s,{quizGoal:i,quick:true,titleEntry:true,key:"custom",role:"Work experience",strictRadius:true,unit:"hour",weekdays:i===0,region:s.region||"Atlanta, GA"})
+ window.jobStudio?.track("outcome","titlesShown",{count:3})
+ go("titleIdeas")
+}
+function quizIdeas(){
+ return journey("quizPriority","Your career map","Three titles to explore",
+   "Choose a title to check local openings, pay and hours. You can change the search.",
+   '<div class="tapTags">'+aLink(quizAreas[s.quizArea][0],"quickHome","edit")+aLink(quizGoals[s.quizGoal][0],"quizPriority","edit")+'</div>'+
+   '<div class="titleChoices">'+quizRows().map(([name,why],i)=>'<button class="titlePick" data-do="pickTitle:'+i+'"><strong>'+esc(name)+'</strong>'+ico("right")+'<span>'+esc(why)+'</span></button>').join("")+'</div>'+
+   aLink("Search a different title","quickSearch","search"),false)
+}
+pages.quizPriority=quizPriority
+chapter.quizPriority=0
