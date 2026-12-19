@@ -52,6 +52,7 @@ async function pasteContinue(){
  return go("fit")
 }
 function quickHome(){
+ if(titleEntry())return titleLanding()
  const pasteFirst=typeof location!=="undefined"&&new URLSearchParams(location.search).get("utm_content")==="paste_job"
  return '<main tabindex="-1" class="quickHome">'+
  '<section><div class="kicker">Free first draft</div>'+
@@ -68,7 +69,7 @@ function quickHome(){
  '<dt>Tailored résumé bullet</dt><dd>Managed calendars for six teachers and maintained student records.</dd></dl></aside></main>'
 }
 function quickSearch(){
- return journey("quickHome","Local openings","Where do you want to work?",
+ return journey(s.titleEntry?"titleIdeas":"quickHome","Local openings","Where do you want to work?",
   "We’ll check up to two related titles too, using the same pay and distance limits.",
   container(fieldLine("Job title","query","For example, receptionist","text",74)+
   grid(fieldLine("City and state or ZIP","region","Atlanta, GA"),selectLine("Within","range",[5,10,15,20,25,35,50,100].map(n=>[n,n+" miles"])))+
@@ -83,6 +84,12 @@ function quickNext(){
  const text=[s.detail,...s.imports].join(" ").trim()
  if(!text)return fail("Tell us one thing you did at work or choose a line from your résumé.")
  if(/@|https?:|\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(text))return fail("Leave contact details and links out of your example.")
+ if(titleEntry()){
+   const rows=titleSuggestions(text)
+   if(!rows.length)return fail("Try adding your job title and a specific task, like “I’m a cashier and handle returns.”")
+   s.titleEntry=true
+   window.jobStudio?.track("outcome","titlesShown",{count:rows.length})
+ }
  if(text!==s.quickSource){s.query=suggestTitle(text);s.quickSource=text}
  s.quick=true
  s.role="Work experience"
@@ -91,7 +98,7 @@ function quickNext(){
  s.strictRadius=true
  s.job=null
  s.result=null
- return go("quickSearch")
+ return go(s.titleEntry?"titleIdeas":"quickSearch")
 }
 async function quickFind(refresh=false){
  s.query=s.query.trim()
@@ -246,3 +253,95 @@ function quickFit(){
 }
 Object.assign(pages,{quickHome,quickSearch,quickJoin,quickYears,quickChecks,pasteForm})
 Object.assign(chapter,{quickHome:0,quickSearch:1,quickJoin:1,quickYears:1,quickChecks:1,pasteForm:1})
+
+// These are search ideas. Only the visitor's own examples go into their application.
+function titleEntry(){
+ return s.titleEntry || (typeof location!=="undefined" && new URLSearchParams(location.search).get("utm_content")==="next_title")
+}
+function titleSuggestions(text){
+ const groups=[
+  [/product manager|product roadmap|prioriti[sz]e features/i,[
+   ["Product Owner","Turn customer needs into priorities for an engineering team."],
+   ["Product Operations Manager","Coordinate releases and help teams track what happens after launch."],
+   ["Product Manager","Use customer feedback to decide what to build next."]]],
+  [/dental|patient|copay|medical office/i,[
+   ["Medical Receptionist","Help patients check in and manage changes at the front desk."],
+   ["Patient Scheduler","Coordinate appointment times with patients and providers."],
+   ["Patient Services Representative","Help patients with records, coverage and billing questions."]]],
+  [/invoice|accounts payable|vendor payments?|accounts receivable/i,[
+   ["Accounts Payable Specialist","Match invoices to orders and resolve differences before payment."],
+   ["Accounting Clerk","Enter transactions and look for gaps in payment records."],
+   ["Billing Specialist","Use that same attention to detail to check customer bills."]]],
+  [/customer orders|coordinate pickups|order entry/i,[
+   ["Order Entry Clerk","Record customer requests and resolve issues before orders go out."],
+   ["Customer Service Representative","Help customers with delayed orders and returns."],
+   ["Office Assistant","Keep records organized and coordinate requests with other teams."]]],
+  [/shipment|inventory|warehouse|pick(?:ing|ed)? orders|scan(?:ning|ned)? (?:cartons|packages)|bills of lading/i,[
+   ["Inventory Clerk","Track what comes in and out and investigate differences in stock counts."],
+   ["Shipping and Receiving Clerk","Compare deliveries with orders and update shipment records."],
+   ["Dispatch Coordinator","Use your knowledge of shipments to schedule pickups and update drivers."]]],
+  [/student records|meeting minutes|office supplies|coordinate calendars|administrative|spreadsheets?|filing|office assistant/i,[
+   ["Administrative Assistant","Keep calendars, documents and meeting details in order."],
+   ["Office Coordinator","Coordinate supplies, schedules and requests across a team."],
+   ["Records Clerk","Organize files and make sure people can find the right information."]]],
+  [/hotel|reservations?|room keys/i,[
+   ["Front Desk Coordinator","Handle arrivals, calls and last-minute changes."],
+   ["Reservations Agent","Find available times and help guests change bookings."],
+   ["Guest Services Agent","Resolve guest requests and coordinate with other departments."]]],
+  [/appointment|cancellation|receptionist|front desk|answer(?:ed|ing)? (?:the )?(?:phones|calls)|schedul(?:e|ing) visits/i,[
+   ["Scheduling Coordinator","Find new times when plans change and keep everyone’s calendar up to date."],
+   ["Receptionist","Help callers book visits and check people in when they arrive."],
+   ["Office Assistant","Use those organizing skills to manage calendars, files and follow-ups."]]],
+  [/passwords?|help desk|IT support|troubleshoot|support tickets/i,[
+   ["IT Support Specialist","Help people get back to work when software or devices fail."],
+   ["Help Desk Technician","Guide users through fixes and record what worked."],
+   ["Desktop Support Technician","Set up equipment and solve computer problems in person."]]],
+  [/cash checks|bank teller|deposits?|balance.*drawer/i,[
+   ["Bank Teller","Process deposits and balance cash at the end of a shift."],
+   ["Member Services Representative","Help credit union members with transactions and account questions."],
+   ["Accounts Receivable Clerk","Match payments to accounts and follow up on differences."]]],
+  [/customer|refund|retail|cashier|register|sales associate|stock shelves|support calls|order entry/i,[
+   ["Customer Service Representative","Resolve customer questions about orders, returns and charges."],
+   ["Order Entry Clerk","Turn customer requests into accurate orders and correct mistakes."],
+   ["Customer Support Specialist","Follow up on unresolved issues by phone, email or chat."]]],
+  [/\bteacher\b|lesson plans?|classroom|teaching/i,[
+   ["Training Coordinator","Organize sessions and materials so new employees can learn on the job."],
+   ["Academic Advisor","Help students plan coursework and track progress."],
+   ["Instructional Designer","Turn lesson plans into materials others can teach or use independently."]]]
+ ]
+ const match=groups.find(([pattern])=>pattern.test(text))
+ if(match)return match[1]
+ const role=e.candidates(text)[0]
+ if(!role)return []
+ const code=e.occupationCode(role.key,text)
+ const options=e.pathways(code).map(r=>[r.query,"Related to "+(role.titles[1]||role.titles[0])+" through "+r.shared.toLowerCase()+". Check the posting for required training or credentials."])
+ return options.filter(([name])=>name.length<=74&&name.split(/\s+/).length<=8).slice(0,3)
+}
+function titleLanding(){
+ const example="I book appointments and handle cancellations."
+ return '<main tabindex="-1" class="quickHome titleHome"><section><div class="kicker">Free job title finder</div>'+
+  '<h1>Find your next <em>job title.</em></h1>'+
+  '<p class="lead">Describe your work in a sentence. We’ll suggest job titles and show you local openings for the one you choose.</p>'+
+  '<div class="quickStart">'+notearea("What do you do at work?","detail",example,3)+msg+
+  btn("Show me job titles","quickNext")+
+  '<p class="freeLine">Free · No résumé or signup needed</p>'+importBlock()+'</div></section>'+
+  '<aside><div class="kicker">Example</div><h2>“'+example+'”</h2>'+
+  '<div class="titleSample">'+titleSuggestions(example).map(([name],i)=>'<div><b>0'+(i+1)+'</b>'+name+'</div>').join("")+'</div></aside></main>'
+}
+function titleIdeas(){
+ const rows=titleSuggestions(s.quickSource)
+ return journey("quickHome","Your experience",rows.length===1?"A job title to explore":rows.length+" job titles to explore",
+  "Choose a title to look for openings near you. We’ll check the requirements for each job.",
+  '<div class="titleChoices">'+rows.map(([name,why],i)=>
+   '<button class="titlePick" data-do="pickTitle:'+i+'"><strong>'+esc(name)+'</strong>'+ico("right")+'<span>'+esc(why)+'</span></button>'
+  ).join("")+'</div>'+aLink("Search a different title","quickSearch","search"),false)
+}
+function pickTitle(index){
+ const row=titleSuggestions(s.quickSource)[index]
+ if(!row)return
+ s.query=row[0]
+ window.jobStudio?.track("outcome","titleSelected",{rank:index+1})
+ return go("quickSearch")
+}
+pages.titleIdeas=titleIdeas
+chapter.titleIdeas=0

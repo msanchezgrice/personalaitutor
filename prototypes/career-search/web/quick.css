@@ -81,3 +81,17 @@
 .relatedSearches p{margin:.45rem 0 .8rem}
 .relatedSearches button{margin:0 .45rem .5rem 0;max-width:100%;white-space:normal}
 #draftReminder:not(:empty){margin-top:1.25rem;border-top:1px solid #dbe2ef;padding-top:.75rem}
+.titleHome .freeLine {text-align:center;font-size:15px;color:#465776;margin:12px 0}
+.titleHome h1 em {display:block}
+.titleHome aside {background:#f3f6ff;border-color:#dae3ff}
+.titleHome aside h2 {font-size:clamp(25px,3vw,36px);line-height:1.15}
+.titleSample,.titleChoices {display:grid;gap:12px}
+.titleSample div {border-radius:12px;background:white;display:flex;align-items:center;gap:14px;padding:16px;font-size:clamp(16px,1.5vw,20px);font-weight:750}
+.titleSample b {font-size:14px;color:#2443db}
+.titleChoices {margin:22px 0}
+.titlePick {color:#112047;display:grid;grid-template-columns:1fr 24px;gap:6px 12px;align-items:center;text-align:left;padding:20px;border:1.5px solid #d2dcf1;border-radius:16px;background:white;line-height:1.36}
+.titlePick:hover,.titlePick:focus-visible {background:#f4f7ff;border-color:#2445ed}
+.titlePick strong {font-size:21px;letter-spacing:-.035em}
+.titlePick svg {width:22px;color:#2445ed}
+.titlePick span {grid-column:1/-1;font-size:16px;font-weight:450;color:#435372}
+@media(max-width:600px){.titlePick{padding:15px}.titlePick strong{font-size:19px}.titleHome .quickStart{margin-top:18px}.titleHome h1{font-size:44px}}
